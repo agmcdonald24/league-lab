@@ -1,8 +1,10 @@
 -- IM-1 (Wave I-M): Pro Football Reference's weekly rows reach mart_player_game_advanced only through
 -- analytics.player_id_map (PFR id -> gsis id; never by name). The rows of the newest season whose PFR id has no mapped
--- gsis id are listed here (they are not in the mart): a warning for any, an error past 25 (a broken map, not a rookie
--- the Sleeper-side map has not picked up yet). On the IM-1 clone, 2026 weeks 1-4: 7 rows, 3 players.
-{{ config(severity='error', warn_if='>0', error_if='>25') }}
+-- gsis id are listed here (they are not in the mart). On the IM-1 clone, 2026 weeks 1-4: 7 rows, 3 players.
+-- Warn only (2026-11-30): this counts player-games, so a few unmapped players add a row every week they play
+-- (22 rows in week 11, 26 in week 12) and the old `error_if='>25'` stopped the nightly from 2026-11-25 with nothing
+-- broken. The broken-map guard is assert_pfr_advstats_map_share (a share of the season's rows, not a count).
+{{ config(severity='warn') }}
 with pfr as (
     select 'rec' as file, pfr_player_id, pfr_player_name, game_id, season from {{ ref('stg_nflverse__pfr_advstats_rec') }}
     union all

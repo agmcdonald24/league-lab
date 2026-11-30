@@ -2,6 +2,16 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-11-30 — the nightly publishes again: a check that grew with the season; the weather step's time budget
+
+- **Fix.** Every nightly from 2026-11-25 stopped at `dbt-build` on one test: `assert_pfr_advstats_rows_map_to_gsis`
+  failed above 25 unmapped Pro Football Reference rows, and the count grows a few rows a week (26 of ~4,400 in week
+  12, 0.6%; nothing broken). It now warns only; the new `assert_pfr_advstats_map_share` fails when more than 25 rows
+  and more than 5% of the season's rows are unmapped. Nothing published from 11-28 14:37 UTC until this is merged.
+- **Fix.** `fetch-weather` hung for two hours on 11-29 with Open-Meteo unreachable and the job limit cancelled the night.
+  No live weather call starts once 15 minutes have passed since the first (`LIVE_BUDGET_SECONDS`); the step fails soft,
+  as before. Details: STATUS § "30 November".
+
 ## 2026-10-15 — v3.8's first night: the new input's plain name; one morning run, never two
 
 - **PO — fix.** Run #50 (the trigger's first morning run, 07:37) stopped at `projection-marts`: the marts' test

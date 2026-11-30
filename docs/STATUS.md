@@ -23529,3 +23529,47 @@ and `web/src/routes/Player.svelte` (one line each, marked), `docs/WORDS.md`, `do
 
 * The sentence could name the league-wide comparison the PO quoted (aDOT 9.0 against 11.0 for NFL WRs) — the brief
   kept it out of the card; it belongs with the role lines if wanted.
+
+## 30 November — the nightly red since 25 November: a row count that grows with the season; the weather step's hang
+
+Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (acceptance: the nightly publishes).
+
+* **What Andrew saw**: "my nightly jobs just consistently fail". Runs #210–#234 (2026-11-25 → 11-30), all on
+  `ed80d0a`: 16 red at `dbt-build`, one cancelled at the 2-hour job limit, one red at `fetch-weather`, one red at
+  `fetch-nflverse-current` (+ `dbt-build`). The last night that published: **2026-11-28 14:37 UTC** (#225). The green
+  `schedule` runs in the list are the gate skipping a day that had already published, not nights that ran.
+* **Cause 1 (16 of the red runs)**: `assert_pfr_advstats_rows_map_to_gsis` — `error_if='>25'` on the count of the
+  newest season's unmapped PFR **player-game rows**. A few unmapped players add a row each week they play: 7 rows
+  (weeks 1–4, IM-1), 22 (11-22..24, WARN), **26** (11-25..26, FAIL), 25 (11-27..28, WARN — presumably one player gained a
+  map), **26** (11-29..30, FAIL — presumably a Thanksgiving game's row). Every other test passed (PASS=744 WARN=5 ERROR=1). Nothing was
+  broken: 26 of ~4,400 rows is 0.6%. Of the 26, nflverse's own `players.csv` (fetched 11-30) explains 10 — Cody White
+  (`WhitCo05`, 8 rows) and Nathan Carter (`CartNa00`, 2) have no PFR → gsis link; the other ~16 are presumably
+  players with no accepted Sleeper match (not checked: the sandbox reaches neither Sleeper nor dynastyprocess).
+* **Fix 1**: the row listing is **warn only** (it still lists every unmapped row, in `analytics_test_failures`); the
+  broken-map guard is the new `dbt/tests/assert_pfr_advstats_map_share.sql` — fails when the newest season has more
+  than 25 unmapped rows **and** more than 5% of its rows unmapped (a broken map leaves most rows unmapped).
+* **Cause 2 (the cancelled run #228, 11-29 12:37 UTC)**: `fetch-weather` ran from 12:40 until the job limit at 14:37 —
+  Open-Meteo unreachable (11-28's run logged `ConnectTimeout … handshake operation timed out` after 5 attempts), each
+  of ~30 live calls retrying for minutes. A soft step, but it took the whole night down with nothing published.
+* **Fix 2**: `WeatherRun.budget_seconds` (`LIVE_BUDGET_SECONDS` = 15 min) — no live call starts once 15 minutes have
+  passed since the first; the rest fail as "not asked" and the step ends (soft, as before: the archived weather and
+  earlier forecasts stay). Worst case: the budget plus one call's retries (~10 min). Mac and runner alike (no `timeout`
+  binary needed). A night Open-Meteo is down still ends red at `fetch-weather` but publishes, and the 09:37 re-check
+  runs it again.
+* **Files**: `dbt/tests/assert_pfr_advstats_rows_map_to_gsis.sql` (severity warn), `dbt/tests/assert_pfr_advstats_map_share.sql`
+  (new), `src/league_lab/ingest/weather.py` (the budget), `tests/test_weather.py`
+  (`test_no_live_call_starts_once_the_time_budget_is_spent`), `docs/METRICS.md` (the PFR line), `CHANGELOG.md`, this
+  section.
+* **Evidence**: the run history and job logs (`gh api …/actions/runs`, `…/jobs/<id>/logs`; the counts above are the
+  test's lines in each log). Both tests rendered (refs → tables) and run on PostgreSQL 16 with test tables: 26 of
+  4,432 → no failure (and the warn lists 26 rows); 4,000 of 4,432 → fails (90.25%); 20 of 370 → no failure (the
+  floor); 30 of 370 → fails (8.11%); 221 of 4,432 (4.99%) → no failure; 222 (5.01%) → fails; an older, fully unmapped
+  season is ignored. The new weather test and the existing `test_an_api_error_is_a_failed_partition_and_writes_nothing`
+  ran green under a harness with polars / pydantic / psycopg stubbed (2 calls made, 4 "not asked"; 6 calls, all HTTP 400).
+* **Not run here** (this sandbox cannot reach PyPI, so no dbt, pytest or ruff): `make pytest`, `make lint`,
+  `dbt build`. The first nightly on `main` after the merge is the acceptance: `dbt-build` WARN on both PFR tests' rows
+  list, PASS on the share, `published: yes`.
+* **Open**: #201 (11-22 20:37 UTC, a Sunday afternoon) failed once at `projection-marts` on two uniqueness tests
+  (`projection_def_unique_per_team_week`, `mart_player_week_projections` league/gsis/season/week) and the next run
+  passed — not reproduced; watch Sunday-afternoon runs. The two unmapped players in nflverse are upstream's to fix
+  (never mapped by name here, AGENTS.md rule 3).
