@@ -23576,6 +23576,17 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   (~1.6 rows a week from the players still unmapped) and passes 25 again around weeks 16–17 unless more are mapped.
   **The weather hang happened again**: #291 (12-11 12:37 UTC) sat in `fetch-weather` from 12:40 until the 2-hour job
   limit cancelled it (nothing published; the 16:37 re-check published).
+* **2026-12-15 — merged and run.** Pushed once the Claude GitHub App was installed on the repository; `main`
+  fast-forwarded `ed80d0a..8b11fa8`. **`nightly.yml` was `disabled_inactivity`**: GitHub turns a public repository's
+  scheduled workflows off after 60 days without a commit (`ed80d0a`, 10-15); the last run was #306 (08:54 UTC) and the
+  Worker's 12:37 dispatch was refused (422 "disabled workflow"). Re-enabled (`PUT …/actions/workflows/nightly.yml/enable`)
+  and dispatched: **#307 on `8b11fa8`** — `assert_pfr_advstats_map_share` PASS, `…rows_map_to_gsis` WARN 21, `dbt-build`
+  PASS=756 WARN=5 ERROR=0, every later dbt step 0 errors, `fetch-weather` ok in 41 s, `verified: all 102 relations`
+  (published). The run ended red on `fetch-sleeper` (soft; 2 s): Sleeper answered **404** for both leagues'
+  `/v1/league/<id>` — both loaded in #306 ten hours earlier; not checkable from the sandbox (api.sleeper.app blocked).
+  New `keepalive` job in `nightly.yml` re-enables the workflow on every run (its own `actions: write` token; a refusal
+  is a warning). Whether an API re-enable resets GitHub's 60-day clock is unproven until 2027-02; if the workflow is
+  ever `disabled_inactivity` again, any commit or the Actions tab's "Enable workflow" button brings it back.
 * **Open**: #201 (11-22 20:37 UTC, a Sunday afternoon) failed once at `projection-marts` on two uniqueness tests
   (`projection_def_unique_per_team_week`, `mart_player_week_projections` league/gsis/season/week) and the next run
   passed — not reproduced; watch Sunday-afternoon runs. The two unmapped players in nflverse are upstream's to fix
