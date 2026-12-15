@@ -359,6 +359,38 @@ def test_an_api_error_is_a_failed_partition_and_writes_nothing(tmp_path, clock):
     assert not list((tmp_path / "open_meteo").rglob("*.json.gz")), "a failed call leaves no archive file"
 
 
+def test_no_live_call_starts_once_the_time_budget_is_spent(tmp_path, clock, monkeypatch):
+    """2026-11-29: Open-Meteo unreachable, every call retrying for minutes, and the nightly hit its 2-hour job limit
+    inside fetch-weather with nothing published. Here each answer takes 10 minutes against the default 15-minute
+    budget: the first two calls are made (at 0 and 10 min), the other four are not, and the run ends."""
+    class SlowClock:
+        t = 0.0
+
+        def monotonic(self):
+            return self.t
+
+        def sleep(self, seconds):
+            self.t += seconds
+
+    fake = SlowClock()
+    monkeypatch.setattr(wx, "time", fake)
+    api = Api(error=True)
+
+    def slow(request):
+        fake.t += 600.0
+        return api(request)
+
+    store = MemoryStore()
+    r = wx.WeatherRun(games=GAMES, stadiums=STADIUMS, store=store, raw_dir=tmp_path, now=T0, forecast=True,
+                      client=httpx.Client(transport=httpx.MockTransport(slow)), min_interval=0)
+    assert r.budget_seconds == wx.LIVE_BUDGET_SECONDS == 900
+    r.run()
+    assert len(api.calls) == 2 and r.calls == 2
+    errors = [x.error or "" for x in r.results]
+    assert len(errors) == 6 and {s for _, _, s in store.manifest} == {"failed"}
+    assert sum("HTTP 400" in e for e in errors) == 2 and sum("time budget" in e for e in errors) == 4
+
+
 def test_partial_hours_give_no_sum_but_keep_the_means():
     payload = json.loads((FIX / "archive_IND00_2024.json").read_text())
     g = {x.game_id: x for x in GAMES}["2024_05_PIT_IND"]

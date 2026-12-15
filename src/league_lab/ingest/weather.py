@@ -21,7 +21,8 @@ closed roofs are never requested.
 Batching (Open-Meteo's free tier: ~10k calls a day, counted per location x ~2 weeks x 10 variables):
 **one archive call per stadium per season** covering all its games (date range first..last game), and
 one forecast call per stadium per run for its games in the next 16 days — never one call per game.
-Live calls are spaced ``MIN_REQUEST_INTERVAL`` apart; 429 / 5xx are retried by ``http.fetch_to_archive``.
+Live calls are spaced ``MIN_REQUEST_INTERVAL`` apart; 429 / 5xx are retried by ``http.fetch_to_archive``; no live call
+starts once ``LIVE_BUDGET_SECONDS`` have passed since the first.
 
 Per game the hourly values are taken at the **kickoff hour and the two after it** (requested in UTC:
 kickoff = ``gameday`` + ``gametime`` in US Eastern, which is how nflverse records every game, London
@@ -89,6 +90,11 @@ ARCHIVE_GIVE_UP = timedelta(days=30)     # a game still without values this long
 FORECAST_DAYS = 16                       # the forecast API's horizon (today + 15)
 FORECAST_MIN_AGE = timedelta(hours=6)    # a second run within 6 h replays the stadium's newest forecast instead
 MIN_REQUEST_INTERVAL = 1.5               # seconds between live calls (600/min free-tier ceiling, weighted calls)
+# The live calls' time budget (2026-11-30): once this long has passed since the first live call, the remaining ones are
+# not made (each partition fails as unasked; the archived weather and earlier forecasts stay). Each call may retry for
+# minutes, so with Open-Meteo unreachable a night's ~30 calls took 2 h and the nightly hit its job limit with nothing
+# published (2026-11-29). Worst case now: the budget plus one call's retries.
+LIVE_BUDGET_SECONDS = 15 * 60
 SNOW_CODES = {71, 73, 75, 77, 85, 86}    # WMO weather codes: snow fall / grains / showers
 EASTERN = ZoneInfo("America/New_York")   # nflverse gametime is US Eastern for every game
 
@@ -525,9 +531,11 @@ class WeatherRun:
     now: datetime = field(default_factory=lambda: datetime.now(UTC))
     client: httpx.Client | None = None
     min_interval: float = MIN_REQUEST_INTERVAL
+    budget_seconds: float = LIVE_BUDGET_SECONDS
     results: list[LoadRecord] = field(default_factory=list)
     calls: int = 0
     _last_call: float = 0.0
+    _first_call: float | None = None
 
     # ---- paths and fetching ---------------------------------------------------------
     @property
@@ -542,6 +550,11 @@ class WeatherRun:
 
     def _fetch(self, url: str, path: Path, offline: bool) -> Fetched:
         if not offline:
+            started = time.monotonic()
+            if self._first_call is None:
+                self._first_call = started
+            elif started - self._first_call > self.budget_seconds:
+                raise FetchError(f"not asked: the live calls' time budget ({self.budget_seconds:.0f} s) is spent")
             wait = self.min_interval - (time.monotonic() - self._last_call)
             if wait > 0 and self.calls:
                 time.sleep(wait)

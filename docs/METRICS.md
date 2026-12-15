@@ -4738,7 +4738,9 @@ inventory, with 2026 coverage on the clone, is `docs/DATA_INVENTORY.md`.
     → gsis id through `analytics.player_id_map`, never by name. `has_pfr_rec` / `_rush` / `_pass` say PFR covered his
     game; a PFR count is divided only by the denominator of the games PFR covered (drops / targets in those games), so a
     game PFR has no row for is out of both — never a 0. Unmapped PFR rows are left out and counted
-    (`dbt/tests/assert_pfr_advstats_rows_map_to_gsis.sql`, warns above 0, fails above 25 in the newest season;
+    (`dbt/tests/assert_pfr_advstats_rows_map_to_gsis.sql` warns above 0 in the newest season;
+    `assert_pfr_advstats_map_share.sql` fails when more than 25 rows and more than 5% of the season's rows are unmapped —
+    until 2026-11-30 the first failed above 25 rows, a count that grows every week: 26 of ~4,400 in week 12;
     `api/tests/test_im1.py`): 7 of 1,290 rows in 2026 on the clone (Matthew Hibner and Jack Strand, rookies the
     Sleeper-side map has not picked up — `int_pfr_gsis_map` knows them; Cody White, no PFR id in nflverse's players).
 * `mart_player_ngs_week` gains `avg_time_to_los` and the receivers' `rec_avg_intended_air_yards`; the NGS window rule
