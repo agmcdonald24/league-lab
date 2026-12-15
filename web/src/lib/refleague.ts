@@ -102,7 +102,7 @@ export function refPreferred(): string {
 
 /** The screens that need a league and a team: with a reference key they show the invitation card. IN-2: not Trades —
  *  the Trades tab opens the calculator without a league. */
-export const NEEDS_LEAGUE: ReadonlySet<RouteName> = new Set<RouteName>(["week", "team", "league", "waivers", "watchlist"]);
+export const NEEDS_LEAGUE: ReadonlySet<RouteName> = new Set<RouteName>(["week", "team", "league", "waivers", "watchlist", "draft"]); // DY-1: draft
 
 /** Where "Browse the lab" goes: Players · Stats in the viewer's scoring (Half PPR at first). */
 export const BROWSE_HREF = `/players?league=${refPreferred()}`;

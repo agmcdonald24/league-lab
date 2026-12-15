@@ -468,6 +468,37 @@ test("the decisions tabs say what is coming; the bottom bar on a phone, the top 
   await expect(page).toHaveURL(/\/players\?/); // ---- II-3: the Players tab opens Stats
 });
 
+// ---- DY-1 (Iteration 39): the Draft screen on the Test League's three synthetic drafts (web/fixtures/draft-intel_<league>.json,
+// recorded by api/tests/test_dy1.py): the answer first, the tiles, one mix bar and one profile per manager (you marked),
+// the timing dots, your tendencies, the league's mix; the Research row has the Draft sub-tab; no sideways scroll
+test("Draft: the answer first, a mix bar and a profile per manager, the timing dots, your tendencies (Test League)", async ({ page, isMobile }, info) => {
+  await page.goto(`/draft?league=${TEST_LEAGUE}&team=3`);
+  await expect(page.getByTestId("draft-answer")).toContainText("3 drafts (2024–2026), 450 picks");
+  await expect(page.getByTestId("draft-answer")).toContainText("9 of 10 managers have a clear tendency");
+  await expect(page.getByTestId("tile-returning").getByTestId("stat-value")).toHaveText("9 / 10");
+  await expect(page.getByTestId("mix-row")).toHaveCount(10);
+  await expect(page.locator('[data-testid="mix-row"][data-you]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="mix-row"][data-you]')).toContainText("(you)");
+  await expect(page.getByTestId("profile-row")).toHaveCount(10);
+  await expect(page.locator('[data-testid="profile-row"][data-you]')).toContainText("Manager 3 (you)");
+  await expect(page.locator('[data-testid="profile-row"][data-you]')).toContainText("Early elite TE");
+  await expect(page.getByTestId("dot-qb")).toHaveCount(29); // one per manager per draft: nine × 3 + Manager 10's two
+  await expect(page.getByTestId("dot-te")).toHaveCount(29);
+  await expect(page.getByTestId("draft-you")).toContainText("TE in R3 every year");
+  await expect(page.getByTestId("draft-takeaways")).toContainText("Predictable patterns");
+  await expect(page.getByTestId("draft-league-mix")).toContainText("All managers");
+  await expect(page.getByTestId("draft-profiles")).toContainText("No longer in the league: Old Manager (2024)");
+  await expect(page.getByTestId("sub-draft")).toBeVisible(); // the Research row's sub-tab, lit
+  await noSidewaysScroll(page);
+  await shot(page, "draft", info.project.name);
+  // a league whose draft history is not read says so (no fixture: the API's 404 is an error card, never a blank page)
+  await page.goto(`/draft?league=${SCRUBS}&team=2`);
+  await expect(page.getByTestId("draft-head")).toBeVisible();
+  await expect(page.getByTestId("error-card")).toBeVisible();
+  if (isMobile) await noSidewaysScroll(page);
+});
+// ---- end DY-1
+
 // every screen, light and dark, at this project's size: no sideways scroll, the screen's answer on screen; screenshots
 const SCREENS: { name: string; url: string; ready: string }[] = [
   { name: "week", url: dyn("/"), ready: "decision-card" },

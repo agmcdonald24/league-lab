@@ -38,7 +38,9 @@ export type RouteName =
   // ---- IO-3: the blog's editor ("/blog/new", "/blog/edit/<id>": the post's id in `slug`)
   | "write"
   // ---- IP-2: the rankings for everyone ("/rankings": a tab while browsing, a Players sub-tab with a league)
-  | "rankings";
+  | "rankings"
+  // ---- DY-1 (Iteration 39): the league's draft history and each manager's tendencies ("/draft", a Research sub-tab)
+  | "draft";
 
 const NAMED: Record<string, RouteName> = {
   "/leagues": "leagues",
@@ -61,6 +63,7 @@ const NAMED: Record<string, RouteName> = {
   "/home": "home", // ---- IN-1
   "/blog": "blog", // ---- IN-1
   "/rankings": "rankings", // ---- IP-2
+  "/draft": "draft", // ---- DY-1
 };
 
 export interface Route {

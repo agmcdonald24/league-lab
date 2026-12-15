@@ -598,6 +598,29 @@ regret, the coin flips' calibration, news-affected cases; the first numbers are 
 so on About); the stash writer's drop rule, the waiver deadline, MFL's freshness line, the MFL grade's qualification,
 usage retention. Next: the cold-start prior on the line (v3.2), events-aware news cases in the record, Wave J.
 
+### Iteration 39 — the off-season direction: dynasty, recaps, draft intelligence (2026-12-15, Tuesday; one developer)
+
+Andrew's ask: optimise the site for dynasty and not only redraft (dynasty rankings pulled from somewhere, superflex
+recommendations, upcoming rookie evaluations), a season-recap page and a draft-trends page from two mock
+screenshots, and the draft-trends mock as the design direction. The design note is `docs/DYNASTY.md`: what dynasty
+support exists (per-league scoring, superflex solved by eligibility, the house dynasty league's marts), what is
+missing (multi-year value, pick values, age), the value-source options with their terms (**Andrew's decision**, § 3),
+rookie timing (no 2027 class before the NFL draft in late April 2027), the recap mock audited section by section
+against the data we fetch, and the draft-intelligence rules. The October review's line stands: no complete dynasty
+valuation engine of our own; values come from a feed with terms we can quote.
+
+| ID | Task | Acceptance |
+|---|---|---|
+| DY-1 | **Draft intelligence** (the draft-trends mock). Sleeper client: `drafts`, `draft_picks` (cached a day; fixture mode). `src/league_lab/draft_intel.py`: the league chain (`previous_league_id`, newest first, ≤ 6 seasons), early rounds (5, or a shorter draft's all), keepers out, managers by Sleeper user, archetypes in a fixed order, first-QB / first-TE round per draft, opener, repeat picks, returning, four takeaways. `GET /api/draft-intel?league=&team=` (research bucket, memo region an hour; non-Sleeper → `available: false, reason: provider`; no completed draft → `reason: no_draft`). `/draft` under Research: the answer first, tiles, a stacked bar per manager, the QB/TE timing dots, profiles with a style chip, your donut, the league's donut, takeaways, "how to use this". | **Done 2026-12-15**: root 12 + api 8 tests on hand-built records and a three-season synthetic chain of the Test League (`api/tests/fixtures/make_dy1_fixtures.py`); every archetype hit once; the fixtures e2e on phone and desktop; lint / build / gate clean. Not checked on a live league (no Sleeper in the sandbox). Evidence: `docs/STATUS.md` § "DY-1". |
+| DY-2 | **Season recap** (the recap mock as a screen, Sleeper leagues). Standings, scoring and matchup chaos, the waiver-wire arms race, franchise history across the chain, superlatives, positional war, MVP, draft steals and busts (picks × points since drafted, rostered weeks only, said so), hall of shame; the trade market only once DY-3 exists. On demand from `season_matchups` + `transactions` per season (cached a day) for any Sleeper league; the house leagues may read the marts. A shareable image is a second task after the screen. | every section's number is reproducible from Sleeper's own pages; a section with no data says so (a league in week 2 has no "arms race"); fixtures e2e; the memo budget measured for a six-season chain. |
+| DY-3 | **A dynasty value feed.** Andrew picks the source and quotes its terms in `docs/DYNASTY_TERMS.md` first. Loader → raw table (fetch time, source id, 1QB and superflex values, picks); identity through `player_id_map` with a name-quarantine step for sources keyed by name; a `dim_dynasty_value` mart; the API serves a value with its source and date; screens: Player card, Trade Finder (a dynasty league's verdict shows this-season value *and* the market's value side by side, never blended), Rankings' dynasty tab. | the feed's top 50 match the source's page on the fetch day; a player with no value shows "no dynasty value" not 0; the superflex set is used only for superflex leagues; terms quoted with date and URL. |
+| DY-4 | **Pick values and the trade market.** Sleeper `traded_picks` (who owns which future pick) + DY-3's pick values; the recap's trade-market section; Trade Finder offers picks in a dynasty league. | every roster's owned picks match Sleeper's page; a pick's value names the source. |
+| DY-5 | **Rookie evaluations** — after the NFL draft (late April 2027). DY-3's rookie values + landing spot; before the draft, a labelled third-party pre-draft board only if Andrew wants one. | the page says which feed ranked them and when; no rookie appears before the feed has him. |
+| DY-6 | **The design pass**: the draft screen's look (tiles, bars, dots, chips, donuts, the three-step strip) carried to the other screens one at a time, after Andrew has used `/draft` on his leagues. `docs/DESIGN.md` updated first. | each screen's e2e screenshot reviewed on phone and desktop; no sideways scroll; unknown is still not zero. |
+
+**Next**: Andrew's answers — the value source (DY-3's terms), on demand or nightly for the recap, and which parts of
+the draft screen's look he wants everywhere. Then DY-2.
+
 ### Iteration 38 — Wave J-B, where we lose to Sleeper and the first fix (2026-10-14, Wednesday 10:04 – afternoon ET)
 
 The roadmap's "fixing or borrowing where we lose": week 5, the first clean week, had Sleeper ahead at every position.

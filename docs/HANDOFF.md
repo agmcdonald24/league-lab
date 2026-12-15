@@ -41,6 +41,16 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   league's scoring (`points_current_scoring`) and say so.
 * Test agents walked every page on both leagues on 2026-09-26; every finding is fixed, the
   per-league pricing last (S-01a; evidence in `docs/STATUS.md` § "S-01a").
+* **Iteration 39 (2026-12-15), the off-season direction — read `docs/DYNASTY.md` first.** Andrew wants the site
+  optimised for dynasty (rankings from a feed, superflex, rookie evaluations), a season-recap page and a draft-trends
+  page from two mocks, and the draft mock's look everywhere. **Built: DY-1**, `/draft` under Research (Sleeper leagues
+  only; `GET /api/draft-intel`; the rules in `src/league_lab/draft_intel.py`; synthetic three-season fixtures of the
+  Test League from `api/tests/fixtures/make_dy1_fixtures.py` — never seen a live league). **Not built, waiting on
+  Andrew**: the dynasty value source and its terms (DY-3; the sandbox reaches no feed host), on demand or nightly
+  for the recap (DY-2), which parts of the draft look go everywhere (DY-6). Rookie evaluations (DY-5) cannot exist
+  before the NFL draft (late April 2027). The October review's "no complete dynasty valuation engine" stands.
+  Trap: the fixtures e2e writes hand-back screenshots into `docs/handbacks/`; `git checkout -- docs/handbacks` before
+  a commit, and set `SHOTS_DIR` outside the repository.
 
 ## The tasks, in order (details and acceptance in `docs/PROJECT_PLAN.md` § Iteration 9b)
 

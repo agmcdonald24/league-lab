@@ -1002,6 +1002,13 @@ from . import outlook as outlook_mod  # noqa: E402 - the block stays self-contai
 app.include_router(outlook_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])
 # ---- end IN-6
 
+# ---- DY-1 (Iteration 39): draft intelligence — the league's draft history and each manager's tendencies, from Sleeper
+# on demand (league_lab_api/draft_intel.py; the rules in league_lab.draft_intel)
+from . import draft_intel as draft_intel_mod  # noqa: E402 - the block stays self-contained
+
+app.include_router(draft_intel_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])
+# ---- end DY-1
+
 
 # ---- IO-1 (Wave I-O): the context record — GET /api/context/record (league_lab_api/context_record.py; read bucket)
 from . import context_record as context_record_mod  # noqa: E402 - the block stays self-contained

@@ -62,6 +62,9 @@ TTL_S: dict[str, float] = {
     "state": 3600,              # the NFL week Sleeper is on
     "season_matchups": 3600,    # Wave G (G2): a played week's matchups (standings, all-play, luck): settled
     "transactions": 3600,       # Wave G (G2): a round's transactions (claims, drops, trades)
+    # ---- DY-1 (Iteration 39): a league's drafts and a draft's picks — a finished draft never changes; a day
+    "drafts": 24 * 3600,
+    "draft_picks": 24 * 3600,
 }
 
 # ---- IL-4 (Wave I-L): the player directory trimmed at the load. Sleeper sends ~53 fields for ~12,200 players (16 MB
@@ -286,8 +289,8 @@ class Sleeper:
             if not f.exists():
                 if fixture.startswith(("league_", "user_")) and not fixture.startswith("user_leagues_"):
                     return None                # what Sleeper answers for an id / username it does not have
-                if fixture.startswith(("matchups_", "transactions_")):
-                    return []                  # a week Sleeper has no pairings (or no transactions) for
+                if fixture.startswith(("matchups_", "transactions_", "drafts_", "draft_picks_")):
+                    return []                  # a week Sleeper has no pairings (or no transactions, no draft) for
                 raise SleeperUnavailable(f"no fixture {f}")
             return parse(f.read_text())
         req = urllib.request.Request(f"{self.base}{path}", headers={"User-Agent": "league-lab/api"})
@@ -422,6 +425,20 @@ class Sleeper:
         league_id = check_id(league_id)
         return list(self._get(f"/league/{league_id}/transactions/{int(round_)}", f"transactions_{league_id}_{int(round_)}.json",
                               "transactions") or [])
+
+    # ---- DY-1 (Iteration 39): the draft history (docs/DYNASTY.md § "Draft intelligence")
+    def drafts(self, league_id: str) -> list[dict]:
+        """A league-season's drafts (``/league/<id>/drafts``: normally one; type, status, rounds, the order), cached a
+        day — a finished draft never changes. ``[]`` when the league has none."""
+        league_id = check_id(league_id)
+        return list(self._get(f"/league/{league_id}/drafts", f"drafts_{league_id}.json", "drafts") or [])
+
+    def draft_picks(self, draft_id: str) -> list[dict]:
+        """Every pick of a draft (``/draft/<id>/picks``: pick_no, round, draft_slot, roster_id, picked_by, player_id,
+        is_keeper, the player's metadata as drafted), cached a day."""
+        draft_id = check_id(draft_id)
+        return list(self._get(f"/draft/{draft_id}/picks", f"draft_picks_{draft_id}.json", "draft_picks") or [])
+    # ---- end DY-1
 
     def players(self) -> dict[str, dict]:
         """Sleeper's player directory, trimmed (``DIRECTORY_FIELDS``): the one shared read-only copy (IL-4: no copy per

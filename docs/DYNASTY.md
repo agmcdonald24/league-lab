@@ -1,0 +1,127 @@
+# Dynasty, recaps and draft intelligence — the off-season direction (Iteration 39, 2026-12-15)
+
+Andrew's ask (2026-12-15): "really optimize the site for dynasty and not only just redraft", dynasty rankings pulled
+from somewhere, superflex recommendations, upcoming rookie evaluations, a season-recap page and a draft-trends page
+(two mock screenshots), and the draft-trends mock as the design direction for the whole site.
+
+This note says what the codebase already does for dynasty leagues, what it cannot do yet and why, which decisions
+are Andrew's before anything is built, and the specification of the two mock pages against the data we have.
+The task list and acceptance live in `docs/PROJECT_PLAN.md` § "Iteration 39". **Built in this iteration: DY-1,
+the draft-intelligence screen.** Everything else here is a plan, not a promise.
+
+## 1. What already exists for a dynasty league
+
+* **Every number is priced in the league's own scoring** (S-01a, 2026-09-27): a dynasty league with full PPR, a 6-pt
+  pass TD and yardage bonuses sees its own points on every screen. `anyleague.scoring_label` names it
+  ("12-team superflex dynasty · full PPR · 6-pt pass TD").
+* **Superflex is solved, not assumed** (B1): `lineup.solve` treats `SUPER_FLEX` as a slot any of QB/RB/WR/TE can fill
+  and never as "a second QB slot". A QB3 does not raise a superflex roster's starting strength. Trades, waivers, My
+  Week and rest-of-season value all go through that solver, so the QB premium in a superflex league is already in
+  every verdict for *this season*.
+* **The house dynasty league** (Forever Unclean Dynasty, 12 teams, superflex, chain 2021–2026) is one of the two
+  leagues the nightly builds: its standings, matchups, transactions and draft marts exist
+  (`mart_league_standings`, `fct_league_matchup`, `mart_league_transactions`, `mart_league_draft`).
+* **The season horizon is this season.** Rest-of-season projections (E1) stop at week 18. Nothing in the app values a
+  player beyond the current season, values a draft pick, or knows a player's age.
+
+## 2. What is missing, and what each piece needs
+
+| Piece | What it needs | Where it would come from |
+|---|---|---|
+| Multi-year player value (dynasty rankings) | a value per player that reflects age, contract-free longevity and the market, not this season's points | a third-party value feed (§ 3), or our own model from age + production — not built, and explicitly out of the October review's scope ("do not expand into … a complete dynasty valuation engine") |
+| Pick values (2027 1st, 2028 2nd …) | a market value per future pick, by draft slot once the order is known | the same feed; Sleeper's `traded_picks` endpoint gives who owns which pick, not what it is worth |
+| Age and experience | per-player birth date and years in the league | Sleeper's player directory carries `age`, `birth_date` and `years_exp` on the live feed (our fixture copy is trimmed to the fields the app reads today; verify on the live directory before relying on it); nflverse rosters carry them too |
+| Superflex dynasty rankings | the value feed in a superflex flavour (QBs move a full tier) | FantasyCalc and KeepTradeCut both publish 1QB and superflex sets |
+| Rookie evaluations | a ranked rookie class with a short word on each | a third-party pre-draft board until the NFL draft (late April 2027), then the same feed's post-draft rookie values; we hold no scouting data and should not pretend to |
+
+## 3. The dynasty value source — Andrew's decision, with the terms
+
+This is the one decision nothing else can start without. The honest options (read in December 2026; the terms of
+each must be re-read and quoted here before use, as `docs/SLEEPER_TERMS.md` does for Sleeper):
+
+| Source | What it offers | Access | Terms question |
+|---|---|---|---|
+| **FantasyCalc** | crowd-sourced trade values from real Sleeper/MFL trades, 1QB and superflex, dynasty and redraft, pick values included, updated continuously | a public JSON API, no key | the site states no formal licence for commercial use; a note to the author before a paid product reads it |
+| **DynastyProcess** | open data (values, ADP, a calculator) on GitHub | CSV files, open licence (MIT for the code; check the data's) | the cleanest terms; the values are derived from FantasyPros ECR, whose own terms apply |
+| **KeepTradeCut** | the market's most-quoted dynasty values, 1QB and superflex, picks | **no API**; the values sit in the page | scraping is against their terms; a partnership request is the only clean route |
+| **Sleeper** | nothing: Sleeper publishes no dynasty values | — | — |
+| **Our own model** | age curves × our projections | ours | none, but it is the "complete dynasty valuation engine" the review excluded, and it would not be the market's number managers quote in trade chats |
+
+Recommendation: **DynastyProcess for the first build** (open terms, picks included, superflex flavour), FantasyCalc
+as the second feed once Andrew has written to them. KeepTradeCut only with a written yes. The loader stores the
+feed's values as a raw table with the fetch time and the source's own id, maps players through
+`analytics.player_id_map` (never by name — KTC and DynastyProcess key by name, so the map needs a `dp_id` / name
+quarantine step like the existing `pfr_id` one), and every screen that shows a value names the source and its date.
+
+The sandbox cannot reach any of these hosts (the proxy allows package registries and GitHub only), so the loader is
+built against fixtures and run for real on the Mac or the nightly.
+
+## 4. Rookie evaluations — timing
+
+The 2027 rookie class does not exist as a draftable set until the NFL draft (late April 2027). Before it:
+pre-draft rankings are a third-party opinion feed and should be labelled as one. After it: the value feed's rookie
+values, the landing spot (team, depth chart from the Sleeper directory) and, from September, our own weekly numbers.
+A rookie page before May 2027 would be a list of someone else's ranks with our name on it. The plan puts it after the
+draft (DY-5), with the feed from § 3 doing the ranking.
+
+## 5. The season recap — the mock against our data
+
+The recap mock is a long infographic. Each section, what data it needs, and whether we have it:
+
+| Mock section | Needs | House league (database) | Any Sleeper league (on demand) |
+|---|---|---|---|
+| Season recap tiles + standings | wins, points for/against, rank | `mart_league_standings` | `season_matchups` (one call per played week) — the standings code from Wave G (G2) |
+| Scoring & matchup chaos (highest/lowest weeks, closest games, luck) | roster × week points | `fct_league_matchup` | the same matchups |
+| Waiver-wire arms race (claims, FAAB spent, best pickup) | transactions with FAAB bids and the player's points after the claim | `mart_league_transactions` + `fct_player_game_league` | `transactions` per week + the matchups' `players_points` |
+| Franchise history (all-time records per manager) | every season of the chain | the chain is loaded for the house leagues (2021–2026 for the dynasty) | `draft_intel.fetch_chain` already walks `previous_league_id`; standings per season cost ~18 calls each |
+| League superlatives | derived from the two rows above | yes | yes |
+| Positional war (which roster won at each position) | per-roster points by position per week | `fct_player_game_league` × rosters | the matchups' `players_points` with positions from the directory |
+| MVP power rankings | a player's share of his roster's points | same | same |
+| Dynasty draft steals / busts | draft pick × points since drafted, against the pick's slot | `mart_league_draft` × `fct_player_game_league` | DY-1's picks × the matchups' `players_points` (rostered weeks only — a player cut after week 3 shows three weeks; say so) |
+| The dynasty trade market | trades with both sides valued | the trades exist; **the values need § 3** | same |
+| Hall of shame (worst weeks, worst start-sit) | the matchups; the realised vs optimal lineup | `fct_league_matchup`, `mart_league_optimal_lineup` | the matchups; the exact solver on each week's roster |
+
+So the recap is buildable for every Sleeper league from data we already fetch, except the trade-market values. Two
+decisions in the plan (DY-2): **on demand or nightly** (on demand costs ~18 matchup calls + ~18 transaction calls per
+season per league, cached a day; fine inside Sleeper's 1,000/min), and **the share** — the mock is a long image for
+a group chat, which means a server-rendered PNG, not a screen. The first build is the screen; the image is a second
+task.
+
+## 6. Draft intelligence — built (DY-1)
+
+The draft-trends mock became `/draft` under Research (Sleeper leagues only; MFL / ESPN / Yahoo say so). The rules
+are in `src/league_lab/draft_intel.py` and are counts, not projections:
+
+* **The chain**: the league and every `previous_league_id` behind it, newest first, at most six seasons; each
+  season's drafts and picks (`/league/<id>/drafts`, `/draft/<id>/picks`), users and rosters.
+* **Early rounds** = the first five rounds (all rounds of a shorter draft); keepers are not picks.
+* **A manager** is a Sleeper user (`picked_by`, else the roster's owner), so a manager who changed team names is one
+  row and a manager who left is listed as gone.
+* **Archetype**, in this order (the first rule that fits): early elite QB (QB by round 3 in more than half of the
+  drafts) → early elite TE (by round 4) → RB-oriented / WR-oriented (more than 60% of early picks) → late-round QB
+  (never before round 9) → late TE → RB/WR depth (RB + WR ≥ 90%) → flexible.
+* **Returning** = drafted in every season shown and owns a roster now. **Repeat picks** = the same player in two or
+  more seasons' drafts.
+* **Takeaways** are four sentences built from those counts (patterns, the league's build, leverage points, loyalty);
+  a league with no pattern says so.
+
+What it does not do: no projections, no ADP, no "value" of a pick, no auction prices beyond listing the draft as an
+auction, no rookie drafts' positional reading beyond the same counts (a rookie draft of 4 rounds reads all 4). The
+numbers are checkable against Sleeper's draft board.
+
+## 7. The design direction
+
+The draft mock is dense, dark, chart-first: tiles, a stacked bar per manager, a dot plot, chips, two donuts, a
+"how to use this" strip. `docs/DESIGN.md` already asks for answer-first screens with the counts under the answer;
+the mock's parts that fit it were taken (tiles, bars, dots, donut, profile chips, the three-step strip). Two things
+were not: a dark theme by default (the app follows the system theme and every token has a dark value already) and
+"Simulate drafts — coming soon" (we promise nothing on a screen). Making every screen look like this one is a
+separate pass (DY-6 in the plan), screen by screen, after Andrew has used `/draft` on his own leagues and said
+which parts he actually wants everywhere.
+
+## 8. What this iteration does not claim
+
+* No live check: the sandbox reaches neither Sleeper nor a database. DY-1 was built on synthetic three-season
+  fixtures (`api/tests/fixtures/make_dy1_fixtures.py`) whose managers were written to hit each archetype; a real
+  league will be messier (co-owners, mid-season owner swaps, auction drafts, keepers in round slots).
+* No dynasty values, no pick values, no rookie page, no recap: those are DY-2 … DY-5 and wait on § 3.

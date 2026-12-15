@@ -48,6 +48,7 @@
     watchlist: () => import("./routes/Watchlist.svelte"), // ---- IL-5: the watchlist, in the league frame (the drawer)
     dfs: () => import("./routes/Dfs.svelte"), // ---- IM-5: DFS (in the frame with a league; alone without one, below)
     rankings: () => import("./routes/Rankings.svelte"), // ---- IP-2: the rankings for everyone (in the frame; Half PPR without a league)
+    draft: () => import("./routes/Draft.svelte"), // ---- DY-1 (Iteration 39): the draft history and each manager's tendencies
   } as const;
   type LazyName = keyof typeof LAZY;
   const isLazy = (n: string): n is LazyName => n in LAZY;

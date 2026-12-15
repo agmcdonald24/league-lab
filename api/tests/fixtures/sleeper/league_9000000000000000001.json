@@ -2,7 +2,7 @@
  "draft_id": "9000000000000000002",
  "league_id": "9000000000000000001",
  "name": "Test League",
- "previous_league_id": null,
+ "previous_league_id": "9000000000000000011",
  "roster_positions": [
   "QB",
   "RB",

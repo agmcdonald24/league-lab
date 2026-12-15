@@ -43,6 +43,7 @@
         { name: "trends", label: "Trends", path: "/trends" },
         { name: "matchups", label: "Matchups", path: "/matchups" },
         { name: "compare", label: "Compare", path: "/compare" },
+        { name: "draft", label: "Draft", path: "/draft" }, // ---- DY-1 (Iteration 39): the draft history (a league's own)
       ],
     },
     // ---- IM-5 (Wave I-M): DFS, one screen (no league needed)
@@ -53,7 +54,7 @@
   // keeps its place in the list; one this list does not name goes last); a screen that needs a team is left out
   const REF_ORDER = ["home", "rankings", "players", "trades"]; // ---- IP-2: + rankings; IX-5: DFS moved to the ⋯ menu
   const REF_HIDDEN = new Set<string>(["myteam", "waivers", "dfs"]);
-  const REF_SCREENS_HIDDEN = new Set<string>(["trades", "week", "team", "league", "waivers", "watchlist"]);
+  const REF_SCREENS_HIDDEN = new Set<string>(["trades", "week", "team", "league", "waivers", "watchlist", "draft"]); // DY-1: draft
   export function refSections<T extends { key: string; screens: { name: RouteName }[] }>(all: T[]): T[] {
     const rank = (k: string) => (REF_ORDER.indexOf(k) < 0 ? REF_ORDER.length : REF_ORDER.indexOf(k));
     return all

@@ -1178,3 +1178,16 @@ cells; their labels:
 | About, the record cannot be read | "Our record is not available right now." | "no record" |
 | nothing graded yet | the table is not drawn (the record's own empty sentence stays) | a table of dashes |
 <!-- ---- end JB-2 -->
+
+## Draft tendencies (DY-1, Iteration 39, 2026-12-15; `src/league_lab/draft_intel.py`, `routes/Draft.svelte`; docs/DYNASTY.md § 6)
+
+| Where | Words | Never |
+|---|---|---|
+| the answer | "3 drafts (2024–2026), 450 picks. 9 of 10 managers have a clear tendency; 9 of 10 drafted in every season shown. Use it to see who takes a QB or TE before you and where value waits." | "archetype", "signal", "ADP" |
+| a manager's style (the chip; code: `archetype`) | **Early elite QB · Early elite TE · RB-oriented · WR-oriented · Late-round QB · Late TE · RB/WR depth · Flexible**, one per manager, from the counts | a grade, a verdict ("bad drafter") |
+| the key tendency | "Opens RB-RB. 12 of 15 early picks are RBs. First QB around R8." (a shorter draft: "6 of 10 early picks …"); a manager with fewer drafts than seasons shown: "(2 of 3 drafts)" | a projection or a value |
+| the timing dots | "The round of each manager's first quarterback and first tight end, one dot per draft."; a draft with no pick at the position is a hollow mark in the **none** column | a 0 for "never drafted one" |
+| the early rounds | "Picks in rounds 1–5, 2024–2026. Keepers are not picks." | "R1–5 share" without the counts |
+| another provider | "Draft tendencies read Sleeper's draft boards; this league is on MFL." | a blank screen |
+| no completed draft | "Sleeper has no completed draft for this league yet." + "Come back once the draft is done: the picks are read from Sleeper the same day." | 0 drafts in a tile |
+<!-- ---- end DY-1 -->

@@ -2,6 +2,25 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-15 — Iteration 39: draft tendencies; the dynasty direction
+
+- **DY-1 — draft tendencies.** `/draft` under Research (Sleeper leagues): the league's draft history across the
+  `previous_league_id` chain (≤ 6 seasons, `drafts` + `draft_picks` in the client, cached a day), each manager's
+  early-round position mix (rounds 1–5, keepers out), first-QB / first-TE round per draft, a style from a fixed rule
+  order (early elite QB → early elite TE → RB- / WR-oriented → late-round QB → late TE → RB/WR depth → flexible), the
+  opener, repeat picks, who returns, four takeaways; the screen in the mock's shape (tiles, stacked bars, the timing
+  dot plot, profile chips, two donuts, "how to use this"). `GET /api/draft-intel?league=&team=` (research bucket;
+  memo region an hour; `available: false` with `reason` provider / no_draft). Managers are Sleeper users (`picked_by`,
+  else the roster's owner); a manager who left is listed as gone; unknown is a hollow mark, never 0. Rules:
+  `src/league_lab/draft_intel.py`; words: docs/WORDS.md § "Draft tendencies"; tests: `tests/test_dy1_draft_intel.py`
+  (12), `api/tests/test_dy1.py` (8, on a synthetic three-season chain of the Test League —
+  `api/tests/fixtures/make_dy1_fixtures.py`), the fixtures e2e. **Not checked on a live league** (no Sleeper here).
+- **The direction.** `docs/DYNASTY.md`: what dynasty support exists, what is missing, the value-source options with
+  their terms (Andrew's decision), rookie timing, the recap mock audited against the data we fetch, the design
+  direction. `docs/PROJECT_PLAN.md` § "Iteration 39": DY-2 recap, DY-3 value feed, DY-4 picks and the trade market,
+  DY-5 rookies (after the NFL draft), DY-6 the design pass.
+- Two navigation e2e specs list the new Research sub-tab.
+
 ## 2026-10-15 — v3.8's first night: the new input's plain name; one morning run, never two
 
 - **PO — fix.** Run #50 (the trigger's first morning run, 07:37) stopped at `projection-marts`: the marts' test

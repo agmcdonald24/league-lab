@@ -3295,3 +3295,75 @@ export interface RecordRow {
   pairs_neither_right?: number | null;
 }
 // ---- end JB-2
+
+// ---- DY-1 (Iteration 39): the draft history and each manager's tendencies — GET /api/draft-intel?league=&team=
+// (api/league_lab_api/draft_intel.py; the rules in src/league_lab/draft_intel.py)
+export type DraftPosition = "RB" | "WR" | "QB" | "TE" | "other";
+export type DraftArchetype = "early_qb" | "early_te" | "rb" | "wr" | "late_qb" | "late_te" | "depth" | "flexible";
+export interface DraftRecord {
+  season: number;
+  draft_id: string;
+  league_id: string;
+  type: string | null; // snake | linear | auction
+  status: string | null;
+  rounds: number;
+  teams: number | null;
+  picks: number; // keepers left out
+  keepers: number;
+  kind: "startup" | "rookie" | "redraft" | "auction";
+  early_rounds: number; // rounds 1–5, or every round of a shorter draft
+}
+export interface DraftManager {
+  user_id: string;
+  display_name: string;
+  team_name: string;
+  you: boolean;
+  in_league_now: boolean;
+  seasons: number[];
+  drafts: number;
+  returning: boolean;
+  picks: number;
+  early: Record<DraftPosition, number>;
+  early_total: number;
+  early_share: Record<DraftPosition, number | null>;
+  first_qb_round: Record<string, number | null>; // by season; null = never took one
+  first_te_round: Record<string, number | null>;
+  first_qb_median: number | null;
+  first_te_median: number | null;
+  opener: string | null; // "RB-RB" when the same two-position start in most of his drafts
+  archetype: { key: DraftArchetype; label: string };
+  tendency: string;
+  repeat_picks: { player_name: string; seasons: number[] }[];
+}
+export interface DraftTakeaway {
+  key: string;
+  head: string;
+  words: string;
+}
+export interface DraftIntel {
+  available: boolean;
+  reason?: "provider" | "no_draft";
+  words?: string; // when not available
+  league_id: string;
+  league_name?: string | null;
+  league_type?: "redraft" | "keeper" | "dynasty";
+  scoring_label?: string | null;
+  seasons?: number[];
+  drafts?: DraftRecord[];
+  total_picks?: number;
+  kept?: number;
+  teams?: number | null;
+  returning?: { n: number; of: number };
+  early_rounds?: number;
+  league_early?: Record<DraftPosition, number>;
+  league_early_total?: number;
+  league_mix?: Record<DraftPosition, number | null>;
+  managers?: DraftManager[];
+  timing?: { user_id: string; season: number; first_qb_round: number | null; first_te_round: number | null }[];
+  you?: DraftManager | null;
+  roster_id?: number | null;
+  takeaways?: DraftTakeaway[];
+}
+export const draftIntelPath = (league: string, team: number | null) =>
+  `/api/draft-intel?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
+// ---- end DY-1

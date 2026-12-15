@@ -3,6 +3,16 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 15 · how your league drafts
+
+- **A Draft page under Research.** Every draft your league has run on Sleeper, read together: who opens RB-RB, who
+  takes a quarterback in round 2, who waits on a tight end until round 11, and whether they do it every year.
+- **One style per manager**, from the counts: early elite QB, early elite TE, RB-oriented, WR-oriented, late-round QB,
+  late TE, RB/WR depth, or flexible. Your own row is marked, with your early-round mix beside the league's.
+- **Keepers are not picks**, a draft with no quarterback taken shows as "none", and a manager who left the league is
+  listed as gone. Nothing on the page is a projection: every number can be checked against the draft board.
+- Only for leagues on Sleeper for now; MFL, ESPN and Yahoo leagues say so.
+
 ## Oct 14 · how we compare with Sleeper, on the screen
 
 - **A close call says when Sleeper's numbers lean the other way**, and how that has gone this season on the calls

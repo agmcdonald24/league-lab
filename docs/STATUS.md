@@ -23529,3 +23529,59 @@ and `web/src/routes/Player.svelte` (one line each, marked), `docs/WORDS.md`, `do
 
 * The sentence could name the league-wide comparison the PO quoted (aDOT 9.0 against 11.0 for NFL WRs) — the brief
   kept it out of the card; it belongs with the role lines if wanted.
+
+## DY-1 (Iteration 39) — draft tendencies; the dynasty direction (2026-12-15, Tuesday; one developer, cloud sandbox)
+
+* **Why**: Andrew, 2026-12-15: "really optimize the site for dynasty and not only just redraft … Dynasty rankings would
+  likely need pulled from someplace … Superflex rankings recomendations etc. Upcoming rookie evals. Also the features
+  in the screenshots for league recaps and draft trends are features that I really want implemented. The draft trend
+  is also a direction I would like to take the design of this whole thing." Two mock screenshots: a season-recap
+  infographic and a "Draft Intelligence" page. **This session built the draft page (DY-1) and wrote the direction
+  (`docs/DYNASTY.md`, plan § Iteration 39)**; the recap, the value feed, picks and rookies are DY-2 … DY-5 and wait on
+  Andrew's decisions (the value source and its terms first).
+* **Plan sections**: PROJECT_PLAN § "Iteration 39" (new); DYNASTY.md §§ 1–8 (new); WORDS § "Draft tendencies";
+  CHANGELOG 2026-12-15; whats_new "Dec 15".
+* **Files**: `src/league_lab/sleeper_client.py` (`drafts`, `draft_picks`, TTL a day, fixture mode's empty list for a
+  missing `drafts_` / `draft_picks_` file), `src/league_lab/draft_intel.py` (new: `fetch_chain`, `build`, `archetype`,
+  `tendency_words`, `takeaways`), `api/league_lab_api/draft_intel.py` (new route), `main.py` (one include),
+  `ratelimit.py` (`/api/draft-intel` in the research bucket), `api/tests/fixtures/make_dy1_fixtures.py` (new
+  generator) + 13 new fixture files under `api/tests/fixtures/sleeper/` and the Test League's `previous_league_id`
+  set to `9000000000000000011`, `web/src/routes/Draft.svelte`, `web/src/components/draft/{MixBars,TimingDots,Donut}.svelte`,
+  router / TopBar / refleague / App / api.ts (one line each), `web/e2e/fixtures.ts` (+ one route),
+  `web/fixtures/draft-intel_9000000000000000001.json` (recorded by `test_record_e2e_answer`),
+  `web/e2e/fixtures.spec.ts` (+ one test), `web/e2e/ib1/fixtures.spec.ts` and `web/e2e/ix5/fixtures.spec.ts` (the
+  Research sub-tab list + Draft), `api/RELEASE`.
+* **Schema**: `GET /api/draft-intel?league=<key>&team=<roster_id?>` → `{available, reason?, words?, league_id,
+  league_name, league_type, scoring_label, seasons[], drafts[{season, draft_id, type, status, rounds, teams, picks,
+  keepers, kind, early_rounds}], total_picks, kept, teams, returning{n, of}, early_rounds, league_early{pos: n},
+  league_early_total, league_mix{pos: share}, managers[{user_id, display_name, team_name, you, in_league_now,
+  seasons[], drafts, returning, picks, early{pos: n}, early_total, early_share, first_qb_round{season: round|null},
+  first_te_round, first_qb_median, first_te_median, opener, archetype{key, label}, tendency, repeat_picks[]}],
+  timing[], you, takeaways[{key, head, words}], on_demand{seasons_fetched, seconds}}`. Reference keys → 404
+  `needs_league`; an unknown roster → 404; a Sleeper error → 404 / 502 as the other on-demand routes.
+* **Commands**: `uv run pytest tests/test_dy1_draft_intel.py` · `cd api && uv run pytest tests/test_dy1.py` (database
+  pointed at a closed port) · `cd web && npm run lint && npm run build` · the fixtures e2e (`playwright.fixtures.config.ts`,
+  here with the sandbox's Chromium) · `scripts/gate.sh` · `uv run python scripts/copy_standard.py --check` · ruff.
+* **Evidence**: root `test_dy1_draft_intel.py` **12 passed** (archetype order and labels, early rounds and keepers, a
+  short draft, draft kind, opener / repeat / returning across seasons, the `picked_by` fallback, empty raises, the
+  words, the takeaways, the chain walk with its bound and loop guard); api `test_dy1.py` **8 passed** (bucket; the
+  Test League's three-season answer with every archetype hit once, Manager 9's repeat pick in 3 seasons, Manager 10
+  not returning, Old Manager gone, 30 timing rows, the four takeaways; no team → nobody is you and the chain is read
+  once; team 99 → 404; `ref:half` → 404 needs_league; `mfl:70587` → provider; the house dynasty fixture → no_draft;
+  unknown league → 404; the e2e fixture recorded). Web: lint **220 files, 0 errors, 0 warnings**; build ok. Fixtures
+  e2e, full suite after the rebuild: **684 passed, 64 skipped, 4 failed** — the four were the two navigation specs'
+  Research sub-tab lists (`ib1`, `ix5`, phone and desktop), fixed by adding Draft; rerun **2 + 2 passed**; the Draft
+  test itself **2 passed** on phone and desktop (10 mix rows, 10 profile rows, you = Manager 3 "Early elite TE", 29
+  dots, no sideways scroll; the Scrubs case with no fixture shows the head and the error card). `scripts/gate.sh`
+  **GATE PASSED** (85 s). `copy_standard.py --check` clean. ruff clean.
+* **Partitions**: none (no database in the sandbox; nothing is written anywhere — the route is on demand and the
+  memo region holds one answer per league for an hour).
+* **Limitations**: never run against a live Sleeper league or a database (the sandbox reaches neither); the
+  fixtures are synthetic drafts written to hit each archetype, so the words on a real league's messier history
+  (co-owners, owner swaps mid-season, auction drafts, keepers in round slots) are unproven. A six-season chain costs
+  up to 1 + 6 × 4 Sleeper calls on first view (cached a day in the client, an hour in the memo region). Not a metric
+  (no `metric_registry.csv` row: counts, not rates). The e2e writes hand-back screenshots into `docs/handbacks/`
+  when run from the repository; they were restored before the commit.
+* **Next**: Andrew's decisions in `docs/DYNASTY.md` § 3 (the value feed and its terms), § 5 (recap on demand or
+  nightly), § 7 (which parts of the draft look go everywhere); then DY-2. He should open `/draft` on Scrubs and the
+  dynasty league on the hosted app, where Sleeper is reachable, and send what reads wrong.

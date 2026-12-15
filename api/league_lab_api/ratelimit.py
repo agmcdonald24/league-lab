@@ -109,6 +109,9 @@ LEAGUE_SETUP = frozenset({"username", "mfl", "mfl_search", "sleeper", "espn", "y
 # time in the process) and, on demand, solves every roster's rest of season
 HEAVY_EXACT = HEAVY_EXACT | {"/api/league/outlook"}
 # ---- end IN-6
+# ---- DY-1 (Iteration 39): the draft history — a few cached Sleeper reads and counting (draft_intel.py)
+RESEARCH_EXACT = RESEARCH_EXACT | {"/api/draft-intel"}
+# ---- end DY-1
 UNLIMITED = frozenset({"/api/health"})
 WRITES = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 # ---- IN-1 (Wave I-N): the blog's pages the API builds or reads from disk (not web/dist): `read`, like /api/blog
