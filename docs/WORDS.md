@@ -1204,3 +1204,20 @@ cells; their labels:
 | no value file | "Dynasty values are not available right now." + "The values are read from DynastyProcess once a day; the last copy is used when the read fails. None has been read yet." | 0 players, an empty table |
 | a pick | the source's own label: "2026 Pick 1.01", "2027 Early 1st", "2028 1st" | a value for a pick the source does not list |
 <!-- ---- end DY-3 -->
+
+## The dynasty market on the calculators, rookie drafts, the rookie board (DY-4 / DY-5, Iteration 39, 2026-12-15; `api/league_lab_api/dynasty.py` `trade_block`, `src/league_lab/draft_intel.py`, `src/league_lab/rookie_board.py`, `routes/Rookies.svelte`)
+
+| Where | Words | Never |
+|---|---|---|
+| the calculator's fourth line | "Dynasty value (the dynasty market's long-run price, superflex, not part of the verdict): you give 3,521, you get 6,217. DynastyProcess, from FantasyPros, 11 Dec 2026." | the market's number inside the verdict, a blend, "fair" |
+| the lean (code: `lean` even / give / get) | "The dynasty market calls this even." · "The dynasty market says you give more." · "… you get more." | "win", "fleece" |
+| an asset without a value | "2 assets in the trade have no dynasty value here." · "The dynasty market has no value for anyone in this trade." | 0 for a pick or a defense |
+| the draft basis (code: `basis` rookie) | "2 rookie drafts (2025–2026), 80 picks in all; the startup draft is listed, not counted." · "Rookie-draft picks in rounds 1–2 (the first half of each rookie draft)" · "Listed, not counted: 2024 startup draft (22 rounds)." | the startup's counts mixed into the rookie mix |
+| a rookie-draft style (the chip) | **Rookie QB in R1 · Rookie TE in R1 · RB-oriented · WR-oriented · Backs and receivers only · Flexible** | "Late-round QB" in a four-round draft |
+| a rookie-draft tendency | "2 of 4 early rookie picks are QBs. A rookie QB in R1 in 2 of 2 drafts." · "Never a rookie TE in R1." | "Opens RB-RB" (no opener rule in rookie drafts) |
+| the rookie board's answer | "146 rookies in the experts' consensus order (after the NFL draft: this class as it stands today), from DynastyProcess on 11 Dec 2026. 70 of the 146 are free agents in Test League; you have 3. These are FantasyPros's ranks, not ours …" | "our rookie rankings", "prospect grade" |
+| the class (code: `class_year`, `stage`) | "Rookie rankings: the 2026 class"; "before the NFL draft: the experts' pre-draft board, no NFL teams yet" | a class year the rows do not support |
+| a rookie's rank and spread | "1" with "RB1 · ARI"; spread "2–10" (the best and worst rank any expert gave); a prospect: "no team yet" | a decimal spread, "FA" |
+| who has him | the team's name; "you"; "free agent"; "not on Sleeper yet" for a rookie the id table does not know | an owner for an unmapped rookie |
+| no board | "The rookie board is not available right now." + "The board is read from DynastyProcess once a day; the last copy is used when the read fails. None has been read yet." | 0 rookies in a tile |
+<!-- ---- end DY-4 / DY-5 -->

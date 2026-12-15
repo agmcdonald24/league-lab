@@ -59,13 +59,27 @@ mode for tests), not loaded into Postgres: the values are league-independent and
 any-league path is request-time. A history (for "steals and busts over time") would be a raw archive written by the
 nightly; not built. Every answer names the source, its derivation and the scrape date.
 
-## 4. Rookie evaluations — timing
+## 4. Rookie evaluations — built as a labelled board (DY-5, 2026-12-15)
 
-The 2027 rookie class does not exist as a draftable set until the NFL draft (late April 2027). Before it:
-pre-draft rankings are a third-party opinion feed and should be labelled as one. After it: the value feed's rookie
-values, the landing spot (team, depth chart from the Sleeper directory) and, from September, our own weekly numbers.
-A rookie page before May 2027 would be a list of someone else's ranks with our name on it. The plan puts it after the
-draft (DY-5), with the feed from § 3 doing the ranking.
+The 2027 rookie class does not exist as a draftable set until the NFL draft (late April 2027). Andrew asked for
+rookie rankings for next year anyway, so `/rookies` under Research shows **FantasyPros's rookie expert consensus as
+DynastyProcess publishes it** (`files/db_fpecr_latest.csv`, the `drk` rows of the /nfl/rankings/rookies.php page;
+`src/league_lab/rookie_board.py`, `GET /api/rookies`), named as theirs on every line — never our own evaluation.
+What the board holds and when (read from the source's six-year history file):
+
+* **Today** (and until FantasyPros flips the page, which happened between the last January scrape and the first
+  February scrape in 2023, 2024 and 2026, and before 31 January in 2025): the **2026 class** after the NFL draft,
+  146 rookies with their NFL teams.
+* **From the flip to the NFL draft**: the **2027 prospects** as a pre-draft board — every row a free agent (the page
+  says `FA`), the order moving with the combine and the draft. The screen says "before the NFL draft: the experts'
+  pre-draft board, no NFL teams yet" and the class year.
+* **After the NFL draft**: the 2027 class with landing spots; from September, our own weekly numbers on the card.
+
+The class rule is a count, not a date table: more than half the rows FA → pre-draft board for the scrape year; else
+post-draft, the scrape year's class from May, the year before in January–April. Identity is the FantasyPros id
+through the id table (a prospect usually has none yet: shown by name, no card, no owner); in a league the board says
+who has each rookie and which are free agents. What it does not do: no evaluation of ours, no landing-spot grade, no
+pick-to-player mapping (the Dynasty tab prices the picks; this board says who the market expects at the slot).
 
 ## 5. The season recap — the mock against our data
 
@@ -108,9 +122,15 @@ are in `src/league_lab/draft_intel.py` and are counts, not projections:
 * **Takeaways** are four sentences built from those counts (patterns, the league's build, leverage points, loyalty);
   a league with no pattern says so.
 
+* **Rookie drafts (DY-4, 2026-12-15)**: a dynasty or keeper chain with a rookie draft reads the tendencies from the
+  rookie drafts only (`basis: rookie`); the startup draft is listed, not counted — its 20-odd rounds would drown
+  three or four rookie rounds. "Early" in a rookie draft is its first half (rounds 1–2 of 4); the archetype has no
+  by-round-3 / never-before-round-9 rules (a rookie QB in round 1 of a superflex league is the norm): Rookie QB in R1 ·
+  Rookie TE in R1 · RB-oriented · WR-oriented · Backs and receivers only · Flexible. A first-year dynasty (startup
+  only) reads as any draft.
+
 What it does not do: no projections, no ADP, no "value" of a pick, no auction prices beyond listing the draft as an
-auction, no rookie drafts' positional reading beyond the same counts (a rookie draft of 4 rounds reads all 4). The
-numbers are checkable against Sleeper's draft board.
+auction. The numbers are checkable against Sleeper's draft board.
 
 ## 7. The design direction
 

@@ -7,13 +7,15 @@ needs to make it.
 
 ## What we read
 
-Two files from `https://github.com/DynastyProcess/data` (GitHub raw, `master`), each at most once a day per process
-(`src/league_lab/player_ids.py`, `src/league_lab/dynasty_values.py`; a failed download keeps the last copy):
+Three files from `https://github.com/DynastyProcess/data` (GitHub raw, `master`), each at most once a day per process
+(`src/league_lab/player_ids.py`, `src/league_lab/dynasty_values.py`, `src/league_lab/rookie_board.py`; a failed
+download keeps the last copy):
 
 | File | Rows (2026-12-11 build) | What we take |
 |---|---|---|
 | `files/db_playerids.csv` | ~12,500 players | the id crosswalk (MFL, ESPN, Yahoo, Sleeper, gsis, FantasyPros ids) — in use since Wave I-0 (2026-10-05) |
 | `files/values.csv` | 609 players + 85 picks | `value_1qb`, `value_2qb`, `ecr_1qb`, `ecr_2qb`, `ecr_pos`, `age`, `draft_year`, `scrape_date`, `fp_id` |
+| `files/db_fpecr_latest.csv` (DY-5, 2026-12-15) | 5,456 rows, every FantasyPros ranking page's latest scrape; we read the 146 `ecr_type = drk` rows (the rookie page) | `player`, `id` (the FantasyPros id), `pos`, `team`, `ecr`, `sd`, `best`, `worst`, `rank_delta`, `player_owned_avg`, `scrape_date` |
 
 Identity goes through `fp_id` ↔ `fantasypros_id`, never a name (AGENTS.md rule 3). Nothing is written back; nothing
 is redistributed as a file: the app shows the numbers on a screen with the source's name and scrape date on every

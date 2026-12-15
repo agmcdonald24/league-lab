@@ -2,7 +2,47 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
-## 2026-12-15 — Iteration 39: draft tendencies; the dynasty direction; dynasty values (DY-3)
+## 2026-12-15 — Iteration 39: draft tendencies; the dynasty direction; dynasty values (DY-3); the market on the calculators, rookie drafts, the rookie board (DY-4, DY-5)
+
+- **DY-5 — the rookie board.** `src/league_lab/rookie_board.py` reads DynastyProcess's `files/db_fpecr_latest.csv`
+  (every FantasyPros ranking page's latest scrape, 5,456 rows, ~0.9 MB) the way the values file is read (once a day
+  into the cache dir, `LEAGUE_LAB_ROOKIE_BOARD_CSV` for tests, the last copy kept, an empty board held ten minutes) and
+  keeps the 146 `ecr_type = drk` rows — FantasyPros's dynasty rookie expert consensus: rank (`ecr`), spread (`best`,
+  `worst`, `sd`), `rank_delta`, per cent rostered, team (`FA` before the NFL draft). Identity by the FantasyPros `id`
+  through the id table; a rookie it does not know (33 of 146 in the fixture; a prospect, usually) is shown by name
+  with no card and no owner. **The class rule** (from the source's six-year history: the page flips to the next class
+  between late January and early February, and every prospect is FA until the draft): more than half FA → a pre-draft
+  board for the scrape year; else post-draft, the scrape year's class from May, the year before in January–April.
+  `GET /api/rookies?league=&position=&team=` (research bucket; memo region ten minutes): the class and stage, the
+  consensus order, who has each rookie in this league (through Sleeper ids), by-position counts, the viewer's rookies,
+  the source with its scrape date; a reference key answers with no owners. `/rookies` under Research: tiles (class,
+  ranked, yours / rostered, date), the board with position and "free agents" chips, your rookies, "how to read this"
+  (the 2027 class arrives when the page flips; pre-draft ranks have no teams). Tests: `tests/test_dy5_rookie_board.py`
+  (5), `api/tests/test_dy5.py` (8, recording `web/fixtures/rookies_<league>.json`), e2e `fixtures.spec.ts` "Rookies:".
+  Fixtures: `api/tests/fixtures/ff/fpecr_latest.csv` (the 146 rookies + 6 other rows; generator `make_dy5_fixtures.py`,
+  which also added 17 rookies' id rows to `ff/db_playerids.csv`). `docs/DYNASTY_TERMS.md` lists the third file.
+- **DY-4 (first part) — the dynasty market on both trade calculators.** `dynasty.trade_block(league, give, get, by=)`:
+  each side's DynastyProcess total in the league's flavour (Sleeper ids on a league, gsis ids on the free calculator),
+  a lean (`even` within 10% of the bigger side), the assets with no value named (a pick, a defense, the unvalued — never
+  priced as 0), the source and date in one sentence. `POST /api/trades/evaluate` and `GET /api/trade-calc/free` carry
+  it as `dynasty` (None without a file; the verdict stands without it). The calculator shows it as a fourth
+  "kept apart" line — "Dynasty value (the dynasty market's long-run price, superflex, not part of the verdict): you
+  give 3,521, you get 6,217. DynastyProcess, from FantasyPros, 11 Dec 2026." — and as two bars beside our season
+  value in "How we calculated this"; the free calculator as one line under the verdict. The 66 recorded
+  `trades_evaluate_*` fixtures carry the block (patched in fixture mode). Tests: `api/tests/test_dy4.py` (6 + 2 that
+  need the database), e2e `e2e/dy4/`.
+- **DY-4 — rookie drafts in draft intelligence.** A chain with a rookie draft reads the tendencies from the rookie
+  drafts only (`basis: rookie`; the startup is listed with `counted: false`); "early" in a rookie draft is its first
+  half (`rookie_early`: rounds 1–2 of 4, 1–3 of 5); `rookie_archetype` has no by-round-3 / never-before-round-9 rules
+  (Rookie QB in R1 · Rookie TE in R1 · RB-oriented · WR-oriented · Backs and receivers only · Flexible, labels in
+  `ROOKIE_ARCHETYPES`); `rookie_tendency_words`; the takeaways say "in rookie drafts". The screen names the basis in
+  the answer, the mix caption, the drafts tile and "Listed, not counted: 2024 startup draft (22 rounds)". A redraft
+  chain is unchanged (`basis: all`). Tests: `tests/test_dy4_rookie_drafts.py` (8).
+- **The "Your drafting tendencies" card** (Andrew, from his phone: "the format is kinda weird") is the donut and its
+  legend on one row and the facts under it as labelled lines (Style, First QB, First TE, Drafted twice as a list),
+  instead of a run-on paragraph squeezed beside the donut.
+- `dynasty_values.table()` and `rookie_board.table()`: the empty table is held `RETRY_S` as documented (the hold
+  compared the empty table's missing path with the configured one and refetched on every request).
 
 - **DY-3 — dynasty values from DynastyProcess** (Andrew's choice of source, 2026-12-15). `src/league_lab/dynasty_values.py`
   reads `values.csv` (609 players + 85 picks, rebuilt weekly from FantasyPros' dynasty expert consensus) the way the id

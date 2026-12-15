@@ -168,6 +168,57 @@ def card(league: str, gsis: str | None) -> dict | None:
     return {**DV.player_dict(p, fl), "league_flavour": fl, "words": words, "source": _source(t)}
 
 
+# ---- DY-4 (Iteration 39): the trade calculators' dynasty block — each side's DynastyProcess total in the league's
+# flavour, beside our verdict and never blended into it (our verdict is lineup points and season value; this is the
+# market's long-run price, the source's number). ``by``: the ids the calculator speaks — Sleeper ids in a league's
+# calculator, gsis ids in the free one.
+TRADE_WORDS = {"even": "The dynasty market calls this even.", "give": "The dynasty market says you give more.",
+               "get": "The dynasty market says you get more."}
+EVEN_SHARE = 0.10                # within 10% of the bigger side: even
+
+
+def trade_block(league: str, give: list[str], get: list[str], *, by: str = "sleeper") -> dict | None:
+    """``{flavour, flavour_words, give, get, lean, words, players, unknown, source}`` or None when no value file."""
+    t = DV.table()
+    if not t.players:
+        return None
+    if refleague.is_reference(league):
+        fl = "sf" if refleague.shape(league).sf else "1qb"
+    else:
+        try:
+            fl = DV.flavour_for((A.sleeper().league(league) or {}).get("roster_positions") or [])
+        except Exception:  # noqa: BLE001 - the league's shape is context: the numbers stand without it
+            fl = "1qb"
+    look = t.for_gsis if by == "gsis" else t.for_sleeper
+    players: dict[str, dict] = {}
+    unknown: list[str] = []
+    totals = {"give": 0, "get": 0}
+    valued = {"give": 0, "get": 0}
+    for side, ids in (("give", give), ("get", get)):
+        for pid in ids:
+            p = look(pid)
+            v = p.value(fl) if p is not None else None
+            if p is None or v is None:
+                unknown.append(str(pid))                 # a pick, a defense, a player the source has no value for
+                continue
+            players[str(pid)] = {"name": p.name, "position": p.position, "value": v, "ecr_pos": p.ecr_pos, "age": p.age}
+            totals[side] += int(v)
+            valued[side] += 1
+    if not valued["give"] and not valued["get"]:
+        return {"flavour": fl, "flavour_words": DV.FLAVOUR_WORDS[fl], "give": None, "get": None, "lean": None,
+                "words": "The dynasty market has no value for anyone in this trade.", "players": {}, "unknown": unknown,
+                "source": _source(t)}
+    big = max(totals["give"], totals["get"])
+    gap = totals["get"] - totals["give"]
+    lean = "even" if big == 0 or abs(gap) <= EVEN_SHARE * big else ("get" if gap > 0 else "give")
+    words = (f"{TRADE_WORDS[lean]} You give {totals['give']:,}, you get {totals['get']:,} in {DV.FLAVOUR_WORDS[fl]} dynasty "
+             f"value ({DV.SOURCE['name']}, from FantasyPros, {_date_words(t.scrape_date) or 'date unknown'}).")
+    if unknown:
+        words += f" {len(unknown)} asset{'s' if len(unknown) > 1 else ''} in the trade {'have' if len(unknown) > 1 else 'has'} no dynasty value here."
+    return {"flavour": fl, "flavour_words": DV.FLAVOUR_WORDS[fl], "give": totals["give"], "get": totals["get"],
+            "lean": lean, "words": words, "players": players, "unknown": unknown, "source": _source(t)}
+
+
 def clear() -> None:
     _cache.clear()
 

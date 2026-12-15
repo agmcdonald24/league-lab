@@ -501,6 +501,36 @@ test("Draft: the answer first, a mix bar and a profile per manager, the timing d
 
 // ---- DY-3 (Iteration 39): the Dynasty screen on the recorded answers (web/fixtures/dynasty_<league>.json: the Test
 // League in one QB with team 3, the house dynasty league in superflex with team 12)
+test("Rookies: the class and its stage first, the consensus order, who has each rookie here, your rookies, the filters", async ({ page, isMobile }, info) => {
+  // ---- DY-5 (Iteration 39): the rookie board on the Test League (team 3), from web/fixtures/rookies_<league>.json
+  await page.goto(`/rookies?league=${TEST_LEAGUE}&team=3`);
+  await expect(page.getByTestId("rookies-head")).toContainText("Rookie rankings: the 2026 class");
+  await expect(page.getByTestId("rookies-answer")).toContainText("146 rookies in the experts' consensus order (after the NFL draft: this class as it stands today), from DynastyProcess on 11 Dec 2026.");
+  await expect(page.getByTestId("rookies-answer")).toContainText("are free agents in Test League; you have ");
+  await expect(page.getByTestId("tile-class").getByTestId("stat-value")).toHaveText("2026");
+  await expect(page.getByTestId("tile-ranked").getByTestId("stat-value")).toHaveText("146");
+  await expect(page.getByTestId("tile-ranked")).toContainText("24 QB · 35 RB · 57 WR · 30 TE");
+  await expect(page.getByTestId("rk-row")).toHaveCount(60); // the first 60, then "Show all"
+  await expect(page.getByTestId("rk-row").first()).toContainText("Jeremiyah Love");
+  await expect(page.getByTestId("rk-row").first()).toContainText("RB1");
+  await expect(page.getByTestId("rookies-you")).toBeVisible();
+  await expect(page.getByTestId("sub-rookies")).toBeVisible();
+  await noSidewaysScroll(page);
+  await shot(page, "rookies", info.project.name);
+  // the position filter and "free agents" are on the screen (one answer holds the whole class)
+  await page.getByTestId("rookies-pos-TE").click();
+  await expect(page).toHaveURL(/position=TE/);
+  await expect(page.getByTestId("rk-row")).toHaveCount(30);
+  await expect(page.getByTestId("rk-row").first()).toContainText("TE1");
+  await page.getByTestId("rookies-who-free").click();
+  await expect(page).toHaveURL(/who=free/);
+  const rows = page.getByTestId("rk-row");
+  const n = await rows.count();
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < Math.min(n, 5); i++) await expect(rows.nth(i)).not.toContainText(/^(?!.*(free agent|not on Sleeper yet)).*$/);
+  if (!isMobile) await expect(page.getByTestId("rookies-list")).toContainText("Spread");
+});
+
 test("Dynasty: the answer first, the list in the league's flavour, your rows marked, the roster totals, the picks", async ({ page, isMobile }, info) => {
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("dynasty-answer")).toContainText("Values in one quarterback (this league starts one quarterback)");

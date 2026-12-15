@@ -122,6 +122,8 @@ hand-built from the documented response format (`tests/fixtures/open_meteo/`); t
 * dynastyprocess crosswalk and dynasty values: the repository's LICENSE file is **GPL-3.0** (read 2026-12-15; it had been
   recorded here as MIT) — `docs/DYNASTY_TERMS.md` quotes it and lists the questions for Andrew. The values derive from
   FantasyPros' expert consensus ranks; every screen names "DynastyProcess, from FantasyPros" with the scrape date.
+  DY-5 (2026-12-15) also reads `files/db_fpecr_latest.csv` (the latest scrape of every FantasyPros ranking page; we
+  keep the rookie page's `drk` rows) for `/rookies`; same cadence, same identity rule, same licence.
 * Open-Meteo weather (plan D3): data under CC BY 4.0 — attribute "Weather data by Open-Meteo.com"
   (with a link) wherever weather is shown or exported; ERA5 history is Copernicus Climate Change Service
   data (Hersbach et al., 2020; "Contains modified Copernicus Climate Change Service information").

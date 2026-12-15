@@ -76,6 +76,7 @@ const TABS: { tab: string; label: string; first: string; subs: [string, string, 
       ["compare", "Compare", "compare"],
       ["draft", "Draft", "draft"], // ---- DY-1 (Iteration 39): the draft tendencies
       ["dynasty", "Dynasty", "dynasty"], // ---- DY-3: the dynasty values
+      ["rookies", "Rookies", "rookies"], // ---- DY-5: the rookie board
     ],
   },
   // ---- IX-5: DFS left the tabs for the ⋯ menu (four destinations; its route unchanged) — was IM-5's fifth tab

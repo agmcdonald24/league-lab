@@ -276,7 +276,8 @@ def table(*, refresh: bool = False) -> ValueTable:
     with _lock:
         held = _table
         age = MAX_AGE_S if held is not None and held.path is not None else RETRY_S
-        stale = held is None or refresh or held.path != path() or time.time() - held.loaded_at >= age
+        stale = held is None or refresh or (held.path is not None and held.path != path()) \
+            or time.time() - held.loaded_at >= age              # an empty table is held RETRY_S, whatever path() says
         if not stale and held is not None and held.path is None:
             return held                                  # the empty table, held until RETRY_S passes
         if not stale and held is not None and held.path is not None and held.path.exists() \

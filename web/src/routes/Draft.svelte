@@ -72,7 +72,7 @@
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="draft-answer"
-          >{seasons.length} {kinds.length === 1 ? kinds[0] : "draft"}{seasons.length === 1 ? "" : "s"}{span ? ` (${span})` : ""}, {d.total_picks} picks. {clear} of {managers.length} managers
+          >{d.basis === "rookie" ? `${d.counted_drafts} rookie draft${d.counted_drafts === 1 ? "" : "s"}` : `${seasons.length} ${kinds.length === 1 ? kinds[0] : "draft"}${seasons.length === 1 ? "" : "s"}`}{span ? ` (${span})` : ""}, {d.total_picks} picks{d.basis === "rookie" ? " in all; the startup draft is listed, not counted" : ""}. {clear} of {managers.length} managers
           {clear === 1 ? "has" : "have"} a clear tendency; {d.returning?.n} of {d.returning?.of} drafted in every season shown. Use it to see who takes a QB or TE before you and where
           value waits.</span
         >
@@ -95,7 +95,7 @@
     <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="draft-tiles">
-      <StatTile label="Drafts read" value={seasons.length} caption={seasons.join(", ")} testid="tile-drafts" />
+      <StatTile label={d.basis === "rookie" ? "Rookie drafts read" : "Drafts read"} value={d.counted_drafts ?? seasons.length} caption={seasons.join(", ")} testid="tile-drafts" />
       <StatTile label="Picks" value={d.total_picks?.toLocaleString()} caption={picksLine} testid="tile-picks" />
       <StatTile label="Returning managers" value="{d.returning?.n} / {d.returning?.of}" caption="drafted in every season shown" testid="tile-returning" />
       <StatTile label="Scoring" value={d.scoring_label ?? "—"} size="sm" caption={d.league_type === "dynasty" ? "dynasty league" : d.league_type === "keeper" ? "keeper league" : "redraft league"} testid="tile-scoring" />
@@ -105,7 +105,9 @@
       <!-- column 1: the mix bars and the profiles -->
       <div class="space-y-4">
         <Card title="Early-round position mix" testid="draft-mix">
-          <p class="mb-3 text-sm text-ink-3">Picks in rounds 1–{earlyTo}{span ? `, ${span}` : ""}. Keepers are not picks.</p>
+          <p class="mb-3 text-sm text-ink-3" data-testid="draft-basis">
+            {d.basis === "rookie" ? `Rookie-draft picks in rounds 1–${earlyTo} (the first half of each rookie draft)` : `Picks in rounds 1–${earlyTo}`}{span ? `, ${span}` : ""}. Keepers are not picks.{d.basis === "rookie" ? " The startup draft is listed below, not counted." : ""}
+          </p>
           <MixBars rows={mixRows} order={ORDER} />
           <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
             {#each ORDER as p (p)}
@@ -139,24 +141,35 @@
       <!-- column 2: the timing, your tendencies, how to use this -->
       <div class="space-y-4">
         <Card title="QB and TE draft timing" testid="draft-timing">
-          <p class="mb-2 text-sm text-ink-3">The round of each manager's first quarterback and first tight end, one dot per draft ({seasons.join(" / ")}).</p>
+          <p class="mb-2 text-sm text-ink-3">The round of each manager's first {d.basis === "rookie" ? "rookie " : ""}quarterback and first {d.basis === "rookie" ? "rookie " : ""}tight end, one dot per draft ({seasons.join(" / ")}).</p>
           <TimingDots rows={timingRows} {rounds} />
         </Card>
         {#if you}
           <Card title="Your drafting tendencies" tone="accent" testid="draft-you">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <Donut parts={youParts} head="Your R1–{earlyTo}" sub="{you.early_total} picks" />
-              <ul class="min-w-0 flex-1 space-y-1.5 text-sm text-ink-2">
-                <li><span class="font-semibold text-ink">{you.archetype.label}.</span> {you.tendency}</li>
-                <li>First QB — {roundWords(you.first_qb_round, you.seasons)}.</li>
-                <li>First TE — {roundWords(you.first_te_round, you.seasons)}.</li>
+            <!-- the donut and its legend on one row, the facts under it as short labelled lines (never a run-on paragraph) -->
+            <Donut parts={youParts} head="Your R1–{earlyTo}" sub="{you.early_total} picks" />
+            <dl class="mt-3 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+              <dt class="ll-label self-center">Style</dt>
+              <dd class="text-ink-2"><span class="font-semibold text-ink">{you.archetype.label}.</span> {you.tendency}</dd>
+              <dt class="ll-label self-center">First QB</dt>
+              <dd class="tabnum text-ink-2">{roundWords(you.first_qb_round, you.seasons)}</dd>
+              <dt class="ll-label self-center">First TE</dt>
+              <dd class="tabnum text-ink-2">{roundWords(you.first_te_round, you.seasons)}</dd>
+              <dt class="ll-label self-start pt-0.5">Drafted twice</dt>
+              <dd class="text-ink-2">
                 {#if you.repeat_picks.length}
-                  <li>Drafted more than once: {you.repeat_picks.map((p) => `${p.player_name} (${p.seasons.join(", ")})`).join("; ")}.</li>
+                  <ul class="space-y-0.5">
+                    {#each you.repeat_picks as p (p.player_name)}
+                      <li>{p.player_name} <span class="text-ink-3">({p.seasons.join(", ")})</span></li>
+                    {/each}
+                  </ul>
                 {:else if you.drafts > 1}
-                  <li>No player drafted twice.</li>
+                  No player drafted twice.
+                {:else}
+                  One draft read.
                 {/if}
-              </ul>
-            </div>
+              </dd>
+            </dl>
           </Card>
         {/if}
         <Card title="How to use this" testid="draft-howto">
@@ -191,7 +204,10 @@
         </Card>
         <Card title="League early-round mix" testid="draft-league-mix">
           <Donut parts={leagueParts} head="All managers" sub="{d.league_early_total} picks" />
-          <p class="mt-3 text-xs text-ink-3">Rounds 1–{earlyTo} of every draft shown{d.kept ? `; ${d.kept} keeper slot${d.kept === 1 ? "" : "s"} left out` : ""}.</p>
+          <p class="mt-3 text-xs text-ink-3">Rounds 1–{earlyTo} of {d.basis === "rookie" ? "every rookie draft" : "every draft shown"}{d.kept ? `; ${d.kept} keeper slot${d.kept === 1 ? "" : "s"} left out` : ""}.</p>
+          {#if (d.drafts ?? []).some((x) => !x.counted)}
+            <p class="mt-1 text-xs text-ink-3" data-testid="draft-not-counted">Listed, not counted: {(d.drafts ?? []).filter((x) => !x.counted).map((x) => `${x.season} ${x.kind} draft (${x.rounds} rounds)`).join("; ")}.</p>
+          {/if}
         </Card>
       </div>
     </div>

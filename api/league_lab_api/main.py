@@ -792,6 +792,11 @@ def trades_evaluate(body: TradeBody, response: Response, source: str | None = No
     out = decision_news.with_trade(out)
     # ---- end IZ-4
     out = decision_news.with_trade_roles(out)                 # ---- JA-4: section 5's role note per player (the card's)
+    # ---- DY-4 (Iteration 39): the dynasty market's price of each side, beside the verdict, never in it
+    try:
+        out["dynasty"] = dynasty_mod.trade_block(body.league, list(body.give), list(body.get))
+    except Exception:  # noqa: BLE001 - the verdict stands without the market's long-run price
+        out["dynasty"] = None
     response.headers["Cache-Control"] = "no-store"
     return JSONResponse(clean(out), headers={"Cache-Control": "no-store"})
 
@@ -1018,6 +1023,9 @@ app.include_router(draft_intel_mod.router, dependencies=[Depends(require_auth), 
 from . import dynasty as dynasty_mod  # noqa: E402
 
 app.include_router(dynasty_mod.router, dependencies=[Depends(require_auth)])
+from . import rookies as rookies_mod  # noqa: E402 - DY-5 (Iteration 39): the dynasty rookie board (any league key)
+
+app.include_router(rookies_mod.router, dependencies=[Depends(require_auth)])
 # ---- end DY-1
 
 

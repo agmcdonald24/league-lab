@@ -237,6 +237,8 @@
         </div>
       {/if}
       {#if shown.roster_spots}<p class="mt-3 text-sm text-ink-2" data-testid="ft-spots">{shown.roster_spots.words}</p>{/if}
+      <!-- ---- DY-4: the dynasty market's price of each side (DynastyProcess, from FantasyPros), beside the verdict, never in it -->
+      {#if shown.dynasty && shown.dynasty.give !== null}<p class="mt-3 text-sm text-ink-2" data-testid="ft-dynasty"><span class="font-semibold text-ink">Dynasty value</span> ({shown.dynasty.flavour_words}, not part of the verdict): {shown.dynasty.words}</p>{/if}
     {/if}
     <p class="mt-3 text-sm text-ink-3" data-testid="ft-assumes">{refAssumes(league)}. <a class="ll-link" href="/leagues" data-testid="ft-open">{CALC_FOOT}</a></p>
     <!-- ---- IQ-4: what we know about the rest of season (the values are rest-of-season points) -->

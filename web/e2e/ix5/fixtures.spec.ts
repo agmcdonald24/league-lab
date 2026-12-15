@@ -58,7 +58,7 @@ test("the menu with a league: My Week · Waivers · Trades · Research; DFS in t
   await shot(page, "menu-league", info.project.name);
   await page.keyboard.press("Escape");
   await page.getByTestId("tab-players").click();
-  await expect(page.getByTestId("subtabs").locator("a")).toHaveText(["Stats", "Rankings", "Trends", "Matchups", "Compare", "Draft", "Dynasty"]); // ---- DY-1: + Draft; DY-3: + Dynasty
+  await expect(page.getByTestId("subtabs").locator("a")).toHaveText(["Stats", "Rankings", "Trends", "Matchups", "Compare", "Draft", "Dynasty", "Rookies"]); // ---- DY-1: + Draft; DY-3: + Dynasty; DY-5: + Rookies
   await expect(page.getByTestId("tab-players")).toHaveAttribute("aria-current", "page");
   await page.getByTestId("overflow").click();
   await page.getByTestId("menu-dfs").click();

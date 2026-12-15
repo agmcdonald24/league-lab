@@ -21,8 +21,16 @@ The rules (each a plain count, so a manager can check them on Sleeper):
 * **Returning managers**: the owners of the newest season's rosters who drafted in every season shown.
 
 A manager is his Sleeper user id across seasons (``picked_by``; a pick with none is the roster's owner that season),
-never a team name — names change, ids do not. A dynasty or keeper league's yearly draft after the startup is a
-**rookie draft** (``kind``): the same counts, read as rookies by position; the screen says which kind each draft was.
+never a team name — names change, ids do not.
+
+**Rookie drafts** (DY-4). A dynasty or keeper league's yearly draft after the startup is a rookie draft (``kind``).
+When the chain has one, the tendencies are read from the rookie drafts only (``basis = "rookie"``): the startup
+draft is listed but not counted, because its 20-odd rounds would drown three or four rookie rounds. In a rookie
+draft "early" is the first half of the rounds (rounds 1–2 of 4, 1–3 of 5, 1 of 1), and the archetype has no
+by-round-3 or never-before-round-9 rules — a rookie quarterback in round 1 of a superflex league is the norm, not
+a tell. Its labels: "Rookie QB in R1" (a QB in the first round in most of his rookie drafts) · "Rookie TE in R1" ·
+RB-oriented / WR-oriented (more than 60% of his early rookie picks) · "Backs and receivers only" (90% or more) ·
+flexible. A chain with no completed rookie draft yet (a first-year dynasty) reads the startup as any draft.
 """
 
 from __future__ import annotations
@@ -49,7 +57,21 @@ ARCHETYPES: dict[str, str] = {
     "depth": "RB/WR depth",
     "flexible": "Flexible",
 }
+ROOKIE_ARCHETYPES: dict[str, str] = {                                     # ---- DY-4: the rookie-draft labels
+    "early_qb": "Rookie QB in R1",
+    "early_te": "Rookie TE in R1",
+    "rb": "RB-oriented",
+    "wr": "WR-oriented",
+    "depth": "Backs and receivers only",
+    "flexible": "Flexible",
+}
 LEAGUE_TYPES = {0: "redraft", 1: "keeper", 2: "dynasty"}
+BASIS_WORDS = {"all": "every draft shown", "rookie": "the rookie drafts only (the startup draft is listed, not counted)"}
+
+
+def rookie_early(rounds: int) -> int:
+    """The early rounds of a rookie draft: the first half (rounds 1–2 of 4, 1–3 of 5, 1 of 1)."""
+    return max(1, (rounds + 1) // 2) if rounds else 1
 
 
 # ------------------------------------------------------------------------------------------------ reading Sleeper
@@ -156,6 +178,24 @@ def archetype(early: Mapping[str, int], first_qb: list[int | None], first_te: li
     return "flexible"
 
 
+def rookie_archetype(early: Mapping[str, int], first_qb: list[int | None], first_te: list[int | None], n_drafts: int) -> str:
+    """DY-4: the rookie-draft label's key — first-round QB / TE in most drafts, then the mix; no late rules."""
+    def most_r1(rounds: list[int | None]) -> bool:
+        return n_drafts > 0 and sum(1 for r in rounds if r == 1) * 2 > n_drafts
+    n = sum(early.values())
+    if most_r1(first_qb):
+        return "early_qb"
+    if most_r1(first_te):
+        return "early_te"
+    if n and early.get("RB", 0) / n > ORIENTED_SHARE:
+        return "rb"
+    if n and early.get("WR", 0) / n > ORIENTED_SHARE:
+        return "wr"
+    if n and (early.get("RB", 0) + early.get("WR", 0)) / n >= DEPTH_SHARE:
+        return "depth"
+    return "flexible"
+
+
 def _opener(openers: list[tuple[str, ...]]) -> str | None:
     """"RB-RB" when the same two-position start happened in more than half of his drafts, else None."""
     if not openers:
@@ -202,6 +242,28 @@ def tendency_words(early: Mapping[str, int], opener: str | None, first_qb: list[
     return " ".join(parts)
 
 
+def rookie_tendency_words(early: Mapping[str, int], first_qb: list[int | None], first_te: list[int | None],
+                          n_drafts: int, key: str) -> str:
+    """DY-4: the rookie-draft sentence — where his early rookie picks go, and his first-round QB / TE habit."""
+    n = sum(early.values())
+    parts: list[str] = []
+    if n:
+        top = max((*POSITIONS, OTHER), key=lambda p: early.get(p, 0))
+        cnt = early.get(top, 0)
+        if top != OTHER:
+            parts.append(f"{cnt} of {n} early rookie picks are {top}s." if cnt < n else f"Every early rookie pick is a {top}.")
+    for label, rounds in (("QB", first_qb), ("TE", first_te)):
+        r1 = sum(1 for r in rounds if r == 1)
+        taken = sum(1 for r in rounds if r is not None)
+        if key == ("early_qb" if label == "QB" else "early_te"):
+            parts.append(f"A rookie {label} in R1 in {r1} of {n_drafts} drafts.")
+        elif key == "flexible" and taken:
+            parts.append(f"Rookie {label} in R1 in {r1} of {n_drafts} drafts." if r1 else f"Never a rookie {label} in R1.")
+    if not parts:
+        parts.append("No rookie picks read.")
+    return " ".join(parts)
+
+
 # ------------------------------------------------------------------------------------------------ the answer
 def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callable[[Mapping], str] | None = None) -> dict:
     """The screen's answer from ``fetch_chain``'s records (newest first). ``team``: the roster id (newest season) whose
@@ -222,19 +284,26 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
     total_picks = kept = 0
     timing: list[dict] = []
     oldest_season = min(_int(s["league"].get("season")) or 0 for s in seasons)
+    ordered = sorted(seasons, key=lambda s: _int(s["league"].get("season")) or 0)              # oldest first
+    # ---- DY-4: the basis — a chain with a rookie draft counts the rookie drafts only
+    kinds = {str(d.get("draft_id") or ""): draft_kind(rec["league"], d, first_season=(_int(rec["league"].get("season")) or 0) == oldest_season)
+             for rec in ordered for d in rec.get("drafts") or []}
+    basis = "rookie" if "rookie" in kinds.values() else "all"
+    early_rounds_used: list[int] = []
 
-    for rec in sorted(seasons, key=lambda s: _int(s["league"].get("season")) or 0):   # oldest first
+    for rec in ordered:
         lg = rec["league"]
         season = _int(lg.get("season")) or 0
         owner = _owner_by_roster(rec.get("rosters") or [])
         snames = _names(rec.get("users") or [])
-        first_season = season == oldest_season
         for d in rec.get("drafts") or []:
             did = str(d.get("draft_id") or "")
+            kind = kinds[did]
+            counted = basis == "all" or kind == "rookie"
             picks = [p for p in (rec.get("picks") or {}).get(did, []) if isinstance(p, dict)]
             rounds = _int((d.get("settings") or {}).get("rounds")) or (max((_int(p.get("round")) or 0 for p in picks), default=0))
             teams = _int((d.get("settings") or {}).get("teams")) or len(owner) or None
-            early_to = min(EARLY, rounds) if rounds else EARLY
+            early_to = rookie_early(rounds) if kind == "rookie" else (min(EARLY, rounds) if rounds else EARLY)
             drafted = [p for p in picks if not p.get("is_keeper")]
             kept += len(picks) - len(drafted)
             total_picks += len(drafted)
@@ -244,7 +313,9 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
                 if not uid:
                     continue
                 by_mgr[uid].append(p)
-            for uid, ps in by_mgr.items():
+            if counted:
+                early_rounds_used.append(early_to)
+            for uid, ps in (by_mgr.items() if counted else ()):
                 m = per_mgr[uid]
                 m["seasons"].append(season)
                 m["picks"] += len(ps)
@@ -271,17 +342,17 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
             drafts_out.append({"season": season, "draft_id": did, "league_id": str(lg.get("league_id") or ""),
                                "type": d.get("type"), "status": d.get("status"), "rounds": rounds, "teams": teams,
                                "picks": len(drafted), "keepers": len(picks) - len(drafted),
-                               "kind": draft_kind(lg, d, first_season=first_season), "early_rounds": early_to})
+                               "kind": kind, "early_rounds": early_to, "counted": counted})
 
-    season_list = sorted({d["season"] for d in drafts_out})
+    season_list = sorted({d["season"] for d in drafts_out if d["counted"]}) or sorted({d["season"] for d in drafts_out})
     n_seasons = len(season_list)
     managers: list[dict] = []
     for uid, m in per_mgr.items():
         n_drafts = len(m["seasons"])
         fq = [m["first_qb"].get(s) for s in m["seasons"]]
         ft = [m["first_te"].get(s) for s in m["seasons"]]
-        key = archetype(m["early"], fq, ft, n_drafts)
-        opener = _opener(m["openers"])
+        key = rookie_archetype(m["early"], fq, ft, n_drafts) if basis == "rookie" else archetype(m["early"], fq, ft, n_drafts)
+        opener = _opener(m["openers"]) if basis == "all" else None
         nm = names.get(uid) or m["names"] or {"display_name": f"Manager {uid[-4:]}", "team_name": f"Manager {uid[-4:]}"}
         repeats = sorted(((name, sorted(ss)) for (_pid, name), ss in m["players"].items() if len(ss) >= 2),
                          key=lambda x: (-len(x[1]), x[0]))
@@ -297,8 +368,9 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
             "first_te_round": {str(s): m["first_te"].get(s) for s in sorted(m["seasons"])},
             "first_qb_median": _median_round(fq), "first_te_median": _median_round(ft),
             "opener": opener,
-            "archetype": {"key": key, "label": ARCHETYPES[key]},
-            "tendency": tendency_words(m["early"], opener, fq, ft, n_drafts, key),
+            "archetype": {"key": key, "label": (ROOKIE_ARCHETYPES if basis == "rookie" else ARCHETYPES)[key]},
+            "tendency": (rookie_tendency_words(m["early"], fq, ft, n_drafts, key) if basis == "rookie"
+                         else tendency_words(m["early"], opener, fq, ft, n_drafts, key)),
             "repeat_picks": [{"player_name": n, "seasons": ss} for n, ss in repeats[:5]],
         })
     # the newest season's managers first, in draft-slot order of their first season is noise: alphabetical by team
@@ -316,7 +388,9 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
         "total_picks": total_picks, "kept": kept,
         "teams": len(current_owners) or _int(league.get("total_rosters")),
         "returning": {"n": len(returning), "of": len(current_owners) or _int(league.get("total_rosters")) or 0},
-        "early_rounds": EARLY,
+        "early_rounds": (max(early_rounds_used) if early_rounds_used else EARLY) if basis == "rookie" else EARLY,
+        "basis": basis, "basis_words": BASIS_WORDS[basis],                                    # ---- DY-4
+        "counted_drafts": sum(1 for d in drafts_out if d["counted"]),
         "league_early": {p: int(league_early.get(p, 0)) for p in (*POSITIONS, OTHER)}, "league_early_total": league_n,
         "league_mix": league_mix,
         "managers": managers,
@@ -334,21 +408,26 @@ def takeaways(d: Mapping) -> list[dict]:
     n = len(mgrs)
     if not n or not d["league_early_total"]:
         return [{"key": "none", "head": "Not enough drafts", "words": "No completed draft to read yet."}]
+    rookie = d.get("basis") == "rookie"                                                           # ---- DY-4
     clear = [m for m in mgrs if m["archetype"]["key"] != "flexible"]
     out.append({"key": "patterns", "head": "Predictable patterns",
-                "words": f"{len(clear)} of {n} managers have a clear tendency (QB or TE timing, or a position they lean on)."})
+                "words": f"{len(clear)} of {n} managers have a clear tendency "
+                         + ("(a first-round rookie QB or TE, or a position they lean on) in rookie drafts."
+                            if rookie else "(QB or TE timing, or a position they lean on).")})
     mix = d["league_mix"]
     rbwr = (mix.get("RB") or 0) + (mix.get("WR") or 0)
     lead = max(("RB", "WR", "QB", "TE"), key=lambda p: mix.get(p) or 0)
+    what = f"rookie-draft rounds 1–{d['early_rounds']}" if rookie else f"rounds 1–{d['early_rounds']}"
     out.append({"key": "build", "head": "League-wide build",
-                "words": f"{rbwr * 100:.0f}% of rounds 1–{d['early_rounds']} picks are backs and receivers; {lead} leads at "
+                "words": f"{rbwr * 100:.0f}% of {what} picks are backs and receivers; {lead} leads at "
                          f"{(mix.get(lead) or 0) * 100:.0f}%."})
     early = [m["display_name"] for m in mgrs if m["archetype"]["key"] in ("early_qb", "early_te")]
     late = [m["display_name"] for m in mgrs if m["archetype"]["key"] in ("late_qb", "late_te")]
     if early or late:
         words = []
         if early:
-            words.append(f"{_join(early)} target{'s' if len(early) == 1 else ''} an elite QB or TE early")
+            words.append(f"{_join(early)} take{'s' if len(early) == 1 else ''} a rookie QB or TE in the first round" if rookie
+                         else f"{_join(early)} target{'s' if len(early) == 1 else ''} an elite QB or TE early")
         if late:
             words.append(f"{_join(late)} wait{'s' if len(late) == 1 else ''}")
         out.append({"key": "leverage", "head": "Leverage points", "words": "; ".join(words) + "."})

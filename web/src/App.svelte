@@ -50,6 +50,7 @@
     rankings: () => import("./routes/Rankings.svelte"), // ---- IP-2: the rankings for everyone (in the frame; Half PPR without a league)
     draft: () => import("./routes/Draft.svelte"), // ---- DY-1 (Iteration 39): the draft history and each manager's tendencies
   dynasty: () => import("./routes/Dynasty.svelte"), // ---- DY-3: dynasty values from DynastyProcess
+  rookies: () => import("./routes/Rookies.svelte"), // ---- DY-5: the dynasty rookie board
   } as const;
   type LazyName = keyof typeof LAZY;
   const isLazy = (n: string): n is LazyName => n in LAZY;

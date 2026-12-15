@@ -919,6 +919,7 @@ export interface TradeEval {
   after: { mine: LineupState; theirs: LineupState };
   fit: { this_week: { mine: number; theirs: number }; next_4: { mine: number; theirs: number }; words: string };
   market: { give: number | null; get: number | null; unknown: string[]; replacement: Record<string, { season_points: number; player_name: string | null }>; words: string; players: TradePlayer[] };
+  dynasty?: DynastyTrade | null; // ---- DY-4: the dynasty market's price of each side (DynastyProcess), beside the verdict, never in it
   verdict: string;
   headline: string; // markdown: "**You give …; you get ….** <verdict>"
   ros: { give: number | null; get: number | null; window: string | null; words: string | null } | null;
@@ -2790,6 +2791,7 @@ export interface RosList {
 }
 export interface FreeTrade {
   ros_grade?: RosGrade;
+  dynasty?: DynastyTrade | null; // ---- DY-4
 }
 // ---- end IQ-4
 
@@ -3311,7 +3313,8 @@ export interface DraftRecord {
   picks: number; // keepers left out
   keepers: number;
   kind: "startup" | "rookie" | "redraft" | "auction";
-  early_rounds: number; // rounds 1–5, or every round of a shorter draft
+  early_rounds: number; // rounds 1–5, or every round of a shorter draft; a rookie draft: its first half
+  counted: boolean; // ---- DY-4: in the tendencies (a startup draft in a chain with rookie drafts is listed, not counted)
 }
 export interface DraftManager {
   user_id: string;
@@ -3355,6 +3358,9 @@ export interface DraftIntel {
   teams?: number | null;
   returning?: { n: number; of: number };
   early_rounds?: number;
+  basis?: "all" | "rookie"; // ---- DY-4: which drafts the tendencies are read from
+  basis_words?: string;
+  counted_drafts?: number;
   league_early?: Record<DraftPosition, number>;
   league_early_total?: number;
   league_mix?: Record<DraftPosition, number | null>;
@@ -3370,6 +3376,18 @@ export const draftIntelPath = (league: string, team: number | null) =>
 
 // ---- DY-3 (Iteration 39): dynasty values from DynastyProcess (GET /api/dynasty; api/league_lab_api/dynasty.py)
 export type DynastyFlavour = "1qb" | "sf";
+// ---- DY-4: both trade calculators' `dynasty` block (api dynasty.trade_block): each side's total in the league's flavour
+export interface DynastyTrade {
+  flavour: DynastyFlavour;
+  flavour_words: string;
+  give: number | null; // null: nobody on either side has a value
+  get: number | null;
+  lean: "even" | "give" | "get" | null;
+  words: string;
+  players: Record<string, { name: string; position: string; value: number; ecr_pos: number | null; age: number | null }>;
+  unknown: string[]; // ids with no dynasty value (picks, defenses, the unvalued)
+  source: DynastySource;
+}
 export interface DynastyRow {
   rank: number;
   fp_id: string;
@@ -3446,3 +3464,50 @@ export function dynastyPath(league: string, flavour: DynastyFlavour | null, team
   return `/api/dynasty?${q.toString()}`;
 }
 // ---- end DY-3
+// ---- DY-5 (Iteration 39): the dynasty rookie board (GET /api/rookies; api/league_lab_api/rookies.py; the loader
+// src/league_lab/rookie_board.py): FantasyPros's rookie expert consensus as DynastyProcess publishes it, on this league
+export interface Rookie {
+  fp_id: string;
+  name: string;
+  position: "QB" | "RB" | "WR" | "TE";
+  team: string | null; // null before the NFL draft
+  ecr: number | null; // the consensus rank (the experts' average)
+  sd: number | null;
+  best: number | null;
+  worst: number | null;
+  rank_delta: number | null;
+  owned_avg: number | null; // per cent rostered across the hosts the page reports
+  scrape_date: string | null;
+  sleeper_id: string | null;
+  gsis_id: string | null;
+  mapped: boolean; // the id table knows him (a link, an owner); a prospect usually is not
+  rank: number;
+  pos_rank: number;
+  rostered_by_roster_id: number | null;
+  rostered_by_team: string | null;
+  yours: boolean;
+}
+export interface Rookies {
+  available: boolean;
+  reason?: "no_board";
+  words?: string;
+  league_id: string;
+  league_name?: string;
+  position?: string;
+  class_year?: number | null;
+  stage?: "pre_draft" | "post_draft" | null;
+  stage_words?: string;
+  class_words?: string;
+  fa_share?: number | null;
+  rows?: Rookie[];
+  total?: number;
+  n_rookies?: number;
+  by_position?: Record<"QB" | "RB" | "WR" | "TE", number>;
+  unmapped?: number;
+  rostered?: number | null;
+  ownership?: boolean;
+  source: DynastySource;
+  you?: { roster_id: number; rookies: Rookie[]; n: number } | null;
+}
+export const rookiesPath = (league: string, team: number | null) => `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
+// ---- end DY-5

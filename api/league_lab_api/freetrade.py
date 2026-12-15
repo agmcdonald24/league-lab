@@ -270,7 +270,17 @@ def evaluate(key: str, give_ids: list[str], get_ids: list[str]) -> dict:
             "give": give, "get": get, "verdict": v,
             "roster_spots": roster_spots(give["n"], get["n"], facts),
             "league_words": LEAGUE_WORDS, "max_side": MAX_SIDE,
-            "ros_grade": ros_grade.block([p.get("position") for p in give["players"] + get["players"]], calc=True)}   # ---- IQ-4
+            "ros_grade": ros_grade.block([p.get("position") for p in give["players"] + get["players"]], calc=True),  # ---- IQ-4
+            "dynasty": _dynasty(sh.key, give_ids, get_ids)}                                                        # ---- DY-4
+
+
+def _dynasty(key: str, give_ids: list[str], get_ids: list[str]) -> dict | None:
+    """DY-4: the dynasty market's price of each side (gsis ids), or None — the verdict stands without it."""
+    try:
+        from . import dynasty as DYA
+        return DYA.trade_block(key, give_ids, get_ids, by="gsis")
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _err(status: int, words: str, code: str) -> JSONResponse:

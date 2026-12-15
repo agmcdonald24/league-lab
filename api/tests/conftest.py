@@ -135,6 +135,10 @@ def _fresh_cache(monkeypatch):
     # ---- DY-3 (Iteration 39): dynasty values from the fixture excerpt — a test never downloads the file
     from league_lab import dynasty_values as DV
     monkeypatch.setenv(DV.CSV_ENV, str(SLEEPER_FIXTURES.with_name("ff") / "values.csv"))
+    # ---- DY-5: the rookie board from the fixture excerpt too
+    from league_lab import rookie_board as RB
+    monkeypatch.setenv(RB.CSV_ENV, str(SLEEPER_FIXTURES.with_name("ff") / "fpecr_latest.csv"))
+    RB.reset()
     DV.reset()
     db.clear_cache()
     A._default = None

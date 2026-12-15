@@ -103,6 +103,7 @@ export async function serveFixtures(context: BrowserContext, opts: { gate?: bool
     else if (p === "/api/about") body = file(`about_${q.get("league")}.json`); // H1 (Wave H)
     else if (p === "/api/draft-intel") body = file(`draft-intel_${q.get("league")}.json`); // ---- DY-1: the draft history
     else if (p === "/api/dynasty") body = file(`dynasty_${q.get("league")}.json`); // ---- DY-3: the values (one flavour recorded)
+    else if (p === "/api/rookies") body = file(`rookies_${q.get("league")}.json`); // ---- DY-5: the rookie board
     // ---- G3 research routes (Wave G): one file per league (the screens filter and sort on the phone)
     else if (p === "/api/trends") body = file(`trends_${q.get("league")}.json`);
     else if (p === "/api/matchups/defense") body = file(`matchups_defense_${q.get("league")}_${q.get("team")}.json`) ?? file(`matchups_defense_${q.get("league")}.json`);

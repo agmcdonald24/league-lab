@@ -57,6 +57,20 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   MIT) and three questions wait on Andrew before the feature leaves the free beta. The api test conftest points every
   test at the fixture excerpt (`api/tests/fixtures/ff/values.csv`); regenerate it with `make_dy3_fixtures.py` from the
   real files (never committed). A fresh server with no network shows "Dynasty values are not available right now".
+  **DY-4 (first part) and DY-5 the same evening** (Andrew, from his phone: the tendencies card's format, "add the
+  dynasty stuff to our trade calculator", "the draft strat for rookies", "Dynasty rookie rankings … the 2027 class",
+  then the recap): both trade calculators carry `dynasty` (`dynasty.trade_block`: DynastyProcess totals per side in
+  the league's flavour, a lean within 10%, unknown assets named; a fourth "kept apart" line, never in the verdict);
+  draft intelligence reads a dynasty chain's rookie drafts only (`basis: rookie`, the startup listed not counted,
+  first-half early rounds, rookie archetypes); `/rookies` under Research from DynastyProcess's `db_fpecr_latest.csv`
+  (`src/league_lab/rookie_board.py`, `GET /api/rookies`; the class rule in its docstring — the 2027 prospects appear
+  when FantasyPros flips the page, late January–early February, as a pre-draft board). Fixtures: `ff/fpecr_latest.csv`
+  (`make_dy5_fixtures.py`, which also adds rookies' rows to `ff/db_playerids.csv`); the 66 `trades_evaluate_*` web
+  fixtures were patched with the block (a script in fixture mode, not re-recorded). Traps: `dynasty.py` imports from
+  `main.py`, so a script must import `league_lab_api.main` first; `rookie_board.table()` / `dynasty_values.table()`
+  hold an empty table `RETRY_S` (the hold used to compare its missing path with `path()` and refetch every request).
+  **Next is DY-2, the season recap** (Andrew: "then we can move on to the season recap stuff"), and DY-4's open half
+  (owned picks from Sleeper's `traded_picks`).
 
 ## The tasks, in order (details and acceptance in `docs/PROJECT_PLAN.md` § Iteration 9b)
 

@@ -3,6 +3,21 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 15 (evening) · the dynasty market on your trades, rookie drafts read right, and a rookie board
+
+- **The trade calculators show the dynasty market's price.** Under the verdict, a fourth line: what DynastyProcess
+  says each side is worth in your league's flavour, with the day the numbers were read. It sits beside our verdict,
+  never inside it: our verdict is this season's lineup points, theirs is the long run. An asset the market has no
+  value for (a pick, a defense) is named, not counted as nothing.
+- **Dynasty leagues' draft page reads the rookie drafts.** Your startup draft is listed but not counted, so three
+  rookie rounds are not drowned by twenty startup rounds. "Early" is the first half of a rookie draft, and the styles
+  fit rookie drafts: Rookie QB in R1, Rookie TE in R1, RB-oriented, WR-oriented, backs and receivers only, flexible.
+- **A Rookies page under Research.** The rookie class in FantasyPros's expert consensus order, as DynastyProcess
+  publishes it, with who has each rookie in your league and which are free agents. Today that is the 2026 class; the
+  2027 prospects appear the week FantasyPros opens their rankings (late January or early February), marked as a
+  pre-draft board with no teams until the NFL draft. These are their ranks, not ours.
+- **"Your drafting tendencies" reads properly on a phone**: the donut on top, the facts in short labelled lines.
+
 ## Dec 15 · what the dynasty market says, and how your league drafts
 
 - **A Dynasty page under Research.** Every player's dynasty value and every draft pick's, in your league's flavour

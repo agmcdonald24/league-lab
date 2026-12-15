@@ -401,6 +401,7 @@
             <dl class="mt-2 space-y-1 text-sm leading-snug" data-testid="three-apart">
               <div data-testid="apart-lineup"><dt class="inline font-semibold text-ink">Lineup points</dt> <dd class="inline text-ink-2">(your best lineup each week): you {s1(d.mine.gain_window)}{d.window === "week" ? ` in ${d.span}` : ` over ${d.span} (${s1(d.mine.gain_week)} this week)`}; {r.partner_team} {s1(d.theirs.gain_window)}{d.window === "week" ? "" : ` (${s1(d.theirs.gain_week)} this week)`}.</dd></div>
               <div data-testid="apart-market"><dt class="inline font-semibold text-ink">Market price</dt> <dd class="inline text-ink-2">(season value above replacement, in season points): you give {r.market.give ?? "—"}, you get {r.market.get ?? "—"}. From League Lab's rest-of-season projections{pub ? `, data published ${pub}` : ""}.</dd></div>
+              {#if r.dynasty && r.dynasty.give !== null}<div data-testid="apart-dynasty"><dt class="inline font-semibold text-ink">Dynasty value</dt> <dd class="inline text-ink-2">(the dynasty market's long-run price, {r.dynasty.flavour_words}, not part of the verdict): you give {r.dynasty.give?.toLocaleString()}, you get {r.dynasty.get?.toLocaleString()}. {r.dynasty.source.name}, from FantasyPros, {r.dynasty.source.date_words ?? ""}.</dd></div>{/if}<!-- ---- DY-4 -->
               {#if plaus}<div data-testid="apart-plausibility"><dt class="inline font-semibold text-ink">Plausibility</dt> <dd class="inline text-ink-2"><span data-testid="five-plausibility">{plaus.label}</span>{plaus.reasons.length ? `: ${plaus.reasons[0]}` : ""}.</dd></div>{/if}
             </dl>
             <p class="mt-2 text-base leading-snug {d.recommendation.credible ? 'text-good' : 'text-ink'}" data-testid="recommendation"><span class="font-semibold">{d.recommendation.label}:</span> {d.recommendation.words.replace(`${d.recommendation.label}: `, "")}</p>
@@ -479,6 +480,19 @@
             {#if r.values?.season_value.words}<p class="mt-2 text-sm text-ink-2" data-testid="season-value-words">{r.values.season_value.words} The fairness test.</p>
             {:else if r.market.words}<p class="mt-2 text-sm text-ink-2"><Md text={r.market.words} {ctx} /></p>{/if}<!-- IF-2 -->
           </div>
+          {#if r.dynasty}
+            <!-- ---- DY-4: the dynasty market (DynastyProcess, from FantasyPros) beside our season value, never blended -->
+            <div data-testid="dynasty">
+              <div class="ll-label mb-2">Dynasty value · {r.dynasty.flavour_words}</div>
+              {#if r.dynasty.give !== null && r.dynasty.get !== null}
+                <div class="space-y-2">
+                  <Bar label="You give" value={r.dynasty.give} max={Math.max(1, r.dynasty.give, r.dynasty.get)} display={r.dynasty.give.toLocaleString()} color="var(--ll-div-hot)" />
+                  <Bar label="You get" value={r.dynasty.get} max={Math.max(1, r.dynasty.give, r.dynasty.get)} display={r.dynasty.get.toLocaleString()} />
+                </div>
+              {/if}
+              <p class="mt-2 text-sm text-ink-2" data-testid="dynasty-words">{r.dynasty.words}</p>
+            </div>
+          {/if}
           {#if r.ros}
             <div data-testid="ros">
               <div class="ll-label mb-2">{r.values?.ros_points.label ?? "Rest of season"}{r.ros.window ? ` · ${r.ros.window}` : ""}</div><!-- IF-2 -->

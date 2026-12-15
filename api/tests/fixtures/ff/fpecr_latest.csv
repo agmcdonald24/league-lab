@@ -1,0 +1,153 @@
+fp_page,page_type,ecr_type,player,id,pos,team,ecr,sd,best,worst,sportsdata_id,player_filename,yahoo_id,cbs_id,player_owned_avg,player_owned_espn,player_owned_yahoo,player_image_url,player_square_image_url,rank_delta,bye,mergename,scrape_date,tm
+/nfl/rankings/dynasty-db.php,dynasty-db,dp,Kyle Hamilton,23494,DB,BAL,1.67,1.49,1,5,NA,kyle-hamilton.php,NA,NA,65.7,NA,NA,NA,NA,NA,13,Kyle Hamilton,2026-12-11,BAL
+/nfl/rankings/dynasty-db.php,dynasty-db,dp,Nick Emmanwori,27053,DB,SEA,2.17,0.69,1,3,NA,nick-emmanwori.php,NA,NA,28.6,NA,NA,NA,NA,NA,11,Nick Emmanwori,2026-12-11,SEA
+/nfl/rankings/dynasty-db.php,dynasty-db,dp,Derwin James Jr.,17310,DB,LAC,4.83,1.34,3,7,NA,derwin-james.php,NA,NA,15.6,NA,NA,NA,NA,NA,7,Derwin James,2026-12-11,LAC
+/nfl/rankings/dynasty-db.php,dynasty-db,dp,Budda Baker,16733,DB,ARI,6.5,1.61,5,9,NA,budda-baker.php,NA,NA,42.4,NA,NA,NA,NA,NA,14,Budda Baker,2026-12-11,ARI
+/nfl/rankings/dynasty-db.php,dynasty-db,dp,Tykee Smith,23751,DB,TB,8.5,4.46,3,17,NA,tykee-smith.php,NA,NA,28.4,NA,NA,NA,NA,NA,10,Tykee Smith,2026-12-11,TBB
+/nfl/rankings/dynasty-db.php,dynasty-db,dp,Nick Cross,24198,DB,WAS,9.5,6.97,2,21,NA,nick-cross.php,NA,NA,21.5,NA,NA,NA,NA,NA,7,Nick Cross,2026-12-11,WAS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jeremiyah Love,25403,RB,ARI,1,0,1,1,NA,jeremiyah-love.php,NA,NA,80.9,NA,NA,NA,NA,NA,14,Jeremiyah Love,2026-12-11,ARI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Carnell Tate,26009,WR,TEN,2.6,0.96,2,5,NA,carnell-tate.php,NA,NA,89.2,NA,NA,NA,NA,NA,9,Carnell Tate,2026-12-11,TEN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jordyn Tyson,26035,WR,NO,3.99,1.88,2,10,NA,jordyn-tyson.php,NA,NA,71.6,NA,NA,NA,NA,NA,8,Jordyn Tyson,2026-12-11,NOS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Makai Lemon,25420,WR,PHI,4.32,1.49,2,10,NA,makai-lemon.php,NA,NA,48.7,NA,NA,NA,NA,NA,10,Makai Lemon,2026-12-11,PHI
+/nfl/rankings/rookies.php,dynasty-rk,drk,KC Concepcion Jr.,27331,WR,CLE,6.78,2.18,4,14,NA,kevin-concepcion.php,NA,NA,77.1,NA,NA,NA,NA,NA,11,KC Concepcion,2026-12-11,CLE
+/nfl/rankings/rookies.php,dynasty-rk,drk,Kenyon Sadiq,26055,TE,NYJ,8.66,2.74,4,18,NA,kenyon-sadiq.php,NA,NA,13,NA,NA,NA,NA,NA,13,Kenyon Sadiq,2026-12-11,NYJ
+/nfl/rankings/rookies.php,dynasty-rk,drk,Omar Cooper Jr.,28127,WR,NYJ,10.13,3.71,6,27,NA,omar-cooper-jr.php,NA,NA,47,NA,NA,NA,NA,NA,13,Omar Cooper,2026-12-11,NYJ
+/nfl/rankings/rookies.php,dynasty-rk,drk,Fernando Mendoza,28013,QB,LV,10.15,3.55,2,22,NA,fernando-mendoza.php,NA,NA,31.9,NA,NA,NA,NA,NA,13,Fernando Mendoza,2026-12-11,LVR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Denzel Boston,27339,WR,CLE,10.28,2.94,5,18,NA,denzel-boston.php,NA,NA,70.4,NA,NA,NA,NA,NA,11,Denzel Boston,2026-12-11,CLE
+/nfl/rankings/rookies.php,dynasty-rk,drk,Eli Stowers,23144,TE,PHI,11.28,4.02,6,26,NA,eli-stowers.php,NA,NA,1.5,NA,NA,NA,NA,NA,10,Eli Stowers,2026-12-11,PHI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jonah Coleman,27320,RB,DEN,12.15,4.5,4,22,NA,jonah-coleman.php,NA,NA,92.1,NA,NA,NA,NA,NA,10,Jonah Coleman,2026-12-11,DEN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Chris Bell,26038,WR,MIA,17.21,5.86,9,37,NA,chris-bell.php,NA,NA,2.2,NA,NA,NA,NA,NA,6,Chris Bell,2026-12-11,MIA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Antonio Williams,25418,WR,WAS,17.44,6.05,7,36,NA,antonio-williams-wr.php,NA,NA,28.2,NA,NA,NA,NA,NA,7,Antonio Williams,2026-12-11,WAS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Nicholas Singleton,24343,RB,TEN,17.88,7.29,4,40,NA,nick-singleton.php,NA,NA,1.7,NA,NA,NA,NA,NA,9,Nicholas Singleton,2026-12-11,TEN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Germie Bernard,26039,WR,PIT,19.35,5.74,12,36,NA,germie-bernard.php,NA,NA,45.3,NA,NA,NA,NA,NA,9,Germie Bernard,2026-12-11,PIT
+/nfl/rankings/rookies.php,dynasty-rk,drk,Emmett Johnson,28107,RB,KC,19.85,6.98,10,36,NA,emmett-johnson.php,NA,NA,87.5,NA,NA,NA,NA,NA,5,Emmett Johnson,2026-12-11,KCC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Ty Simpson,25368,QB,LAR,21.5,6.1,9,38,NA,ty-simpson.php,NA,NA,1.1,NA,NA,NA,NA,NA,11,Ty Simpson,2026-12-11,LAR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Kaytron Allen,24362,RB,MIA,22.18,6.89,10,41,NA,kaytron-allen.php,NA,NA,1.3,NA,NA,NA,NA,NA,6,Kaytron Allen,2026-12-11,MIA
+/nfl/rankings/rookies.php,dynasty-rk,drk,De'Zhaun Stribling,28138,WR,SF,22.3,15.34,5,65,NA,dezhaun-stribling.php,NA,NA,20.9,NA,NA,NA,NA,NA,8,DeZhaun Stribling,2026-12-11,SFO
+/nfl/rankings/rookies.php,dynasty-rk,drk,Mike Washington Jr.,28108,RB,LV,23.72,7.75,7,39,NA,mike-washington-jr.php,NA,NA,23,NA,NA,NA,NA,NA,13,Mike Washington,2026-12-11,LVR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Zachariah Branch,25419,WR,ATL,24.22,7.37,13,45,NA,zachariah-branch.php,NA,NA,1.9,NA,NA,NA,NA,NA,11,Zachariah Branch,2026-12-11,ATL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Elijah Sarratt,27463,WR,BAL,24.72,7.34,12,46,NA,elijah-sarratt.php,NA,NA,1,NA,NA,NA,NA,NA,13,Elijah Sarratt,2026-12-11,BAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Malachi Fields,27994,WR,NYG,26.81,7.66,11,48,NA,malachi-fields.php,NA,NA,17.8,NA,NA,NA,NA,NA,8,Malachi Fields,2026-12-11,NYG
+/nfl/rankings/rookies.php,dynasty-rk,drk,Ja'Kobi Lane,27337,WR,BAL,26.85,8.84,11,48,NA,jakobi-lane.php,NA,NA,10.4,NA,NA,NA,NA,NA,13,JaKobi Lane,2026-12-11,BAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Ted Hurst III,28130,WR,TB,26.93,10.43,12,56,NA,ted-hurst.php,NA,NA,2.8,NA,NA,NA,NA,NA,10,Ted Hurst,2026-12-11,TBB
+/nfl/rankings/rookies.php,dynasty-rk,drk,Demond Claiborne,28084,RB,MIN,29.75,7.92,17,53,NA,demond-claiborne.php,NA,NA,1.2,NA,NA,NA,NA,NA,6,Demond Claiborne,2026-12-11,MIN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Skyler Bell,28126,WR,BUF,30.79,8.76,15,55,NA,skyler-bell.php,NA,NA,0.8,NA,NA,NA,NA,NA,7,Skyler Bell,2026-12-11,BUF
+/nfl/rankings/rookies.php,dynasty-rk,drk,Max Klare,27993,TE,LAR,31.54,6.23,17,43,NA,max-klare.php,NA,NA,0.6,NA,NA,NA,NA,NA,11,Max Klare,2026-12-11,LAR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Kaelon Black,28401,RB,SF,32.42,12.92,13,74,NA,kaelon-black.php,NA,NA,40.5,NA,NA,NA,NA,NA,8,Kaelon Black,2026-12-11,SFO
+/nfl/rankings/rookies.php,dynasty-rk,drk,Carson Beck,22953,QB,ARI,33.69,8.82,16,54,NA,carson-beck.php,NA,NA,2.9,NA,NA,NA,NA,NA,14,Carson Beck,2026-12-11,ARI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Adam Randall,24367,RB,BAL,35.45,8.65,23,67,NA,adam-randall.php,NA,NA,0.3,NA,NA,NA,NA,NA,13,Adam Randall,2026-12-11,BAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Oscar Delp,25430,TE,NO,36.49,13.77,13,70,NA,oscar-delp.php,NA,NA,0.1,NA,NA,NA,NA,NA,8,Oscar Delp,2026-12-11,NOS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Seth McGowan,23079,RB,IND,36.81,6.64,21,55,NA,seth-mcgowan.php,NA,NA,22.3,NA,NA,NA,NA,NA,13,Seth McGowan,2026-12-11,IND
+/nfl/rankings/rookies.php,dynasty-rk,drk,Bryce Lance,28129,WR,NO,37.48,9.14,18,66,NA,bryce-lance.php,NA,NA,0.1,NA,NA,NA,NA,NA,8,Bryce Lance,2026-12-11,NOS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Drew Allar,24345,QB,PIT,38.76,8.95,21,64,NA,drew-allar.php,NA,NA,0.1,NA,NA,NA,NA,NA,9,Drew Allar,2026-12-11,PIT
+/nfl/rankings/rookies.php,dynasty-rk,drk,Justin Joly,28079,TE,MIA,41.75,15.09,19,106,NA,justin-joly.php,NA,NA,0,NA,NA,NA,NA,NA,6,Justin Joly,2026-12-11,MIA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Eli Raridon,28154,TE,NE,42.44,21.01,16,100,NA,eli-raridon.php,NA,NA,3.7,NA,NA,NA,NA,NA,11,Eli Raridon,2026-12-11,NEP
+/nfl/rankings/rookies.php,dynasty-rk,drk,Caleb Douglas,28135,WR,MIA,43.23,17.33,14,94,NA,caleb-douglas.php,NA,NA,48.5,NA,NA,NA,NA,NA,6,Caleb Douglas,2026-12-11,MIA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Eli Heidenreich,28297,RB,PIT,44.95,13.69,23,105,NA,eli-heidenreich.php,NA,NA,0.2,NA,NA,NA,NA,NA,9,Eli Heidenreich,2026-12-11,PIT
+/nfl/rankings/rookies.php,dynasty-rk,drk,Cade Klubnik,24361,QB,NYJ,45,8.1,28,63,NA,cade-klubnik.php,NA,NA,0.6,NA,NA,NA,NA,NA,13,Cade Klubnik,2026-12-11,NYJ
+/nfl/rankings/rookies.php,dynasty-rk,drk,Kevin Coleman Jr.,28067,WR,MIA,45.11,8.79,31,75,NA,kevin-coleman-jr.php,NA,NA,0.2,NA,NA,NA,NA,NA,6,Kevin Coleman,2026-12-11,MIA
+/nfl/rankings/rookies.php,dynasty-rk,drk,J'Mari Taylor,28109,RB,JAC,45.23,12.25,23,80,NA,jmari-taylor.php,NA,NA,0,NA,NA,NA,NA,NA,7,JMari Taylor,2026-12-11,JAC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Brenen Thompson,28133,WR,LAC,47.16,10.22,27,71,NA,brenen-thompson.php,NA,NA,0.1,NA,NA,NA,NA,NA,7,Brenen Thompson,2026-12-11,LAC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Garrett Nussmeier,22998,QB,KC,47.71,12.89,21,91,NA,garrett-nussmeier.php,NA,NA,0,NA,NA,NA,NA,NA,5,Garrett Nussmeier,2026-12-11,KCC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jam Miller,27326,RB,ATL,48.05,11.48,26,84,NA,jam-miller.php,NA,NA,0,NA,NA,NA,NA,NA,11,Jam Miller,2026-12-11,ATL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Cole Payton,28302,QB,PHI,49.9,12.79,33,97,NA,cole-payton.php,NA,NA,0,NA,NA,NA,NA,NA,10,Cole Payton,2026-12-11,PHI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Roman Hemby,25387,RB,LV,51,14.33,25,85,NA,roman-hemby.php,NA,NA,0,NA,NA,NA,NA,NA,13,Roman Hemby,2026-12-11,LVR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Deion Burks,27093,WR,IND,51.11,10.66,29,74,NA,deion-burks.php,NA,NA,0.7,NA,NA,NA,NA,NA,13,Deion Burks,2026-12-11,IND
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jaydn Ott,25394,RB,KC,51.38,10.47,32,87,NA,jaydn-ott.php,NA,NA,0.4,NA,NA,NA,NA,NA,5,Jaydn Ott,2026-12-11,KCC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Taylen Green,28094,QB,CLE,51.4,9.77,31,89,NA,taylen-green.php,NA,NA,0,NA,NA,NA,NA,NA,11,Taylen Green,2026-12-11,CLE
+/nfl/rankings/rookies.php,dynasty-rk,drk,Cyrus Allen,28424,WR,KC,52.05,20.69,15,93,NA,cyrus-allen.php,NA,NA,2.1,NA,NA,NA,NA,NA,5,Cyrus Allen,2026-12-11,KCC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Sam Roush,28161,TE,CHI,53.03,14.94,30,107,NA,sam-roush.php,NA,NA,4.1,NA,NA,NA,NA,NA,10,Sam Roush,2026-12-11,CHI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Tanner Koziol,27499,TE,JAC,53.76,13.7,30,99,NA,tanner-koziol.php,NA,NA,0,NA,NA,NA,NA,NA,7,Tanner Koziol,2026-12-11,JAC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Robert Henry Jr.,28404,RB,WAS,54.88,9.29,40,80,NA,robert-henry-jr.php,NA,NA,0,NA,NA,NA,NA,NA,7,Robert Henry,2026-12-11,WAS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jack Endries,27501,TE,CIN,57.03,13.76,34,92,NA,jack-endries.php,NA,NA,0,NA,NA,NA,NA,NA,6,Jack Endries,2026-12-11,CIN
+/nfl/rankings/rookies.php,dynasty-rk,drk,CJ Daniels,28125,WR,LAR,57.04,8.06,28,72,NA,cj-daniels.php,NA,NA,1.3,NA,NA,NA,NA,NA,11,CJ Daniels,2026-12-11,LAR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Marlin Klein,28157,TE,HOU,58.91,20.77,30,119,NA,marlin-klein.php,NA,NA,0,NA,NA,NA,NA,NA,8,Marlin Klein,2026-12-11,HOU
+/nfl/rankings/rookies.php,dynasty-rk,drk,Barion Brown,25416,WR,NO,59.06,9.8,36,80,NA,barion-brown.php,NA,NA,0.6,NA,NA,NA,NA,NA,8,Barion Brown,2026-12-11,NOS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Zavion Thomas,28132,WR,CHI,59.22,19.79,27,107,NA,zavion-thomas.php,NA,NA,0.8,NA,NA,NA,NA,NA,10,Zavion Thomas,2026-12-11,CHI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Michael Trigg,23167,TE,DAL,61.1,18.82,32,114,NA,michael-trigg.php,NA,NA,0,NA,NA,NA,NA,NA,14,Michael Trigg,2026-12-11,DAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Reggie Virgil,28141,WR,ARI,61.56,9.95,36,88,NA,reggie-virgil.php,NA,NA,1.5,NA,NA,NA,NA,NA,14,Reggie Virgil,2026-12-11,ARI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Terion Stewart,28111,RB,FA,62.94,9.32,49,86,NA,terion-stewart.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Terion Stewart,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Malik Benson,26012,WR,LV,64.6,14.8,37,101,NA,malik-benson.php,NA,NA,0.1,NA,NA,NA,NA,NA,13,Malik Benson,2026-12-11,LVR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Dean Connors,28113,RB,LAR,64.64,9.67,46,89,NA,dean-connors.php,NA,NA,0,NA,NA,NA,NA,NA,11,Dean Connors,2026-12-11,LAR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Desmond Reid,28110,RB,FA,64.8,11.32,48,86,NA,desmond-reid.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Desmond Reid,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Matt Hibner,28168,TE,BAL,64.97,16.87,35,106,NA,matthew-hibner.php,NA,NA,0.1,NA,NA,NA,NA,NA,13,Matt Hibner,2026-12-11,BAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Eric McAlister,28134,WR,FA,65.24,18.24,37,102,NA,eric-mcalister.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Eric McAlister,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Noah Whittington,28115,RB,HOU,66.53,11.43,47,91,NA,noah-whittington.php,NA,NA,0,NA,NA,NA,NA,NA,8,Noah Whittington,2026-12-11,HOU
+/nfl/rankings/rookies.php,dynasty-rk,drk,Joe Royer,27312,TE,CLE,67.33,16.72,35,98,NA,joe-royer.php,NA,NA,0,NA,NA,NA,NA,NA,11,Joe Royer,2026-12-11,CLE
+/nfl/rankings/rookies.php,dynasty-rk,drk,Josh Cameron,28137,WR,JAC,67.65,8,52,89,NA,josh-cameron.php,NA,NA,17.7,NA,NA,NA,NA,NA,7,Josh Cameron,2026-12-11,JAC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Colbie Young,26037,WR,CIN,68.48,14.92,45,107,NA,colbie-young.php,NA,NA,0.1,NA,NA,NA,NA,NA,6,Colbie Young,2026-12-11,CIN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Brendan Sorsby,28083,QB,FA,69.75,13.77,52,89,NA,brendan-sorsby.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Brendan Sorsby,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Diego Pavia,28082,QB,FA,70.33,15.93,45,98,NA,diego-pavia.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Diego Pavia,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Nate Boerkircher,28427,TE,JAC,70.5,18.04,28,102,NA,nate-boerkircher.php,NA,NA,0.6,NA,NA,NA,NA,NA,7,Nate Boerkircher,2026-12-11,JAC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Haynes King,23141,QB,CAR,72.68,19.68,45,116,NA,haynes-king.php,NA,NA,0,NA,NA,NA,NA,NA,5,Haynes King,2026-12-11,CAR
+/nfl/rankings/rookies.php,dynasty-rk,drk,Chip Trayanum,28114,RB,NYJ,73.34,9.01,60,87,NA,chip-trayanum.php,NA,NA,0,NA,NA,NA,NA,NA,13,Chip Trayanum,2026-12-11,NYJ
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jamal Haynes,27328,RB,FA,73.78,10.03,61,93,NA,jamal-haynes.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Jamal Haynes,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Eric Rivers Jr.,28128,WR,TB,73.97,6.89,58,88,NA,eric-rivers.php,NA,NA,0,NA,NA,NA,NA,NA,10,Eric Rivers,2026-12-11,TBB
+/nfl/rankings/rookies.php,dynasty-rk,drk,Rahsul Faison,28112,RB,FA,74.48,12.47,60,100,NA,rahsul-faison.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Rahsul Faison,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jeff Caldwell,28425,WR,KC,74.7,7.74,57,97,NA,jeff-caldwell.php,NA,NA,0,NA,NA,NA,NA,NA,5,Jeff Caldwell,2026-12-11,KCC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jack Strand,28428,QB,ATL,75.33,10.21,63,88,NA,jack-strand.php,NA,NA,0,NA,NA,NA,NA,NA,11,Jack Strand,2026-12-11,ATL
+/nfl/rankings/rookies.php,dynasty-rk,drk,TJ Harden,25992,RB,FA,75.48,12.88,54,100,NA,tj-harden.php,NA,NA,0,NA,NA,NA,NA,NA,NA,TJ Harden,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Sawyer Robertson,23035,QB,FA,75.77,17.01,50,108,NA,sawyer-robertson.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Sawyer Robertson,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,CJ Donaldson,25396,RB,NO,76.84,16.61,45,117,NA,cj-donaldson.php,NA,NA,0.1,NA,NA,NA,NA,NA,8,CJ Donaldson,2026-12-11,NOS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Lewis Bond,28144,WR,HOU,77.24,10.99,48,97,NA,lewis-bond.php,NA,NA,0,NA,NA,NA,NA,NA,8,Lewis Bond,2026-12-11,HOU
+/nfl/rankings/rookies.php,dynasty-rk,drk,Tyren Montgomery,28423,WR,TEN,77.46,8.49,50,90,NA,tyren-montgomery.php,NA,NA,0,NA,NA,NA,NA,NA,9,Tyren Montgomery,2026-12-11,TEN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Will Kacmarek,28403,TE,MIA,77.47,17.4,39,103,NA,will-kacmarek.php,NA,NA,0.1,NA,NA,NA,NA,NA,6,Will Kacmarek,2026-12-11,MIA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Aaron Anderson,27500,WR,FA,77.7,11.33,56,94,NA,aaron-anderson.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Aaron Anderson,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Kaden Wetjen,28435,WR,PIT,79.07,15.87,48,118,NA,kaden-wetjen.php,NA,NA,0.2,NA,NA,NA,NA,NA,9,Kaden Wetjen,2026-12-11,PIT
+/nfl/rankings/rookies.php,dynasty-rk,drk,Dane Key,26015,WR,DEN,79.19,10.22,58,97,NA,dane-key.php,NA,NA,0,NA,NA,NA,NA,NA,10,Dane Key,2026-12-11,DEN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Dallen Bentley,28352,TE,DEN,81.27,15.57,48,104,NA,dallen-bentley.php,NA,NA,0,NA,NA,NA,NA,NA,10,Dallen Bentley,2026-12-11,DEN
+/nfl/rankings/rookies.php,dynasty-rk,drk,J. Michael Sturdivant,26139,WR,GB,82.12,11.28,57,99,NA,jmichael-sturdivant.php,NA,NA,0.1,NA,NA,NA,NA,NA,11,J Michael Sturdivant,2026-12-11,GBP
+/nfl/rankings/rookies.php,dynasty-rk,drk,Josh Cuevas,28155,TE,BAL,82.7,13.47,55,105,NA,josh-cuevas.php,NA,NA,0.1,NA,NA,NA,NA,NA,13,Josh Cuevas,2026-12-11,BAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jalon Daniels,26060,QB,TB,82.81,17.51,49,118,NA,jalon-daniels.php,NA,NA,2.1,NA,NA,NA,NA,NA,10,Jalon Daniels,2026-12-11,TBB
+/nfl/rankings/rookies.php,dynasty-rk,drk,Anthony Smith,28500,WR,DAL,83.11,15.09,57,106,NA,anthony-smith.php,NA,NA,0,NA,NA,NA,NA,NA,14,Anthony Smith,2026-12-11,DAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,RJ Maryland,27341,TE,FA,84.05,14.64,60,107,NA,rj-maryland.php,NA,NA,0,NA,NA,NA,NA,NA,NA,RJ Maryland,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Chase Roberts,28131,WR,FA,84.29,10.29,71,101,NA,chase-roberts.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Chase Roberts,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Miller Moss,23165,QB,FA,84.83,23.36,39,120,NA,miller-moss.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Miller Moss,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jaren Kanak,28160,TE,TEN,84.92,20.43,56,114,NA,jaren-kanak.php,NA,NA,0,NA,NA,NA,NA,NA,9,Jaren Kanak,2026-12-11,TEN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Dae'Quan Wright,28159,TE,FA,85.52,12.01,57,99,NA,daequan-wright.php,NA,NA,0,NA,NA,NA,NA,NA,NA,DaeQuan Wright,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Max Bredeson,28434,RB,MIN,85.8,13.83,55,110,NA,max-bredeson.php,NA,NA,0,NA,NA,NA,NA,NA,6,Max Bredeson,2026-12-11,MIN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Devonte Ross,28145,WR,FA,87,3,84,90,NA,devonte-ross.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Devonte Ross,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Conner Weigman,25369,QB,FA,87.22,23.2,46,128,NA,conner-weigman.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Conner Weigman,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Riley Nowakowski,28437,TE,PIT,87.41,15.81,54,121,NA,riley-nowakowski.php,NA,NA,0.1,NA,NA,NA,NA,NA,9,Riley Nowakowski,2026-12-11,PIT
+/nfl/rankings/rookies.php,dynasty-rk,drk,Emmanuel Henderson Jr.,24379,WR,SEA,87.57,18.01,57,117,NA,emmanuel-henderson.php,NA,NA,0,NA,NA,NA,NA,NA,11,Emmanuel Henderson,2026-12-11,SEA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Luke Altmyer,28093,QB,DET,87.61,14.05,52,107,NA,luke-altmyer.php,NA,NA,0,NA,NA,NA,NA,NA,6,Luke Altmyer,2026-12-11,DET
+/nfl/rankings/rookies.php,dynasty-rk,drk,Rueben Owens II,25402,RB,FA,88,12.27,71,120,NA,rueben-owens-ii.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Rueben Owens,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,John Michael Gyllenborg,28158,TE,KC,88.15,14.71,56,118,NA,john-michael-gyllenborg.php,NA,NA,0,NA,NA,NA,NA,NA,5,John Michael Gyllenborg,2026-12-11,KCC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Seydou Traore,28163,TE,MIA,88.78,17.55,62,114,NA,seydou-traore.php,NA,NA,0,NA,NA,NA,NA,NA,6,Seydou Traore,2026-12-11,MIA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Arch Manning,25378,QB,FA,88.8,24.59,44,117,NA,arch-manning.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Arch Manning,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Harrison Wallace III,28143,WR,ARI,89.68,6.47,74,104,NA,harrison-wallace-iii.php,NA,NA,8.2,NA,NA,NA,NA,NA,14,Harrison Wallace,2026-12-11,ARI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Malachi Nelson,25379,QB,FA,90.43,21.07,48,113,NA,malachi-nelson.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Malachi Nelson,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Athan Kaliakmanis,28098,QB,WAS,91.4,14.91,63,111,NA,athan-kaliakmanis.php,NA,NA,0,NA,NA,NA,NA,NA,7,Athan Kaliakmanis,2026-12-11,WAS
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jack Velling,26008,TE,FA,94.47,16.87,69,125,NA,jack-velling.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Jack Velling,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Joey Aguilar,28299,QB,ARI,94.94,13.24,63,113,NA,joey-aguilar.php,NA,NA,0,NA,NA,NA,NA,NA,14,Joey Aguilar,2026-12-11,ARI
+/nfl/rankings/rookies.php,dynasty-rk,drk,Trebor Pena,28139,WR,JAC,95.46,8.56,79,115,NA,trebor-pena.php,NA,NA,0,NA,NA,NA,NA,NA,7,Trebor Pena,2026-12-11,JAC
+/nfl/rankings/rookies.php,dynasty-rk,drk,Behren Morton,23146,QB,NE,95.8,19.35,50,123,NA,behren-morton.php,NA,NA,0,NA,NA,NA,NA,NA,11,Behren Morton,2026-12-11,NEP
+/nfl/rankings/rookies.php,dynasty-rk,drk,Nyck Harbor,27336,WR,FA,95.86,10.22,83,120,NA,nyck-harbor.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Nyck Harbor,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Cash Jones,28124,RB,FA,96.25,29.54,56,131,NA,cash-jones.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Cash Jones,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Noah Thomas,28136,WR,CIN,96.39,7.28,81,112,NA,noah-thomas.php,NA,NA,0,NA,NA,NA,NA,NA,6,Noah Thomas,2026-12-11,CIN
+/nfl/rankings/rookies.php,dynasty-rk,drk,Carsen Ryan,28399,TE,CLE,96.43,25.83,67,135,NA,carsen-ryan.php,NA,NA,0,NA,NA,NA,NA,NA,11,Carsen Ryan,2026-12-11,CLE
+/nfl/rankings/rookies.php,dynasty-rk,drk,Kejon Owens,28431,RB,FA,97.86,19.12,68,123,NA,kejon-owens.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Kejon Owens,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Vinny Anthony II,28150,WR,ATL,101.17,13.13,85,139,NA,vinny-anthony-ii.php,NA,NA,0,NA,NA,NA,NA,NA,11,Vinny Anthony,2026-12-11,ATL
+/nfl/rankings/rookies.php,dynasty-rk,drk,LJ Johnson Jr.,25384,RB,FA,101.5,24.5,77,126,NA,lj-johnson-jr.php,NA,NA,0,NA,NA,NA,NA,NA,NA,LJ Johnson,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Kentrel Bullock,28122,RB,CIN,101.71,15.82,86,138,NA,kentrel-bullock.php,NA,NA,0,NA,NA,NA,NA,NA,6,Kentrel Bullock,2026-12-11,CIN
+/nfl/rankings/rookies.php,dynasty-rk,drk,L.J. Martin,28106,RB,FA,102.25,12.87,87,130,NA,lj-martin.php,NA,NA,0,NA,NA,NA,NA,NA,NA,LJ Martin,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Malik Rutherford,28147,WR,FA,102.27,14.77,89,140,NA,malik-rutherford.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Malik Rutherford,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Joe Fagnano,28400,QB,BAL,102.64,16.75,78,129,NA,joe-fagnano.php,NA,NA,0.1,NA,NA,NA,NA,NA,13,Joe Fagnano,2026-12-11,BAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Dillon Bell,28140,WR,CLE,103.74,13.7,82,143,NA,dillon-bell.php,NA,NA,0,NA,NA,NA,NA,NA,11,Dillon Bell,2026-12-11,CLE
+/nfl/rankings/rookies.php,dynasty-rk,drk,Mark Gronowski,28100,QB,FA,104,13.58,89,119,NA,mark-gronowski.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Mark Gronowski,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Hank Beatty,28142,WR,FA,104.17,17.42,90,144,NA,hank-beatty.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Hank Beatty,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Lake McRee,28164,TE,PIT,104.88,16.44,81,136,NA,lake-mcree.php,NA,NA,0,NA,NA,NA,NA,NA,9,Lake McRee,2026-12-11,PIT
+/nfl/rankings/rookies.php,dynasty-rk,drk,Al-Jay Henderson,28118,RB,NYJ,104.9,13.76,81,119,NA,al-jay-henderson.php,NA,NA,0,NA,NA,NA,NA,NA,13,Al-Jay Henderson,2026-12-11,NYJ
+/nfl/rankings/rookies.php,dynasty-rk,drk,Davon Booth,28121,RB,IND,105,15.97,82,122,NA,davon-booth.php,NA,NA,0,NA,NA,NA,NA,NA,13,Davon Booth,2026-12-11,IND
+/nfl/rankings/rookies.php,dynasty-rk,drk,DJ Rogers,28348,TE,FA,105,26.24,79,136,NA,dj-rogers.php,NA,NA,0,NA,NA,NA,NA,NA,NA,DJ Rogers,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jaden Nixon,28429,RB,FA,107,14.06,90,122,NA,jaden-nixon.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Jaden Nixon,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Chris Hilton Jr.,22995,WR,FA,107.91,15.4,87,145,NA,chris-hilton.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Chris Hilton,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jordan Hudson,28426,WR,DAL,109.09,15.62,91,141,NA,jordan-hudson.php,NA,NA,0,NA,NA,NA,NA,NA,14,Jordan Hudson,2026-12-11,DAL
+/nfl/rankings/rookies.php,dynasty-rk,drk,Carson Towt,28448,TE,IND,110,27,83,137,NA,carson-towt.php,NA,NA,0,NA,NA,NA,NA,NA,13,Carson Towt,2026-12-11,IND
+/nfl/rankings/rookies.php,dynasty-rk,drk,Bauer Sharp,28165,TE,TB,110.8,21.55,82,139,NA,bauer-sharp.php,NA,NA,0,NA,NA,NA,NA,NA,10,Bauer Sharp,2026-12-11,TBB
+/nfl/rankings/rookies.php,dynasty-rk,drk,Caullin Lacy,27311,WR,FA,113,15.11,93,142,NA,caullin-lacy.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Caullin Lacy,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Malachi Coleman,26042,WR,FA,113,7.55,106,124,NA,malachi-coleman.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Malachi Coleman,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Romello Brinson,28152,WR,FA,114.29,14.02,94,134,NA,romello-brinson.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Romello Brinson,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Jalen Walthall,28148,WR,FA,122.6,7.68,110,132,NA,jalen-walthall.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Jalen Walthall,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Lance Mason,28279,TE,FA,122.67,17.61,98,138,NA,lance-mason.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Lance Mason,2026-12-11,FA
+/nfl/rankings/rookies.php,dynasty-rk,drk,Max Tomczak,28151,WR,FA,122.8,10.53,108,140,NA,max-tomczak.php,NA,NA,0,NA,NA,NA,NA,NA,NA,Max Tomczak,2026-12-11,FA

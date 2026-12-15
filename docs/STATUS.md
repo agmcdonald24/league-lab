@@ -23712,3 +23712,56 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: Andrew's answers to DYNASTY_TERMS.md's three questions; then DY-4 (picks owned per roster via Sleeper's
   `traded_picks`, the trade market) or DY-2 (the recap). He should open `/dynasty` on both house leagues on the hosted
   app once deployed and say whether the market's number belongs on Trades next to ours.
+
+## DY-4 (first part) / DY-5 (Iteration 39) — the dynasty market on the calculators, rookie drafts, the rookie board (2026-12-15, Tuesday evening, after DY-3; one developer, cloud sandbox)
+
+* **Why**: Andrew, from his phone on the live `/draft` of his league: "The format is kinda weird and I'd love to add
+  the dynasty stuff to our trade calculator. as well as the draft strat for rookies (or pref flexible to peoples
+  dynasty leagues). I also wonder if we can't set up some Dynasty rookie rankings. For next year. The 2027 class, that
+  is. And then … the season recap stuff." Four deliveries in one bundle; the recap (DY-2) is next.
+* **Plan sections**: PROJECT_PLAN § Iteration 39 DY-4 (first part done; `traded_picks` open), DY-5 (first build);
+  DYNASTY.md § 4 (rewritten: the board, the class rule, the 2027 timing), § 6 (rookie drafts); DYNASTY_TERMS.md (the
+  third file); SOURCES.md; WORDS.md § "The dynasty market on the calculators, rookie drafts, the rookie board".
+* **Files changed**: `src/league_lab/draft_intel.py` (basis, `rookie_early`, `rookie_archetype`, `ROOKIE_ARCHETYPES`,
+  `rookie_tendency_words`, `counted` per draft, takeaways' rookie words), `src/league_lab/rookie_board.py` (new),
+  `src/league_lab/dynasty_values.py` (the empty-table hold), `api/league_lab_api/dynasty.py` (`trade_block`,
+  `TRADE_WORDS`, `EVEN_SHARE`), `api/league_lab_api/rookies.py` (new), `main.py` (the block on `POST /api/trades/evaluate`,
+  the rookies router), `freetrade.py` (`dynasty`), `ratelimit.py` (`/api/rookies` research), `api/tests/conftest.py`
+  (the rookie fixture env), `api/tests/fixtures/ff/{fpecr_latest.csv,make_dy5_fixtures.py,db_playerids.csv}`,
+  `api/tests/{test_dy4,test_dy5}.py`, `tests/{test_dy4_rookie_drafts,test_dy5_rookie_board}.py`, web: `lib/api.ts`
+  (`DynastyTrade`, `Rookie`, `Rookies`, `rookiesPath`, `DraftRecord.counted`, `DraftIntel.basis`…), `router.svelte.ts`,
+  `TopBar.svelte`, `App.svelte`, `routes/Rookies.svelte` (new), `routes/Draft.svelte` (the card, the basis words),
+  `routes/decisions/TradeCalc.svelte` (`apart-dynasty`, the `dynasty` bars), `components/scoring/FreeTrade.svelte`
+  (`ft-dynasty`), `e2e/fixtures.ts`, `e2e/fixtures.spec.ts` ("Rookies:"), `e2e/dy4/fixtures.spec.ts` (new), the ib1 /
+  ix5 sub-tab lists, `web/fixtures/rookies_<league>.json` (2, recorded), `web/fixtures/draft-intel_9000000000000000001.json`
+  (re-recorded), the 66 `web/fixtures/trades_evaluate_*.json` (the `dynasty` block added); docs as above, `CHANGELOG.md`,
+  `app/whats_new.md`, `docs/HANDOFF.md`, `api/RELEASE`.
+* **Input / output**: `db_fpecr_latest.csv` → `Board` (146 `Rookie` rows: fp_id, name, position, team or None, ecr, sd,
+  best, worst, rank_delta, owned_avg, ids, mapped, rank, pos_rank; `class_year`, `stage`, `fa_share`, `scrape_date`);
+  `GET /api/rookies` → `{available, class_year, stage, stage_words, class_words, rows[…, rostered_by_roster_id,
+  rostered_by_team, yours], total, n_rookies, by_position, unmapped, rostered, ownership, source, you{roster_id,
+  rookies, n}}`; the calculators' `dynasty` → `{flavour, flavour_words, give, get, lean, words, players, unknown,
+  source}`; draft-intel adds `basis`, `basis_words`, `counted_drafts`, `drafts[].counted`.
+* **Facts read from the source** (the 40 MB history file, fetched once to decide the rule, not shipped): the rookie
+  page (`drk`) is scraped weekly; it flipped to the next class on 2023-02-03, 2024-02-02, before 2025-01-31, and
+  2026-02-06; every row is `FA` from the flip until the NFL draft (2026-04-24: 111 of 121 FA; 2026-05-01: 12 of 144).
+  The values file carries no 2027 names. `db_fpecr_latest.csv` is 898,721 bytes, 5,456 rows, 146 rookies, all with an
+  FantasyPros id.
+* **Commands / evidence**: root `tests/test_dy4_rookie_drafts.py` + `test_dy1_draft_intel.py` **20 passed**;
+  `tests/test_dy5_rookie_board.py` **5 passed**; `tests/test_dy3_dynasty_values.py` **10 passed**; api
+  `test_dy3 + test_il5 + test_dy4 + test_dy1` **36 passed, 17 skipped** (the database ones); `api/tests/test_dy5.py`
+  **8 passed**; `api/tests/test_dy4.py` **6 passed, 2 skipped**. Web lint **222 files, 0 errors**; build ok. E2E (fixtures
+  harness, phone + desktop) **32 passed** (Rookies ×2, Draft ×2, Dynasty ×2, `dy4` ×4, ib1 / ix5 / iz2 / decisions'
+  trade tests); `scripts/gate.sh` **GATE PASSED** (67 s); `copy_standard.py --check` clean; ruff clean.
+* **Partitions**: none (no database; the files live in `LEAGUE_LAB_CACHE_DIR`).
+* **Limitations**: the rookie board is FantasyPros's opinion feed with their name on every line — not an evaluation
+  of ours, no landing-spot grade, and today it is the **2026** class; the 2027 class appears only when FantasyPros
+  flips the page (the class rule is inferred from six years of their history and could misread a January scrape if
+  they flip earlier than ever before — the stage words would still be right because they come from the FA share);
+  the market block prices players only (a traded pick in a trade is "unknown" — DY-4's open half); the calculators'
+  route-level tests need the database (skipped here; the block itself is unit-tested); the web fixtures for trades
+  were patched, not re-recorded; nothing checked on the hosted app yet (done after the push: `/api/health`,
+  `/api/rookies?league=ref:half`).
+* **Next**: DY-2, the season recap (standings, chaos, waiver arms race, franchise history across the chain,
+  superlatives, positional war, MVP ranks, steals / busts from the drafts + DY-3 values, the trade market, hall of
+  shame) with its history tables; on demand or nightly is Andrew's call. Then `traded_picks` for DY-4's other half.
