@@ -79,6 +79,27 @@ jobs:
             echo "skip=0" >> "$GITHUB_OUTPUT"; echo "no successful nightly today: running"
           fi
 
+  # 2026-12-15: GitHub switches a PUBLIC repository's scheduled workflows off after 60 days without a commit. This one
+  # went to `disabled_inactivity` after run #306 (08:54 UTC), 61 days after ed80d0a; every dispatch from the Worker then
+  # answered 422 "disabled workflow" and nothing ran. Re-enabling it through the API on every run keeps it on (the
+  # API keepalive tools' approach; unproven here until 60 days pass without a commit — STATUS § "30 November"). Its own
+  # job so only this job's token may write Actions. Never fails the run: a refusal is a warning.
+  keepalive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Keep this workflow enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/nightly.yml/enable"; then
+            echo "nightly.yml: enabled"
+          else
+            echo "::warning title=keepalive::could not re-enable nightly.yml; GitHub turns it off after 60 days without a commit"
+          fi
+
   nightly:
     needs: gate
     if: needs.gate.outputs.skip != '1'
