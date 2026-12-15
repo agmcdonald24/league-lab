@@ -23587,6 +23587,10 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   New `keepalive` job in `nightly.yml` re-enables the workflow on every run (its own `actions: write` token; a refusal
   is a warning). Whether an API re-enable resets GitHub's 60-day clock is unproven until 2027-02; if the workflow is
   ever `disabled_inactivity` again, any commit or the Actions tab's "Enable workflow" button brings it back.
+* **#308 on `c0199b7` (2026-12-15 19:16–19:43 UTC): green, the acceptance.** `keepalive` "nightly.yml: enabled" (no
+  warning); `fetch-sleeper` ok in 51 s (Sleeper's 404 in #307 was a blip); `fetch-weather` ok in 21 s; map_share PASS,
+  rows WARN 21; `dbt-build` PASS=755 WARN=6 ERROR=0; `verified: all 102 relations`; "nightly done". The Mac's
+  launchd refresh builds from its own checkout: `git pull` there, or its local `dbt build` stops on the old test.
 * **Open**: #201 (11-22 20:37 UTC, a Sunday afternoon) failed once at `projection-marts` on two uniqueness tests
   (`projection_def_unique_per_team_week`, `mart_player_week_projections` league/gsis/season/week) and the next run
   passed — not reproduced; watch Sunday-afternoon runs. The two unmapped players in nflverse are upstream's to fix
