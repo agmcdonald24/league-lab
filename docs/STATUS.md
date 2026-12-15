@@ -23569,6 +23569,13 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Not run here** (this sandbox cannot reach PyPI, so no dbt, pytest or ruff): `make pytest`, `make lint`,
   `dbt build`. The first nightly on `main` after the merge is the acceptance: `dbt-build` WARN on both PFR tests' rows
   list, PASS on the share, `published: yes`.
+* **Update 2026-12-15 (the fix was not pushed: this session had no write access to GitHub)**: red through #286
+  (12-10 12:37 UTC, FAIL 32); green from #287 (12-10 14:37, WARN 22; WARN 21 since 12-11), every night publishing
+  (`verified: all 102 relations`). **Upstream, not this fix**: nflverse's `players.csv` now links `WhitCo05` → Cody
+  White `00-0035891` and `CartNa00` → Nate Carter `00-0040547` — 32 − 22 = their 10 rows. The count grows again
+  (~1.6 rows a week from the players still unmapped) and passes 25 again around weeks 16–17 unless more are mapped.
+  **The weather hang happened again**: #291 (12-11 12:37 UTC) sat in `fetch-weather` from 12:40 until the 2-hour job
+  limit cancelled it (nothing published; the 16:37 re-check published).
 * **Open**: #201 (11-22 20:37 UTC, a Sunday afternoon) failed once at `projection-marts` on two uniqueness tests
   (`projection_def_unique_per_team_week`, `mart_player_week_projections` league/gsis/season/week) and the next run
   passed — not reproduced; watch Sunday-afternoon runs. The two unmapped players in nflverse are upstream's to fix
