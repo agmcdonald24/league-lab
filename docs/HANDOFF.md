@@ -51,6 +51,12 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   before the NFL draft (late April 2027). The October review's "no complete dynasty valuation engine" stands.
   Trap: the fixtures e2e writes hand-back screenshots into `docs/handbacks/`; `git checkout -- docs/handbacks` before
   a commit, and set `SHOTS_DIR` outside the repository.
+  **DY-3 built the same day** (Andrew: "Use DynastyProcess"): `src/league_lab/dynasty_values.py`, `GET /api/dynasty`,
+  `/dynasty` under Research, one sentence on the card; identity by FantasyPros id through the id table's new
+  `fantasypros_id` column. **Read `docs/DYNASTY_TERMS.md`**: the repository's LICENSE is GPL-3.0 (SOURCES.md had said
+  MIT) and three questions wait on Andrew before the feature leaves the free beta. The api test conftest points every
+  test at the fixture excerpt (`api/tests/fixtures/ff/values.csv`); regenerate it with `make_dy3_fixtures.py` from the
+  real files (never committed). A fresh server with no network shows "Dynasty values are not available right now".
 
 ## The tasks, in order (details and acceptance in `docs/PROJECT_PLAN.md` § Iteration 9b)
 

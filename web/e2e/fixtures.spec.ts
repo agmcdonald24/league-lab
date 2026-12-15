@@ -499,6 +499,51 @@ test("Draft: the answer first, a mix bar and a profile per manager, the timing d
 });
 // ---- end DY-1
 
+// ---- DY-3 (Iteration 39): the Dynasty screen on the recorded answers (web/fixtures/dynasty_<league>.json: the Test
+// League in one QB with team 3, the house dynasty league in superflex with team 12)
+test("Dynasty: the answer first, the list in the league's flavour, your rows marked, the roster totals, the picks", async ({ page, isMobile }, info) => {
+  await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
+  await expect(page.getByTestId("dynasty-answer")).toContainText("Values in one quarterback (this league starts one quarterback)");
+  await expect(page.getByTestId("dynasty-answer")).toContainText("from DynastyProcess on 11 Dec 2026: 155 players and 85 picks");
+  await expect(page.getByTestId("dynasty-answer")).toContainText("Your roster's total ranks");
+  await expect(page.getByTestId("tile-valued").getByTestId("stat-value")).toHaveText("155");
+  await expect(page.getByTestId("dyn-row")).toHaveCount(60); // the first 60, then "Show all"
+  await expect(page.getByTestId("dyn-row").first()).toContainText("Jaxon Smith-Njigba");
+  await expect(page.getByTestId("dyn-row").first()).toContainText("10,256");
+  await expect(page.locator('[data-testid="dyn-row"][data-you]').first()).toContainText("you");
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(10);
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]')).toContainText("(you)");
+  await expect(page.getByTestId("dyn-pick")).toHaveCount(12);
+  await expect(page.getByTestId("dyn-pick").first()).toContainText("2026 Pick 1.01");
+  await expect(page.getByTestId("dynasty-flavour-1qb")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("sub-dynasty")).toBeVisible();
+  await noSidewaysScroll(page);
+  await shot(page, "dynasty", info.project.name);
+  // the position filter is on the screen (one answer holds every position); "Show all" lists the rest
+  await page.getByTestId("dynasty-pos-QB").click();
+  await expect(page).toHaveURL(/position=QB/);
+  const qb = page.getByTestId("dyn-row");
+  await expect(qb.first()).toContainText("QB");
+  const n = await qb.count();
+  expect(n).toBeGreaterThan(5);
+  expect(n).toBeLessThan(60);
+  await page.getByTestId("dynasty-pos-ALL").click();
+  await page.getByTestId("dynasty-more").click();
+  await expect(page.getByTestId("dyn-row")).toHaveCount(155);
+  // the house dynasty league opens in superflex, with its twelve rosters
+  await page.goto(`/dynasty?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("dynasty-answer")).toContainText("Values in superflex (this league starts two quarterback slots)");
+  await expect(page.getByTestId("dynasty-flavour-sf")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(12);
+  await expect(page.getByTestId("dyn-row").first()).toContainText("Josh Allen");
+  if (isMobile) await noSidewaysScroll(page);
+  // a league with no recorded answer: the head and an error card, never a blank page
+  await page.goto(`/dynasty?league=${SCRUBS}&team=2`);
+  await expect(page.getByTestId("dynasty-head")).toBeVisible();
+  await expect(page.getByTestId("error-card")).toBeVisible();
+});
+// ---- end DY-3
+
 // every screen, light and dark, at this project's size: no sideways scroll, the screen's answer on screen; screenshots
 const SCREENS: { name: string; url: string; ready: string }[] = [
   { name: "week", url: dyn("/"), ready: "decision-card" },

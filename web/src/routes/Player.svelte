@@ -102,6 +102,7 @@
     <CardHead d={data} line={headLine} scoring={scoringWord} testid="player-header" />
     <!-- ---- IZ-3: what he means for this roster, then at most three reasons -->
     {#if data.roster_line?.words}<p class="text-base leading-snug font-semibold text-ink" data-testid="player-roster-line" data-kind={data.roster_line.kind}>{data.roster_line.words}</p>{/if}
+    {#if data.dynasty?.words}<p class="text-sm leading-snug text-ink-2" data-testid="player-dynasty-line">{data.dynasty.words}</p>{/if}<!-- ---- DY-3 -->
     {#if data.reasons?.length}
       <ul class="list-disc space-y-1 pl-5 text-sm leading-snug text-ink-2" data-testid="player-reasons">
         {#each data.reasons as r (r.key)}<li data-testid="player-reason" data-key={r.key}>{r.words}</li>{/each}

@@ -111,6 +111,7 @@ HEAVY_EXACT = HEAVY_EXACT | {"/api/league/outlook"}
 # ---- end IN-6
 # ---- DY-1 (Iteration 39): the draft history — a few cached Sleeper reads and counting (draft_intel.py)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/draft-intel"}
+RESEARCH_EXACT = RESEARCH_EXACT | {"/api/dynasty"}        # ---- DY-3 (Iteration 39): dynasty values
 # ---- end DY-1
 UNLIMITED = frozenset({"/api/health"})
 WRITES = frozenset({"POST", "PUT", "PATCH", "DELETE"})

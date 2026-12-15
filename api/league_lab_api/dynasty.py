@@ -1,0 +1,178 @@
+"""DY-3 (Iteration 39): dynasty values from DynastyProcess on a league's roster (docs/DYNASTY.md § 3; the terms in
+docs/DYNASTY_TERMS.md; the loader ``league_lab.dynasty_values``).
+
+``GET /api/dynasty?league=<key>&flavour=1qb|sf&position=ALL|QB|RB|WR|TE&team=<roster_id>`` — every player with a
+value in the flavour asked for (the league's own by default: two quarterback-capable slots → superflex), best first,
+with who has him in this league (any provider: the adapters hand rosters back in Sleeper ids, the value file reaches
+a Sleeper id through FantasyPros's id in the id table — never a name), the rosters' value totals (a sum of the
+source's numbers, not ours), the draft picks' values, and the source with its scrape date. A reference key
+(``ref:half.sf``) answers the list in its shape with no owners. No value file: ``available: false``.
+
+The card (``/api/player/{gsis}``) carries ``dynasty``: both flavours' numbers and one sentence, or None.
+
+Nothing here is a projection of ours: every number is the source's, named on every answer. Cached ten minutes per
+(league, flavour, position) in ``memo`` region ``dynasty`` (rosters move; the file moves once a day).
+"""
+
+from __future__ import annotations
+
+import copy
+import time
+
+from fastapi import APIRouter, Response
+from league_lab import anyleague as A
+from league_lab import dynasty_values as DV
+from league_lab import memo
+
+from . import decisions as D
+from . import refleague
+from .main import _json
+from .myweek import NotFound
+
+router = APIRouter()
+PATH = "/api/dynasty"
+_cache = memo.region("dynasty", ttl=600, max_entries=256)
+POSITIONS = ("ALL",) + DV.POSITIONS
+NO_VALUES_WORDS = "Dynasty values are not available right now."
+FLAVOUR_REASON = {"sf": "this league starts two quarterback slots", "1qb": "this league starts one quarterback"}
+
+
+def _flavour(v: str | None, fallback: str) -> str:
+    s = (v or "").strip().lower()
+    if s in ("2qb", "superflex"):
+        s = "sf"
+    return s if s in DV.FLAVOURS else fallback
+
+
+def _position(v: str | None) -> str:
+    s = (v or "ALL").strip().upper()
+    return s if s in POSITIONS else "ALL"
+
+
+def _date_words(d: str | None) -> str | None:
+    if not d:
+        return None
+    try:
+        y, m, day = (int(x) for x in d.split("-"))
+        return f"{day} {('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')[m - 1]} {y}"
+    except (ValueError, IndexError):
+        return d
+
+
+def _league(league: str) -> tuple[dict, list[dict], dict[int, dict], str]:
+    """(the league payload, its rosters, roster_id -> names, the league's flavour) for a real league of any provider."""
+    cl = A.sleeper()
+    lg = D._od(cl.league, league)
+    rosters = D._od(cl.rosters, league)
+    users = D._od(cl.users, league)
+    return lg, rosters, A.team_names(rosters, users), DV.flavour_for(lg.get("roster_positions") or [])
+
+
+def _source(t: DV.ValueTable) -> dict:
+    return {**DV.SOURCE, "scrape_date": t.scrape_date, "date_words": _date_words(t.scrape_date)}
+
+
+def build(league: str, flavour: str | None, position: str | None) -> dict:
+    """The answer without the viewer (``team`` marks ``yours`` on a copy)."""
+    t = DV.table()
+    if not t.players:
+        return {"available": False, "reason": "no_values", "words": NO_VALUES_WORDS, "league_id": league,
+                "source": _source(t)}
+    if refleague.is_reference(league):
+        sh = refleague.shape(league)
+        league_flavour, name, rosters, names = ("sf" if sh.sf else "1qb"), refleague.label(league), [], {}
+        reason = "a superflex reference league" if sh.sf else "a one-quarterback reference league"
+    else:
+        lg, rosters, names, league_flavour = _league(league)
+        name = str(lg.get("name") or f"League {league}")
+        reason = FLAVOUR_REASON[league_flavour]
+    fl = _flavour(flavour, league_flavour)
+    pos = _position(position)
+    owner: dict[str, int] = {}
+    for r in rosters:
+        for p in r.get("players") or []:
+            owner.setdefault(str(p), int(r["roster_id"]))
+    rows = []
+    for i, p in enumerate(t.ranked(fl, None if pos == "ALL" else pos), 1):
+        rid = owner.get(p.sleeper_id or "")
+        d = DV.player_dict(p, fl)
+        d.update(rank=i, rostered_by_roster_id=rid, rostered_by_team=names.get(rid, {}).get("team_name") if rid else None,
+                 yours=False)
+        rows.append(d)
+    totals: dict[int, dict] = {int(r["roster_id"]): {"roster_id": int(r["roster_id"]),
+                                                      "team_name": names.get(int(r["roster_id"]), {}).get("team_name"),
+                                                      "total": 0, "n_valued": 0, "n_players": len(r.get("players") or []),
+                                                      "top": None} for r in rosters}
+    for p in t.ranked(fl):                                  # every position counts toward a roster's total
+        rid = owner.get(p.sleeper_id or "")
+        if rid in totals:
+            tt = totals[rid]
+            tt["total"] += int(p.value(fl) or 0)
+            tt["n_valued"] += 1
+            if tt["top"] is None:
+                tt["top"] = {"name": p.name, "position": p.position, "value": p.value(fl)}
+    ranked_rosters = sorted(totals.values(), key=lambda x: (-x["total"], x["roster_id"]))
+    for i, x in enumerate(ranked_rosters, 1):
+        x["rank"] = i
+    picks = [dict(DV.pick_dict(p, fl), rank=i) for i, p in enumerate(t.picks_ranked(fl), 1)]
+    return {"available": True, "league_id": league, "league_name": name, "flavour": fl,
+            "flavour_words": DV.FLAVOUR_WORDS[fl], "league_flavour": league_flavour, "flavour_reason": reason,
+            "position": pos, "rows": rows, "total": len(rows), "rosters": ranked_rosters, "ownership": bool(rosters),
+            "picks": picks, "unmapped": len(t.unmapped), "source": _source(t), "you": None}
+
+
+def answer(league: str, flavour: str | None = None, position: str | None = None, team: int | None = None) -> dict:
+    key = (league.strip().lower(), _flavour(flavour, "league"), _position(position))
+    out = _cache.get(key)
+    if out is None:
+        t0 = time.perf_counter()
+        out = build(league, flavour, position)
+        out["on_demand"] = {"seconds": round(time.perf_counter() - t0, 3)}
+        _cache.put(key, out)
+    if team is None or not out.get("available") or not out.get("ownership"):
+        if team is not None and out.get("available") and not out.get("ownership"):
+            raise NotFound("a reference league has no teams")
+        return out
+    out = copy.deepcopy(out)
+    rs = [x for x in out["rosters"] if x["roster_id"] == int(team)]
+    if not rs:
+        raise NotFound(f"no roster {team} in this league")
+    for r in out["rows"]:
+        r["yours"] = r.get("rostered_by_roster_id") == int(team)
+    mine = [r for r in out["rows"] if r["yours"]]
+    out["you"] = {**rs[0], "of": len(out["rosters"]), "players": mine[:12]}
+    return out
+
+
+def card(league: str, gsis: str | None) -> dict | None:
+    """The card's ``dynasty`` field: both flavours, the league's own first, one sentence; None without a value."""
+    if not gsis:
+        return None
+    t = DV.table()
+    p = t.for_gsis(gsis)
+    if p is None:
+        return None
+    if refleague.is_reference(league):
+        fl = "sf" if refleague.shape(league).sf else "1qb"
+    else:
+        try:
+            fl = DV.flavour_for((A.sleeper().league(league) or {}).get("roster_positions") or [])
+        except Exception:  # noqa: BLE001 - the league's shape is context: the numbers stand without it
+            fl = "1qb"
+    other = "1qb" if fl == "sf" else "sf"
+    v, o = p.value(fl), p.value(other)
+    rank = f"{p.position}{int(p.ecr_pos)}" if p.ecr_pos is not None else p.position
+    words = (f"Dynasty value {v:,} in {DV.FLAVOUR_WORDS[fl]} ({rank} by the experts' consensus"
+             + (f"; {o:,} in {DV.FLAVOUR_WORDS[other]}" if o is not None else "") + ")."
+             + f" {DV.SOURCE['name']}, from FantasyPros, {_date_words(p.scrape_date) or 'date unknown'}.")
+    return {**DV.player_dict(p, fl), "league_flavour": fl, "words": words, "source": _source(t)}
+
+
+def clear() -> None:
+    _cache.clear()
+
+
+@router.get(PATH)
+def dynasty(league: str, response: Response, flavour: str | None = None, position: str | None = None,
+            team: int | None = None):
+    return _json(answer(league, flavour, position, team), response)

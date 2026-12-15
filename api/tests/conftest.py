@@ -132,6 +132,10 @@ def _fresh_cache(monkeypatch):
     # ---- IG-2 (Wave I-G): the event store stays off in every test (a test that leaves fixture mode — test_n2's database
     # path — would otherwise write its made-up items into the developer's events.events); test_ig2 turns it on itself
     monkeypatch.setenv("LEAGUE_LAB_EVENTS", "off")
+    # ---- DY-3 (Iteration 39): dynasty values from the fixture excerpt — a test never downloads the file
+    from league_lab import dynasty_values as DV
+    monkeypatch.setenv(DV.CSV_ENV, str(SLEEPER_FIXTURES.with_name("ff") / "values.csv"))
+    DV.reset()
     db.clear_cache()
     A._default = None
     A.clear_priced()

@@ -42,19 +42,22 @@ each must be re-read and quoted here before use, as `docs/SLEEPER_TERMS.md` does
 | Source | What it offers | Access | Terms question |
 |---|---|---|---|
 | **FantasyCalc** | crowd-sourced trade values from real Sleeper/MFL trades, 1QB and superflex, dynasty and redraft, pick values included, updated continuously | a public JSON API, no key | the site states no formal licence for commercial use; a note to the author before a paid product reads it |
-| **DynastyProcess** | open data (values, ADP, a calculator) on GitHub | CSV files, open licence (MIT for the code; check the data's) | the cleanest terms; the values are derived from FantasyPros ECR, whose own terms apply |
+| **DynastyProcess** | open data (values, picks, the id crosswalk we already use) on GitHub, rebuilt weekly | CSV files, no key; the repository's LICENSE is **GPL-3.0** (read 2026-12-15 — not MIT as SOURCES.md had said) | `docs/DYNASTY_TERMS.md`; the values are derived from FantasyPros ECR, whose own terms apply. **Chosen by Andrew 2026-12-15; built as DY-3** |
 | **KeepTradeCut** | the market's most-quoted dynasty values, 1QB and superflex, picks | **no API**; the values sit in the page | scraping is against their terms; a partnership request is the only clean route |
 | **Sleeper** | nothing: Sleeper publishes no dynasty values | — | — |
 | **Our own model** | age curves × our projections | ours | none, but it is the "complete dynasty valuation engine" the review excluded, and it would not be the market's number managers quote in trade chats |
 
-Recommendation: **DynastyProcess for the first build** (open terms, picks included, superflex flavour), FantasyCalc
-as the second feed once Andrew has written to them. KeepTradeCut only with a written yes. The loader stores the
-feed's values as a raw table with the fetch time and the source's own id, maps players through
-`analytics.player_id_map` (never by name — KTC and DynastyProcess key by name, so the map needs a `dp_id` / name
-quarantine step like the existing `pfr_id` one), and every screen that shows a value names the source and its date.
+Recommendation: **DynastyProcess for the first build** (picks included, superflex flavour, the id crosswalk we already
+read), FantasyCalc as the second feed once Andrew has written to them. KeepTradeCut only with a written yes.
 
-The sandbox cannot reach any of these hosts (the proxy allows package registries and GitHub only), so the loader is
-built against fixtures and run for real on the Mac or the nightly.
+**Built (DY-3, 2026-12-15).** DynastyProcess's `values.csv` keys every player by FantasyPros's id, and its
+`db_playerids.csv` (the id table the app has read since Wave I-0) carries that same id next to the Sleeper, gsis, MFL,
+ESPN and Yahoo ids — so identity goes id to id (606 of 609 rows on 2026-12-11; the three without an id are kept
+aside and shown nowhere), never through a name, and no `player_id_map` change was needed. The file is read like the
+id table (`src/league_lab/dynasty_values.py`: downloaded once a day, a failed download keeps the last copy, fixture
+mode for tests), not loaded into Postgres: the values are league-independent and change weekly, and the app's
+any-league path is request-time. A history (for "steals and busts over time") would be a raw archive written by the
+nightly; not built. Every answer names the source, its derivation and the scrape date.
 
 ## 4. Rookie evaluations — timing
 

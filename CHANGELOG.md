@@ -2,7 +2,25 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
-## 2026-12-15 — Iteration 39: draft tendencies; the dynasty direction
+## 2026-12-15 — Iteration 39: draft tendencies; the dynasty direction; dynasty values (DY-3)
+
+- **DY-3 — dynasty values from DynastyProcess** (Andrew's choice of source, 2026-12-15). `src/league_lab/dynasty_values.py`
+  reads `values.csv` (609 players + 85 picks, rebuilt weekly from FantasyPros' dynasty expert consensus) the way the id
+  table is read: once a day into the cache dir, a failed download keeps the last copy, `LEAGUE_LAB_DYNASTY_VALUES_CSV`
+  for tests, an empty table held ten minutes when there is no file. Identity: the file's `fp_id` ↔ the id table's
+  `fantasypros_id` (a new column kept from `db_playerids.csv`; the IL-5 duplicate rule covers it) → Sleeper / gsis /
+  MFL / ESPN / Yahoo ids — never a name; rows without an id (3 of 609) are kept aside and shown nowhere. Two flavours
+  (one QB, superflex), picked from the league's slots. `GET /api/dynasty?league=&flavour=&position=&team=` (research
+  bucket; memo region ten minutes): the ranked list with who has him in this league (any provider: the adapters hand
+  rosters back in Sleeper ids), the rosters' totals, the picks' values, the source with its scrape date; a reference key
+  answers the list in its shape. `/dynasty` under Research: flavour and position chips, your rows marked, roster totals,
+  picks, "how to read this". The card carries one sentence ("Dynasty value 6,846 in one quarterback (QB1 by the experts'
+  consensus; 10,136 in superflex). DynastyProcess, from FantasyPros, 11 Dec 2026."), on the drawer's Overview and the
+  full page; none: nothing drawn. **Terms**: `docs/DYNASTY_TERMS.md` quotes the repository (its LICENSE is GPL-3.0 —
+  `docs/SOURCES.md` had said MIT; corrected) and lists Andrew's three questions. Tests: `tests/test_dy3_dynasty_values.py`
+  (10), `api/tests/test_dy3.py` (12, recording `web/fixtures/dynasty_<league>.json`), e2e `fixtures.spec.ts` "Dynasty:"
+  and `e2e/dy3/`. Fixtures: `api/tests/fixtures/ff/values.csv` (a 155-player excerpt; generator
+  `make_dy3_fixtures.py`). Not built: Trade Finder side by side, a Rankings tab; nothing checked on the hosted app.
 
 - **DY-1 — draft tendencies.** `/draft` under Research (Sleeper leagues): the league's draft history across the
   `previous_league_id` chain (≤ 6 seasons, `drafts` + `draft_picks` in the client, cached a day), each manager's

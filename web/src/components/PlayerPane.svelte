@@ -255,6 +255,8 @@
 {#snippet rosterSay(d: PlayerCard, id: string)}
   <!-- ---- IZ-3: one line of what he means for this roster (My Week's numbers), then the reasons, each saying where to read more -->
   {#if d.roster_line?.words}<p class="text-base leading-snug font-semibold text-ink" data-testid={`${id}-roster-line`} data-kind={d.roster_line.kind}>{d.roster_line.words}</p>{/if}
+  <!-- ---- DY-3 (Iteration 39): his dynasty value, the source's number with its name and date; none: nothing drawn -->
+  {#if d.dynasty?.words}<p class="text-sm leading-snug text-ink-2" data-testid={`${id}-dynasty-line`}>{d.dynasty.words}</p>{/if}
   {#if d.reasons?.length}
     <ul class="list-disc space-y-1 pl-5 text-sm leading-snug text-ink-2" data-testid={`${id}-reasons`}>
       {#each d.reasons as r (r.key)}<li data-testid={`${id}-reason`} data-key={r.key}>{r.words}</li>{/each}

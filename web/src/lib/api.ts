@@ -3367,3 +3367,82 @@ export interface DraftIntel {
 export const draftIntelPath = (league: string, team: number | null) =>
   `/api/draft-intel?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
 // ---- end DY-1
+
+// ---- DY-3 (Iteration 39): dynasty values from DynastyProcess (GET /api/dynasty; api/league_lab_api/dynasty.py)
+export type DynastyFlavour = "1qb" | "sf";
+export interface DynastyRow {
+  rank: number;
+  fp_id: string;
+  name: string;
+  position: "QB" | "RB" | "WR" | "TE";
+  team: string | null;
+  age: number | null;
+  draft_year: number | null;
+  value: number | null; // in the flavour asked for
+  ecr: number | null; // the experts' consensus rank in that flavour
+  ecr_pos: number | null;
+  value_1qb: number | null;
+  value_sf: number | null;
+  sleeper_id: string | null;
+  gsis_id: string | null;
+  rostered_by_roster_id: number | null;
+  rostered_by_team: string | null;
+  yours: boolean;
+}
+export interface DynastyRoster {
+  roster_id: number;
+  team_name: string | null;
+  total: number;
+  n_valued: number;
+  n_players: number;
+  top: { name: string; position: string; value: number | null } | null;
+  rank: number;
+}
+export interface DynastyPick {
+  rank: number;
+  label: string;
+  season: number;
+  round: number;
+  slot: number | null;
+  tier: "early" | "mid" | "late" | null;
+  value: number | null;
+  ecr: number | null;
+}
+export interface DynastySource {
+  name: string;
+  url: string;
+  derived_from: string;
+  licence: string;
+  scrape_date: string | null;
+  date_words: string | null;
+}
+export interface Dynasty {
+  available: boolean;
+  reason?: "no_values";
+  words?: string;
+  league_id: string;
+  league_name?: string;
+  flavour?: DynastyFlavour;
+  flavour_words?: string;
+  league_flavour?: DynastyFlavour;
+  flavour_reason?: string;
+  position?: string;
+  rows?: DynastyRow[];
+  total?: number;
+  rosters?: DynastyRoster[];
+  ownership?: boolean;
+  picks?: DynastyPick[];
+  unmapped?: number;
+  source: DynastySource;
+  you?: (DynastyRoster & { of: number; players: DynastyRow[] }) | null;
+}
+export interface PlayerCard {
+  dynasty?: (DynastyRow & { league_flavour: DynastyFlavour; flavour: DynastyFlavour; words: string; source: DynastySource }) | null;
+}
+export function dynastyPath(league: string, flavour: DynastyFlavour | null, team: number | null): string {
+  const q = new URLSearchParams({ league });
+  if (flavour) q.set("flavour", flavour);
+  if (team !== null) q.set("team", String(team));
+  return `/api/dynasty?${q.toString()}`;
+}
+// ---- end DY-3

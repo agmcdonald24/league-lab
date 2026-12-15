@@ -49,6 +49,7 @@
     dfs: () => import("./routes/Dfs.svelte"), // ---- IM-5: DFS (in the frame with a league; alone without one, below)
     rankings: () => import("./routes/Rankings.svelte"), // ---- IP-2: the rankings for everyone (in the frame; Half PPR without a league)
     draft: () => import("./routes/Draft.svelte"), // ---- DY-1 (Iteration 39): the draft history and each manager's tendencies
+  dynasty: () => import("./routes/Dynasty.svelte"), // ---- DY-3: dynasty values from DynastyProcess
   } as const;
   type LazyName = keyof typeof LAZY;
   const isLazy = (n: string): n is LazyName => n in LAZY;

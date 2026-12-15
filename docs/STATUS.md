@@ -23585,3 +23585,65 @@ and `web/src/routes/Player.svelte` (one line each, marked), `docs/WORDS.md`, `do
 * **Next**: Andrew's decisions in `docs/DYNASTY.md` § 3 (the value feed and its terms), § 5 (recap on demand or
   nightly), § 7 (which parts of the draft look go everywhere); then DY-2. He should open `/draft` on Scrubs and the
   dynasty league on the hosted app, where Sleeper is reachable, and send what reads wrong.
+
+## DY-3 (Iteration 39) — dynasty values from DynastyProcess (2026-12-15, Tuesday, after DY-1; one developer, cloud sandbox)
+
+* **Why**: Andrew, on DY-1's hand-back question ("Which dynasty value source do you want, and will you read its terms
+  first?"): **"Use DynastyProcess"**. The first build of plan DY-3, within the file-based pattern the id table already
+  uses (not a raw table + mart: the values are league-independent and weekly; `docs/DYNASTY.md` § 3 says why).
+* **Plan sections**: PROJECT_PLAN § Iteration 39 DY-3 (done, first build); DYNASTY.md § 3 (built); DYNASTY_TERMS.md
+  (new); SOURCES.md § Licensing (corrected); WORDS § "Dynasty values"; CHANGELOG; whats_new.
+* **The terms**: the repository's LICENSE file, read 2026-12-15, is **GPL-3.0**; `docs/SOURCES.md` had recorded the
+  crosswalk as "MIT-licensed" since Phase 1 — corrected. The README says the data is published "for the purpose of
+  supporting apps and developers". The values derive from FantasyPros' expert consensus ranks (the README's workflow
+  names). Three questions for Andrew in DYNASTY_TERMS.md (GPL-3 on data shown by a web app; FantasyPros underneath
+  once money is taken; attribution). Nothing is redistributed: the server downloads the file at run time; the test
+  fixture is a 155-player excerpt with the generator naming the source.
+* **Identity**: `values.csv` keys players by `fp_id` (FantasyPros); `db_playerids.csv` carries `fantasypros_id`. On
+  the 2026-12-11 build: 609 player rows, 606 with an id in the table, 603 reaching a Sleeper id; the 3 without are kept
+  in `unmapped` and shown nowhere. `player_ids.COLUMNS` + `fantasypros_id`, `DUPE_COLUMNS` + it (IL-5's quarantine),
+  `row_by_fp`. No name join anywhere; `player_id_map` untouched.
+* **Files**: `src/league_lab/dynasty_values.py` (new), `src/league_lab/player_ids.py` (the column, the lookup),
+  `api/league_lab_api/dynasty.py` (new route + the card's field), `main.py` (one include; one marked block in the card
+  route), `ratelimit.py` (`/api/dynasty` research), `api/tests/conftest.py` (the fixture file for every test),
+  `api/tests/fixtures/ff/make_dy3_fixtures.py` (new), `api/tests/fixtures/ff/values.csv` (new, 155 + 3 + 85 rows),
+  `api/tests/fixtures/ff/db_playerids.csv` (+ one column, line ends kept), `api/tests/test_il5.py` (the duplicate
+  rule's dict + the column), `tests/test_dy3_dynasty_values.py`, `api/tests/test_dy3.py`, `web/fixtures/dynasty_{9000000000000000001,1321941740235550720}.json`
+  (recorded), `web/src/routes/Dynasty.svelte` (new), `PlayerPane.svelte` + `routes/Player.svelte` (one line each),
+  router / TopBar / App / api.ts / e2e/fixtures.ts (one entry each), `web/e2e/fixtures.spec.ts` (+ "Dynasty:"),
+  `web/e2e/dy3/fixtures.spec.ts` (new), `web/e2e/ib1` + `ix5` (the sub-tab list), docs as above, `api/RELEASE`.
+* **Schema**: `GET /api/dynasty?league=<key>&flavour=1qb|sf&position=ALL|QB|RB|WR|TE&team=<roster_id>` →
+  `{available, reason?, words?, league_id, league_name, flavour, flavour_words, league_flavour, flavour_reason,
+  position, rows[{rank, fp_id, name, position, team, age, draft_year, value, ecr, ecr_pos, value_1qb, value_sf,
+  sleeper_id, gsis_id, mfl_id, espn_id, yahoo_id, rostered_by_roster_id, rostered_by_team, yours}], total,
+  rosters[{roster_id, team_name, total, n_valued, n_players, top, rank}], ownership, picks[{rank, label, season, round,
+  slot, tier, value, ecr}], unmapped, source{name, url, derived_from, licence, scrape_date, date_words}, you{…roster,
+  of, players[]}, on_demand{seconds}}`. A reference key answers with `ownership: false`; `team` on one → 404. The card:
+  `dynasty: {…row, league_flavour, flavour, words, source} | null`.
+* **Commands**: `uv run pytest tests/test_dy3_dynasty_values.py` · `cd api && uv run pytest tests/test_dy3.py
+  tests/test_il5.py tests/test_i0b.py tests/test_i0c.py` · `uv run pytest tests/test_yahoo_ik2.py` · web lint, build,
+  the fixtures e2e (`-g "Dynasty:|dynasty sentence|never a 0|four tabs|the menu with a league"`) · `scripts/gate.sh` ·
+  `copy_standard.py --check` · ruff on `src tests api/league_lab_api api/tests`.
+* **Evidence**: root `test_dy3_dynasty_values.py` **10 passed** (the id column and lookup, every row mapped or
+  quarantined, both flavours' order — Josh Allen first in superflex, not in one QB —, the picks' labels and lookups,
+  the flavour from slots, the env file and its reload, the empty table, the once-a-day download keeping the last copy
+  on a failure or a wrong body, None with no copy and no network); api `test_dy3.py` **12 passed** (bucket; the Test
+  League in one QB with 155 rows, 136 owned, 10 roster totals summing to 136 valued, 85 picks, the source line; the
+  superflex override; the house dynasty league superflex by default with 12 rosters; the position filter; team 3's
+  rows and a 404 for team 99; `ref:half.sf` with no owners; `mfl:70587` owning through Sleeper ids; unknown league
+  404; no file → `no_values`; the card sentence; the two recordings); `test_il5` + `test_dy1` with them: **30 passed,
+  15 skipped**; the id-table suites after the column: `test_i0b` / `test_il5` / `test_i0c` **55 passed** (the one
+  failure was `test_the_fixture_id_table_has_no_duplicates`'s expected dict, updated for the column);
+  `test_yahoo_ik2` with the root suite **56 passed**. Web: lint **221 files, 0 errors, 0 warnings**; build ok; e2e
+  **14 passed** (Dynasty ×2, the two card-line tests ×2, the two navigation specs ×2, and the matching others).
+  `scripts/gate.sh` **GATE PASSED** (74 s). `copy_standard.py --check` clean. ruff clean.
+* **Partitions**: none (no database; the file lives in `LEAGUE_LAB_CACHE_DIR`).
+* **Limitations**: not run against the hosted app or a live download from a server (the sandbox fetched the real
+  files once to build the fixtures and to read the terms); the Trade Finder side-by-side and a Rankings tab (the plan's
+  DY-3 screens) are not built — the trade verdict stays this season's lineup gain; no history of values (steals / busts
+  over time) — a nightly archive would be the next step; FantasyPros' terms not read; a league whose provider rosters
+  carry no Sleeper ids shows values with no owners (the adapters map through the id table, so this is the rare
+  unmapped player, not a provider); the 2026-12-11 build is the only one seen.
+* **Next**: Andrew's answers to DYNASTY_TERMS.md's three questions; then DY-4 (picks owned per roster via Sleeper's
+  `traded_picks`, the trade market) or DY-2 (the recap). He should open `/dynasty` on both house leagues on the hosted
+  app once deployed and say whether the market's number belongs on Trades next to ours.

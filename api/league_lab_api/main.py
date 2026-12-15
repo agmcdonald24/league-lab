@@ -495,6 +495,13 @@ def player_card(gsis: str, league: str, response: Response, team: int | None = N
     except Exception:  # noqa: BLE001 - a line never costs the card
         out["expected_line"] = None
     # ---- end JB-4
+    # ---- DY-3 (Iteration 39): his dynasty value from DynastyProcess, both flavours, the league's own first; none: None
+    try:
+        from . import dynasty as dynasty_mod
+        out["dynasty"] = dynasty_mod.card(league, gsis)
+    except Exception:  # noqa: BLE001 - a line never costs the card
+        out["dynasty"] = None
+    # ---- end DY-3
     out = provenance.with_card(out)                                                               # ---- IR-4
     return _research(out, league, response)                                                       # ---- IM-3
 
@@ -1007,6 +1014,10 @@ app.include_router(outlook_mod.router, dependencies=[Depends(require_auth), Depe
 from . import draft_intel as draft_intel_mod  # noqa: E402 - the block stays self-contained
 
 app.include_router(draft_intel_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])
+# ---- DY-3 (Iteration 39): dynasty values (a reference key answers too: the list in its shape, no owners)
+from . import dynasty as dynasty_mod  # noqa: E402
+
+app.include_router(dynasty_mod.router, dependencies=[Depends(require_auth)])
 # ---- end DY-1
 
 

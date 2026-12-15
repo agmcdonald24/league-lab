@@ -1191,3 +1191,16 @@ cells; their labels:
 | another provider | "Draft tendencies read Sleeper's draft boards; this league is on MFL." | a blank screen |
 | no completed draft | "Sleeper has no completed draft for this league yet." + "Come back once the draft is done: the picks are read from Sleeper the same day." | 0 drafts in a tile |
 <!-- ---- end DY-1 -->
+
+## Dynasty values (DY-3, Iteration 39, 2026-12-15; `src/league_lab/dynasty_values.py`, `routes/Dynasty.svelte`, the card; docs/DYNASTY_TERMS.md)
+
+| Where | Words | Never |
+|---|---|---|
+| the answer | "Values in one quarterback (this league starts one quarterback), from DynastyProcess on 11 Dec 2026: 155 players and 85 picks. Your roster's total ranks 6 of 10. These are the experts' consensus numbers, not ours: use them to see what the market says a trade is worth." | "our dynasty rankings", "projected value" |
+| the flavour (code: `1qb` / `sf`, the file's `_1qb` / `_2qb`) | **One QB** · **Superflex**; "this league starts two quarterback slots" | "2QB" on a chip, "SUPER_FLEX" |
+| a value (code: `value`, the source's 0–10,000 scale) | "10,256" with a bar; "Value is the source's 0–10,000 scale; rank is the experts' consensus rank in that flavour." | a decimal, a unit, "points" |
+| the card | "Dynasty value 6,846 in one quarterback (QB1 by the experts' consensus; 10,136 in superflex). DynastyProcess, from FantasyPros, 11 Dec 2026." | a line for a player the source does not value (nothing is drawn) |
+| who has him | the team's name; "you"; "free agent"; nothing in a reference league | "FA", "—" for a free agent |
+| no value file | "Dynasty values are not available right now." + "The values are read from DynastyProcess once a day; the last copy is used when the read fails. None has been read yet." | 0 players, an empty table |
+| a pick | the source's own label: "2026 Pick 1.01", "2027 Early 1st", "2028 1st" | a value for a pick the source does not list |
+<!-- ---- end DY-3 -->

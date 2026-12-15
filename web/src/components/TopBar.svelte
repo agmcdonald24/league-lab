@@ -44,6 +44,7 @@
         { name: "matchups", label: "Matchups", path: "/matchups" },
         { name: "compare", label: "Compare", path: "/compare" },
         { name: "draft", label: "Draft", path: "/draft" }, // ---- DY-1 (Iteration 39): the draft history (a league's own)
+      { name: "dynasty", label: "Dynasty", path: "/dynasty" }, // ---- DY-3: dynasty values (a reference key answers too)
       ],
     },
     // ---- IM-5 (Wave I-M): DFS, one screen (no league needed)

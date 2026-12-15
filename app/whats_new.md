@@ -3,7 +3,13 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
-## Dec 15 · how your league drafts
+## Dec 15 · what the dynasty market says, and how your league drafts
+
+- **A Dynasty page under Research.** Every player's dynasty value and every draft pick's, in your league's flavour
+  (one quarterback or superflex: switch it), with who has him, each roster's total and your rows marked. The numbers
+  are DynastyProcess's, built weekly from FantasyPros' dynasty experts; the page names the source and the day they
+  were read. They are the market's opinion, not ours.
+- **A player's card says his dynasty value** in one line, both flavours.
 
 - **A Draft page under Research.** Every draft your league has run on Sleeper, read together: who opens RB-RB, who
   takes a quarterback in round 2, who waits on a tight end until round 11, and whether they do it every year.

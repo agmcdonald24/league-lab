@@ -35,14 +35,15 @@ CSV_ENV = "LEAGUE_LAB_PLAYER_IDS_CSV"
 FILE = "db_playerids.csv"
 MAX_AGE_S = 24 * 3600
 COLUMNS = ("mfl_id", "gsis_id", "sleeper_id", "espn_id", "name", "position", "team",
-           "yahoo_id")                                     # ---- IK-2 (Wave I-K): Yahoo player ids
+           "yahoo_id",                                     # ---- IK-2 (Wave I-K): Yahoo player ids
+           "fantasypros_id")                               # ---- DY-3 (Iteration 39): DynastyProcess's value file keys by it
 _NA = {"", "NA", "None", "none", "nan", "NaN", "NULL", "null"}
 log = logging.getLogger("league_lab.player_ids")
 # ---- IL-5 (Wave I-L): the duplicate-id rule on every external id column the adapters map through — an id on two
 # players' rows (two different gsis ids, or a gsis id and none) maps to nobody: quarantined, logged once per process
 # with the ids, the way IK-2 did it for yahoo_id (and as int_player_id_map keeps an ambiguous sleeper_id out of the map,
 # AGENTS.md rule 3). The same player on two rows (one gsis id) is not a duplicate.
-DUPE_COLUMNS = ("mfl_id", "espn_id", "yahoo_id")
+DUPE_COLUMNS = ("mfl_id", "espn_id", "yahoo_id", "fantasypros_id")   # ---- DY-3: + fantasypros_id
 _logged: set[tuple[str, str]] = set()
 
 
@@ -69,6 +70,8 @@ class IdTable:
     yahoo_dupes: set[str] = field(default_factory=set)               # ---- IK-2: ids on two players (no match)
     mfl_dupes: set[str] = field(default_factory=set)                 # ---- IL-5: the same rule for mfl_id
     espn_dupes: set[str] = field(default_factory=set)                # ---- IL-5: and espn_id
+    by_fp: dict[str, dict] = field(default_factory=dict)             # ---- DY-3: fantasypros_id -> the row
+    fp_dupes: set[str] = field(default_factory=set)                  # ---- DY-3: FantasyPros ids on two players
 
     def mfl_to_sleeper(self, mfl_id: str | int | None) -> str | None:
         r = self.by_mfl.get(_clean(str(mfl_id)) or "")
@@ -100,6 +103,11 @@ class IdTable:
         return self.by_yahoo.get(_clean(str(yahoo_id)) or "")
     # ---- end IK-2
 
+    # ---- DY-3 (Iteration 39): FantasyPros's player id (DynastyProcess's ``fp_id``) -> the row (sleeper / gsis / mfl …)
+    def row_by_fp(self, fp_id: str | int | None) -> dict | None:
+        return self.by_fp.get(_clean(str(fp_id)) or "")
+    # ---- end DY-3
+
 
 def read(path: str | Path) -> IdTable:
     """Parse the CSV (only ``COLUMNS`` are kept). A missing column is tolerated (its lookups answer None)."""
@@ -115,6 +123,8 @@ def read(path: str | Path) -> IdTable:
                     owners[c].setdefault(r[c], set()).add(r["gsis_id"])
             if r["mfl_id"]:
                 t.by_mfl[r["mfl_id"]] = r
+            if r["fantasypros_id"] and r["fantasypros_id"] not in t.by_fp:        # ---- DY-3 (the dupe rule below)
+                t.by_fp[r["fantasypros_id"]] = r
             if r["sleeper_id"] and r["gsis_id"]:
                 t.sleeper_gsis[r["sleeper_id"]] = r["gsis_id"]
             if r["espn_id"] and r["gsis_id"]:
@@ -134,7 +144,7 @@ def read(path: str | Path) -> IdTable:
 def _quarantine(t: IdTable, owners: dict[str, dict[str, set]]) -> None:
     """Drop every id two players' rows carry from its lookup (``DUPE_COLUMNS``); log each once per process."""
     held = {"mfl_id": (t.by_mfl, t.mfl_dupes), "espn_id": (t.espn_gsis, t.espn_dupes),
-            "yahoo_id": (t.by_yahoo, t.yahoo_dupes)}
+            "yahoo_id": (t.by_yahoo, t.yahoo_dupes), "fantasypros_id": (t.by_fp, t.fp_dupes)}   # ---- DY-3
     for col, ids in owners.items():
         lookup, dupes = held[col]
         bad = {x: g for x, g in ids.items() if len(g) > 1}
@@ -152,7 +162,8 @@ def _quarantine(t: IdTable, owners: dict[str, dict[str, set]]) -> None:
 def duplicates(t: IdTable | None = None) -> dict[str, list[str]]:
     """The quarantined ids per column (the audit script, tests)."""
     t = t or table()
-    return {"mfl_id": sorted(t.mfl_dupes), "espn_id": sorted(t.espn_dupes), "yahoo_id": sorted(t.yahoo_dupes)}
+    return {"mfl_id": sorted(t.mfl_dupes), "espn_id": sorted(t.espn_dupes), "yahoo_id": sorted(t.yahoo_dupes),
+            "fantasypros_id": sorted(t.fp_dupes)}                                                  # ---- DY-3
 # ---- end IL-5
 
 

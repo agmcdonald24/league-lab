@@ -385,7 +385,7 @@ def test_an_external_id_on_two_players_maps_to_nobody(tmp_path, caplog, monkeypa
 
 def test_the_fixture_id_table_has_no_duplicates():
     t = PI.read(FX / "ff" / "db_playerids.csv")
-    assert PI.duplicates(t) == {"mfl_id": [], "espn_id": [], "yahoo_id": []}
+    assert PI.duplicates(t) == {"mfl_id": [], "espn_id": [], "yahoo_id": [], "fantasypros_id": []}   # DY-3: + fantasypros_id
 
 
 def test_a_refused_refresh_marks_the_row_expired_and_it_is_not_restored(api):
