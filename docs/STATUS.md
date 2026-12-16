@@ -23893,7 +23893,9 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   runs `hosted_prospects.sql` (or Andrew runs `scripts/prospects_seed.py --apply-sql` with the owner URL); until
   then the API catches `UndefinedColumn` on `ROWS_SQL`, logs it, and reads `ROWS_SQL_BEFORE_TAPES` (the shipped
   shape) — the page is right, without tapes (`test_a_board_without_the_tape_column_yet_still_answers`). After the
-  sync, a tape pasted into `highlight_url` in DataGrip shows within five minutes (the memo).
+  sync, a tape pasted into `highlight_url` in DataGrip shows within five minutes (the memo). **Live** (c063aee, CI
+  green, `/api/health` ok): `/api/prospects` answers 1,952 rows with `youtube_id` on every row, all null — the
+  fallback path, until the sync adds the column.
 * **Unresolved**: no bulk way to add tapes beyond DataGrip; no check that the video still exists; the ESPN page
   link assumes `athlete_id` is ESPN's (cfbfastR-data's key is; the headshot URL confirms it).
 
@@ -24049,6 +24051,10 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   weak moves them, and a league with one rookie draft grades every pick against that draft alone (the page says the
   rates). Evidence: `tests/test_dy2_recap.py` 11 passed; `api/tests/test_dy2.py` 8 passed (fixtures re-recorded);
   web lint 224 files 0 errors; the Overall chip looked at on the live answer in a temporary fixture (not committed).
+  **Live** (a62446a, then c063aee): `/api/recap?league=1321941740235550720&team=12` in 7.7 s, `overall`
+  value_over_slot, the rates 3,627 / 2,113 / 791 / 331 / 216 from 36 / 36 / 72 / 72 / 72 picks; Taco Corp. +652 (A),
+  masonbrandonn +643 (A), Shake & Bake +346 (A, 3rd; 2nd by value per pick, 1st by hit rate, 10th by slots);
+  the words open "Best overall: Taco Corp. (+652 of value over the slot per pick)."; Draft Guru is Taco Corp.
 * **Unresolved**: (1) dynasty value is today's price for every class — a 2021 pick and a 2026 pick are judged by the
   same market on the same day, which favours the young; the points lens beside it is the balance, not a fix; (2) a
   player the market does not list counts as 0 by value — right for a bust, harsh for a player the file simply
