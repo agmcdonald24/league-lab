@@ -588,6 +588,23 @@ else
 fi
 # ---- end IO-3
 
+# ---- DY-7 (Iteration 39): our prospect board — docs/DYNASTY.md § 4b, docs/HOSTING.md § "The prospect board". The `prospects`
+# schema is never dropped above; scripts/hosted_prospects.sql creates prospects.board and prospects.seed_runs if missing and
+# grants the app role SELECT (Andrew edits the hand columns as the owner, in DataGrip). Then the seed: cfbfastR-data's
+# rosters and play-level stats for the newest college season (downloaded into the cache once a week, ~65 MB), upserted
+# into the seed columns only — a hand column is never written. Both are the owner's; a failure never fails the publish.
+if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_prospects.sql; then
+  if [ "${LEAGUE_LAB_PROSPECTS_SEED:-1}" = 1 ]; then
+    if ! LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" uv run python scripts/prospects_seed.py; then
+      echo "WARNING: scripts/prospects_seed.py failed: the prospect board keeps its last seed (the publish itself is fine)" >&2
+    fi
+  fi
+  echo "prospects: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select count(*) || ' rows (' || count(our_rank) || ' ranked by hand, ' || count(*) filter (where hidden) || ' hidden) on the ' || coalesce(max(class_year)::text, '?') || ' board, ' || pg_size_pretty(pg_total_relation_size('prospects.board')) from prospects.board" 2>/dev/null || echo '?')"
+else
+  echo "WARNING: scripts/hosted_prospects.sql failed: the prospect board stays off until a sync applies it (the publish itself is fine)" >&2
+fi
+# ---- end DY-7
+
 echo "verifying ..."
 psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -At -c "
   select 'analytics tables: ' || count(*) from information_schema.tables where table_schema = 'analytics';" \

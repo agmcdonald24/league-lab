@@ -1026,6 +1026,9 @@ app.include_router(dynasty_mod.router, dependencies=[Depends(require_auth)])
 from . import rookies as rookies_mod  # noqa: E402 - DY-5 (Iteration 39): the dynasty rookie board (any league key)
 
 app.include_router(rookies_mod.router, dependencies=[Depends(require_auth)])
+from . import prospects as prospects_mod  # noqa: E402 - DY-7 (Iteration 39): our prospect board (no league)
+
+app.include_router(prospects_mod.router, dependencies=[Depends(require_auth)])
 # ---- end DY-1
 
 

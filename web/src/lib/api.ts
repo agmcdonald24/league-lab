@@ -3520,3 +3520,78 @@ export interface Rookies {
 }
 export const rookiesPath = (league: string, team: number | null) => `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
 // ---- end DY-5
+// ---- DY-7 (Iteration 39): our prospect board — the next draft class seeded from college production, ranked by hand
+// (GET /api/prospects; api/league_lab_api/prospects.py; the table scripts/hosted_prospects.sql; docs/DYNASTY.md § 4b)
+export interface Prospect {
+  athlete_id: string; // the ESPN athlete id (cfbfastR-data's key)
+  name: string;
+  position: "QB" | "RB" | "WR" | "TE";
+  school: string;
+  conference: string | null;
+  level: "FBS" | "FCS" | "other" | null;
+  year: number | null;
+  year_word: string | null; // SO · JR · SR
+  eligible: string | null; // "yes" | "if redshirted"
+  height_in: number | null;
+  height_words: string | null;
+  weight_lb: number | null;
+  headshot_url: string | null;
+  season: number | null;
+  games: number;
+  pass_cmp: number;
+  pass_att: number;
+  pass_yds: number;
+  pass_td: number;
+  pass_int: number;
+  rush_att: number;
+  rush_yds: number;
+  rush_td: number;
+  rec: number;
+  rec_yds: number;
+  rec_td: number;
+  points: number | null; // the season's half-PPR points
+  ppg: number | null;
+  seed_rank: number | null;
+  seed_pos_rank: number | null;
+  our_rank: number | null; // null = not ranked by us yet
+  tier: string | null;
+  notes: string | null;
+  fp_id: string | null;
+  sleeper_id: string | null;
+  updated: string | null; // the day a hand column last changed
+  rank: number; // the board's order: our ranks first, then the seed
+  pos_rank: number;
+  ranked: boolean;
+  line: string; // the season in a few words
+}
+export interface ProspectSource {
+  name: string;
+  url: string;
+  licence: string;
+  attribution: string;
+  files: string[];
+  season?: number | null;
+}
+export interface Prospects {
+  available: boolean;
+  reason?: "no_table" | "empty";
+  words?: string;
+  class_year: number | null;
+  season?: number | null;
+  position?: string;
+  rows?: Prospect[];
+  total?: number;
+  n_ranked?: number;
+  by_position?: Record<"QB" | "RB" | "WR" | "TE", number>;
+  by_level?: Record<"FBS" | "FCS" | "other", number>;
+  seeded_at?: string | null;
+  seeded_words?: string | null;
+  ranked_at?: string | null;
+  ranked_words?: string | null;
+  method_words?: string;
+  scoring_words?: string;
+  caveats?: string[];
+  source: ProspectSource;
+}
+export const prospectsPath = (classYear: number | null) => `/api/prospects${classYear != null ? `?class_year=${classYear}` : ""}`;
+// ---- end DY-7

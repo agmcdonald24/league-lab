@@ -76,8 +76,23 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   fixtures were patched with the block (a script in fixture mode, not re-recorded). Traps: `dynasty.py` imports from
   `main.py`, so a script must import `league_lab_api.main` first; `rookie_board.table()` / `dynasty_values.table()`
   hold an empty table `RETRY_S` (the hold used to compare its missing path with `path()` and refetch every request).
-  **Next is DY-2, the season recap** (Andrew: "then we can move on to the season recap stuff"), and DY-4's open half
-  (owned picks from Sleeper's `traded_picks`).
+  **DY-7 the next day (2026-12-16)**: Andrew wants rankings for the **2027** class, which no feed carries in
+  December, and said "figure out a way to make one … a database … I could connect my DataGrip to … rank how I want".
+  So: `prospects.board` on Neon (`scripts/hosted_prospects.sql`, schema never dropped by the sync), seeded nightly
+  by `scripts/prospects_seed.py` from cfbfastR-data's 2026 college rosters + play-level stats (`src/league_lab/prospects.py`;
+  CC BY 4.0; ESPN athlete id, never a name; 1,952 rows in production order), hand columns Andrew edits
+  (`our_rank`, `tier`, `notes`, `hidden`, `fp_id`, `sleeper_id`; HOSTING.md § "The prospect board"), `/prospects`
+  under Research. **Not yet seeded on Neon**: the first nightly after the merge runs the SQL and the seed; until
+  then the page says "not available right now" (the gate's image has no table). Traps: the play file credits a
+  touchdown catch to the passer only (receivers' TDs undercounted — said on the page); FCS production tops the
+  seed (the level chip); the api tests stand in for `db.query` (`api/tests/test_dy7.py` `FakeDB`) — the SQL itself
+  was run on a local Postgres 16 in the sandbox (`initdb` as `nobody`; the evidence in STATUS), not in CI.
+  **RM-1 the same day**: Andrew's side mission, a rookie model from college stats — `analysis/rookie_model/` and
+  `docs/ROOKIE_MODEL.md`. The finding is the brake: draft pick alone beats every college feature held out (2018–2023
+  classes, 437 players); do not let a college-stats ranking onto a page as a prediction. The inputs (~900 MB) are
+  downloaded, not committed (`ROOKIE_DATA_DIR`); `out/dataset.csv` is.
+  **Next is DY-2, the season recap, on demand** (Andrew: "Recap on demand"), then DY-4's open half (owned picks from
+  Sleeper's `traded_picks`) and the FantasyPros link on the board when the rookie page opens.
 
 ## The tasks, in order (details and acceptance in `docs/PROJECT_PLAN.md` § Iteration 9b)
 

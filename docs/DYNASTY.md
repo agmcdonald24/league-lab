@@ -81,6 +81,39 @@ through the id table (a prospect usually has none yet: shown by name, no card, n
 who has each rookie and which are free agents. What it does not do: no evaluation of ours, no landing-spot grade, no
 pick-to-player mapping (the Dynasty tab prices the picks; this board says who the market expects at the slot).
 
+## 4b. Our own board for the 2027 class — built as a seed to rank by hand (DY-7, 2026-12-16)
+
+Andrew, on hearing that no feed ranks the 2027 class yet: "Why don't we figure out a way to make one? … can you
+scrape one from someplace? And we could start working off of that … a database here that I could connect my
+DataGrip to, and I could maybe go in and rank how I want … the only way to make this something that people would
+use is to actually have analysis with it." So the 2027 board is **ours**, in three parts:
+
+* **The seed** (`src/league_lab/prospects.py`, `scripts/prospects_seed.py`): every junior, senior and sophomore
+  quarterback, back, receiver and tight end on a 2026 college roster with at least 25 half-PPR points in the 2026
+  season, in production order — from cfbfastR-data (sportsdataverse, CC BY 4.0): `rosters/parquet/rosters_2026.parquet`
+  (ESPN athlete id, school, class year 1–4, position, height, weight, headshot; 29,312 rows) and
+  `player_stats/csv/player_stats_2026.csv` (225,622 play-level stat rows: the passer, the receiver, the rusher, the
+  scorer). Identity is the ESPN athlete id in both files, never a name. 1,952 rows on 2026-12-16 (1,126 FBS; 355 QB,
+  570 RB, 834 WR, 193 TE). What the seed is not: a talent grade. Half-PPR production puts FCS quarterbacks on top; the
+  level filter and the ranks are what make it a board.
+* **The table** (`scripts/hosted_prospects.sql`, schema `prospects`, never dropped by the sync): `prospects.board`
+  keyed by (class_year, athlete_id) — the seed columns the script owns and rewrites every night, and the **hand
+  columns** only Andrew writes, in DataGrip as the database owner: `our_rank` (ties allowed, then the seed order),
+  `tier`, `notes` (shown on the page, ≤ 2,000 characters), `hidden`, and `fp_id` / `sleeper_id` to link a row to
+  the FantasyPros rookie board and to Sleeper once those exist (by hand or by a confirmed suggestion — never a name
+  join). A trigger stamps `updated_at` when a hand column changes. `prospects.seed_runs` logs each seed. The app role
+  reads; nothing on the site writes. `docs/HOSTING.md` § "The prospect board" has the editing instructions.
+* **The page** (`/prospects` under Research, `GET /api/prospects`, no league read): our ranks first, the unranked
+  below in seed order with a grey number, each with his school, level, class year ("eligible if redshirted" for
+  sophomores), height and weight, the season in a few words, the points, our tier and note; position, level and
+  "ranked by us" filters; the method and the caveats on the screen. Unavailable (no table, no rows) says so.
+
+The caveats the source carries, said on the page: the play file credits a touchdown catch to the passer only, so a
+receiver's touchdowns and yards miss his scoring catches (catches and non-scoring yards are complete); the roster
+file does not say who redshirted; every division is in. When FantasyPros opens the 2027 rookie page (late January–
+early February) the Rookies tab shows the consensus and this board stays ours; the `fp_id` column is the bridge.
+The board becomes an evaluation only when Andrew fills in the ranks — until then the page says it is in seed order.
+
 ## 5. The season recap — the mock against our data
 
 The recap mock is a long infographic. Each section, what data it needs, and whether we have it:
@@ -148,3 +181,6 @@ which parts he actually wants everywhere.
   fixtures (`api/tests/fixtures/make_dy1_fixtures.py`) whose managers were written to hit each archetype; a real
   league will be messier (co-owners, mid-season owner swaps, auction drafts, keepers in round slots).
 * No dynasty values, no pick values, no rookie page, no recap: those are DY-2 … DY-5 and wait on § 3.
+* (2026-12-16) The 2027 board is a seed in production order until Andrew ranks it; no row has been ranked yet, the
+  table has not been seeded on Neon (the first nightly after the merge does it), and no row is linked to a
+  FantasyPros or Sleeper id.

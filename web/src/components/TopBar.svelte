@@ -46,6 +46,7 @@
         { name: "draft", label: "Draft", path: "/draft" }, // ---- DY-1 (Iteration 39): the draft history (a league's own)
       { name: "dynasty", label: "Dynasty", path: "/dynasty" }, // ---- DY-3: dynasty values (a reference key answers too)
       { name: "rookies", label: "Rookies", path: "/rookies" }, // ---- DY-5: the rookie board (a reference key answers too)
+      { name: "prospects", label: "Prospects", path: "/prospects" }, // ---- DY-7: our board for the next class (no league needed)
       ],
     },
     // ---- IM-5 (Wave I-M): DFS, one screen (no league needed)

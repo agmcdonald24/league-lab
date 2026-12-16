@@ -40,3 +40,6 @@ web/dist
 
 # M5 (Wave I-G): harness outputs (fits, tables)
 scratch/
+
+# rookie-model research (analysis/rookie_model): the big intermediate file stays out; dataset.csv and the report are in
+analysis/rookie_model/out/college_seasons.parquet
