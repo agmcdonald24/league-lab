@@ -74,3 +74,12 @@ Defaults: `position=WR`, `sort=projection` (else `tone`: favorable first; `corne
 (1–100), `offset=0` (0–5,000). `q`: 2–40 characters, a name as text. `game`: a `games[].game_id`. `tone`:
 favorable / neutral / difficult / none. A bad parameter is 400 with the words; an unknown league 404. The home's
 "Matchups to target this week": `?league=ref:half&sort=tone&tone=favorable&limit=5`.
+
+## The league's rules on the team hub and the trade card (2026-12-16; `api/league_lab_api/decisions.py`)
+
+`league_rules(league_id, is_house, sleeper_league=None)` → `{league_type, trade_deadline (week | None), waiver,
+platform ("sleeper" | "mfl")}`; never raises, unknown stays `None` (`ii1_rules(ctx)` wraps it). **`GET /api/team`**
+carries it as `rules` (additive; the hub's `week` is the week to compare the deadline with). **`POST
+/api/trades/evaluate`**'s `card` carries `rules` with `this_week` added (the same facts `card.legal.notes` put in
+words). The web reads them through `lib/decisions.tradeDeadline()`; a recorded answer without `rules` still shows a
+passed deadline from the card's legal note. MFL: the deadline is not read (said on the card), never "passed".

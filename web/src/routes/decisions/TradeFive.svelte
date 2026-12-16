@@ -15,7 +15,15 @@
   import Md from "../../components/Md.svelte";
   import WeekStrip from "./WeekStrip.svelte";
 
-  let { r, ctx, mineRows = [], theirRows = [] }: { r: TradeEval; ctx: { league: string; team: number | null }; mineRows?: TeamRosterRow[]; theirRows?: TeamRosterRow[] } = $props();
+  let {
+    r,
+    ctx,
+    mineRows = [],
+    theirRows = [],
+    only = null,
+  }: { r: TradeEval; ctx: { league: string; team: number | null }; mineRows?: TeamRosterRow[]; theirRows?: TeamRosterRow[]; only?: number[] | null } = $props();
+  // the redesign (December 2026) splits the five questions over two disclosures: `only` names the sections to show
+  const show = (n: number) => only === null || only.includes(n);
 
   const d = $derived(r.decision!);
   const them = $derived(r.partner_team);
@@ -101,6 +109,7 @@
 
 <div class="space-y-5" data-testid="trade-five">
   <!-- 1. What changes in your starters -->
+  {#if show(1)}
   <section class="space-y-2" data-testid="five-1">
     <h3 class="ll-label">1 · What changes in your starters</h3>
     <p class="text-lg leading-snug font-semibold text-ink" data-testid="trade-effect">{d.effect_words}</p>
@@ -120,8 +129,10 @@
       <p class="mt-1 text-sm text-ink-3">A starter who only moves from one numbered slot to another (WR/TE 2 to WR/TE 3) is not a change. Every slot is under "Lineups" below.</p>
     </Expander>
   </section>
+  {/if}
 
   <!-- 2. What they get -->
+  {#if show(2)}
   <section class="space-y-2" data-testid="five-2">
     <h3 class="ll-label">2 · What {them} gets</h3>
     <p class="text-base leading-snug font-semibold text-ink" data-testid="trade-their-side">{d.their_effect_words}</p>
@@ -139,8 +150,10 @@
       </div>
     </Expander>
   </section>
+  {/if}
 
   <!-- 3. What it costs beyond the package -->
+  {#if show(3)}
   <section class="space-y-2" data-testid="five-3">
     <h3 class="ll-label">3 · What it costs beyond the players named</h3>
     <p class="text-base leading-snug font-semibold text-ink" data-testid="trade-cut">{costLead}</p>
@@ -159,8 +172,10 @@
       </div>
     </Expander>
   </section>
+  {/if}
 
   <!-- 4. Could you get there another way: keep / claim / trade on one basis -->
+  {#if show(4)}
   <section class="space-y-2" data-testid="five-4">
     <h3 class="ll-label">4 · Could you get there another way</h3>
     <p class="text-base leading-snug {d.alternative.beats ? 'text-ink' : 'text-warn'}" data-testid="trade-alternative"><span class="font-semibold">Against your best waiver move:</span> {d.alternative.words}</p>
@@ -179,8 +194,10 @@
       {#if theirAlt?.player && theirAlt.gain_window != null}<p class="text-sm text-ink-2" data-testid="three-ways-theirs">{them}'s own best claim (add {theirAlt.player.player_name}) gives them {s1(theirAlt.gain_window)} over {d.span}; this trade gives them {s1(d.theirs.gain_window)}.</p>{/if}
     {/if}
   </section>
+  {/if}
 
   <!-- 5. What could change the answer -->
+  {#if show(5)}
   <section class="space-y-2" data-testid="five-5">
     <h3 class="ll-label">5 · What could change the answer</h3>
     <p class="text-base leading-snug font-semibold text-ink" data-testid="five-change-lead">{changeLead}</p>
@@ -205,4 +222,5 @@
       </div>
     </Expander>
   </section>
+  {/if}
 </div>

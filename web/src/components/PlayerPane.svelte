@@ -1,7 +1,7 @@
 <script lang="ts">
   // IB-1 (Wave I-B): the research pane. II-2 (Wave I-I, the fifth review § 3): THE player drawer — every player link
   // on a league screen opens it (lib/player-drawer.svelte.ts: openPlayer / playerLink, the router's link hook for any
-  // `<a href="/player/…">`); App.svelte mounts it once. From 900 px a panel beside the screen (sticky; the list stays
+  // `<a href="/player/…">`); App.svelte mounts it once. From 1024 px a panel beside the screen (sticky; the list stays
   // usable: another name swaps the player); on a phone a full-height sheet. A compact first view in four sections —
   // Overview (the projection and its range, where he stands, the one-line reason, the actions) · Usage · Game log ·
   // News — an Expand control (a modal lightbox with every section open), Add to compare and Full player page. The

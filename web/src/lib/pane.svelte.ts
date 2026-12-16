@@ -1,4 +1,4 @@
-// IB-1 (Wave I-B): the research pane — a player's card beside the list (from 900 px) or as a sheet over the screen
+// IB-1 (Wave I-B): the research pane — a player's card beside the list (from 1024 px) or as a sheet over the screen
 // (a phone), opened from any player name: a lineup row, a waiver candidate, a trade list row, a search result, a
 // research list. The contract other screens call is in this file; the markup is components/PlayerPane.svelte, mounted
 // once by App.svelte. The open pane is in the URL (`?pane=<gsis>&from=<from>`): a phone's Back closes the sheet, a

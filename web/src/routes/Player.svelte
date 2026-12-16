@@ -98,7 +98,7 @@
     <h1 class="sr-only" data-testid="player-name">{data.player_name}</h1>
     <!-- ---- IP-4 (Wave I-P): the card — the head (picture on his team's colour, one headline number: this week's
          projection and its range, his value), the ratings and the first chart, then every section the card had,
-         reorganised: one column on a phone, two from 900 px, three from 1280 px (lib/card.ts's sections, unchanged) -->
+         reorganised: one column on a phone, two from 1024 px, three from 1280 px (lib/card.ts's sections, unchanged) -->
     <CardHead d={data} line={headLine} scoring={scoringWord} testid="player-header" />
     <!-- ---- IZ-3: what he means for this roster, then at most three reasons -->
     {#if data.roster_line?.words}<p class="text-base leading-snug font-semibold text-ink" data-testid="player-roster-line" data-kind={data.roster_line.kind}>{data.roster_line.words}</p>{/if}

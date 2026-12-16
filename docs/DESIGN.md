@@ -12,38 +12,42 @@ formats), `web/src/lib/chart.ts` (the chart kit's arithmetic), `web/src/componen
 
 ## Tokens (`app.css`)
 
-Every color is a CSS variable `--ll-*` set for light (`:root`) and dark (`@media (prefers-color-scheme: dark)`), exposed
-to Tailwind through `@theme inline`, so components write `bg-surface text-ink-2 border-line` and never a raw color.
+**The December 2026 redesign (the ISAF brief: `isaf-theme.css`, the twelve-page design review).** The dark set is
+the brief's palette, name for name; the light set keeps the earlier light values with the same roles. Every color is a
+CSS variable `--ll-*` set for light (`:root`) and dark (`@media (prefers-color-scheme: dark)`), exposed to Tailwind
+through `@theme inline`, so components write `bg-surface text-ink-2 border-line` and never a raw color.
 
-| Role | Tailwind | Dark | Light | Use |
+| Role (the brief's name) | Tailwind | Dark | Light | Use |
 |---|---|---|---|---|
-| page | `bg-page` | `#0a0d13` | `#f2f4f7` | behind everything |
-| surface | `bg-surface` | `#121721` | `#ffffff` | a card / panel |
-| raised | `bg-raised` | `#1a2130` | `#f5f7fa` | a tile inside a card, a table header, hover |
-| sunken | `bg-sunken` | `#0d1118` | `#e9edf2` | a bar's track, an input |
-| line / line-strong | `border-line` | 8 % / 16 % white | 10 % / 20 % ink | hairlines |
-| ink / ink-2 / ink-3 | `text-ink` … | `#f3f5f9` / `#b8c0cf` / `#8b95a8` | `#0b0e14` / `#454e63` / `#5c6579` | text: primary / secondary / labels, axes. IE-2: ink-3 ≥ 4.5:1 on every surface in both modes (light 4.97–5.85, dark 5.34–6.45; was 4.16–4.89 / 4.82–5.82) |
-| accent | `bg-accent text-on-accent`, `text-accent`, `bg-accent-soft` | `#3fd17a` | `#15803d` | the picked tab, links, "yours" |
-| good / bad / warn | `text-good` … | `#3fd17a` / `#ff7a7a` / `#fbbf3c` | `#006300` / `#b42318` / `#8a4b00` | deltas and states, always with ▲ ▼ or an icon |
-| series-1 | `--ll-series-1` | `#3987e5` | `#2a78d6` | a chart's main series (actual points) |
-| hot / due | `--ll-div-hot` / `--ll-div-due` | `#f07a45` / `#3987e5` | `#eb6834` / `#2a78d6` | over- vs under-performing (warm = running hot, cool = due) |
-| sequential | `seqFill(t)` | `#151c28` → `#86b6ef` | `#f3f7fd` → `#184f95` | heatmaps (more = stronger; the anchor flips in dark) |
-| grid / axis | `--ll-grid` / `--ll-axis` | `#222a38` / `#364052` | `#e3e6ec` / `#c3c8d2` | hairline, solid, never dashed |
-| positions | `positionColor(p)` | QB `#d55181` · RB `#199e70` · WR `#3987e5` · TE `#d95926` · K `#9085e9` · DEF `#c98500` | the light steps of the same hues | position chips (wash + dot; the text stays ink) |
+| page (canvas) | `bg-page` | `#0b1017` | `#f2f4f7` | behind everything; a control's fill |
+| surface (panel) | `bg-surface` | `#141b26` | `#ffffff` | a card / panel |
+| raised | `bg-raised` | `#1a2331` | `#f3f5f8` | a tile inside a panel, a chip, hover |
+| sunken (shell) | `bg-sunken` | `#10161f` | `#e9edf2` | a bar's track |
+| line (rule) / line-strong (control-edge) | `border-line` / `border-line-strong` | `#303b4a` / `#68798f` | `#d6dce5` / `#9aa6b8` | hairlines / a control's edge |
+| ink / ink-2 / ink-3 (text / body / secondary) | `text-ink` … | `#f6f8fc` / `#d6dfeb` / `#abb9cd` | `#0b1017` / `#39455a` / `#5c6579` | text: primary / body / labels, axes (ink-3 ≥ 4.5:1 on every surface, both modes: e2e `ie2` "contrast") |
+| accent (action) · on-accent (action-ink) · accent-soft (selected) | `bg-accent text-on-accent`, `text-accent`, `bg-accent-soft` | `#3dde78` · `#07140d` · `#122d26` | `#15803d` · `#ffffff` · `#e3f5ea` | solid green: **the current section and the strongest action only**; the tinted surface inside a green outline: a selected filter, sub-tab or window |
+| good / insight / warn / bad (gain / takeaway / risk / loss) | `text-good` `text-insight` `text-warn` `text-bad`, `bg-warn-soft` `bg-bad-soft` | `#3dde78` / `#a0ef55` / `#ffc168` / `#ff8b82`; washes `#31271b` / `#3a2224` | `#15803d` / `#4d7c0f` / `#8a4b00` / `#b42318`; `#fff1dc` / `#fde8e6` | deltas and states, always with a sign or an icon. Amber = risk or timing (a closed deadline, a lock), coral = a loss or an error, lime = a takeaway's check |
+| focus | `outline-focus` | `#9bd4ff` | `#1d4ed8` | the 3 px ring on everything that takes focus (`:focus-visible`, offset 3 px) |
+| series-1 · hot / due | `--ll-series-1`, `--ll-div-hot` / `--ll-div-due` | `#3295ff`, `#ff9c37` / `#3295ff` | `#2a78d6`, `#eb6834` / `#2a78d6` | a chart's main series; over- vs under-performing |
+| sequential | `seqFill(t)` | `#141b26` → `#86b6ef` | `#f3f7fd` → `#184f95` | heatmaps |
+| grid / axis | `--ll-grid` / `--ll-axis` | `#222c3a` / `#303b4a` | `#e3e6ec` / `#c3c8d2` | hairline, solid, never dashed |
+| positions | `--ll-pos-<p>` / `--ll-pos-<p>-bg` | RB `#1ad365` · WR `#62b1ff` (charts `#3295ff`) · QB `#ff9c37` · TE `#c286fa` · K `#71d8e5` · DEF `#bec9da`; washes `#103728` `#142f51` `#3b291c` `#322340` `#183139` `#313b4c` | the dark steps of the same hues on pale washes | the position tag (`PosBadge`): **the abbreviation in the position's color on its wash** — the letters carry the meaning |
 
-The chart hues are the dataviz reference palette's validated slots (blue, orange, aqua, yellow, magenta, violet) in
-both modes; nothing is eyeballed.
+**Type**: Helvetica Neue for text and figures, Avenir Next (heavy) for display, both local stacks with system fallbacks
+(`--font-sans`, `--font-display`; nothing is downloaded). `.ll-display` = a screen's title (800, −0.03 em; 28 px on a
+phone, 36 / 42 from 1024 px); `text-xl` 22 / 28 at 700 = a section title; `text-base` 16 / 24 body; `text-sm` 14 / 20;
+`.ll-label` 12 / 16 at 700, spaced 0.085 em, uppercase, ink-3 = a label; `.ll-context` the same in the action green = a
+screen's context line ("TRADES · CALCULATOR"); `text-num` 40 = a panel's headline number; `text-hero` 48 = the one number
+a screen leads with. Big numbers use proportional figures; columns of numbers use `.tabnum`.
 
-**Type** (system sans everywhere; no web font, nothing to download before the first screen): `text-label` 12 px (IE-2: was 11 px)
-uppercase, tracked 0.08 em, semibold (`.ll-label`) · `text-xs` 12 · `text-sm` 13 · `text-base` 15 (body) · `text-lg` 17
-· `text-xl` 20 · `text-2xl` 24 (a screen's title) · `text-3xl` 30 · `text-num` 36 (a card's headline number) ·
-`text-hero` 48 (the one number a screen leads with, at most one). Big numbers use proportional figures; columns of
-numbers use `.tabnum`.
-
-**Spacing**: Tailwind's 4 px steps; a card pads 16 px (`p-4`), a tile 12 × 10; lists are 56 px rows (a thumb).
-**Radii**: `rounded-sm` 6 (chips, tiles, tabs), `rounded-md` 10 (inputs, tables), `rounded-lg` 14 (cards).
-**Breakpoints**: phone first at 390 px; `sm` 640 px (more table columns); `wide` 900 px (list + detail, the tabs move
-into the top bar). Nothing scrolls sideways at 390.
+**Spacing**: the 12-column grid's content maximum is 1504 px (`max-w-content`), gutters `px-gutter` (16 → 40 px), gaps
+`gap-gap` (16 → 20 px), a panel pads `p-inset` (16 → 24 px); lists are 48–56 px rows; every control is 44 px tall.
+**Radii**: `rounded-sm` 6 (chips, tags), `rounded-md` 9 (controls, inputs), `rounded-lg` 12 (panels).
+**Breakpoints**: phone first at 390 px; `sm` 640 px (more table columns); `wide` **1024 px** (was 900: editor + result,
+list + detail side by side; the tabs move into the top bar). Nothing scrolls sideways at 320, 390, 768 or 1024.
+**Controls** (`.ll-control`): 44 px, the control edge on the canvas, hover lights the edge green; `aria-pressed` /
+`aria-current` = the tinted surface inside the green outline; `.primary` = solid green (one per screen). `.ll-warning`
+= the amber notice (a closed deadline). `Tabs`, `Chips`, the sub-tabs and `WindowControl` follow the same hierarchy.
 
 **Team accents** (`theme.ts`): `TEAMS[abbr] = { name, primary, accent }` for all 32 teams in nflverse codes (`LA` = the
 Rams; `LAR`, `JAC`, `WSH`, `OAK`, `SD`, `STL` map over). `primary` fills the team badge (`onColor(primary)` picks white
@@ -396,3 +400,34 @@ its sample, and the panel says "Not a projection" in its first line.
   one column in that order.
 - **The drawer**: Overview = the head (compact), the one-line reason, the actions, the ratings, the points chart, then
   the sections as before; Usage / Game log / News tabs unchanged.
+
+## The trade screens (the December 2026 redesign)
+
+One screen, one question: **what does this deal do to both starting lineups?** The editor (left, 5 of 12 columns from
+1024 px; first on a phone) is `Card "Your trade"`: the partner select, "You give" / "You get" as chips (position tag,
+name, team, ×) with "+ Add player", the fit line from the answer (✓ "Both rosters fit. No drops needed." or the cuts
+and locks in amber), "Changes here never update Sleeper." The result (right, 7 columns) is one live region
+(`aria-live="polite"`, a held minimum height, so the editor never moves when the answer lands — measured 0 px): the
+placeholder names the missing side; then "PROJECTED STARTER POINTS · WEEKS N–M", the verdict, the four tiles (you /
+them × this week / the window, signed, before → after under each), the dial, the best claim beside the trade's margin
+over it, the basis and the "kept apart" lines, the recommendation, provenance. The evidence sits behind three
+disclosures (`Expander` with a caption): **Who changes slots?** (the package, questions 1–2 of the five, both lineups),
+**Depth, risk and market value** (questions 3–5, the roster-only explanation), **How this was calculated** (the
+market, dynasty and rest-of-season bars, ranks, roster size, the week-by-week table; the caption names the model
+version and the data's publish date), then "How to read this".
+
+**The roster picker** (`routes/decisions/RosterPicker.svelte`): a modal `<dialog>` per side — the full screen on a
+phone, a 30 rem panel on the right from 1024 px — with "Search this roster", position chips, the role and this
+week's projection per row, multi-select; **Cancel discards, "Add N players" commits** (one URL change, so one
+evaluation), Escape cancels, focus returns to the button that opened it. The checkboxes keep the old test ids
+(`give-option` / `get-option` + `data-id`); e2e drives them through `pickPlayers()` in `e2e/fixtures.ts`.
+
+**The deadline**: the team hub and the trade card carry the league's `rules` (`trade_deadline`, `league_type`,
+`platform`; `api decisions.league_rules`). `lib/decisions.tradeDeadline()` compares it with the week in play (an
+answer recorded before the rules were sent still says it in `card.legal.notes`, read as the fallback; MFL's deadline
+is not read, so never "passed" there). Passed: the amber notice "Trade deadline passed in Week N. You can still test a
+deal here." with "SIMULATION ONLY" on both trade routes (Partners: "…explore team fit."), the Try buttons read "Test
+…", and the recommendation carries "Simulation only: the deadline has passed…" under it. The verdict bar (IB-2) now
+appears only once the result has scrolled up past the top of the screen (a scroll listener, not an observer: a jump
+from below the screen to above it crosses no threshold), so on a phone it never covers the top bar before the result
+has been seen.

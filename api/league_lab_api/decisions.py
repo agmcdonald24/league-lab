@@ -1824,23 +1824,31 @@ II1_TYPES = {0: "redraft", 1: "keeper", 2: "dynasty"}
 
 def ii1_rules(ctx: TradeContext) -> dict:
     """{league_type, trade_deadline (week | None), waiver (`waiver_deadline`'s kind | None), platform} — never raises."""
+    return league_rules(ctx.league_id, ctx.is_house)
+
+
+def league_rules(league_id: str, is_house: bool, sleeper_league: dict | None = None) -> dict:
+    """The league's rules that frame a trade, read once per answer: {league_type, trade_deadline (week | None), waiver
+    (`waiver_deadline`'s kind | None), platform}. On the trade card (ii1_rules) and on the team hub (`rules`), so the
+    calculator can say "the deadline has passed" before a player is picked. Never raises: unknown stays None."""
+    league_id = str(league_id)
     out = {"league_type": None, "trade_deadline": None, "waiver": None, "platform": "sleeper"}
     try:
-        if A.platforms.is_mfl(ctx.league_id):
+        if A.platforms.is_mfl(league_id):
             out["platform"] = "mfl"
-            raw = A.sleeper().mfl.client.league(A.platforms.mfl_id(ctx.league_id)) or {}
+            raw = A.sleeper().mfl.client.league(A.platforms.mfl_id(league_id)) or {}
             out["waiver"] = mfl_waiver_kind(raw.get("currentWaiverType"))
             return out
-        if ctx.is_house:
+        if is_house:
             d = query("""select league_type, trade_deadline_week, waiver_type from analytics.dim_league_season
-                         where league_id = %s and is_current_season""", (ctx.league_id,))
+                         where league_id = %s and is_current_season""", (league_id,))
             if not d.empty:
                 out["league_type"] = _str(d["league_type"].iloc[0])
                 out["trade_deadline"] = _int(d["trade_deadline_week"].iloc[0])
                 wt = _int(d["waiver_type"].iloc[0])
                 out["waiver"] = WAIVER_KIND.get(wt) if wt is not None else None
             return out
-        league, _, _ = _sleeper_league(ctx.league_id)
+        league = sleeper_league if sleeper_league is not None else _sleeper_league(league_id)[0]
         st = dict(league.get("settings") or {})
         out["league_type"] = II1_TYPES.get(_int(st.get("type")))
         out["trade_deadline"] = _int(st.get("trade_deadline"))
@@ -2095,6 +2103,9 @@ def _ii1_card(ctx: TradeContext, board: RosterBoard, weeks: tuple[int, ...], spa
                              "trade deadline (league settings" + (", not read on MFL)" if rules.get("platform") == "mfl"
                                                                   else ")")]},
         "credible": ok,
+        # the rules that frame the deal, for the calculator's deadline notice (the same facts `legal.notes` put in words)
+        "rules": {"trade_deadline": rules.get("trade_deadline"), "league_type": rules.get("league_type"),
+                  "platform": rules.get("platform"), "this_week": ctx.this_week},
     }
 
 
@@ -3572,6 +3583,8 @@ def team(league_id: str, team_id: int, *, source: str | None = None, as_of: date
     if ctxs.get(int(team_id)) is not None:
         out["roster_context"] = ctxs[int(team_id)].summary()
     out["words"] = team_words(out, rows)
+    # the league's rules (the trade deadline above all), so the trade screens can frame a deal before any pick
+    out["rules"] = league_rules(league_id, is_house, None if is_house else league)
     out["timings_ms"] = {"data": round((t1 - t0) * 1000, 1), "total": round((time.perf_counter() - t0) * 1000, 1)}
     return out
 

@@ -1,7 +1,7 @@
 // The API on fixtures (web/fixtures/*.json, see web/README.md § "Fixtures"): every /api call of a browser context is
 // answered here (Playwright route interception), so the e2e checks and the first-content measurement run with no
 // API, no database and no Sleeper. The beta password gate is simulated (password FIXTURE_PASSWORD) when `gate` is on.
-import type { BrowserContext, Route } from "@playwright/test";
+import { expect, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -129,3 +129,17 @@ export async function serveFixtures(context: BrowserContext, opts: { gate?: bool
   });
   return api;
 }
+
+// ---- the trade calculator's roster picker (the December 2026 redesign): the rosters are behind "+ Add player" — a
+// dialog per side with the package's keys ticked; "Add N players" commits the side at once (one URL change, one
+// evaluation). `pickPlayers` ticks and unticks keys on one side and commits; `chipNames` reads the package's chips.
+export async function pickPlayers(page: Page, side: "give" | "get", check: string[] = [], uncheck: string[] = []) {
+  await page.getByTestId(`add-${side}`).click();
+  const dialog = page.getByTestId("roster-picker");
+  await expect(dialog).toBeVisible();
+  for (const id of check) await dialog.locator(`[data-testid="${side}-option"][data-id="${id}"] input`).check();
+  for (const id of uncheck) await dialog.locator(`[data-testid="${side}-option"][data-id="${id}"] input`).uncheck();
+  await dialog.getByTestId("picker-commit").click();
+  await expect(dialog).toHaveCount(0);
+}
+export const chipNames = (scope: Page | Locator, side: "give" | "get"): Locator => scope.getByTestId(`picked-${side}`).getByTestId("chip-name");

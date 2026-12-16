@@ -408,7 +408,7 @@
 <!-- ---- IN-1 (Wave I-N): the setup screen on a desktop (Andrew: "you have to scroll down to actually see where your leagues
      are … a point where people probably bounce"). Three parts: the form (who you are, the platform, its box), the results,
      the extras (what the platform gives, the account). A phone stacks them in that order, so the leagues come right under
-     the field; from 900 px the results sit beside the form, at the top. A search scrolls the results into view and moves
+     the field; from 1024 px the results sit beside the form, at the top. A search scrolls the results into view and moves
      focus to them. The front door (browse without a league) moved to Home (routes/Home.svelte). -->
 <main class="mx-auto max-w-xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10 wide:grid wide:max-w-6xl wide:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] wide:items-start wide:gap-x-10" data-testid="leagues">
   <div class="space-y-5 wide:col-start-1 wide:row-start-1" data-testid="setup-form-col">
@@ -698,7 +698,7 @@
     {/if}
   </div>
 
-  <!-- ---- IN-1: the results — under the field on a phone, beside it from 900 px; scrolled into view and focused after a search -->
+  <!-- ---- IN-1: the results — under the field on a phone, beside it from 1024 px; scrolled into view and focused after a search -->
   <section
     class="mt-5 space-y-5 scroll-mt-3 outline-none wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:mt-0 wide:pt-10"
     aria-label="Your leagues"

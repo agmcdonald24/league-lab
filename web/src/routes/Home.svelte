@@ -97,8 +97,8 @@
   <div class="grid gap-5 wide:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] wide:items-start wide:gap-8">
     <!-- the five-second answer: the name, one sentence, two actions -->
     <section class="space-y-3 wide:pt-4" data-testid="home-hero">
-      <h1 class="flex items-center gap-2 text-3xl font-extrabold tracking-tight wide:text-[2.5rem] wide:leading-tight">
-        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-sm bg-accent text-sm font-black text-on-accent wide:h-11 wide:w-11" aria-hidden="true">{APP_MARK}</span>{APP_NAME}
+      <h1 class="ll-display flex items-center gap-2 text-3xl text-ink wide:text-[2.5rem] wide:leading-tight">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-accent text-sm font-black text-on-accent wide:h-11 wide:w-11" aria-hidden="true">{APP_MARK}</span>{APP_NAME}
       </h1>
       <p class="text-lg leading-snug text-ink-2 wide:text-xl" data-testid="home-sentence">
         Our own projections for every player, his trends and his matchups, priced in your scoring — then your lineup, waivers and trades once you
@@ -106,8 +106,8 @@
       </p>
       <p class="text-sm leading-snug text-ink-3" data-testid="home-beta">Beta. What each number has been checked against, and what has not, is on <a class="ll-link" href="/about#checked">About the numbers</a>.</p><!-- ---- IR-4 -->
       <div class="flex flex-wrap gap-2">
-        <a href="/leagues" class="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-on-accent" data-testid="home-open">Open your league</a>
-        <a href={BROWSE_HREF} class="inline-flex min-h-11 items-center rounded-md border border-line px-4 font-semibold" data-testid="home-browse">Browse players</a>
+        <a href="/leagues" class="ll-control primary" data-testid="home-open">Open your league</a>
+        <a href={BROWSE_HREF} class="ll-control" data-testid="home-browse">Browse players</a>
       </div>
       <p class="hidden text-sm leading-snug text-ink-3 wide:block">Sleeper, MyFantasyLeague, ESPN or Yahoo. No account, no password to your league.</p>
     </section>
@@ -165,7 +165,7 @@
   </div>
 
   <div class="grid gap-5 wide:grid-cols-2 wide:items-start">
-    <!-- two across from 900 px: the board and the record; without the board, the record and the blog -->
+    <!-- two across from 1024 px: the board and the record; without the board, the record and the blog -->
     {#if board}
       <!-- matchups to target this week (IN-3's board; hidden when the route is missing) -->
       <section class="rounded-lg border border-line bg-surface" data-testid="home-matchups">

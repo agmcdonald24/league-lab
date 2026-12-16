@@ -6,9 +6,11 @@
 </script>
 
 <script lang="ts">
+  // A disclosure row: the title, an optional caption in the secondary ink ("Week 15 and weekly totals", "Model v3 ·
+  // 5 Oct") and a chevron that turns when it opens; the detail under it.
   import type { Snippet } from "svelte";
 
-  let { title, children, testid }: { title: string; children: Snippet; testid?: string } = $props();
+  let { title, caption, children, testid }: { title: string; caption?: string | null; children: Snippet; testid?: string } = $props();
   const key = $derived(`${location.pathname}${location.search}|${testid ?? title}`);
 </script>
 
@@ -18,9 +20,12 @@
   open={opened.get(key) ?? false}
   ontoggle={(e) => opened.set(key, e.currentTarget.open)}
 >
-  <summary class="flex min-h-11 items-center gap-2 px-4 py-2.5 text-base font-semibold">
-    <span class="chev text-ink-3" aria-hidden="true">›</span>
-    <span>{title}</span>
+  <summary class="flex min-h-12 cursor-pointer items-center gap-3 px-inset py-2.5 text-base font-semibold">
+    <span class="min-w-0 flex-1">
+      <span class="block">{title}</span>
+      {#if caption}<span class="block text-sm font-normal text-ink-2" data-testid="expander-caption">{caption}</span>{/if}
+    </span>
+    <span class="chev shrink-0 text-ink-3" aria-hidden="true">›</span>
   </summary>
-  <div class="px-4 pb-4">{@render children()}</div>
+  <div class="px-inset pb-inset">{@render children()}</div>
 </details>

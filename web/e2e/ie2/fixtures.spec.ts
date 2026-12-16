@@ -92,12 +92,15 @@ test("the trade result: assets → effect → starters in / out → backup → t
   await expect(page.getByTestId("trade-alternative")).toContainText(d.alternative.words); // was trade-hold (IR-2: one alternative line)
   // the order on the page (top to bottom) and the arithmetic below it
   // IZ-2 (on purpose): the five questions' order — your starters, theirs, the cost beyond the package, the other ways
-  const order = ["trade-assets", "trade-effect", "trade-starters", "trade-their-side", "trade-backup", "trade-alternative", "why", "lineups-x"];
+  // December 2026: the five questions sit behind two disclosures ("Who changes slots?" = lineups-x, "Depth, risk and
+  // market value" = depth-x), the arithmetic behind the third ("How this was calculated" = why): opened first
+  for (const x of ["lineups-x", "depth-x"]) await page.getByTestId(x).locator("summary").first().click();
+  const order = ["lineups-x", "trade-assets", "trade-effect", "trade-starters", "trade-their-side", "depth-x", "trade-backup", "trade-alternative", "why"];
   const ys = [];
   for (const t of order) ys.push(await top(page, t));
   console.log(`IE-2 ${info.project.name}: result order y = ${ys.map((y) => Math.round(y)).join(" < ")}`);
   for (let i = 1; i < ys.length; i++) expect(ys[i], `${order[i]} below ${order[i - 1]}`).toBeGreaterThan(ys[i - 1]);
-  await expect(page.getByTestId("why").locator("summary")).toHaveText(/How we calculated this/);
+  await expect(page.getByTestId("why").locator("summary")).toContainText(/How this was calculated/);
   // the lineup detail: Nabers and Watson show no change of their own; the benched starter's row carries his points
   await page.getByTestId("lineups-x").locator("summary").first().click();
   const mine = page.getByTestId("lineup-after").first();

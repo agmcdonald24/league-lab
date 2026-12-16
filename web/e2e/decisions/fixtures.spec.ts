@@ -7,7 +7,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DYNASTY, FIXTURES, SCRUBS, serveFixtures, TEST_LEAGUE } from "../fixtures";
+import { DYNASTY, FIXTURES, SCRUBS, serveFixtures, TEST_LEAGUE, pickPlayers } from "../fixtures";
 import { serveDecisions, type DecisionCalls } from "../decisions-fixtures";
 
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
@@ -247,11 +247,9 @@ for (const scheme of SCHEMES) {
       const other = fx(otherName);
       await page.getByTestId("partner").selectOption(String(other.partner));
       await expect(page).toHaveURL(new RegExp(`partner=${other.partner}`));
-      for (const id of ids(best.give)) {
-        if (!ids(other.give).includes(id)) await page.locator(`[data-testid="give-option"][data-id="${id}"] input`).uncheck();
-      }
-      for (const id of ids(other.give)) await page.locator(`[data-testid="give-option"][data-id="${id}"] input`).check();
-      for (const id of ids(other.get)) await page.locator(`[data-testid="get-option"][data-id="${id}"] input`).check();
+      // the roster picker (December 2026): one side at a time, committed at once
+      await pickPlayers(page, "give", ids(other.give), ids(best.give).filter((id) => !ids(other.give).includes(id)));
+      await pickPlayers(page, "get", ids(other.get));
       await expect(page.getByTestId("verdict")).toHaveText(other.verdict);
       // the partner finder: who has a RB for me (back on the Trades screen)
       const rb = fx(`trades_partners_${DYNASTY}_12_RB.json`);

@@ -599,7 +599,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.evaluate(() => document.fonts.ready);
       await noSidewaysScroll(page);
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      if (scheme === "dark") expect(bg, `${s.name}: dark background`).toBe("rgb(10, 13, 19)");
+      if (scheme === "dark") expect(bg, `${s.name}: dark background`).toBe("rgb(11, 16, 23)");
       else expect(bg, `${s.name}: light background`).toBe("rgb(242, 244, 247)");
       await page.screenshot({ path: join(G3_SHOTS, `g3_${s.name}_${info.project.name}_${scheme}.png`), fullPage: true });
     }

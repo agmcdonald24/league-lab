@@ -7,7 +7,8 @@
   // playoffs; ?window=), with one line saying why; suggestions the sanity bound set aside are counted under the list.
   // IB-2 (Wave I-B): each suggestion's card is the package, the dial's label, your gain and ONE reason (when the gain
   // comes, or who cannot play); "Try it" opens the calculator. A name opens the research pane ("Add to trade").
-  import { get, peek, Unauthorized, tradePaths, type Partners, type PartnerRow, type TradeListsGraded as TradeLists, type TradePlayer, type TradeWindow } from "../lib/api";
+  import { decisionPaths, get, peek, Unauthorized, tradePaths, type Partners, type PartnerRow, type Team, type TradeListsGraded as TradeLists, type TradePlayer, type TradeWindow } from "../lib/api";
+  import { deadlineWords, tradeDeadline } from "../lib/decisions"; // the redesign: the deadline notice
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
   import { errorWords, f1, partnerLine, s1, windowOf } from "../lib/decisions";
@@ -40,6 +41,8 @@
   });
 
   let best = $state<Partners | null>(null); // want = ALL: the answer card
+  // the team hub carries the league's rules (the trade deadline); the calculator reads the same answer
+  let hub = $state<Team | null>(null);
   let finder = $state<Partners | null>(null); // the partner finder's list (want)
   let lists = $state<TradeLists | null>(null); // scoring below / above his work (IP-3: was "buy low / sell high")
   let error = $state<string | null>(null);
@@ -75,6 +78,15 @@
     best = null;
     if (t === null) return;
     load<Partners>(tradePaths.partners(l, t, "ALL", w), (v) => (best = v), () => league === l && team === t && win === w);
+  });
+  $effect(() => {
+    const l = league;
+    const t = team;
+    hub = null;
+    if (t === null || isRef(l)) return;
+    const hit = peek<Team>(decisionPaths.team(l, t));
+    if (hit) hub = hit;
+    else get<Team>(decisionPaths.team(l, t)).then((v) => league === l && team === t && (hub = v)).catch(() => {}); // optional: never the screen's error
   });
 
   // buy low / sell high (independent of the window: the lists read the next four weeks, as on Waivers before)
@@ -121,6 +133,7 @@
   // idea), or the honest answer "No compelling trade found" with its reason; an answer without `verdict` keeps IF-2's
   const noneFound = $derived(best?.verdict?.kind === "none");
   const top = $derived(best?.verdict ? (noneFound ? null : (best.partners.find((p) => p.tier === "credible") ?? null)) : top0);
+  const deadline = $derived(tradeDeadline(hub?.rules ?? top?.card?.rules ?? null, hub?.week ?? null, top?.card?.legal.notes ?? null));
   const credibleRows = $derived(finder?.verdict ? finder.partners.filter((p) => p.tier === "credible") : (finder?.partners.slice(0, 12) ?? []));
   const exploreRows = $derived(finder?.verdict ? finder.partners.filter((p) => p.tier !== "credible") : []);
   // ---- end II-1
@@ -182,7 +195,7 @@
         {#if p.cheaper_than}<p class="mt-1 text-sm leading-snug font-semibold text-good" data-testid="partner-cheaper">{p.cheaper_than.words}</p>{/if}
         {#if p.optional}<p class="mt-1 text-sm leading-snug text-ink-2" data-testid="partner-optional">{p.optional.words}</p>{/if}
       </div>
-      <button type="button" class="min-h-10 shrink-0 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent" onclick={() => tryTrade(p)} data-testid="try-partner">Try it</button>
+      <button type="button" class="ll-control primary shrink-0 text-sm" onclick={() => tryTrade(p)} data-testid="try-partner">{deadline?.passed ? "Test it" : "Try it"}</button>
     </div>
     <!-- ---- II-1: the card's fields (the label, both sides, the reasons each way) -->
     {#if p.card}<div class="mt-3 border-t border-line pt-2"><TradeCard card={p.card} {compact} /></div>{/if}
@@ -218,10 +231,17 @@
             <span class="ll-label">for</span>
             {#each top.give as p (p.sleeper_id)}{@render face(p)}{/each}
           </div>
-          <button type="button" class="min-h-10 rounded-md bg-accent px-4 font-semibold text-on-accent" onclick={() => tryTrade(top)} data-testid="try-best">Try this trade</button>
+          <button type="button" class="ll-control primary" onclick={() => tryTrade(top)} data-testid="try-best">{deadline?.passed ? "Test in calculator" : "Try this trade"}</button>
         </div>
       {/if}
     </ScreenHead>
+
+    {#if deadline?.passed}
+      <div class="ll-warning flex flex-wrap items-center justify-between gap-x-4 gap-y-1" role="status" data-testid="deadline-notice">
+        <span class="text-warn"><strong>Trade deadline passed in Week {deadline.week}.</strong> {deadlineWords(deadline, "partners").split(". ")[1]}</span>
+        <span class="ll-label text-warn" data-testid="simulation-only">Simulation only</span>
+      </div>
+    {/if}
 
     <!-- IA-2: the weeks the suggestions are priced over, and why -->
     <WindowControl current={win} span={best?.window === win ? best.span : null} onpick={(w) => setParams({ window: w === "next4" ? null : w })} />

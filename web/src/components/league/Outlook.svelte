@@ -3,7 +3,7 @@
   // points per week over the rest of the season; record, points and schedule beside it) and "Rest of season" (simulated
   // seasons of the weeks left: projected record, playoff odds, top seed, bye). Asked after the screen shows (GET
   // /api/league/outlook: up to a few seconds the first time on a league not kept every night). A table keeps the team
-  // fixed and scrolls the rest at 375; bars for the numbers from 900 px. Every column header opens its definition.
+  // fixed and scrolls the rest at 375; bars for the numbers from 1024 px. Every column header opens its definition.
   // IO-2 (Wave I-O): the power rankings first (`part=power`: no simulation), the rest of the season when it is ready;
   // movement (▲ ▼ places, the playoff odds' change) only from last week's kept ranking (the API's `moved`).
   import { ApiError, get, peek, Unauthorized, outlookPath, outlookPowerPath, type LeagueOutlookMoved, type PowerRow } from "../../lib/api";
@@ -284,7 +284,7 @@
     max-width: 8.75rem;
     box-shadow: 1px 0 0 var(--ll-line);
   }
-  @media (min-width: 900px) {
+  @media (min-width: 1024px) {
     .ll-fix {
       width: 15rem;
       min-width: 15rem;

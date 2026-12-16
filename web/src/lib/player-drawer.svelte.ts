@@ -212,7 +212,7 @@ setLinkHook(hook);
 
 // ---- II-6 (Wave I-J): a Back that closes the drawer (×, Escape, the browser's Back) lands on the entry before the
 // first open. A parameter the screen wrote while the drawer was open — a search typed < 250 ms before the tap (its
-// debounce lands after the open), a filter or sort changed beside the drawer from 900 px — is on the drawer's entry
+// debounce lands after the open), a filter or sort changed beside the drawer from 1024 px — is on the drawer's entry
 // only, so the landed entry is rewritten to the screen as it is now, minus `pane` / `from`, before the screen renders
 // it: one history entry per screen, Back still closes the drawer first, nothing typed is lost.
 export function screenUnderDrawer(left: string, landed: string): string | null {

@@ -82,6 +82,7 @@ test("Folk for Stafford + Reichard: one basis, the slots paired, one depth sente
   await page.goto(`/trade-calc?league=${SCRUBS}&team=2&partner=3&give=650&get=421,11792`);
   const result = page.getByTestId("trade-result");
   await expect(result).toBeVisible({ timeout: WAIT });
+  for (const x of ["lineups-x", "depth-x"]) await page.getByTestId(x).locator("summary").first().click(); // December 2026: the disclosures
 
   // (2) the dial's line pairs the players of each slot of Run Bijan Run's lineup
   const need = page.getByTestId("dial-need");

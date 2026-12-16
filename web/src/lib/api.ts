@@ -991,6 +991,13 @@ export interface TeamRank {
   rank_label: string;
 }
 
+/** The league's rules that frame a trade (api decisions.league_rules): on the team hub and the trade card. */
+export interface LeagueRules {
+  trade_deadline: number | null; // the last week trades go through; null = unknown or none
+  league_type: string | null;
+  platform: "sleeper" | "mfl";
+  this_week?: number | null; // on the card: the week the deadline is compared with
+}
 export interface Team {
   league_id: string;
   source: "database" | "sleeper";
@@ -998,6 +1005,7 @@ export interface Team {
   team_name: string;
   manager_name: string | null;
   week: number;
+  rules?: LeagueRules | null; // absent on answers recorded before December 2026
   roster_context?: RosterContextSummary; // ---- IB-0
   value: {
     week: number;
@@ -2046,6 +2054,7 @@ export interface TradeCard {
   guardrails: { rule: string; words: string }[];
   legal: { ok: boolean; notes: string[]; checks: string[] };
   credible: boolean;
+  rules?: LeagueRules; // absent on answers recorded before December 2026
 }
 export interface PartnerRow {
   card?: TradeCard;

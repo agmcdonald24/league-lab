@@ -717,5 +717,10 @@
  "keeper_why": "how each player joined the roster needs the league's history in the database (house leagues)",
  "on_demand": {
   "cost": "every roster solved for 4 weeks: 10 x 4 = 40 lineups (the ranks need the whole league)"
+ },
+ "rules": {
+  "trade_deadline": 12,
+  "league_type": "redraft",
+  "platform": "sleeper"
  }
 }

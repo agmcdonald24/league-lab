@@ -6,6 +6,13 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **The ISAF redesign (2026-12-16) is one slice in**: the shared tokens (`web/src/app.css`; DESIGN.md § Tokens),
+  the trade calculator and Partners (DESIGN.md § "The trade screens"), the league's `rules` on `GET /api/team` and
+  the trade card. The other screens wear the tokens but keep their layouts — STATUS.md § "The ISAF redesign" lists
+  what the brief still asks for, page by page, and the data questions to settle against the model before any
+  number changes. `wide` is now 1024 px. The brief, the PDF and `isaf-theme.css` are Andrew's uploads, not in the
+  repository.
+
 * **The product's name is isuckatfantasy** (2026-10-04, Andrew: "rename the app effective immediately"; he is on the
   domain). One constant on each side — `web/src/lib/brand.ts` (`APP_NAME`, `APP_MARK` "isaf"; the icons from
   `web/scripts/make-icons.py`) and `api/league_lab_api/settings.py` (`APP_NAME`) — every sentence a manager reads

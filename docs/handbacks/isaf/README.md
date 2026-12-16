@@ -1,0 +1,11 @@
+# The ISAF redesign — captures (2026-12-16)
+
+Dark mode, fixtures (League of Scrubs roster 2; the draft on the Test League), full page, 1 px per CSS pixel:
+`*_desktop.png` at 1280 × 720, `*_phone.png` at 390 × 844 (iPhone 13 emulation). `before-*` is the branch before the
+change; `after-*` the same route after it. Routes: `home` (public home), `myweek`, `waivers`, `trades` (Partners),
+`calc-empty` (the calculator with no picks), `calc-result` (Kyren Williams for Christian McCaffrey, the fixture's
+package), `calc-picker` (the roster picker open on "You get", the viewport only), `league`, `players` (Stats; the
+fixture has no players answer for this league, so the error state), `draft`. Compare with the design review PDF:
+pp. 1–2 (calculator), 8 (Partners), 3 (My Week), 4 (Waivers), 5 (Stats), 6 (Draft), 7 (League), 9 (Home), 11 (the
+visual rules). Captured with `web/e2e-scratch/shots.spec.ts` (not checked in: a scratch harness for the sandbox's
+Chromium).

@@ -119,7 +119,7 @@
 
   // ---- IM-2: the views. `view=` in the URL (a tap writes it: shareable, kept by a saved view); without it the view
   // last picked on this device.
-  // ---- IX-3 (Wave I-X): Key stats first on every width (no more Full table from 900 px); the named views
+  // ---- IX-3 (Wave I-X): Key stats first on every width (no more Full table from 1024 px); the named views
   const VIEW_NAMES = ["key", "production", "opportunity", "role", "efficiency", "advanced", "byweek", "full"]; // JA-1: + byweek
   // ---- IX-3: remembered per position group (lib/prefs.ts `ll.stats.tables`; IM-2's one key carried over once)
   const remembered = $derived(accountPrefs.statsTableFor(group));
@@ -403,8 +403,8 @@
     setParams({ sel: next.length ? next.join(",") : null });
   }
   const selected = $derived(sel.map((id) => r.data?.players.find((p) => p.gsis_id === id)).filter((p): p is StatsRow => !!p));
-  // ---- IX-3 round 2 (Wave I-X): on a phone (under 900 px) the filters fold behind one "Filters" button that names
-  // every filter in force while it is closed ("Filters: When trailing · Free agents"); from 900 px nothing changes
+  // ---- IX-3 round 2 (Wave I-X): on a phone (under 1024 px) the filters fold behind one "Filters" button that names
+  // every filter in force while it is closed ("Filters: When trailing · Free agents"); from 1024 px nothing changes
   let filtersOpen = $state(false);
   const inForce = $derived(
     [
@@ -458,7 +458,7 @@
     {/snippet}
   </ScreenHead>
 
-  <!-- ---- JA-5 (Wave J-A): from 900 px the controls are one row — the positions, the weeks (one line), the situation, and
+  <!-- ---- JA-5 (Wave J-A): from 1024 px the controls are one row — the positions, the weeks (one line), the situation, and
        one Filters button that names what is in force and opens the rest in place; a phone keeps its stack (round 2) -->
   <div class="ll-controls space-y-2.5">
     <!-- ---- IX-3 round 2: the phone's one Filters button (aria-expanded), naming what is in force while closed -->
@@ -752,7 +752,7 @@
     }
   }
   /* ---- IM-2: the table's own styles live in components/stats/StatsTable.svelte */
-  /* ---- IX-3 round 2: under 900 px the filters fold behind the Filters button and the view tabs keep one row */
+  /* ---- IX-3 round 2: under 1024 px the filters fold behind the Filters button and the view tabs keep one row */
   @media (max-width: 899px) {
     .ll-fold:not(.ll-open) {
       display: none;
@@ -775,8 +775,8 @@
       display: none;
     }
   }
-  /* ---- JA-5: from 900 px, one control row: positions · weeks · situation · Filters; the panels open under it */
-  @media (min-width: 900px) {
+  /* ---- JA-5: from 1024 px, one control row: positions · weeks · situation · Filters; the panels open under it */
+  @media (min-width: 1024px) {
     .ll-controls {
       display: flex;
       flex-wrap: wrap;

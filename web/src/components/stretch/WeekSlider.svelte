@@ -24,7 +24,7 @@
     onchange: (keys: Record<string, string | null>) => void;
     compare?: boolean; // offer "Compare with" (a second stretch)
     games?: boolean; // offer "his last 3 / 5 games played"
-    // ---- JA-5: "always" = from 900 px too it opens closed, one line ("Season · weeks 1–4 ▾"), the full control in place
+    // ---- JA-5: "always" = from 1024 px too it opens closed, one line ("Season · weeks 1–4 ▾"), the full control in place
     collapse?: "phone" | "always";
     testid?: string;
   } = $props();
@@ -56,13 +56,13 @@
         ]
       : []),
   ]);
-  // ---- JA-2: below 900 px a chosen stretch closes to one line that names it ("Weeks 3–4 against weeks 1–2 ▾") and opens
+  // ---- JA-2: below 1024 px a chosen stretch closes to one line that names it ("Weeks 3–4 against weeks 1–2 ▾") and opens
   // in place on a tap; it stays open while the visitor works it (a quick pick, a handle, the switch)
   const inForce = $derived(stretch.win !== "season" || !!stretch.vs);
   let open = $state(false);
   let touched = $state(false);
-  // ---- JA-5: on a desktop (900 px and wider) with collapse="always" it opens closed whatever is chosen
-  const wide = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 900px)").matches;
+  // ---- JA-5: on a desktop (1024 px and wider) with collapse="always" it opens closed whatever is chosen
+  const wide = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1024px)").matches;
   const wideClosed = $derived(collapse === "always" && wide);
   $effect(() => {
     if (!inForce && !touched && !wideClosed) open = true; // the season: nothing to fold (the parent's Filters fold holds it)
@@ -125,8 +125,8 @@
 
 <div class="space-y-2" data-testid={testid}>
   {#if inForce || wideClosed}
-    <!-- ---- JA-2: the compact closed form on a phone (a real button; hidden from 900 px, where the control is always open)
-         ---- JA-5: with collapse="always" it is there from 900 px too -->
+    <!-- ---- JA-2: the compact closed form on a phone (a real button; hidden from 1024 px, where the control is always open)
+         ---- JA-5: with collapse="always" it is there from 1024 px too -->
     <button
       type="button"
       class="ll-stoggle {wideClosed ? 'll-stoggle-wide' : ''} flex min-h-10 w-full items-center gap-2 text-left text-sm font-semibold text-ink"
@@ -256,13 +256,13 @@
 </div>
 
 <style>
-  /* ---- JA-2: closed to one line below 900 px once a stretch is chosen; always open from 900 px */
+  /* ---- JA-2: closed to one line below 1024 px once a stretch is chosen; always open from 1024 px */
   @media (max-width: 899px) {
     .ll-can-close:not(.ll-open) {
       display: none;
     }
   }
-  @media (min-width: 900px) {
+  @media (min-width: 1024px) {
     .ll-stoggle:not(.ll-stoggle-wide) {
       display: none;
     }

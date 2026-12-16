@@ -1,7 +1,8 @@
 <script lang="ts">
-  // IA-2: the weeks a trade is priced over — This week · Next 4 · Rest of season · Playoffs — as one segmented row of
-  // four equal cells (at 375 px "Rest of season" wraps inside its cell; the row never scrolls sideways), and one line
-  // under it saying why those weeks (with the span once the answer names it: "Weeks 4–16: every week left …").
+  // IA-2: the weeks a trade is priced over — This week · Next 4 · Rest of season · Playoffs — as one row of four
+  // outlined cells (the picked one on the tinted surface inside the green outline; at 375 px "Rest of season" wraps
+  // inside its cell; the row never scrolls sideways), and one line under it saying why those weeks (with the span once
+  // the answer names it: "Weeks 4–16: every week left …").
   import type { TradeWindow } from "../../lib/api";
   import { WINDOW_TABS, windowWhy } from "../../lib/decisions";
 
@@ -9,11 +10,13 @@
 </script>
 
 <section class="space-y-1.5" data-testid="window-control">
-  <div class="grid grid-cols-4 gap-1 rounded-md border border-line bg-surface p-1" role="group" aria-label="Weeks to count" data-testid="window">
+  <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Weeks to count" data-testid="window">
     {#each WINDOW_TABS as t (t.key)}
       <button
         type="button"
-        class="min-h-10 rounded-sm px-1.5 text-sm leading-tight font-semibold transition-colors {current === t.key ? 'bg-accent text-on-accent' : 'text-ink-2 hover:bg-raised hover:text-ink'}"
+        class="min-h-11 rounded-md border px-1.5 text-sm leading-tight font-semibold transition-colors {current === t.key
+          ? 'border-accent bg-accent-soft text-ink'
+          : 'border-line-strong bg-page text-ink-2 hover:border-accent hover:text-ink'}"
         aria-pressed={current === t.key}
         onclick={() => onpick(t.key)}
         data-testid={`window-${t.key}`}>{t.label}</button

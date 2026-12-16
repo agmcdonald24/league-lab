@@ -220,10 +220,10 @@
     </div>
   {:else}
     <section class="space-y-1" class:opacity-60={loading}>
-      <p class="text-label font-bold tracking-[0.08em] text-accent uppercase">
+      <p class="ll-context">
         {data.week ? `My week · week ${data.week}` : "My week"}
       </p>
-      <h1 class="text-2xl leading-tight font-extrabold tracking-tight wide:text-3xl" data-testid="team-name">{data.team_name}</h1>
+      <h1 class="ll-display text-2xl text-ink wide:text-3xl" data-testid="team-name">{data.team_name}</h1>
       {#if record}<p class="text-sm text-ink-2" data-testid="record-line"><Md text={record} {ctx} /></p>{/if}
       <!-- ---- IX-4: the one matchup summary (what the numbers are under it; the chance after it); a double header: one per game -->
       {#each muGames as g, i (i)}
@@ -427,7 +427,7 @@
               {/if}
               <div class="space-y-1 px-1" data-testid="where-to-change">
                 {#if data.edit_link}
-                  <a class="inline-flex min-h-10 items-center rounded-md bg-accent px-4 font-semibold text-on-accent" href={data.edit_link.url} target="_blank" rel="noopener noreferrer"
+                  <a class="ll-control primary" href={data.edit_link.url} target="_blank" rel="noopener noreferrer"
                     data-testid="edit-link">{data.edit_link.label} ↗</a>
                 {/if}
                 {#if data.nothing_submitted}<p class="text-sm leading-snug text-ink-2" data-testid="nothing-submitted">{data.nothing_submitted}</p>{/if}

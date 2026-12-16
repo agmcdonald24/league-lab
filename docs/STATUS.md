@@ -23765,3 +23765,44 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: DY-2, the season recap (standings, chaos, waiver arms race, franchise history across the chain,
   superlatives, positional war, MVP ranks, steals / busts from the drafts + DY-3 values, the trade market, hall of
   shame) with its history tables; on demand or nightly is Andrew's call. Then `traded_picks` for DY-4's other half.
+
+## The ISAF redesign, first slice (2026-12-16, Wednesday; one developer, cloud sandbox)
+
+* **Why**: Andrew's brief (`ISAF-Implementation-Brief.md`, the twelve-page design review PDF, `isaf-theme.css`):
+  restyle the site on the brief's tokens, rebuild the trade calculator and Partners as the vertical slice, then carry
+  the patterns to the other screens. Build order kept: tokens → Trades → patterns.
+* **Plan sections**: DESIGN.md § Tokens (rewritten), § "The trade screens" (new); INTERFACES.md (the team hub's and the
+  card's `rules`); CHANGELOG 2026-12-16.
+* **Files changed**: `web/src/app.css`; `components/{PosBadge,Tabs,Chips,Card,ScreenHead,TopBar,Expander}.svelte`,
+  `App.svelte`; `routes/decisions/{TradeCalc,RosterPicker (new),WindowControl,TradeFive}.svelte`; `routes/{Trades,
+  Waivers,MyWeek,Home,Rankings,Players,League (no-op) }.svelte` and `Rankings`, `WeekSlider`, `Outlook`, `Players`,
+  `Waivers`, `TradeCalc` (the 900 → 1024 px breakpoint); `lib/api.ts` (`LeagueRules`, `Team.rules`, `TradeCard.rules`),
+  `lib/decisions.ts` (`tradeDeadline`, `deadlineWords`); `api/league_lab_api/decisions.py` (`league_rules`, `team()`
+  `rules`, the card's `rules`); `web/fixtures/team_*.json` (+`rules`, 32 files); e2e: `fixtures.ts`, `fixtures.spec.ts`,
+  `decisions`, `ia2`, `ib2`, `ie0`, `ie2`, `if2`, `ig1`, `ii1`, `ir2`, `iz2`, `ja4`.
+* **Commands**: `cd web && npm ci && npm run lint && npm run build`; `cd api && uv run pytest tests/test_ii1.py
+  tests/test_ir2.py -q`; `npx playwright test --config e2e-scratch/fixtures.config.ts …` (the sandbox's Chromium 1243
+  through a scratch copy of the project config; the project config itself expects Playwright 1.56's build 1194).
+* **Evidence**: lint / svelte-check / tsc clean (223 files); build OK (TradeCalc chunk 80 kB); API tests 9 passed, 9
+  skipped (database); e2e trade-related specs (`ia2 ib2 ir2 iz2 ie0 dy4 ie2 ii1 ja4 if2 ig1 decisions`) **92 passed**;
+  the full fixtures suite's first run: 694 passed, 6 failed, 64 skipped — the six were the dark canvas assertion
+  (updated to the new token), a `scroll-margin` rule of the token pass that moved restored scroll positions (removed;
+  three specs), Waivers' deadline test (updated: the line is in the head, beside the title from 1024 px) and the
+  phone Stats density test (the head tightened: 3 rows on the first screen at 375 × 812 again); the second full run:
+  **698 passed, 64 skipped, 2 failed** — both the same `il5` watchlist test (phone and desktop) at its analytics
+  event-order assertion, a timing race under the full suite's load: the spec passes alone in both projects (14/14,
+  twice) and touches nothing this slice changed. Captures (`docs/handbacks/isaf/`, dark, 1280×720 and 390×844,
+  before and after) for home, My Week, Waivers, Partners, the calculator (empty, result, picker), League, Stats, Draft: no
+  sideways scroll at 320 / 390 / 768 / 1024 / 1280 / 1440 on seven routes; at 1280×720 and 1440×960 both "+ Add
+  player" controls and the four result tiles fit the first screen; the editor moves 0 px when the answer lands.
+* **Data questions the brief raised** (PDF p. 12, the brief § Data checks) — **not changed, to verify against the
+  model, never from the mockups**: the waiver baseline (+5.5 vs +5.8 for the same claim); the weekly rank (6th vs
+  5th); the "weeks remaining" labels (15–16 vs 15–18: the calculator shows the answer's `span`, which is the model's);
+  the draft counts; the +11.2 / +11.3 rounding. The calculator's "best claim" line reads the answer's `alternative`
+  (`waiver_alternative.mine`) and `alternative.beyond.mine`, the same numbers the five questions show.
+* **Left out of this slice (the brief's page-by-page table, outstanding)**: the League screen's view switcher
+  (Standings / Power rankings / Matchups / Season insights / Activity / Draft) and "Your season" panel; My Week's
+  matchup bar with the win chance and the "changes to review" cards; Waivers' claim cards with the two tiles; the
+  Stats table's column picker / "Key stats" / compare bar; the public Home's "Who should you start this week?" and
+  "Top projections" panel; the research, setup, support and editorial routes; the one-control league + team picker
+  under 768 px (`Picker.svelte` is still two selects). Each takes the shared tokens today; the layouts are the old ones.

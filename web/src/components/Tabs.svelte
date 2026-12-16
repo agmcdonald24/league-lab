@@ -27,13 +27,14 @@
   } = $props();
 
   const base = $derived(
-    `inline-flex items-center justify-center gap-1 rounded-sm font-semibold whitespace-nowrap transition-colors ${size === "sm" ? "min-h-8 px-2.5 text-sm" : "min-h-9 px-3 text-base"} ${fill ? "flex-1" : ""}`,
+    `inline-flex items-center justify-center gap-1 rounded-md border font-semibold whitespace-nowrap transition-colors ${size === "sm" ? "min-h-9 px-3 text-sm" : "min-h-11 px-4 text-base"} ${fill ? "flex-1" : ""}`,
   );
-  const on = "bg-accent text-on-accent";
-  const off = "text-ink-2 hover:bg-raised hover:text-ink";
+  // the picked choice: the tinted surface inside the green outline; the others: the control edge on the canvas
+  const on = "border-accent bg-accent-soft text-ink";
+  const off = "border-line-strong bg-page text-ink-2 hover:border-accent hover:text-ink";
 </script>
 
-<nav class="flex {fill ? '' : 'flex-wrap'} gap-1 rounded-md border border-line bg-surface p-1" aria-label={label} data-testid={testid}>
+<nav class="flex {fill ? '' : 'flex-wrap'} gap-2" aria-label={label} data-testid={testid}>
   {#each items as t, ix (`${t.key}#${ix}`)}
     {#if t.href}
       <a

@@ -347,7 +347,7 @@
       <!-- ---- end IH-3 -->
       {#if weekCols.length}
         <Card title="Weekly scoring rank" testid="week-ranks">
-          <!-- the last 5 weeks on a phone, the last 10 from 900 px: the grid never scrolls sideways -->
+          <!-- the last 5 weeks on a phone, the last 10 from 1024 px: the grid never scrolls sideways -->
           <div
             class="grid grid-cols-[minmax(0,1fr)_repeat(var(--cp),2.25rem)] gap-[2px] wide:grid-cols-[minmax(0,11rem)_repeat(var(--cw),minmax(2.25rem,3.5rem))]"
             style="--cp:{Math.min(5, weekCols.length)};--cw:{Math.min(10, weekCols.length)}"

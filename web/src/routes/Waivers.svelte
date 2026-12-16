@@ -129,7 +129,7 @@
   // a free agent's row: the detail on the right (desktop); on a phone (no room for it) the research pane, when in the build
   function pickFa(f: FreeAgent) {
     picked = f.gsis_id ?? f.sleeper_id ?? null;
-    if (typeof matchMedia === "function" && !matchMedia("(min-width: 56.25rem)").matches)
+    if (typeof matchMedia === "function" && !matchMedia("(min-width: 64rem)").matches)
       openPlayer(f.gsis_id, { from: "waiver", context: { add: f.sleeper_id, name: f.player_name } }, () => {});
   }
   const one = (c: WaiverCard) => `${c.move.add.sleeper_id ?? ""}|${c.move.drop?.sleeper_id ?? ""}`;
@@ -204,12 +204,18 @@
       <p class="text-sm text-ink-3" data-testid="waiver-lineup">
         Your lineup this week: <strong class="tabnum text-ink">{f1(data.lineup_value)}</strong> in {scoring}{closest}.
       </p>
-      <!-- ---- IG-3: when claims run (the league's own settings) and when the next game starts -->
-      {#if data.deadline?.words}
-        <p class="text-sm leading-snug text-ink-3" data-testid="waiver-deadline">
-          {#if data.deadline.runs_at}<time datetime={data.deadline.runs_at}>{data.deadline.words}</time>{:else}{data.deadline.words}{/if}
-        </p>
-      {/if}
+      <!-- ---- IG-3: when claims run (the league's own settings) and when the next game starts — the aside below -->
+      {#snippet aside()}
+        {@const dl = data?.deadline ?? null}
+        {#if dl?.words}
+          <div class="rounded-md border border-line bg-surface px-4 py-2.5 wide:max-w-[22rem]">
+            <span class="ll-label block">Claims process</span>
+            <p class="text-sm leading-snug text-ink" data-testid="waiver-deadline">
+              {#if dl.runs_at}<time datetime={dl.runs_at}>{dl.words}</time>{:else}{dl.words}{/if}
+            </p>
+          </div>
+        {/if}
+      {/snippet}
       <!-- ---- end IG-3 -->
     </ScreenHead>
 

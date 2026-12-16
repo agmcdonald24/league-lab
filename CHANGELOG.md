@@ -2,6 +2,42 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 — the ISAF redesign, first slice: the shared tokens, the trade calculator and Partners, the league's rules on the API
+
+- **The shared tokens** (`web/src/app.css`, `docs/DESIGN.md` § Tokens): the brief's dark palette name for name (canvas
+  `#0b1017`, panel `#141b26`, raised `#1a2331`, rule `#303b4a`, control edge `#68798f`, text `#f6f8fc` / `#d6dfeb` /
+  `#abb9cd`, action `#3dde78` on `#07140d`, selected `#122d26`, risk `#ffc168` on `#31271b`, loss `#ff8b82`, insight
+  `#a0ef55`, focus `#9bd4ff`); the light set keeps its roles. Position tags carry the abbreviation in the position's
+  color on its wash (RB green, WR blue, QB orange, TE purple, K cyan, DEF gray). Helvetica Neue / Avenir Next local
+  stacks (nothing downloaded); the display title (`.ll-display`, 800, −0.03 em); 12 / 9 / 6 px radii; 1504 px content
+  width with fluid gutters, gaps and panel insets; a 3 px focus ring on everything; 44 px controls (`.ll-control`:
+  outlined on the canvas, selected = the tinted surface inside the green outline, `.primary` = solid green — the
+  current section and the strongest action only); the amber notice (`.ll-warning`). `wide` is **1024 px** (was 900),
+  in CSS and in the four matchMedia / media queries that mirrored it. `Tabs`, `Chips`, the sub-tabs, `WindowControl`
+  and the top bar follow the control hierarchy; `Card` pads 20–24 px; `ScreenHead` gets the context line, the display
+  title and an `aside` slot (a week or window control beside the title from 1024 px); `Expander` gets a caption.
+- **The trade calculator** (`routes/decisions/TradeCalc.svelte`, new `RosterPicker.svelte`; DESIGN.md § "The trade
+  screens"): the editor ("Your trade": partner, chips for both sides with "+ Add player", the fit line, "Changes here
+  never update Sleeper.") beside the result from 1024 px, first on a phone; the result one live region with a held
+  height (the editor moves 0 px when the answer lands); the roster picker a modal dialog (full screen on a phone, a
+  panel on the right from 1024 px) with search, position chips, role and projection, multi-select, Cancel / "Add N
+  players", focus restored; the best claim beside the trade's margin over it; the five questions and the arithmetic
+  behind three disclosures ("Who changes slots?", "Depth, risk and market value", "How this was calculated", with the
+  model version and publish date as its caption). Changing the partner keeps what you give, clears what you get and
+  says so. The verdict bar appears only once the result has scrolled past the top (a scroll listener).
+- **The deadline**: `decisions.league_rules(league_id, is_house)` (from `ii1_rules`) is on `GET /api/team` as `rules`
+  and on the trade card as `card.rules` ({trade_deadline, league_type, platform; the card adds `this_week`});
+  `lib/decisions.tradeDeadline()` reads it (fallback: the recorded card's legal note). Passed: "Trade deadline passed in
+  Week N. You can still test a deal here." + SIMULATION ONLY on the calculator and Partners ("…explore team fit."),
+  the Try buttons read "Test …", and "Simulation only" sits under the recommendation. The web team fixtures carry
+  `rules` (Scrubs: a passed deadline — the closed state the brief asks to show; the others open).
+- **Patterns on the other screens**: Home's hero in the display face with the control hierarchy; My Week's context
+  line and display title; Waivers' "Claims process" beside the title; the Partners "Try" buttons; Rankings' compare.
+- **Tests**: `e2e/fixtures.ts` gains `pickPlayers()` / `chipNames()`; the specs that ticked the old roster lists
+  (decisions, ia2, ib2, ie0) drive the picker; the order specs (ie2, iz2) and the ones reading sections 2–5 (ii1, ir2,
+  ja4, if2, ig1) open the disclosures first; `fixtures.spec.ts` asserts the new dark canvas. Lint and typecheck clean;
+  `api/tests/test_ii1.py` + `test_ir2.py` 9 passed (9 need the database). The full fixtures suite: see STATUS.
+
 ## 2026-12-15 — Iteration 39: draft tendencies; the dynasty direction; dynasty values (DY-3); the market on the calculators, rookie drafts, the rookie board (DY-4, DY-5)
 
 - **DY-5 — the rookie board.** `src/league_lab/rookie_board.py` reads DynastyProcess's `files/db_fpecr_latest.csv`

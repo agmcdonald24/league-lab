@@ -959,5 +959,10 @@
    "**Depth: your bench alone would field 44.7** in week 4 — 2nd of 10 in the league (week 4)."
   ],
   "source": "quoted from app/pages/1_Team_Hub.py (the first two cards)"
+ },
+ "rules": {
+  "trade_deadline": 3,
+  "league_type": "redraft",
+  "platform": "sleeper"
  }
 }
