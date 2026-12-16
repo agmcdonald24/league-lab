@@ -160,6 +160,8 @@ def test_rookie_drafts_graded_by_points_without_a_value_feed():
     assert f[1]["picks"] == 2 and f[1]["avg_slots"] == 0.5 and f[1]["avg_points_slots"] == 0.5 and f[1]["hits"] == 2 and f[1]["drafts"] == 2
     assert f[1]["avg_value_slots"] is None and f[1]["team_name"] == "Anvils" and f[1]["managers"] == [{"name": "Ann", "seasons": [2025, 2026]}]
     assert f[1]["value_per_pick"] is None and f[1]["rank_by_value_per_pick"] is None and f[1]["rank_by_hit_rate"] is not None
+    assert rd["overall"] == "slots" and rd["slot_rates"] == [] and f[1]["avg_value_over_slot"] is None and f[1]["rank_by_value_over_slot"] is None
+    assert all(x["rank"] == x["rank_by_slots"] for x in rd["franchises"])
     assert [x["roster_id"] for x in rd["franchises"]] == [3, 1, 2, 4]
     assert [x["grade"] for x in rd["franchises"]] == ["A", "B", "D", "F"]
     assert f[4]["avg_slots"] == -2.0 and f[4]["best_pick"]["player_name"] == "Tight One"
@@ -196,12 +198,21 @@ def test_rookie_drafts_graded_by_dynasty_value_with_a_feed_and_a_franchise_that_
     assert f[4]["avg_slots"] == 1.0 and f[4]["avg_value_slots"] == 1.0 and f[4]["dynasty_value"] == 6000 and f[4]["valued"] == 1
     assert f[1]["avg_slots"] == -0.5 and f[1]["avg_points_slots"] == 0.5     # value −1 and 0; points −1 and +2
     assert f[3]["avg_slots"] == 0.5                                            # q1 +1, r2 0
+    # the overall grade: value today over the going rate of the slot, this league's own picks setting the rate
+    # (round 1 = (0 + 7000 + 1000 + 6000) / 4 = 3500, too small to split in halves; round 2 = (100 + 0) / 2 = 50):
+    # roster 4 t1 +2500; roster 3 q1 +3500 and r2 −50 → +1725; roster 2 w2 −2500; roster 1 r1 −3500 and w1 +50 → −1725
+    assert rd["overall"] == "value_over_slot"
+    assert rd["slot_rates"] == [{"bucket": "r1", "label": "round 1", "picks": 4, "rate": 3500.0}, {"bucket": "r2", "label": "round 2", "picks": 2, "rate": 50.0}]
+    assert rows[2]["value_over_slot"] == 2500 and rows[4]["value_over_slot"] == -50 and rows[2]["slot_bucket"] == "r1"
+    assert [(x["roster_id"], x["avg_value_over_slot"], x["rank_by_value_over_slot"]) for x in rd["franchises"]] == [(4, 2500.0, 1), (3, 1725.0, 2), (1, -1725.0, 3), (2, -2500.0, 4)]
+    assert [x["grade"] for x in rd["franchises"]] == ["A", "B", "D", "F"]
     assert rd["franchises"][0]["roster_id"] == 4 and rd["franchises"][0]["grade"] == "A"
     # the other per-pick measures: roster 4's one pick (t1, 6000) is 6000 per pick and a hit → 1st by both;
     # roster 3 drafted q1 7000 + r2 0 over two picks → 3500 per pick, 2nd; roster 1's average pick is (1 + 3) / 2
     assert f[4]["value_per_pick"] == 6000 and f[4]["rank_by_value_per_pick"] == 1 and f[3]["rank_by_value_per_pick"] == 2
     assert f[3]["value_per_pick"] == 3500 and f[4]["hit_rate"] == 1.0 and f[4]["rank_by_hit_rate"] == 1 and f[1]["avg_pick"] == 2.0
-    assert rd["words"].startswith("2 rookie drafts, graded by what each pick is worth today. Best value per pick: Eagles (6,000). Best hit rate: Eagles (100%). Best against the slot: Eagles (+1.0).")
+    assert rd["words"].startswith("2 rookie drafts, graded by what each pick is worth today. Best overall: Eagles (+2,500 of value over the slot per pick). "
+                                  "Best value per pick: Eagles (6,000). Best hit rate: Eagles (100%). Best against the slot: Eagles (+1.0).")
     assert f[4]["rank_by_slots"] == 1
     assert rd["best_rookies"][0]["player_name"] == "Quin One" and rd["best_rookies"][1]["player_name"] == "Tight One"
     assert "Best rookie drafted: Quin One (2025, pick 2)." in rd["words"]

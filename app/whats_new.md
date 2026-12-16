@@ -15,8 +15,11 @@ in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
   steals, the busts, the best rookies drafted, and each franchise's record as a drafter with a letter grade. A pick
   that took time to pay off (a fourth-round tight end who is a starter now) is judged by what he is worth, not only
   by what he scored while he waited.
-- **Three ways to grade a drafter.** Value per pick, hit rate, or how far each pick beat its slot. Pick one with a
-  tap; the letters and the order follow it.
+- **One overall grade, and three ways to break it down.** The overall grade is value over the slot: what each
+  player is worth today minus what your league's picks from that part of the draft are usually worth, averaged
+  per pick. A late pick that became a starter counts for more than an early one that did, and fewer picks is not a
+  penalty. Underneath it: value per pick, hit rate, and how far each pick beat its slot. Pick one with a tap; the
+  letters and the order follow it.
 - **Franchises, not accounts.** The history table and the draft grades follow the roster through the seasons, so a
   team that changed hands or changed its Sleeper account is one line with every manager named.
 - **Said, not guessed.** Sleeper does not always carry who started or what each player scored; where it does not,

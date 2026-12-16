@@ -36,26 +36,30 @@
   const posMax = $derived(Math.max(1, ...posRows.map((x) => x.total ?? 0)));
   const franchises = $derived(d?.rookie_drafts?.franchises ?? []);
   const byValue = $derived(d?.rookie_drafts?.lens === "value");
-  // three ways to grade a franchise's rookie picks, one at a time (the chips; ?grade= in the URL, value by default)
-  const GRADES = [
-    { key: "value", label: "Value per pick" },
+  // the overall grade and three ways to break it down, one at a time (the chips; ?grade= in the URL, overall by default)
+  const GRADES = $derived([
+    ...(byValue ? [{ key: "over", label: "Overall" }, { key: "value", label: "Value per pick" }] : []),
     { key: "hits", label: "Hit rate" },
     { key: "slot", label: "Beat the slot" },
-  ];
-  const GRADE_WORDS: Record<string, string> = {
-    value: "Dynasty value of the players drafted, divided by picks made. Fewer picks is not a penalty.",
+  ]);
+  const slotRates = $derived(d?.rookie_drafts?.slot_rates ?? []);
+  const ratesWord = $derived(slotRates.map((r) => `${r.label} ${Math.round(r.rate).toLocaleString()}`).join(", "));
+  const GRADE_WORDS: Record<string, string> = $derived({
+    over: `What each player is worth today minus the going rate of his slot, averaged per pick. The going rate is what this league's own picks from that part of the draft are worth today: ${ratesWord}. Fewer picks is not a penalty.`,
+    value: "Dynasty value of the players drafted, divided by picks made. Rewards early picks.",
     hits: "Share of picks that are top-12 of their class today.",
     slot: "How many places above or below its pick number each player ranks today, averaged. A pick that lands where it was taken is 0.",
-  };
+  });
   const grade = $derived.by(() => {
     const g = route.current.params.get("grade");
-    const ok = GRADES.some((x) => x.key === g) ? (g as string) : "value";
-    return !byValue && ok === "value" ? "slot" : ok; // without a value feed there is no value per pick
+    const ok = GRADES.some((x) => x.key === g) ? (g as string) : byValue ? "over" : "slot";
+    return ok;
   });
-  const rankOf = (m: RecapFranchise) => (grade === "value" ? m.rank_by_value_per_pick : grade === "hits" ? m.rank_by_hit_rate : m.rank_by_slots) ?? 99;
+  const rankOf = (m: RecapFranchise) => (grade === "over" ? m.rank_by_value_over_slot : grade === "value" ? m.rank_by_value_per_pick : grade === "hits" ? m.rank_by_hit_rate : m.rank_by_slots) ?? 99;
   const letter = (rank: number, n: number) => (n <= 1 ? "A" : (["A", "B", "C", "D", "F"][Math.min(4, Math.floor(((rank - 1) / (n - 1)) * 5))] ?? "F"));
   const ranked = $derived(franchises.map((m) => ({ ...m, grade: letter(rankOf(m), franchises.length) as RecapFranchise["grade"] })).sort((a, b) => rankOf(a) - rankOf(b)));
-  const measure = (m: RecapFranchise) => (grade === "value" ? (m.value_per_pick == null ? "—" : Math.round(m.value_per_pick).toLocaleString()) : grade === "hits" ? `${pct(m.hit_rate)} (${m.hits} of ${m.picks})` : signed(m.avg_slots));
+  const signed0 = (v: number | null | undefined) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.round(Math.abs(v)).toLocaleString()}`);
+  const measure = (m: RecapFranchise) => (grade === "over" ? signed0(m.avg_value_over_slot) : grade === "value" ? (m.value_per_pick == null ? "—" : Math.round(m.value_per_pick).toLocaleString()) : grade === "hits" ? `${pct(m.hit_rate)} (${m.hits} of ${m.picks})` : signed(m.avg_slots));
   const gradedWord = $derived(`${d?.rookie_drafts?.n_graded ?? 0} rookie draft${d?.rookie_drafts?.n_graded === 1 ? "" : "s"}.`);
   const managersWord = (ms: { name: string; seasons: number[] }[]) => (ms.length > 1 ? ms.map((m) => `${m.name} ${m.seasons.length > 1 ? `${m.seasons[0]}–${m.seasons[m.seasons.length - 1]}` : m.seasons[0]}`).join(", ") : "");
   const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
@@ -194,7 +198,7 @@
         <Card title="Rookie drafts in hindsight" testid="recap-rookies">
           {#if d.rookie_drafts?.available}
             <p class="mb-2 text-sm text-ink-2" data-testid="rookies-lens">{gradedWord} {byValue ? "Every pick is judged by what the player is worth on the dynasty market today." : "Every pick is judged by points scored in this league since the draft."}</p>
-            <Chips items={GRADES} current={grade} label="Grade by" testid="recap-grade" onpick={(k) => setParams({ grade: k === "value" ? null : k })} />
+            <Chips items={GRADES} current={grade} label="Grade by" testid="recap-grade" onpick={(k) => setParams({ grade: k === (byValue ? "over" : "slot") ? null : k })} />
             <p class="mt-1.5 mb-3 text-xs text-ink-3" data-testid="recap-grade-words">{GRADE_WORDS[grade]}</p>
             <div class="divide-y divide-line">
               {#each ranked as m (m.roster_id)}
@@ -354,7 +358,7 @@
             <li><span class="font-semibold text-ink">Read from Sleeper when you open the page</span>, kept for an hour.</li>
             <li><span class="font-semibold text-ink">Regular season only</span> for standings, chaos and positions. A bye is not a game.</li>
             <li><span class="font-semibold text-ink">Not known is not zero.</span> Where Sleeper did not record something, the section says so.</li>
-            <li><span class="font-semibold text-ink">Rookie picks</span> are judged by today's dynasty market price (DynastyProcess). A traded pick goes to whoever Sleeper says made it.</li>
+            <li><span class="font-semibold text-ink">Rookie picks</span> are judged by today's dynasty market price (DynastyProcess). The overall grade is value over the slot: what the player is worth today minus what this league's picks from that part of the draft are worth on average. A traded pick goes to whoever Sleeper says made it.</li>
             <li><span class="font-semibold text-ink">Franchises</span> follow the roster across seasons, whoever managed it.</li>
           </ul>
         </Card>

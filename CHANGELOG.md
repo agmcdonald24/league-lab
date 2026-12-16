@@ -2,6 +2,22 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 (night) — DY-2e: the overall rookie-draft grade is value over the slot
+
+- **Value over the slot** (Andrew: "the value per pick probably rewards fewer picks … there's got to be like some
+  sort of combo value … an overall grade"): `recap.rookie_drafts` now sets a going rate for each part of the draft
+  from the league's own rookie picks — the average dynasty value today of every pick ever made from the top half of
+  round 1, the rest of round 1, round 2, 3, … (round 1 is split only when it has 8+ picks; a player the market does
+  not list counts as 0) — and each pick carries `slot_bucket` and `value_over_slot` = value today − that rate. Each
+  franchise carries `avg_value_over_slot` and `rank_by_value_over_slot`; with a value feed that is the overall order,
+  `rank` and `grade` (without one the order stays by slots), `rank_by_slots` is its own rank, and the answer carries
+  `overall` and `slot_rates` (bucket, label, picks, rate). The words open "Best overall: …"; Draft Guru is the overall
+  best. On the page: a fourth chip, Overall, first and default, with one line naming the going rates; the three
+  measures stay as the breakdown. On the live league: Taco Corp. +652, masonbrandonn +643, Shake & Bake +346 (3rd
+  of 12), the rest from +224 to −517; the top half of round 1 is worth 3,627 today, round 4 216.
+- Tests: `tests/test_dy2_recap.py` (the synthetic chain's rates 3,500 / 50 and the order 4 · 3 · 1 · 2), the API
+  fixtures re-recorded (`web/fixtures/recap_*.json`: the new keys, no rookie draft to grade in either).
+
 ## 2026-12-16 (late) — DY-2 regraded: rookie drafts by dynasty value, franchises not users
 
 - **Per pick, three ways, one at a time** (Andrew: "on a per pick basis we're probably one of the best teams";

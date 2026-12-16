@@ -106,7 +106,9 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   classes, 437 players); do not let a college-stats ranking onto a page as a prediction. The inputs (~900 MB) are
   downloaded, not committed (`ROOKIE_DATA_DIR`); `out/dataset.csv` is.
   **DY-2 the same day: the season recap, on demand** (`src/league_lab/recap.py` pure, `GET /api/recap`, `/recap`
-  under Research), with the feature Andrew relayed — rookie drafts graded in hindsight per pick and per manager. The
+  under Research), with the feature Andrew relayed — rookie drafts graded in hindsight per pick and per franchise; the
+  overall grade is value over the slot (value today minus the going rate of that part of the draft in this league),
+  with value per pick, hit rate and slots beaten as the breakdown (chips). The
   traps: every section has its own `available` and `basis` (Sleeper does not always carry `starters` or
   `players_points`; the fixtures show both states); the moves are read through the current `leg`, the weeks through
   `last_scored_leg`; the first season's biggest draft is the startup and a short second one is a rookie draft

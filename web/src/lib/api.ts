@@ -3733,6 +3733,8 @@ export interface RecapPick {
   slots: number;
   hit: boolean;
   season: number;
+  slot_bucket?: string; // which part of the draft the pick came from (r1a, r1b, r2, ...)
+  value_over_slot?: number | null; // value today − the going rate of that bucket in this league (value lens)
 }
 export interface RecapDraft {
   draft_id: string;
@@ -3762,8 +3764,10 @@ export interface RecapFranchise {
   dynasty_value: number | null;
   value_per_pick: number | null; // the haul per pick (rewards early picks); its own league rank beside it
   avg_pick: number | null;
+  avg_value_over_slot: number | null; // the overall grade with a value feed: value today over the slot's going rate, per pick
   rank_by_value_per_pick: number | null;
   rank_by_hit_rate: number | null;
+  rank_by_value_over_slot: number | null;
   rank_by_slots: number;
   valued: number;
   hits: number;
@@ -3784,6 +3788,14 @@ export interface RecapRookieDrafts extends RecapSection {
   seasons_counted?: number[];
   n_drafts?: number;
   n_graded?: number;
+  overall?: "value_over_slot" | "slots"; // what rank and grade are by
+  slot_rates?: RecapSlotRate[]; // the going rate of each part of the draft, from this league's own picks
+}
+export interface RecapSlotRate {
+  bucket: string;
+  label: string;
+  picks: number;
+  rate: number;
 }
 export interface RecapTradeSide {
   roster_id: number;

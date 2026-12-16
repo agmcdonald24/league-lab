@@ -24006,6 +24006,22 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   misses (Trey Lance at 4, Stetson Bennett at 23, Roman Wilson at 25) cost 54 slots. `value_per_pick`, `avg_pick`,
   `rank_by_value_per_pick` and `rank_by_hit_rate` are now on each franchise and on the page beside the slots grade;
   the grade stays on slots (the measure that does not reward holding early picks), said on the page.
+* **DY-2e — the overall grade is value over the slot (the same night, after Andrew: "the value per pick probably
+  rewards fewer picks … an overall grade that maybe combines them")**: not a blend of the three (weights nobody could
+  defend) but one measure that answers both objections — per pick, so fewer picks is not a penalty, and against the
+  slot's going rate, so an early pick is held to more. The going rate of a slot is what this league's own rookie
+  picks from that part of the draft (top half of round 1 · rest of round 1 · round 2 · 3 · 4; round 1 split only
+  with 8+ picks) are worth today on average, an unlisted player counting 0; a pick's `value_over_slot` is his value
+  today minus that rate; a franchise's `avg_value_over_slot` sets `rank` and `grade` when a value feed is loaded
+  (`overall: "value_over_slot"`; `rank_by_slots` is its own rank now), and `slot_rates` says the rates. The page's
+  default chip is Overall; the three measures stay as the breakdown. Live league (recomputed from the recap's own
+  rows, the same arithmetic): rates 3,627 / 2,113 / 791 / 331 / 216 from 288 picks; Taco Corp. +652, masonbrandonn
+  +643, Shake & Bake +346 (3rd; its two 2021 wins, Amon-Ra St. Brown at 21 and Nico Collins' class-mates, carry it),
+  Hakuna Nacua +224, Ward +32, Chillen −2, Watsconsent −64, The72Repeat −74, Pitts −193, Owner Of @kuch4120 −204,
+  2 da Moon −436, Them GriDDy Njigba's −517. The rates are one league's 288 picks: a draft class that was strong or
+  weak moves them, and a league with one rookie draft grades every pick against that draft alone (the page says the
+  rates). Evidence: `tests/test_dy2_recap.py` 11 passed; `api/tests/test_dy2.py` 8 passed (fixtures re-recorded);
+  web lint 224 files 0 errors; the Overall chip looked at on the live answer in a temporary fixture (not committed).
 * **Unresolved**: (1) dynasty value is today's price for every class — a 2021 pick and a 2026 pick are judged by the
   same market on the same day, which favours the young; the points lens beside it is the balance, not a fix; (2) a
   player the market does not list counts as 0 by value — right for a bust, harsh for a player the file simply
