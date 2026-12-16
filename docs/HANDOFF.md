@@ -6,6 +6,12 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **The ISAF redesign's fifth slice is in** (2026-12-16): About (the model line, the grades table, graded first),
+  the blog and its articles (the reading position survives the drawer), Account (returning sign-in apart from
+  creating, what syncs) and Watchlist (why sign in, one passkey CTA that comes back) — `docs/STATUS.md` § "fifth
+  slice", `docs/DESIGN.md`. DFS is dropped from the redesign (Andrew, 2026-12-16). Still open from the brief: the
+  setup screen's restyle, the phone's one-control league + team picker, and the fields the API does not send
+  (Compare's kickoff, Dynasty's league type, the watchlist's changed status and next kickoff).
 * **The ISAF redesign's fourth slice is in** (2026-12-16): Dynasty as three views, Rookies' quick filters, DFS's
   optional file step, the research context lines — `docs/STATUS.md` § "fourth slice", `docs/DESIGN.md`. Still open
   from the brief: Compare's kickoff and Dynasty's "market research" mark (both need a field the API does not send),

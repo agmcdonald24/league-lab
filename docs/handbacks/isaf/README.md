@@ -26,3 +26,10 @@ tools without the list and `after-players` the error state; the specs' own captu
 `after-dynasty-picks_*`, `after-rookies_*`, `after-rookies-mine_*` and `after-dfs_*` (the harness has no DraftKings
 projections fixture, so the projections column shows the fixture's refusal; the optional step and the file box are
 the change). Captured with `web/e2e-scratch/shots4.spec.ts`.
+
+**Fifth slice (the same day)**: `after-about_*` (the recorded `ref:half` answer with versions and the checked
+section, from `web/fixtures/ir4`), `after-blog_*` and `after-post_*` (the recorded post from `web/fixtures/in1`),
+`after-post-drawer_*` (a player opened from a synthetic post, the viewport), `after-account_*` (signed out, passkeys
+and email on, opened from the watchlist so the back link reads "Watchlist") and `after-watchlist-out_*` (signed out,
+League of Scrubs); `after-watchlist_*` is the signed-in list from `e2e/il5`'s own capture. Captured with
+`web/e2e-scratch/shots5.spec.ts`. DFS is dropped from the redesign, so `after-dfs_*` is the last DFS capture.

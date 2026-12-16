@@ -17,6 +17,7 @@
   import ScreenHead from "../components/ScreenHead.svelte";
   import Bar from "../components/Bar.svelte";
   import StatTile from "../components/StatTile.svelte";
+  import PosBadge from "../components/PosBadge.svelte";
   import Tabs from "../components/Tabs.svelte";
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props(); // V-2: team
@@ -39,6 +40,18 @@
   const grades = $derived(ab.data?.grades ?? null);
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
   const GRADES_HOWTO = $derived((grades?.howto ?? []).map((h) => `- ${h}`).join("\n"));
+  // ISAF slice 5: the model's date, what it was graded on and this season's window, in one line under the title
+  // (every piece from GET /api/about; a piece the answer lacks is left out, never made up)
+  const meta = $derived.by(() => {
+    const v = ab.data?.versions;
+    const g = grades;
+    const bits: string[] = [];
+    if (v) bits.push(`Model ${v.current}${v.kd ? ` (kickers and defenses ${v.kd})` : ""}${v.published_words ? `, published ${v.published_words}` : ""}`);
+    const on = ab.data?.checked?.graded_on ?? g?.backtest_seasons ?? null;
+    if (on) bits.push(`graded on ${on} seasons it never saw`);
+    if (g?.scored_in && g.weeks) bits.push(`this season: ${g.scored_in}, ${g.weeks}`);
+    return bits.join(" · ");
+  });
 
   // ---- V-1 (Wave I-G): the decision record block (GET /api/record `decisions`)
   const dec = $derived(r.data?.decisions ?? null);
@@ -69,10 +82,88 @@
 </script>
 
 <main class="space-y-5" data-testid="about">
-  <ScreenHead eyebrow={`About the numbers · ${name}`} title="Where the numbers come from">
+  <!-- ISAF slice 5 (the brief's About row): the model's date, what is graded and the compact accuracy table come first;
+       the training windows, the ranges, what it leans on, what changed and the Sleeper comparison follow. The deep
+       links (#checked from the home's Beta line and the cards' provenance, #versions, #record) keep their ids. -->
+  <ScreenHead eyebrow={`About / ${name}`} title="Where the numbers come from">
     {#snippet answer()}<Md text={MODEL_ANSWER} />{/snippet}
+    {#if meta}<p class="text-sm leading-snug text-ink-3" data-testid="about-meta">{meta}</p>{/if}
   </ScreenHead>
 
+  {#if grades}
+    <section class="space-y-3" data-testid="grades">
+      <h2 class="text-xl font-extrabold tracking-tight">How the model is doing</h2>
+      <p class="text-base leading-snug" data-testid="grades-answer">{grades.answer}</p>
+      <!-- ---- IG-3: the grades' qualification next to the headline grade (a league we do not score every night) -->
+      {#if ab.data?.grade_note}
+        <p class="rounded-md bg-raised px-3 py-2 text-sm leading-snug text-ink" data-testid="grades-qualification">{ab.data.grade_note}</p>
+      {/if}
+      <!-- ---- end IG-3 -->
+      <!-- ISAF slice 5: one compact table (was four cards of four tiles); each cell is this season first, the backtest after -->
+      <div class="overflow-x-auto rounded-lg border border-line bg-surface" style="box-shadow:var(--ll-shadow)">
+        <table class="w-full border-collapse text-sm" data-testid="grades-table">
+          <thead>
+            <tr class="ll-label border-b border-line bg-raised text-left">
+              <th class="px-3 py-2 font-semibold">Position</th>
+              <th class="py-2 text-right font-semibold" title="Rank correlation: 1 = perfect order, 0 = none">Order</th>
+              <th class="py-2 text-right font-semibold" title="Average miss, points per player">Avg miss</th>
+              <th class="py-2 text-right font-semibold" title="How often the outcome fell inside the 80% range">In range</th>
+              <th class="py-2 pr-3 text-right font-semibold" title="Weeks scored this season">Weeks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each grades.positions as g, ix (`${g.position}#${ix}`)}
+              <tr class="border-b border-line last:border-0" data-testid="grade-card" data-position={g.position}>
+                <td class="px-3 py-2"><PosBadge pos={g.position} /></td>
+                <td class="tabnum py-2 text-right whitespace-nowrap" data-testid="grade-order"><span class="font-bold text-ink">{num(g.season.spearman, 2)}</span> <span class="text-ink-3">· {num(g.backtest.spearman, 2)}</span></td>
+                <td class="tabnum py-2 text-right whitespace-nowrap" data-testid="grade-miss"><span class="font-bold text-ink">{num(g.season.mae, 1)}</span> <span class="text-ink-3">· {num(g.backtest.mae, 1)}</span></td>
+                <td class="tabnum py-2 text-right whitespace-nowrap" data-testid="grade-range"><span class="font-bold text-ink">{pct(g.season.coverage_80)}</span> <span class="text-ink-3">· {pct(g.backtest.coverage_80)}</span></td>
+                <td class="tabnum py-2 pr-3 text-right" data-testid="grade-weeks">{g.season.weeks_scored}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-sm leading-snug text-ink-3" data-testid="grades-key">
+        In each cell: this season first, then the {grades.backtest_seasons ? `${grades.backtest_seasons} ` : ""}backtest. Order is the rank correlation (1 = perfect); the miss is points per player; in range is how often the real score fell inside the 80% range (the aim is 80%).
+      </p>
+      <Expander title="How to read the grades" testid="grades-howto"><Md text={GRADES_HOWTO} block class="text-base leading-snug" /></Expander>
+      {#if ab.data?.rankings_howto}
+        <!-- IA-3 (PO merge): the same paragraph the rest-of-season screen shows under its answer -->
+        <Expander title="How to read the rankings" testid="rankings-howto"><Md text={ab.data.rankings_howto} block class="text-base leading-snug" /></Expander>
+      {/if}
+    </section>
+  {/if}
+  {#if ab.data?.checked}
+    {@const c = ab.data.checked}
+    {@const two = (x: number | null | undefined) => (x === null || x === undefined ? "—" : x.toFixed(2))}
+    {@const one = (x: number | null | undefined) => (x === null || x === undefined ? "—" : x.toFixed(1))}
+    <section class="space-y-3" data-testid="about-checked">
+      <h2 class="text-xl font-extrabold tracking-tight" id="checked">What is graded, and what is not</h2>
+      <p class="text-base leading-snug">{c.head}</p>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 wide:grid-cols-3">
+        {#each c.rows as r, ix (`${r.position}#${ix}`)}
+          <Card title={r.position} testid="about-checked-card">
+            <dl class="space-y-1.5 text-sm leading-snug">
+              {#if r.next}<div><dt class="inline font-semibold">Next week:</dt> <dd class="inline">{r.next.words} · order {two(r.next.order)} · miss {one(r.next.mae)}</dd></div>{/if}
+              {#if r.later}<div><dt class="inline font-semibold">Two to eight weeks ahead:</dt> <dd class="inline">{r.later.words} · order {two(r.later.order)} · miss {one(r.later.mae)}</dd></div>{/if}
+              {#if r.next4}<div><dt class="inline font-semibold">Next four weeks:</dt> <dd class="inline">order {two(r.next4.order)} · miss {one(r.next4.mae)}{r.next4.base_order !== null ? ` (his own record: ${two(r.next4.base_order)} · ${one(r.next4.base_mae)})` : ""}</dd></div>{/if}
+              {#if r.ros}<div><dt class="inline font-semibold">Rest of season:</dt> <dd class="inline">order {two(r.ros.order)} · miss {one(r.ros.mae)}{r.ros.base_order !== null ? ` (his own record: ${two(r.ros.base_order)} · ${one(r.ros.base_mae)})` : ""}</dd></div>{/if}
+            </dl>
+          </Card>
+        {/each}
+      </div>
+      <p class="text-sm leading-snug text-ink-3" data-testid="about-checked-windows">{c.windows_words}</p>
+      {#if c.useful}<p class="text-base leading-snug" data-testid="about-useful">{c.useful.words}</p>{/if}
+      <div class="text-sm leading-snug text-ink-2" data-testid="about-not-graded">
+        <p class="font-semibold">Not graded yet:</p>
+        <ul class="list-disc pl-5">{#each c.not_graded as n, ix (ix)}<li>{n}</li>{/each}</ul>
+      </div>
+      <p class="text-sm leading-snug text-ink-3" data-testid="about-checked-rule">{c.rule}</p>
+    </section>
+  {/if}
+
+  <h2 class="text-xl font-extrabold tracking-tight">How the projections are made</h2>
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 wide:grid-cols-3" data-testid="model">
     {#each sections as s (s.key)}
       <Card title={s.title} testid={`model-${s.key}`}>
@@ -80,7 +171,6 @@
       </Card>
     {/each}
   </div>
-
   <!-- ---- IW-1 (Wave I-W): the site grades its own pick of who starts (nothing while no game since week 5 is graded) -->
   {#if ab.data?.starter_record}
     <p class="text-sm leading-snug text-ink-3" data-testid="about-starter-record">{ab.data.starter_record}</p>
@@ -101,7 +191,6 @@
     Some cards show a PlayerWire brief first: a short note on the player that a person checked before it was published, with its source, a link to it, and whether the news is official, reported, corroborated or disputed. A brief that is taken back disappears from the card.
   </p>
   <!-- ---- end N2 -->
-
   {#if imp}
     <section class="space-y-3" data-testid="importance">
       <h2 class="text-xl font-extrabold tracking-tight">What it leans on most</h2>
@@ -123,38 +212,7 @@
       <p class="text-sm leading-snug text-ink-3" data-testid="importance-how">{imp.how_measured}</p>
     </section>
   {/if}
-
-  {#if grades}
-    <section class="space-y-3" data-testid="grades">
-      <h2 class="text-xl font-extrabold tracking-tight">How the model is doing</h2>
-      <p class="text-base leading-snug" data-testid="grades-answer">{grades.answer}</p>
-      <!-- ---- IG-3: the grades' qualification next to the headline grade (a league we do not score every night) -->
-      {#if ab.data?.grade_note}
-        <p class="rounded-md bg-raised px-3 py-2 text-sm leading-snug text-ink" data-testid="grades-qualification">{ab.data.grade_note}</p>
-      {/if}
-      <!-- ---- end IG-3 -->
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 wide:grid-cols-4">
-        {#each grades.positions as g, ix (`${g.position}#${ix}`)}
-          <Card title={g.position} testid="grade-card">
-            <div class="grid grid-cols-2 gap-2">
-              <StatTile label="Order · this season" value={num(g.season.spearman, 2)} caption={`backtest ${num(g.backtest.spearman, 2)}`} size="sm" testid="grade-order" />
-              <StatTile label="Avg miss · this season" value={num(g.season.mae, 1)} caption={`backtest ${num(g.backtest.mae, 1)} points`} size="sm" testid="grade-miss" />
-              <StatTile label="Inside the range" value={pct(g.season.coverage_80)} caption={`backtest ${pct(g.backtest.coverage_80)} · aim 80%`} size="sm" testid="grade-range" />
-              <StatTile label="Weeks scored" value={g.season.weeks_scored} caption={grades.backtest_seasons ? `backtest ${grades.backtest_seasons}` : null} size="sm" />
-            </div>
-          </Card>
-        {/each}
-      </div>
-      <Expander title="How to read the grades" testid="grades-howto"><Md text={GRADES_HOWTO} block class="text-base leading-snug" /></Expander>
-      {#if ab.data?.rankings_howto}
-        <!-- IA-3 (PO merge): the same paragraph the rest-of-season screen shows under its answer -->
-        <Expander title="How to read the rankings" testid="rankings-howto"><Md text={ab.data.rankings_howto} block class="text-base leading-snug" /></Expander>
-      {/if}
-    </section>
-  {/if}
   {#if ab.data?.why}<p class="text-sm leading-snug text-ink-3" data-testid="about-why">{ab.data.why}</p>{/if}
-
-  <!-- ---- IR-4 (Wave I-R): what changed and when; what each number has been checked against (api provenance.py) -->
   {#if ab.data?.versions}
     {@const v = ab.data.versions}
     <section class="space-y-3" data-testid="about-versions">
@@ -170,34 +228,6 @@
         {/each}
       </ol>
       {#if v.by_week}<p class="text-sm leading-snug text-ink-3" data-testid="about-versions-weeks">This season's weeks, by the version they were made with: {v.by_week}.</p>{/if}
-    </section>
-  {/if}
-  {#if ab.data?.checked}
-    {@const c = ab.data.checked}
-    {@const two = (x: number | null | undefined) => (x === null || x === undefined ? "—" : x.toFixed(2))}
-    {@const one = (x: number | null | undefined) => (x === null || x === undefined ? "—" : x.toFixed(1))}
-    <section class="space-y-3" data-testid="about-checked">
-      <h2 class="text-xl font-extrabold tracking-tight" id="checked">What each number has been checked against</h2>
-      <p class="text-base leading-snug">{c.head}</p>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 wide:grid-cols-3">
-        {#each c.rows as r, ix (`${r.position}#${ix}`)}
-          <Card title={r.position} testid="about-checked-card">
-            <dl class="space-y-1.5 text-sm leading-snug">
-              {#if r.next}<div><dt class="inline font-semibold">Next week:</dt> <dd class="inline">{r.next.words} · order {two(r.next.order)} · miss {one(r.next.mae)}</dd></div>{/if}
-              {#if r.later}<div><dt class="inline font-semibold">Two to eight weeks ahead:</dt> <dd class="inline">{r.later.words} · order {two(r.later.order)} · miss {one(r.later.mae)}</dd></div>{/if}
-              {#if r.next4}<div><dt class="inline font-semibold">Next four weeks:</dt> <dd class="inline">order {two(r.next4.order)} · miss {one(r.next4.mae)}{r.next4.base_order !== null ? ` (his own record: ${two(r.next4.base_order)} · ${one(r.next4.base_mae)})` : ""}</dd></div>{/if}
-              {#if r.ros}<div><dt class="inline font-semibold">Rest of season:</dt> <dd class="inline">order {two(r.ros.order)} · miss {one(r.ros.mae)}{r.ros.base_order !== null ? ` (his own record: ${two(r.ros.base_order)} · ${one(r.ros.base_mae)})` : ""}</dd></div>{/if}
-            </dl>
-          </Card>
-        {/each}
-      </div>
-      <p class="text-sm leading-snug text-ink-3" data-testid="about-checked-windows">{c.windows_words}</p>
-      {#if c.useful}<p class="text-base leading-snug" data-testid="about-useful">{c.useful.words}</p>{/if}
-      <div class="text-sm leading-snug text-ink-2" data-testid="about-not-graded">
-        <p class="font-semibold">Not graded yet:</p>
-        <ul class="list-disc pl-5">{#each c.not_graded as n, ix (ix)}<li>{n}</li>{/each}</ul>
-      </div>
-      <p class="text-sm leading-snug text-ink-3" data-testid="about-checked-rule">{c.rule}</p>
     </section>
   {/if}
   <!-- ---- end IR-4 -->

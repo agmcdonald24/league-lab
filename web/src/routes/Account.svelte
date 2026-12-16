@@ -11,7 +11,8 @@
   import { forgetDrafts } from "../components/blog/editor.svelte"; // ---- IO-3 fix round: signing out leaves no unsent draft
   import { APP_MARK, APP_NAME } from "../lib/brand";
   import { leagueLine } from "../lib/leagues";
-  import { withContext } from "../lib/md";
+  import { inAppPath, withContext } from "../lib/md";
+  import { route } from "../lib/router.svelte";
   import {
     account,
     AccountError,
@@ -123,19 +124,26 @@
   const teamLine = (l: SavedLeague) => (l.team_name ? l.team_name : l.team_id !== null ? `Team ${l.team_id}` : "No team picked");
   const synced = (l: SavedLeague) => (l.last_sync_at ? `read ${new Date(l.last_sync_at).toLocaleDateString()}` : "read when you open it");
   const openHref = (l: SavedLeague) => withContext("/", { league: l.league, team: typeof l.team_id === "number" ? l.team_id : null });
+  // ISAF slice 5: the way back. A screen that sent the manager here to sign in (the watchlist) names itself in ?back=;
+  // only an in-app path is honoured ("//host" is another site). Otherwise My Week in the league open, else the setup.
+  const backTo = $derived.by(() => {
+    const b = route.current.params.get("back");
+    if (b && inAppPath(b)) return { href: b, label: b.startsWith("/watchlist") ? "Watchlist" : "Back" };
+    return current ? { href: withContext("/", { league: current, team: null }), label: "My week" } : { href: "/leagues", label: "Your leagues" };
+  });
 </script>
 
 <!-- the link opened in a tab that already shows this page: only the fragment changes (no reload) -->
 <svelte:window onhashchange={() => (token = linkToken())} />
 
 <main class="mx-auto max-w-xl space-y-5 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10" data-testid="account">
-  <header class="space-y-1">
-    <a href={current ? withContext("/", { league: current, team: null }) : "/leagues"} class="ll-link inline-block py-1 text-base" data-testid="account-back"
-      >‹ {current ? "My week" : "Your leagues"}</a
-    >
-    <h1 class="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
-      <span class="grid h-9 w-9 place-items-center rounded-sm bg-accent text-sm font-black text-on-accent">{APP_MARK}</span>Your account
-    </h1>
+  <header class="space-y-1.5">
+    <a href={backTo.href} class="ll-link inline-block py-1 text-base" data-testid="account-back">‹ {backTo.label}</a>
+    <p class="ll-context flex items-center gap-2">
+      <span class="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-accent text-[10px] font-black text-on-accent normal-case" aria-hidden="true">{APP_MARK}</span>
+      <span>{APP_NAME} / Account</span>
+    </p>
+    <h1 class="ll-display text-3xl text-ink">Your account</h1>
   </header>
 
   {#if st === null}
@@ -169,27 +177,48 @@
       {#if gone}
         <p class="text-base text-ink-2" data-testid="account-deleted">Your account is deleted. The leagues on this device stay here.</p>
       {/if}
-      <!-- ---- IM-4: passkeys first when the server has them (no email, nothing typed) -->
+      <!-- ---- IM-4: passkeys first when the server has them (no email, nothing typed). ISAF slice 5 (the brief's Account
+           row): the returning sign-in is one card, creating an account another, so a manager who has one is not walked
+           through the pitch; then what an account syncs and what stays on this device. Nothing here is required. -->
       {#if passkeyOn && !sentTo}
         <section class="space-y-3" data-testid="passkey-start">
-          <p class="text-base text-ink-2">An account keeps your leagues, your team in each and your saved Stats views, on any phone or computer.</p>
           {#if st.passkey_here === false}
             <p class="rounded-md bg-surface px-3 py-2 text-base" data-testid="passkey-elsewhere">
               Passkeys work on {homeHost} only. <a class="ll-link" href={`${home}/account`}>Open {homeHost}</a> to use one.
             </p>
+            <p class="text-base text-ink-2">An account keeps your leagues, your team in each and your saved Stats views, on any phone or computer.</p>
           {:else if blocked !== null}
             <p class="rounded-md bg-surface px-3 py-2 text-base" data-testid="passkey-unsupported">
               This browser cannot use passkeys (an app's built-in browser often cannot). Open {homeHost} in Safari, Chrome, Edge or Firefox to use one.
             </p>
+            <p class="text-base text-ink-2">An account keeps your leagues, your team in each and your saved Stats views, on any phone or computer.</p>
           {:else}
-            <button class="w-full rounded-md bg-accent px-4 py-3 font-bold text-on-accent disabled:opacity-60" disabled={busy} onclick={() => passkey(createWithPasskey, "Your account is made and this device's leagues are saved to it.")} data-testid="passkey-create"
-              >Create an account with a passkey</button
-            >
-            <p class="text-sm text-ink-3">A passkey is your phone's or computer's own lock: Face ID, a fingerprint or its PIN. No password, no email.</p>
-            <button class="w-full rounded-md border border-line bg-surface px-4 py-3 font-bold disabled:opacity-60" disabled={busy} onclick={() => passkey(signInWithPasskey, null)} data-testid="passkey-signin"
-              >Sign in with a passkey</button
-            >
+            <section class="space-y-2 rounded-lg border border-line bg-surface p-4" style="box-shadow:var(--ll-shadow)" data-testid="account-returning">
+              <h2 class="ll-label">Already have an account?</h2>
+              <p class="text-base text-ink-2">Use the passkey this device holds: Face ID, a fingerprint or its PIN.</p>
+              <button class="ll-control primary w-full min-h-11 px-4 font-bold" disabled={busy} onclick={() => passkey(signInWithPasskey, null)} data-testid="passkey-signin"
+                >Sign in with a passkey</button
+              >
+            </section>
+            <section class="space-y-2 rounded-lg border border-line bg-surface p-4" data-testid="account-create">
+              <h2 class="ll-label">New here?</h2>
+              <p class="text-base text-ink-2">An account keeps your leagues, your team in each and your saved Stats views, on any phone or computer.</p>
+              <button class="ll-control w-full min-h-11 px-4 font-bold" disabled={busy} onclick={() => passkey(createWithPasskey, "Your account is made and this device's leagues are saved to it.")} data-testid="passkey-create"
+                >Create an account with a passkey</button
+              >
+              <p class="text-sm text-ink-3">A passkey is your phone's or computer's own lock. No password, no email. This device's leagues go in by themselves.</p>
+            </section>
           {/if}
+          <dl class="grid grid-cols-1 gap-3 rounded-lg bg-raised p-4 text-sm leading-snug sm:grid-cols-2" data-testid="account-sync">
+            <div>
+              <dt class="ll-label">Comes with you</dt>
+              <dd class="mt-1 text-ink-2">Your leagues and the team in each, your default league, your saved Stats views, your watchlist, and a Yahoo or ESPN connection if you make one (encrypted).</dd>
+            </div>
+            <div>
+              <dt class="ll-label">Stays on this device</dt>
+              <dd class="mt-1 text-ink-2">The league and team you have open, the platform you last picked, your Stats table layout and your Compare list. Leagues picked without an account stay here until you save them.</dd>
+            </div>
+          </dl>
         </section>
       {/if}
       {#if !emailOn}
@@ -224,7 +253,7 @@
             bind:value={email}
             data-testid="account-email"
           />
-          <button class="w-full rounded-md bg-accent px-4 py-3 font-bold text-on-accent disabled:opacity-60" disabled={busy || !email.trim()} data-testid="account-send"
+          <button class="w-full min-h-11 px-4 font-bold {passkeyOn ? 'll-control' : 'll-control primary'}" disabled={busy || !email.trim()} data-testid="account-send"
             >Email me a sign-in link</button
           >
           <p class="text-sm text-ink-3">You can keep using {APP_NAME} without one: your leagues stay on this device.</p>

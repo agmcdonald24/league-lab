@@ -142,9 +142,11 @@ test("signed in: the saved players in this league, a name opens the drawer, Watc
   await expect(page.getByTestId("watchlist-stamp")).toContainText("4 players");
   await noSidewaysScroll(page);
 
-  // GA: the two events with the player's id and where the tap was — never a name
-  const ev = await gaEvents(page);
-  const mine = ev.filter((e) => e.name === "watchlist_add" || e.name === "watchlist_remove");
+  // GA: the two events with the player's id and where the tap was — never a name. The remove event is sent once the
+  // DELETE has answered, which can land after the row has gone and the server's list has been polled: wait for it.
+  const ours = <E extends { name: string }>(ev: E[]): E[] => ev.filter((e) => e.name === "watchlist_add" || e.name === "watchlist_remove");
+  await expect.poll(async () => ours(await gaEvents(page)).length).toBe(3);
+  const mine = ours(await gaEvents(page));
   expect(mine.map((e) => e.name)).toEqual(["watchlist_remove", "watchlist_add", "watchlist_remove"]);
   expect(mine.map((e) => e.p.item_id)).toEqual(["00-0038117", "00-0038117", "00-0039880"]);
   expect(mine[2].p.origin).toBe("watchlist");

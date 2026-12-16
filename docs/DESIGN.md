@@ -501,6 +501,53 @@ both stay in the document. The league's share line sits under the chart; "Who to
 league's donut, the manager profiles (a name picks the profile too) and "How to use this" follow. `MixBars` and
 `TimingDots` are deleted (DraftRows replaces both). Nothing new is counted: every figure is the answer's.
 
+## About, the blog, Account and Watchlist (the redesign's fifth slice)
+
+**About** (`routes/About.svelte`): the context line "About / {league}"; under the model sentence one line says the
+model's version and date, what it was graded on and this season's window (`about-meta`, every piece from
+`GET /api/about`; a piece the answer lacks is left out). Then, first, **How the model is doing** as one compact table
+(`grades-table`: position, order, average miss, inside the range, weeks; each cell this season then the backtest;
+the rows keep `grade-card` and the cells `grade-order` / `grade-miss` / `grade-range`), its key, and **What is
+graded, and what is not** (`#checked`: the six position cards, the windows, the useful-decision grade, "Not graded
+yet"). The training windows, what it predicts, the ranges, what it does not know and what was tried follow under
+"How the projections are made", then what it leans on, **What changed and when** (`#versions`) and the Sleeper
+comparison (`#record`). The deep links from the home's Beta line and the cards' provenance keep their ids. The
+limitations are plain lists, readable at 320 px; the grades table scrolls inside itself on a narrow phone.
+
+**Blog** (`routes/Blog.svelte`): the list's head is the context line "isuckatfantasy / Blog", the title and the one
+introduction; each item is dateline (date · read time, `blog-item-date`), headline, the excerpt clamped to two lines
+on a phone and three from 640 px (`blog-item-summary`), the topic tags wrapping under it (`blog-item-tags`) and the
+cover thumbnail. The sidebar no longer repeats the introduction: **Follow** (the RSS feed, `blog-rss`) and **The
+tools**. **An article**: the back link and the context line on one row, the title in the display face, the dateline
+on its own line (`post-meta`: by whom, when, how long), then the actions; the body keeps its 44 rem measure, the
+player links open the drawer, the tags are a list (`post-tags`). Opening a player and closing the drawer now leaves
+the reading position where it was: the post was read again on every URL change (a plain prop reads straight
+through to the route, so `?pane=` reran the effect, the skeleton collapsed the page and the browser dropped the
+scroll to the top); the effect now reads the post only when the slug or a retry changes.
+
+**Account** (`routes/Account.svelte`): the back link, the context line "isuckatfantasy / Account" with the mark, the
+title. Signed out with passkeys on, two cards: **Already have an account?** with the one solid action, "Sign in with
+a passkey" (`account-returning`), and **New here?** with "Create an account with a passkey" as an outlined control
+and the passkey sentence (`account-create`); under them **Comes with you / Stays on this device** (`account-sync`:
+the leagues and teams, the default league, the saved Stats views, the watchlist and a Yahoo or ESPN connection come
+with the account; the league and team open, the platform last picked, the Stats table layout and the Compare list
+stay in the browser; leagues picked without an account stay until saved). The email form follows as "Or use your
+email"; nothing is required. The device guidance (passkeys elsewhere, a browser without them), the cancelled-sheet
+message ("Nothing changed: the passkey sheet was closed or timed out.") and the error line are as they were. The back
+link honours `?back=` when it is an in-app path (the watchlist sends it), else My Week or the setup.
+
+**Watchlist** (`routes/Watchlist.svelte`): the context line "Watchlist / {league}". Signed out, the answer line stays
+and a **Why sign in** card says why there is nowhere else to keep it, with one solid CTA, "Sign in with a passkey"
+(or "Sign in" where the server has no passkeys), that goes to `/account?back=/watchlist…` (`watchlist-why`,
+`watchlist-signin-cta`). Signed in, each row leads with the position, the NFL team and the **status** (coral tag for
+Out, IR, Doubtful or Suspended; amber for a doubt; plain for none), then the name, then this week's points and where
+he is in the league (free agent in green, yours in ink). Empty (`watchlist-empty-card`) and failed (`watchlist-failed`
+with Try again, `watchlist-retry`) are cards of their own, apart from signed out. The brief's "changed status" and
+"next kickoff" wait on the answer: `GET /api/account/watchlist` sends today's status and no kickoff.
+
+**Left out**: DFS, dropped from the redesign at Andrew's word (2026-12-16); the setup screen's restyle and the phone's
+one-control league + team picker.
+
 ## Dynasty, Rookies and DFS (the redesign's fourth slice)
 
 **Dynasty** (`routes/Dynasty.svelte`): the context line "Research / Dynasty"; under the answer a second context line

@@ -24,6 +24,20 @@ Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in pl
   for the Test League (points, no starters, a redraft chain) and the house dynasty league (no player points).
 
 
+## 2026-12-16 — the ISAF redesign, fifth slice: About, the blog, Account and Watchlist
+
+- **About**: the model's version, date, grading seasons and this season's window in one line under the title; the
+  grades as one compact table and the graded / not-graded section first; the training windows, the ranges, what it
+  leans on, what changed and the Sleeper comparison after; the deep links keep their ids. **Blog**: dateline,
+  headline, a clamped excerpt and wrapping tags on each item; the sidebar keeps RSS and the tools without repeating
+  the introduction; an article's dateline on its own line. **Opening a player from an article and closing the drawer
+  keeps the reading position** (the post was read again on every URL change and the skeleton sent the page to the
+  top). **Account**: the returning passkey sign-in apart from creating an account, what comes with the account and
+  what stays on the device, the back link honours `?back=`. **Watchlist**: a why-sign-in card with one passkey CTA
+  that comes back to the watchlist; rows lead with the status; empty and failed states are their own cards, with
+  Try again. The watchlist spec waits for the remove event before reading GA (a race under load). DFS is dropped
+  from the redesign.
+
 ## 2026-12-16 — the ISAF redesign, fourth slice: Dynasty, Rookies and DFS; the research context lines
 
 - **Dynasty**: player values, roster totals and pick prices as three views on `?view=`; the format, source and date

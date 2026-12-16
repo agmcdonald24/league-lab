@@ -35,10 +35,16 @@
   let post = $state<BlogPost | null>(null);
   let postState = $state<"loading" | "ok" | "missing" | "unread" | "failed">("loading");
   let attempt = $state(0); // ---- IY-3: Try again (a 503: the post could not be read just now)
+  // ISAF slice 5: a plain prop reads straight through to the route, so this effect also runs when only the query
+  // changes under the post (the player drawer's ?pane=). Reading the post again then paints the skeleton, the page
+  // collapses to one screen and the browser drops the reading position to the top. Same slug, same attempt → nothing.
+  let asked: { slug: string; attempt: number } | null = null;
   $effect(() => {
     const s = slug;
-    void attempt;
+    const a = attempt;
     if (!s) return;
+    if (asked?.slug === s && asked.attempt === a) return;
+    asked = { slug: s, attempt: a };
     post = null;
     postState = "loading";
     copied = "idle";
@@ -80,13 +86,12 @@
 {/snippet}
 
 {#snippet aside()}
+  <!-- ISAF slice 5: the sidebar does not repeat the introduction (it is in the list's head); RSS and the tools stay -->
   <aside class="space-y-4 text-sm leading-snug" data-testid="blog-aside">
     <div class="rounded-lg border border-line bg-surface p-4">
-      <h2 class="ll-label">About this blog</h2>
-      <p class="mt-1 text-ink-2">
-        Analysis from {APP_NAME}: what the numbers say, how they are made, and where they have been wrong. Every player number links to his card.
-      </p>
-      <p class="mt-2"><a class="ll-link" href="/blog/rss.xml" target="_blank" rel="noopener">RSS feed</a></p>
+      <h2 class="ll-label">Follow</h2>
+      <p class="mt-1"><a class="ll-link" href="/blog/rss.xml" target="_blank" rel="noopener" data-testid="blog-rss">RSS feed</a></p>
+      <p class="mt-1 text-ink-3">Every player named in a post links to his card.</p>
     </div>
     <div class="rounded-lg border border-line bg-surface p-4">
       <h2 class="ll-label">The tools</h2>
@@ -103,9 +108,10 @@
 {#if !slug}
   <!-- the list -->
   <main class="space-y-5 pb-6" data-testid="blog">
-    <header class="space-y-1">
+    <header class="space-y-1.5">
+      <p class="ll-context" data-testid="blog-eyebrow">{APP_NAME} / Blog</p>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-extrabold tracking-tight wide:text-3xl">Blog</h1>
+        <h1 class="ll-display text-2xl text-ink wide:text-3xl">Blog</h1>
         {#if editor.on}<a href="/blog/new" class="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-on-accent" data-testid="blog-write"
             >Write a post</a
           >{/if}<!-- ---- IO-3 -->
@@ -145,13 +151,15 @@
               <li>
                 <a href={`/blog/${p.slug}`} class="flex gap-3 rounded-lg border border-line bg-surface p-4 hover:border-line-strong wide:gap-5 wide:p-5" data-testid="blog-item" data-slug={p.slug}>
                   <div class="min-w-0 flex-1">
-                    <div class="text-sm text-ink-3">{@render postMeta(p)}</div>
+                    <!-- ISAF slice 5: dateline (date · read time), headline, the excerpt clamped (two lines on a phone,
+                         three from 640 px), the topic tags wrapping under it -->
+                    <p class="text-sm text-ink-3" data-testid="blog-item-date">{@render postMeta(p)}</p>
                     <h2 class="mt-1 text-xl leading-snug font-bold break-words">{p.title}</h2>
-                    {#if p.summary}<p class="mt-1 text-base leading-snug text-ink-2">{p.summary}</p>{/if}
+                    {#if p.summary}<p class="mt-1 line-clamp-2 text-base leading-snug text-ink-2 sm:line-clamp-3" data-testid="blog-item-summary">{p.summary}</p>{/if}
                     {#if p.tags.length}
-                      <div class="mt-2 flex flex-wrap gap-1.5">
-                        {#each p.tags as t (t)}<span class="rounded-full bg-raised px-2 py-0.5 text-xs text-ink-2">{t}</span>{/each}
-                      </div>
+                      <ul class="mt-2 flex flex-wrap gap-1.5" aria-label="Topics" data-testid="blog-item-tags">
+                        {#each p.tags as t (t)}<li class="rounded-full bg-raised px-2 py-0.5 text-xs text-ink-2">{t}</li>{/each}
+                      </ul>
                     {/if}
                   </div>
                   {#if coverSrc(p.image)}<!-- ---- IU-6: the cover as the list's thumbnail -->
@@ -171,7 +179,10 @@
   <main class="pb-6" data-testid="blog-post">
     <div class="grid justify-center gap-8 wide:grid-cols-[minmax(0,44rem)_16rem] wide:gap-12">
       <article class="min-w-0" data-testid="post">
-        <a href="/blog" class="ll-link inline-block py-1 text-base" data-testid="post-back">‹ Blog</a>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <a href="/blog" class="ll-link inline-block py-1 text-base" data-testid="post-back">‹ Blog</a>
+          <p class="ll-context">{APP_NAME} / Blog</p>
+        </div>
         {#if postState === "loading"}
           <div class="mt-3 space-y-3" aria-label="Loading"><div class="ll-skel h-10 w-3/4"></div><div class="ll-skel h-64"></div></div>
         {:else if postState === "missing"}
@@ -199,9 +210,10 @@
             {#if coverSrc(post.image)}<!-- ---- IU-6: the cover as the post's banner -->
               <img src={coverSrc(post.image)} alt="" decoding="async" fetchpriority="high" class="mb-3 aspect-[1200/630] w-full rounded-lg bg-raised object-cover" data-testid="post-cover" />
             {/if}
-            <h1 class="text-3xl leading-tight font-extrabold tracking-tight wide:text-[2.5rem]" data-testid="post-title">{post.title}</h1>
+            <h1 class="ll-display text-3xl text-ink wide:text-[2.5rem]" data-testid="post-title">{post.title}</h1>
+            <!-- ISAF slice 5: the dateline on its own line (who, when, how long), the actions after it -->
+            <p class="text-sm text-ink-2" data-testid="post-meta">By {post.author} · {@render postMeta(post)}</p>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-3">
-              <span data-testid="post-meta">By {post.author} · {@render postMeta(post)}</span>
               {#if editOf}<a class="ll-link" href={`/blog/edit/${editOf}`} data-testid="post-edit">Edit</a>{/if}<!-- ---- IO-3 -->
               <button
                 type="button"
@@ -220,9 +232,9 @@
           </header>
           <PostBody markdown={post.markdown} {league} />
           {#if post.tags.length}
-            <div class="mt-6 flex flex-wrap gap-1.5 border-t border-line pt-4">
-              {#each post.tags as t (t)}<span class="rounded-full bg-raised px-2 py-0.5 text-xs text-ink-2">{t}</span>{/each}
-            </div>
+            <ul class="mt-6 flex flex-wrap gap-1.5 border-t border-line pt-4" aria-label="Topics" data-testid="post-tags">
+              {#each post.tags as t (t)}<li class="rounded-full bg-raised px-2 py-0.5 text-xs text-ink-2">{t}</li>{/each}
+            </ul>
           {/if}
           {#if others.length}
             <section class="mt-6 space-y-2" data-testid="post-more">

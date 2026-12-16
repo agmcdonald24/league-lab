@@ -23965,6 +23965,38 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: Andrew opens `/recap` on his dynasty league and on the Test League; DY-4's open half (`traded_picks`);
   the recap's shareable image; the first nightly's `prospects.board` seed on Neon.
 
+## The ISAF redesign, fifth slice (2026-12-16; one developer, cloud sandbox)
+
+* **What**: the support and editorial pages on the brief's rows — About (the model line, the grades as one compact
+  table, graded / not graded first, the deep links kept), the blog list (dateline, headline, clamped excerpt,
+  wrapping tags; the sidebar without the introduction) and an article (the dateline on its own line; **the reading
+  position survives opening a player**), Account (the returning passkey sign-in apart from creating an account, what
+  comes with the account and what stays on the device, the back link honours `?back=`) and Watchlist (a why-sign-in
+  card with one passkey CTA that comes back, status-first rows, empty and failed as their own cards with Try again)
+  — `docs/DESIGN.md` § "About, the blog, Account and Watchlist" and the changelog. Files: `web/src/routes/About.svelte`,
+  `Blog.svelte`, `Account.svelte`, `Watchlist.svelte`; the spec `e2e/il5` waits for the remove event before reading
+  GA. No API change, no new number: the About line is `versions.current` / `published_words`, `checked.graded_on`
+  (else `grades.backtest_seasons`) and `grades.scored_in` / `weeks`; the grades table shows the same four numbers the
+  tiles did. DFS is dropped from the redesign at Andrew's word; nothing further is done there.
+* **The article fix**: a plain Svelte prop reads straight through to the route signal, so the post's read effect ran
+  again on every URL change (the drawer's `?pane=`), painted the skeleton, the page collapsed to one screen and the
+  browser clamped the scroll to 0 (found with a scratch probe: the article's children replaced at the moment the
+  pane mounted, the document 844 px tall for a frame). The effect now reads the post only when the slug or a retry
+  changes. Before: phone 2508 → 0 after closing the drawer; after: 2508 → 2508, desktop 1764 → 1764.
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`.
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 224 files);
+  `npm run build` OK; the 20 specs that open About, the blog, Account or the watchlist (`v1 jb2 ig3 n2 v2 jb1 ig2
+  m4 ik4 n1 iz1 h1 ir4 io3 iy1 in1 iu6 im4 il5 ib1`): 138 passed, 47 skipped, 1 failed — the IL-5 GA event-order
+  check on the phone, the same race seen under load in the second slice (the remove event is sent once the DELETE
+  has answered, which can land after the row is gone and the server's list has been polled; 6/6 alone), now waited
+  for in the spec; the full fixtures suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`:
+  704 passed, 64 skipped, 0 failed (9.4 min; the count is 704 since the DY-2 recap merge added two). Captures in `docs/handbacks/isaf/after-{about,blog,post,post-drawer,account,watchlist-out}_*.png`
+  and `after-watchlist_*` (signed in, from `e2e/il5`); no horizontal overflow at 390 or 1280 on any of them.
+* **Left out, with the reason**: the watchlist's "changed status" and "next kickoff" (`GET /api/account/watchlist`
+  sends today's status and no kickoff; the row leads with the status it has); the setup screen's restyle (already the
+  brief's shape under 16 specs); the phone's one-control league + team picker; Compare's kickoff and Dynasty's league
+  type (as before). DFS: dropped.
+
 ## The ISAF redesign, fourth slice (2026-12-16; one developer, cloud sandbox)
 
 * **What**: Dynasty (three views on `?view=`, the format / source / date line), Rookies (Available and My rookies as
