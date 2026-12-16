@@ -531,6 +531,45 @@ test("Rookies: the class and its stage first, the consensus order, who has each 
   if (!isMobile) await expect(page.getByTestId("rookies-list")).toContainText("Spread");
 });
 
+test("Prospects: our board for the next class — our ranks first, the seed below, the filters, the method", async ({ page, isMobile }, info) => {
+  // ---- DY-7 (Iteration 39): the prospect board (no league is read), from web/fixtures/prospects.json
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
+  await expect(page.getByTestId("prospects-head")).toContainText("The 2027 class: our board");
+  await expect(page.getByTestId("prospects-answer")).toContainText("5 of 79 prospects ranked by us (last change 16 Dec 2026); the rest sit below them in seed order.");
+  await expect(page.getByTestId("prospects-answer")).toContainText("The seed is the 2026 college season's production, from cfbfastR-data on 16 Dec 2026, not a talent grade.");
+  await expect(page.getByTestId("tile-class").getByTestId("stat-value")).toHaveText("2027");
+  await expect(page.getByTestId("tile-board").getByTestId("stat-value")).toHaveText("79");
+  await expect(page.getByTestId("tile-ranked").getByTestId("stat-value")).toHaveText("5");
+  await expect(page.getByTestId("pr-row")).toHaveCount(60); // the first 60, then "Show all"
+  const rows = page.getByTestId("pr-row");
+  await expect(rows.first()).toContainText("Jackson Gutierrez");
+  await expect(rows.first()).toContainText("tier 1");
+  await expect(rows.first()).toContainText("QB1");
+  await expect(rows.first().locator(".text-accent").first()).toHaveText("1"); // our rank, in the accent color
+  await expect(rows.nth(5)).not.toHaveAttribute("data-ranked"); // the sixth row is the seed's first (the hidden row is gone)
+  await expect(page.locator('[data-testid="pr-row"][data-ranked]')).toHaveCount(5);
+  await expect(page.getByTestId("prospects-howto")).toContainText("Seeded from the 2026 college season");
+  await expect(page.getByTestId("prospects-howto")).toContainText("touchdown catch to the passer only");
+  await expect(page.getByTestId("sub-prospects")).toBeVisible();
+  await noSidewaysScroll(page);
+  await shot(page, "prospects", info.project.name);
+  // the filters are on the screen (one answer holds the whole board)
+  await page.getByTestId("prospects-who-ranked").click();
+  await expect(page).toHaveURL(/who=ranked/);
+  await expect(page.getByTestId("pr-row")).toHaveCount(5);
+  await page.getByTestId("prospects-who-all").click();
+  await page.getByTestId("prospects-level-FBS").click();
+  await expect(page).toHaveURL(/level=FBS/);
+  const n = await page.getByTestId("pr-row").count();
+  expect(n).toBeGreaterThan(5);
+  expect(n).toBeLessThan(60);
+  for (let i = 0; i < Math.min(n, 5); i++) await expect(page.getByTestId("pr-row").nth(i)).toContainText("(FBS)");
+  await page.getByTestId("prospects-pos-RB").click();
+  await expect(page).toHaveURL(/position=RB/);
+  await expect(page.getByTestId("pr-row").first()).toContainText("RB1");
+  if (!isMobile) await expect(page.getByTestId("prospects-list")).toContainText("Per game");
+});
+
 test("Dynasty: the answer first, the list in the league's flavour, your rows marked, the roster totals, the picks", async ({ page, isMobile }, info) => {
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("dynasty-answer")).toContainText("Values in one quarterback (this league starts one quarterback)");

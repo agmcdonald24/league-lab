@@ -42,7 +42,8 @@ export type RouteName =
   // ---- DY-1 (Iteration 39): the league's draft history and each manager's tendencies ("/draft", a Research sub-tab)
   | "draft"
   | "dynasty"
-  | "rookies";
+  | "rookies"
+  | "prospects"; // ---- DY-7: our prospect board
 
 const NAMED: Record<string, RouteName> = {
   "/leagues": "leagues",
@@ -68,6 +69,7 @@ const NAMED: Record<string, RouteName> = {
   "/draft": "draft", // ---- DY-1
   "/dynasty": "dynasty", // ---- DY-3
   "/rookies": "rookies", // ---- DY-5
+  "/prospects": "prospects", // ---- DY-7
 };
 
 export interface Route {

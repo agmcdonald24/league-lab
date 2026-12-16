@@ -1221,3 +1221,20 @@ cells; their labels:
 | who has him | the team's name; "you"; "free agent"; "not on Sleeper yet" for a rookie the id table does not know | an owner for an unmapped rookie |
 | no board | "The rookie board is not available right now." + "The board is read from DynastyProcess once a day; the last copy is used when the read fails. None has been read yet." | 0 rookies in a tile |
 <!-- ---- end DY-4 / DY-5 -->
+
+## Our board for the next class (DY-7, Iteration 39, 2026-12-16; `src/league_lab/prospects.py`, `api/league_lab_api/prospects.py`, `routes/Prospects.svelte`; docs/DYNASTY.md § 4b)
+
+| Where | Words | Never |
+|---|---|---|
+| the answer | "5 of 79 prospects ranked by us (last change 16 Dec 2026); the rest sit below them in seed order. The seed is the 2026 college season's production, from cfbfastR-data on 16 Dec 2026, not a talent grade. This is our board, not a consensus: there is none for this class yet." · "None of the 79 prospects is ranked by us yet: the board is in seed order." | "our rankings" when no row is ranked; "consensus"; "projection" |
+| the title (code: `class_year`) | "The 2027 class: our board" | "2027 rookie rankings" |
+| a row's number | the accent color for our rank, grey for the seed's place; the hint "A number in the accent color is our rank; a grey one is the seed's place (production order), where we have not ranked yet." | a seed place dressed as a rank |
+| a row's line (code: `line`) | "1,276 yds, 5 TD, 2 INT passing; 1,776 yds, 23 TD rushing in 12 games" · "243 carries, 1,467 yds, 21 TD; 55 catches, 501 yds in 12 games" · "94 catches, 1,582 yds, 8 TD in 12 games" | a rate the file cannot support |
+| class year and eligibility (code: `year_word`, `eligible`) | "JR", "SR", "SO · eligible if redshirted" | "declared" (nobody has) |
+| the level (code: `level`) | "Navy (FBS)", "Montana (FCS)"; the chip "Every level · FBS · FCS" | "Power 4" (not in the data) |
+| our tier and note (code: `tier`, `notes`) | "tier 1" beside the name; the note in plain words under the line | a tier or note invented by the code |
+| the method (code: `method_words`) | "Seeded from the 2026 college season: every junior, senior and sophomore quarterback, back, receiver and tight end with at least 25 half-PPR points, in production order. Our ranks, tiers and notes are added by hand on top; a player without one sits below the ranked, in seed order." | "model", "algorithm" |
+| the caveats (code: `caveats`) | "The play file credits a touchdown catch to the passer only, so a receiver's touchdowns and yards miss his scoring catches. Catches and non-scoring yards are complete." (and three more, `league_lab.prospects.CAVEATS`) | a receiving-touchdown count presented as complete |
+| unavailable (code: `reason` no_table / empty) | "Our prospect board is not available right now." · "Our board for the 2027 class has no rows yet: the seed has not been written." | an empty list, 0 prospects in a tile |
+| the attribution | "College rosters and play data from cfbfastR-data (sportsdataverse), CC BY 4.0" | the data shown without the source |
+<!-- ---- end DY-7 -->

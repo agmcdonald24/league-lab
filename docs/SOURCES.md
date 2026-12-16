@@ -124,6 +124,11 @@ hand-built from the documented response format (`tests/fixtures/open_meteo/`); t
   FantasyPros' expert consensus ranks; every screen names "DynastyProcess, from FantasyPros" with the scrape date.
   DY-5 (2026-12-15) also reads `files/db_fpecr_latest.csv` (the latest scrape of every FantasyPros ranking page; we
   keep the rookie page's `drk` rows) for `/rookies`; same cadence, same identity rule, same licence.
+* cfbfastR-data (sportsdataverse; DY-7, 2026-12-16): college rosters (`rosters/parquet/rosters_<season>.parquet`)
+  and play-level player stats (`player_stats/csv/player_stats_<season>.csv`) for the prospect board's seed — the
+  repository's LICENSE is **CC BY 4.0**; attribute "College rosters and play data from cfbfastR-data (sportsdataverse),
+  CC BY 4.0" wherever the board is shown (the page's "What it is for" card does). Read once a week by the nightly
+  (`scripts/prospects_seed.py`), identity by ESPN athlete id, never a name.
 * Open-Meteo weather (plan D3): data under CC BY 4.0 — attribute "Weather data by Open-Meteo.com"
   (with a link) wherever weather is shown or exported; ERA5 history is Copernicus Climate Change Service
   data (Hersbach et al., 2020; "Contains modified Copernicus Climate Change Service information").

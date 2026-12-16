@@ -1075,6 +1075,35 @@ domain: do not move the site off `isuckatfantasy.io` without a plan for the acco
 then run the API with `LEAGUE_LAB_ACCOUNTS=on LEAGUE_LAB_API_SECRET=dev` — the stub mailer keeps the link in the
 process (nothing prints it); `api/tests/test_ik4.py` shows how a test reads it (`accounts.STUB.sent`).
 
+## The prospect board (Iteration 39, DY-7, 2026-12-16)
+
+`prospects.board` is our board for the next NFL draft class (docs/DYNASTY.md § 4b): seeded every night by the sync
+(`scripts/hosted_prospects.sql` then `scripts/prospects_seed.py`, both as the owner; ~65 MB downloaded from
+cfbfastR-data into the runner's cache, a few seconds) and ranked by hand. `LEAGUE_LAB_PROSPECTS_SEED=0` skips the
+seed step (the SQL still runs). The schema is never dropped: the hand columns survive every nightly and every
+re-seed (the script names only the seed columns in its upsert).
+
+**Editing it (Andrew, in DataGrip).** Connect to Neon with the **owner** connection string (§ 1: the direct host,
+`neondb_owner`; the app role is read-only and cannot write here). Open `prospects.board`, filter `class_year = 2027
+and not hidden`, sort by `our_rank, seed_rank`. Write only these columns — the script never touches them, and
+nothing else on the site writes them:
+
+| Column | What it does |
+|---|---|
+| `our_rank` | our order (ties allowed: equal ranks are shown in seed order); null = not ranked, shown below the ranked |
+| `tier` | a short word or number (≤ 24 characters), shown as "tier 1" beside the name |
+| `notes` | what we think, in plain words (≤ 2,000 characters), shown under his season line |
+| `hidden` | true takes him off the page; the row stays |
+| `fp_id`, `sleeper_id` | his FantasyPros id (when the rookie page has him) and Sleeper id (after the NFL draft): the links to the other boards, by hand, never guessed from a name |
+
+`updated_at` and `updated_by` move by trigger. The page reads the table every five minutes (the API's memo), so an
+edit shows within five minutes. The seed columns (name, school, stats, `seed_rank` …) are rewritten each night: a
+value typed into one of them is lost at the next sync. A player who leaves the source file keeps his row.
+
+**By hand, on the hosted copy**: `LEAGUE_LAB_HOSTED_ADMIN_URL=… uv run python scripts/prospects_seed.py --apply-sql`;
+`--dry-run` builds the seed into `data/prospects_<class>.csv` and writes nothing. **Local**: the pipeline DSN from
+`.env` is the default; `psql … -f scripts/hosted_prospects.sql` first.
+
 ## Licences to keep in mind when sharing
 
 * nflverse data: free to use with attribution (kept on Home → Data & attribution).

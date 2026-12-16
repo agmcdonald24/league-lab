@@ -23765,3 +23765,66 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: DY-2, the season recap (standings, chaos, waiver arms race, franchise history across the chain,
   superlatives, positional war, MVP ranks, steals / busts from the drafts + DY-3 values, the trade market, hall of
   shame) with its history tables; on demand or nightly is Andrew's call. Then `traded_picks` for DY-4's other half.
+
+## DY-7 (Iteration 39) — our board for the 2027 class: the prospects table, the seed, the page (2026-12-16, Wednesday; one developer, cloud sandbox)
+
+* **Why**: Andrew: "when I said rookie value I meant 2027 incoming class" and then "Why don't we figure out a way
+  to make one? … can you scrape one from someplace? … a database here that I could connect my DataGrip to, and I
+  could maybe go in and rank how I want … the only way to make this something that people would use is to actually
+  have analysis with it." No feed ranks the 2027 class in December (DynastyProcess's id table has no 2027 prospect;
+  FantasyPros's rookie page flips late January–early February; no devy file exists at DynastyProcess), so the board
+  is ours: a production seed from public college data, hand columns for his ranks, a page that says which is which.
+* **Plan sections**: PROJECT_PLAN § Iteration 39 DY-7 (new row; Next updated); DYNASTY.md § 4b (new), § 8;
+  HOSTING.md § "The prospect board" (new: editing in DataGrip); SOURCES.md § Licensing (cfbfastR-data, CC BY 4.0);
+  WORDS.md § "Our board for the next class".
+* **Files changed**: `src/league_lab/prospects.py` (new), `scripts/hosted_prospects.sql` (new), `scripts/prospects_seed.py`
+  (new), `scripts/sync_to_hosted.sh` (the DY-7 step after IO-3), `api/league_lab_api/prospects.py` (new), `main.py`
+  (the router), `ratelimit.py` (`/api/prospects` research), `api/tests/test_dy7.py` (new), `api/tests/fixtures/ff/{prospects_board.csv,make_dy7_fixtures.py}`
+  (new), `tests/test_dy7_prospects.py` (new), `tests/fixtures/cfb/{rosters_2026.parquet,player_stats_2026.csv,make_cfb_fixtures.py}`
+  (new, fictional), web: `lib/api.ts` (`Prospect`, `Prospects`, `ProspectSource`, `prospectsPath`), `router.svelte.ts`,
+  `TopBar.svelte` (the Prospects sub-tab), `App.svelte`, `routes/Prospects.svelte` (new), `e2e/fixtures.ts`,
+  `e2e/fixtures.spec.ts` ("Prospects:"), the ib1 / ix5 sub-tab lists, `web/fixtures/prospects.json` (recorded);
+  docs as above, `CHANGELOG.md`, `app/whats_new.md`, `docs/HANDOFF.md`, `api/RELEASE`.
+* **Input / output**: `rosters_<season>.parquet` + `player_stats_<season>.csv` → `build()` → `Prospect` rows
+  (athlete_id, names, position, school, conference, level, year, year_word, eligible, height_in, weight_lb,
+  headshot_url, season, games, pass_cmp/att/yds/td/int, rush_att/yds/td, rec/rec_yds/rec_td, points, ppg,
+  seed_rank, seed_pos_rank) → `prospects.board` (class_year, athlete_id) upsert of the seed columns only; hand
+  columns our_rank, tier, notes, hidden, fp_id, sleeper_id, updated_at, updated_by. `GET /api/prospects?class_year=&position=`
+  → `{available, class_year, season, position, rows[… + our_rank, tier, notes, updated, rank, pos_rank, ranked,
+  line, height_words], total, n_ranked, by_position, by_level, seeded_at/words, ranked_at/words, method_words,
+  scoring_words, caveats, source{name, url, licence, attribution, files, season}}`; unavailable → `{available: false,
+  reason: no_table | empty, words, class_year, source}`.
+* **Commands and evidence** (the sandbox; no Neon, no Sleeper):
+  * the real files, read from `raw.githubusercontent.com` (reachable): rosters 2026 — 29,312 rows, 371 with a
+    season number in `year` (dropped), 7 duplicate athlete ids (kept once); play stats 2026 — 225,622 rows, weeks
+    1–15, 306 teams; the touchdown rows by who else is named: 5,069 rush, 3,097 pass (the receiver absent on every one
+    of them), 1,814 reception, 873 other — hence the caveat on the page.
+  * `build()` on the real files: **1,952 rows** on the 2027 seed in 0.5 s (1,126 FBS, 826 FCS; 355 QB, 570 RB,
+    834 WR, 193 TE; 758 SR, 650 JR, 544 SO). Top of the seed: Beau Brungard (QB, Youngstown State, SR) 451.66 pts,
+    Kennedy McGill (QB, Western Illinois, SR) 449.0, Chris Parson (QB, Austin Peay, JR) 426.84, Eli Gillman (RB,
+    Montana, SR) 394.5, Jackson Gutierrez (QB, Navy, JR) 390.74 — FCS production on top, as the page warns.
+  * a local Postgres 16 (`/usr/lib/postgresql/16/bin/initdb` as `nobody`, port 54329, roles `league_lab_pipeline`
+    owner and `league_lab_app` with `default_transaction_read_only = on`): `psql -f scripts/hosted_prospects.sql`
+    twice (idempotent); `scripts/prospects_seed.py --season 2026 --dsn …` → "1952 inserted, 0 updated" in 2.6 s;
+    `update … set our_rank = 1, tier = '1', notes = 'our guy' where seed_rank = 5` → `updated_at` set and
+    `updated_by = league_lab_pipeline` by the trigger; a second seed → "0 inserted, 1952 updated" and the hand
+    columns intact (`seeded_at > updated_at`); two rows at `our_rank = 1` allowed (ties); the app role: `select`
+    1952 rows, `update` → "cannot execute UPDATE in a read-only transaction".
+  * `uv run pytest` (root): 1836 passed, 33 skipped (71.8 s; `tests/test_dy7_prospects.py` 5); `api`: `test_dy7`
+    6 passed (+ `test_dy5`, `test_dy4`, `test_dy3`, `test_im3`: 68 passed, 29 skipped); `ruff` clean on every
+    changed file (three pre-existing `I001` in `web/fixtures/save_*_fixtures.py`, untouched); `copy_standard.py
+    --check` clean; web `npm run lint` 223 files 0 errors; `npm run build` ok; fixtures e2e (Prospects ×2, Rookies
+    ×2, ib1 four-tabs ×2, ix5 ×4, ib2, ih1) 14 passed; the two screenshots reviewed (phone: tiles 2 × 2, the
+    board one column with the note under the line, no sideways scroll; desktop: the five-column board, our five
+    ranked rows in the accent color first, the "how" and "what for" cards beside).
+* **Data partitions touched**: none on Neon (the table appears at the first nightly after the merge, seeded from
+  the 2026 season). The sandbox's cache held the two files under `/tmp`; nothing under `data/` is committed.
+* **Unresolved limitations**: (1) the seed is production, not talent, and says so — the board is an opinion only
+  once Andrew ranks it; (2) receiving touchdowns are undercounted by the source (a scoring catch names the passer
+  only) — said on the page, no fix in the data; (3) redshirts are unknown: sophomores are kept and marked; (4) no
+  headshots on the page yet (the URL is in the table; ESPN's CDN is not a host we have decided to hotlink); (5) no
+  link to the FantasyPros rookie board until it opens (then `fp_id` by hand or a confirmed suggestion); (6) the
+  nightly's seed step downloads ~65 MB once a week into the runner's cache — not yet seen running; (7) the SQL was
+  run on Postgres 16, Neon is 18 (plain DDL, no version-specific syntax).
+* **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
+  live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.

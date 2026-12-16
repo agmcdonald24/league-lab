@@ -2,6 +2,34 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 — Iteration 39: our board for the 2027 class (DY-7)
+
+- **DY-7 — our prospect board.** No feed ranks the 2027 class in December, so the board is ours. `src/league_lab/prospects.py`
+  reads cfbfastR-data (sportsdataverse, CC BY 4.0): the season's rosters parquet (ESPN athlete id, school, class
+  year, position, height, weight, headshot) and play-level player stats csv (one row per stat: passer, receiver,
+  rusher, scorer), aggregates per athlete id (completions, incompletions, interceptions thrown, carries, catches,
+  yards, touchdowns by who is named as the scorer, games), keeps QB/RB/WR/TE in class years 2–4 (sophomores marked
+  "if redshirted"; the file's bad `year` values dropped) with ≥ 25 half-PPR points, and ranks by points (`seed_rank`,
+  `seed_pos_rank`); the level (FBS / FCS / other) from the school's conference. Files downloaded weekly into the
+  cache dir (`LEAGUE_LAB_CFB_ROSTERS` / `LEAGUE_LAB_CFB_STATS` override). Caveat carried everywhere: the play file
+  credits a touchdown catch to the passer only. `scripts/hosted_prospects.sql`: schema `prospects` (never dropped by
+  the sync), `prospects.board` (seed columns + hand columns `our_rank`, `tier`, `notes`, `hidden`, `fp_id`,
+  `sleeper_id`; a trigger stamps `updated_at` on a hand change; the app role SELECT only) and `prospects.seed_runs`.
+  `scripts/prospects_seed.py`: build + upsert of the seed columns only (`--dry-run`, `--apply-sql`, `--season`,
+  `--class-year`); `scripts/sync_to_hosted.sh` runs both after the blog step (`LEAGUE_LAB_PROSPECTS_SEED=0` skips
+  the seed; a failure never fails the publish). `GET /api/prospects?class_year=&position=` (research bucket; memo
+  five minutes, an unavailable answer one minute): the class's rows not hidden in our order (our ranks first, ties
+  kept, then the seed), each with a one-line season, our tier and note, the counts, when seeded and when last
+  ranked, the method and caveats, the source with its licence; no table / no rows → `available: false` in words.
+  `/prospects` under Research (no league read): tiles, the board with position / level / "ranked by us" chips,
+  accent numbers for our ranks and grey for the seed's, "how this board was made", "what it is for" (attribution).
+  Tests: `tests/test_dy7_prospects.py` (5, on fictional fixtures `tests/fixtures/cfb/`, generator
+  `make_cfb_fixtures.py`), `api/tests/test_dy7.py` (6, a stand-in for `db.query` on `ff/prospects_board.csv` — the
+  real seed's top 80 with hand columns, generator `make_dy7_fixtures.py`; records `web/fixtures/prospects.json`),
+  e2e `fixtures.spec.ts` "Prospects:", the ib1 / ix5 sub-tab lists. The SQL, the seed and the grants were run on a
+  local Postgres 16 (evidence in `docs/STATUS.md`). Docs: `docs/DYNASTY.md` § 4b, `docs/HOSTING.md` § "The prospect
+  board" (editing in DataGrip), `docs/SOURCES.md`, `docs/WORDS.md`, `docs/PROJECT_PLAN.md` DY-7.
+
 ## 2026-12-15 — Iteration 39: draft tendencies; the dynasty direction; dynasty values (DY-3); the market on the calculators, rookie drafts, the rookie board (DY-4, DY-5)
 
 - **DY-5 — the rookie board.** `src/league_lab/rookie_board.py` reads DynastyProcess's `files/db_fpecr_latest.csv`

@@ -3,6 +3,18 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 16 · our own board for the 2027 rookie class
+
+- **A Prospects page under Research.** Nobody publishes a ranking of next year's rookie class in December, so we
+  started our own. Every junior, senior and sophomore quarterback, running back, receiver and tight end who did
+  something in the 2026 college season is on it, in production order to begin with; our ranks, tiers and notes go
+  on top by hand, and the page says plainly which rows we have ranked and which are still just the season's numbers.
+- **What it is and is not.** The seed is half-PPR points from the college play-by-play, not a talent grade: a small-
+  school senior with big numbers sits above a big-school junior who shared the ball. Filters for position and level
+  (FBS, FCS) and "ranked by us" cut it down. The college data is cfbfastR-data's (CC BY 4.0), named on the page.
+- **When the experts' board opens** (late January or early February) the Rookies page shows it, and this one stays
+  ours, side by side.
+
 ## Dec 15 (evening) · the dynasty market on your trades, rookie drafts read right, and a rookie board
 
 - **The trade calculators show the dynasty market's price.** Under the verdict, a fourth line: what DynastyProcess
