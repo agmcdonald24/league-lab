@@ -23901,6 +23901,30 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: a mock-draft or FantasyPros-order stand-in for the pick so the model can be scored pre-draft; the
   2024–2025 classes as an out-of-time check of a frozen small model; then, only then, anything on a page.
 
+## The ISAF redesign, third slice (2026-12-16; one developer, cloud sandbox)
+
+* **What**: the public home (PDF p. 9), Stats (p. 5) and Draft (p. 6) on the brief's patterns — the details in
+  `docs/DESIGN.md` § "The public home, Stats and Draft" and the changelog. Files: `web/src/routes/Home.svelte`,
+  `routes/Players.svelte`, `routes/Draft.svelte`, `components/draft/DraftRows.svelte` (new; `MixBars.svelte` and
+  `TimingDots.svelte` deleted), the specs `e2e/in1` (the question, five tools), `im2`, `ix3`, `ja1` (the View menu is
+  a select). No API change, no new number: the home's week is the board's `week`, the draft profile's bars are the
+  manager's `early` over `early_total` against `league_mix`, the repeat count is `repeat_picks[].seasons.length`.
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`
+  (the sandbox harness; the repo's config wants Playwright's own Chromium build).
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 223 files);
+  `npm run build` OK; the fixtures e2e suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`:
+  702 passed, 64 skipped, 0 failed (11.6 min); after the last Home fix (the list spans both rows from 1024 px) the
+  Home specs (`in1`, `in2`, `io4`, `ii2`) again: 45 passed, 0 failed. Two phone regressions were caught by the specs
+  and fixed before the gate: the Home's first projection row had dropped below a 667 px fold (the fine print now
+  follows the list on a phone) and the Stats head had grown enough to push a table row off the first screen (the
+  season / scoring context line shows from 640 px). The Draft spec passed unchanged (same ids, 29 QB and 29 TE
+  dots). Captures in `docs/handbacks/isaf/after-{home,players,draft}_*.png`, plus `after-home-live_*` (from `in1`)
+  and `after-players-table_*` (from `im2`), which show what the scratch harness cannot serve.
+* **Left out (still the brief's later pages)**: the research screens other than Stats and Draft (Compare, Matchups,
+  Trends, Dynasty, Rookies, Prospects, DFS), setup (/leagues), support and editorial, the one-control league + team
+  picker under 768 px; on Stats the "Columns (N)" button of p. 5 (the picker stays in the Filters fold, where the
+  phone specs expect it) and a sticky bottom comparison bar (it would sit on the phone's bottom menu).
+
 ## The ISAF redesign, second slice (2026-12-16; one developer, cloud sandbox)
 
 * **What**: My Week (PDF p. 3), Waivers' claim cards (p. 4) and League (p. 7) on the brief's patterns — the details in

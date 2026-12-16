@@ -15,3 +15,9 @@ Chromium).
 `after-league` show the second slice; the other routes are unchanged from the first. `after-myweek` is the base
 fixture (an answer recorded before the weekly actions existed, so the older "calls that matter" cards); the matchup
 panel, the lineup header and the slot colours are the new ones.
+
+**Third slice (the same day)**: `after-home`, `after-players` and `after-draft` retaken. The scratch harness serves no
+board for the reference league and no players answer for League of Scrubs, so `after-home` shows the hero and the
+tools without the list and `after-players` the error state; the specs' own captures show the rest: `after-home-live-*`
+(from `e2e/in1`: the list, the matchups, the record) and `after-players-table-*` (from `e2e/im2`: Key stats on a
+375 phone, the Full table at 1300).

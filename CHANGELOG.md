@@ -2,6 +2,25 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 — the ISAF redesign, third slice: the public home, Stats and Draft on the brief's patterns
+
+- **Public home** (PDF p. 9): the title asks "Who should you start this week?" under a context line that names the
+  site and the week; one sentence; Open your league beside Browse players; the fine print (providers, no account,
+  beta) under the actions from 1024 px and after the list on a phone, so the list follows the actions; "Top
+  projections" with the week and scoring as its context line and "All rankings ›"; "Explore this week" as five
+  actions (Compare joins the four). The matchups, the record and the blog below are unchanged.
+- **Stats** (PDF p. 5): "Player stats" under "Research / the league"; the season, scoring, window and count as a
+  context line from 640 px; the named views, By week and the Full table in one labelled View menu (a native select)
+  instead of a row of tabs; "Export CSV"; the comparison bar leads with the count and names and ends in "Compare
+  players ›". Every filter, column, saved view, CSV and by-week behaviour is unchanged.
+- **Draft** (PDF p. 6): the early-round mix and the first-QB / first-TE timing as one row per manager across both
+  charts (the new `DraftRows`; `MixBars` and `TimingDots` deleted), you first and picked by default; a row is a
+  button whose pick reads that manager's exact counts, years and rounds into the profile card beside it ("Repeat
+  picks" with "×2"); under 1024 px a switch shows one chart at a time; "Who to watch" for the takeaways. Every
+  figure is the answer's own count.
+- **Tests**: the Home spec reads the question and the five tools; the Stats specs select the View option; the Draft
+  spec is unchanged (same ids, same dot count). Lint and typecheck clean; e2e: see STATUS.
+
 ## 2026-12-16 — the ISAF redesign, second slice: My Week, Waivers and League on the brief's patterns
 
 - **My Week** (PDF p. 3): the matchup as one panel — your total, the win chance with its bar, the opponent's total,

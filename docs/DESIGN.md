@@ -464,3 +464,39 @@ rank (counted from the standings' points for) and the schedule luck (amber below
 expected from all-play"), and, once the week's odds are in, **Week N / Projected points** for your game with "Review
 lineup ›". The outlook (power rankings + the rest of the season) is asked only when its view is open, so the other
 views' odds no longer wait for it. The e2e specs that read a view open it (`?view=` or the `league-views-*` tab).
+
+## The public home, Stats and Draft (the redesign's third slice)
+
+**The public home** (PDF p. 9; `routes/Home.svelte`): the context line is the site's mark and name with the week
+("isuckatfantasy / Week 15", the week from whichever board answers first; the scoring until one does); the title is
+the question anyone can answer — "Who should you start this week?" — in the display face; one sentence (our own
+projections, priced in Half PPR; compare here, or open your league); "Open your league" (solid) beside "Browse
+players"; the providers and "Explore without creating an account" and the beta line as fine print under the actions
+from 1024 px and **after the list on a phone**, so the list follows the actions (the fine print sits after the list in
+the document; from 1024 px the list spans both rows of the right column). "Top projections" has the week and scoring
+as its context line, the position tabs, column labels from 640 px ("Player · range" / "Projected"), the number in
+`text-2xl` with "pts" and "All rankings ›" in the note. "Explore this week" says what to do: Compare players, Check
+matchups, Test a trade, Research a player, Price a DFS slate (five cards: two across, three from 640 px, five from
+1024). The matchups, the record and the blog are unchanged below.
+
+**Stats** (PDF p. 5; `routes/Players.svelte`): the context line names the area and the league ("Research / League of
+Scrubs"); the title is "Player stats"; from 640 px a second context line carries the season, the scoring, the window
+and the player count (a phone's first screen is the answer and the table, as IX-3 round 2 measured). **One labelled
+menu** ("View": a native `<select>`, `stats-table-view`) holds the position's named views, By week and the Full
+table, in place of the row of tabs; a pick writes `view=` as before and the per-position memory is unchanged. "Export
+CSV" is the link's word. The **comparison bar** (`stats-compare`, shown once a player is ticked) leads with the count
+and the names, "Clear" and the solid "Compare players ›" at its end, the side-by-side table under it. The specs that
+drove the tabs select the option (`selectOption`, `toHaveValue`).
+
+**Draft** (PDF p. 6; `routes/Draft.svelte`, `components/draft/DraftRows.svelte`): the title is "{league}: draft
+intelligence"; the tiles are Historical drafts · Total picks · Returning managers · Scoring. The early-round mix and
+the first-QB / first-TE timing are **one row per manager across both charts** (`DraftRows`: the name, the stacked
+bar of counts, the round axis with one dot per draft, QB above TE, a hollow mark in the "—" column for a draft with
+no pick at the position, a stacked round's count on its top dot); you are first and picked by default; **a row is a
+button** whose pick reads that manager's exact counts, years and rounds into the profile card beside the chart
+("Your draft profile" / "Manager 5's draft profile": the style chip, the tendency, "You took 6 running backs in 15
+early picks" with your share against the league's as two bars, First QB / First TE by year, **Repeat picks** with the
+exact count "×2"). Under 1024 px a switch shows one chart at a time (`draft-chart`: Position mix · QB and TE timing);
+both stay in the document. The league's share line sits under the chart; "Who to watch" is the API's takeaways; the
+league's donut, the manager profiles (a name picks the profile too) and "How to use this" follow. `MixBars` and
+`TimingDots` are deleted (DraftRows replaces both). Nothing new is counted: every figure is the answer's.
