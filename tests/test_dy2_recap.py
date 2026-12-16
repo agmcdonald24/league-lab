@@ -1,0 +1,205 @@
+"""DY-2: the season recap's pure sections on synthetic Sleeper shapes (docs/DYNASTY.md § 5)."""
+
+from __future__ import annotations
+
+from league_lab import recap as R
+
+LEAGUE = {"league_id": "L1", "name": "Test", "season": "2026", "status": "in_season",
+          "settings": {"type": 2, "playoff_week_start": 4, "last_scored_leg": 4},
+          "roster_positions": ["QB", "RB", "WR", "FLEX", "BN", "BN"]}
+USERS = [{"user_id": "u1", "display_name": "Ann", "metadata": {"team_name": "Anvils"}},
+         {"user_id": "u2", "display_name": "Bob", "metadata": {}},
+         {"user_id": "u3", "display_name": "Cy", "metadata": {"team_name": "Cyclones"}},
+         {"user_id": "u4", "display_name": "Dee", "metadata": {"team_name": "Dunes"}}]
+ROSTERS = [{"roster_id": i, "owner_id": f"u{i}", "settings": {"wins": 2, "losses": 1, "fpts": 300 + i, "fpts_decimal": 50}}
+           for i in (1, 2, 3, 4)]
+PLAYERS = {"q1": {"full_name": "Quin One", "position": "QB"}, "r1": {"full_name": "Rush One", "position": "RB"},
+           "r2": {"full_name": "Rush Two", "position": "RB"}, "w1": {"full_name": "Wide One", "position": "WR"},
+           "w2": {"full_name": "Wide Two", "position": "WR"}, "t1": {"full_name": "Tight One", "position": "TE"}}
+
+
+def _m(rid, mid, points, pp, starters=None):
+    return {"roster_id": rid, "matchup_id": mid, "points": points, "players_points": pp, "starters": starters or []}
+
+
+# three regular weeks (1-3) and one playoff week (4); week 2 byes for teams 3 and 4 (matchup_id None)
+WEEKS = {
+    1: [_m(1, 1, 120.0, {"q1": 30.0, "r1": 20.0, "w1": 50.0, "r2": 20.0}, ["q1", "r1", "w1", "r2"]),
+        _m(2, 1, 80.0, {"q1": 20.0, "w2": 60.0}, ["q1", "w2"]),
+        _m(3, 2, 100.0, {"t1": 10.0, "w1": 40.0, "r1": 50.0}, ["t1", "w1", "r1"]),
+        _m(4, 2, 99.0, {"q1": 99.0}, ["q1"])],
+    2: [_m(1, 1, 90.0, {"q1": 10.0, "w1": 80.0, "r2": 30.0}, ["q1", "w1"]),      # r2 on the bench with 30
+        _m(2, 1, 95.0, {"w2": 95.0}, ["w2"]),
+        _m(3, None, 70.0, {"r1": 70.0}, ["r1"]),                             # byes: matchup_id None
+        _m(4, None, 0.0, {}, [])],
+    3: [_m(1, 1, 110.0, {"w1": 110.0}, ["w1"]), _m(3, 1, 110.5, {"r1": 110.5}, ["r1"]),
+        _m(2, 2, 60.0, {"w2": 60.0}, ["w2"]), _m(4, 2, 130.0, {"q1": 130.0}, ["q1"])],
+    4: [_m(1, 1, 200.0, {"w1": 200.0}, ["w1"]), _m(3, 1, 10.0, {"r1": 10.0}, ["r1"])],
+}
+TRANSACTIONS = [
+    {"type": "waiver", "status": "complete", "leg": 1, "transaction_id": "t1", "settings": {"waiver_bid": 40},
+     "adds": {"r2": 1}, "drops": {"t1": 1}, "roster_ids": [1]},
+    {"type": "free_agent", "status": "complete", "leg": 2, "transaction_id": "t2", "adds": {"w2": 2}, "drops": None, "roster_ids": [2]},
+    {"type": "waiver", "status": "failed", "leg": 2, "transaction_id": "t3", "settings": {"waiver_bid": 99}, "adds": {"q1": 3}, "roster_ids": [3]},
+    {"type": "trade", "status": "complete", "leg": 1, "transaction_id": "t4", "created": 1700000000000, "roster_ids": [1, 3],
+     "adds": {"w1": 1, "r1": 3}, "drops": {"w1": 3, "r1": 1},
+     "draft_picks": [{"owner_id": 3, "previous_owner_id": 1, "roster_id": 1, "round": 1, "season": "2027"}]},
+]
+
+
+def _chain():
+    """Two seasons: 2025 (startup + rookie) → 2026 (rookie). Only 2026 has player points in WEEKS; 2025's weeks given too."""
+    prior = {"league_id": "L0", "name": "Test", "season": "2025", "status": "complete", "settings": {"type": 2, "playoff_week_start": 4},
+             "metadata": None, "previous_league_id": None}
+    cur = dict(LEAGUE, previous_league_id="L0", metadata={"latest_league_winner_roster_id": "3"})
+    users = USERS
+    rosters25 = [{"roster_id": i, "owner_id": f"u{i}", "settings": {"wins": 3 - i % 2, "losses": i % 2, "fpts": 200 + i, "fpts_decimal": 0}}
+                 for i in (1, 2, 3, 4)]
+    drafts26 = [{"draft_id": "D26", "type": "snake", "season": "2026", "settings": {"rounds": 2}, "metadata": {"name": "2026 rookie draft"}}]
+    drafts25 = [{"draft_id": "D25s", "type": "snake", "season": "2025", "settings": {"rounds": 12}, "metadata": {"name": "startup"}},
+                {"draft_id": "D25r", "type": "snake", "season": "2025", "settings": {"rounds": 2}, "metadata": {"name": "rookie"}}]
+
+    def pick(d, no, rnd, rid, uid, sid, pos):
+        return {"draft_id": d, "pick_no": no, "round": rnd, "draft_slot": no, "roster_id": rid, "picked_by": uid, "player_id": sid,
+                "metadata": {"first_name": PLAYERS.get(sid, {}).get("full_name", sid).split()[0],
+                             "last_name": PLAYERS.get(sid, {}).get("full_name", "x x").split()[-1], "position": pos}}
+    picks26 = [pick("D26", 1, 1, 2, "u2", "w2", "WR"), pick("D26", 2, 1, 4, "u4", "t1", "TE"),
+               pick("D26", 3, 2, 1, "u1", "w1", "WR"), pick("D26", 4, 2, 3, "u3", "r2", "RB")]
+    picks25 = [pick("D25r", 1, 1, 1, "u1", "r1", "RB"), pick("D25r", 2, 1, 3, "u3", "q1", "QB")]
+    return [
+        {"league": cur, "users": users, "rosters": ROSTERS, "drafts": drafts26, "picks": {"D26": picks26}},
+        {"league": prior, "users": users, "rosters": rosters25, "drafts": drafts25, "picks": {"D25s": [], "D25r": picks25}},
+    ]
+
+
+def test_standings_regular_season_only_with_byes_and_luck():
+    st = R.standings(LEAGUE, ROSTERS, USERS, WEEKS)
+    assert st["available"] and st["weeks"] == 3
+    by = {r["roster_id"]: r for r in st["rows"]}
+    # team 1: W (120-80), L (90-95), L (110-110.5)
+    assert (by[1]["wins"], by[1]["losses"], by[1]["games"]) == (1, 2, 3)
+    assert by[1]["points_for"] == 320.0 and by[1]["points_against"] == 285.5
+    # team 4: week 2 is a bye → two games; playoff week 4 excluded everywhere
+    assert by[4]["games"] == 2 and by[4]["points_for"] == 229.0
+    # all-play: week 1 team 1 (120) beats 3 others, week 2 loses to the only other team playing, week 3 beats 1
+    assert by[1]["all_play_wins"] == 3 + 0 + 1 and by[1]["luck_wins"] == round(1 - 3 * by[1]["all_play_pct"], 2)
+    assert st["rows"][0]["standing"] == 1 and st["rows"][0]["roster_id"] == 3
+
+
+def test_chaos_and_shame_pick_the_right_games():
+    st = R.standings(LEAGUE, ROSTERS, USERS, WEEKS)
+    ch = R.chaos(LEAGUE, st, WEEKS)
+    assert ch["highest_week"]["points"] == 130.0 and ch["highest_week"]["team_name"] == "Dunes"
+    assert ch["closest_game"]["margin"] == 0.5 and ch["closest_game"]["week"] == 3
+    assert ch["biggest_blowout"]["margin"] == 70.0
+    sh = R.shame(LEAGUE, st, WEEKS, ROSTERS, PLAYERS)
+    assert sh["worst_week"]["points"] == 60.0 and sh["robbed"]["points"] == 110.0      # Anvils lost 110–110.5
+    assert sh["luckiest_win"]["points"] == 95.0
+    # bench: week 2 Anvils started q1+w1 (90) with r2 (30) on the bench; best lineup QB,RB,WR,FLEX = 120 → 30 left
+    assert sh["bench"]["available"]
+    b = {r["roster_id"]: r["left_on_bench"] for r in sh["bench"]["rows"]}
+    assert b[1] == 30.0
+
+
+def test_waivers_count_only_complete_moves_and_grade_pickups_by_points_after():
+    wv = R.waivers(LEAGUE, ROSTERS, USERS, WEEKS, TRANSACTIONS, PLAYERS)
+    by = {r["roster_id"]: r for r in wv["rows"]}
+    assert by[1]["claims"] == 1 and by[1]["faab_spent"] == 40 and by[1]["drops"] == 1
+    assert by[2]["free_agent_adds"] == 1 and by[3]["claims"] == 0        # the failed claim is not a move
+    assert wv["biggest_bid"]["player_name"] == "Rush Two" and wv["biggest_bid"]["bid"] == 40
+    best = wv["best_pickups"][0]
+    # w2 added by team 2 in week 2: points after = weeks 3 (60) + 4 (none) = 60; r2 added week 1: week 2's 30
+    assert best["player_name"] == "Wide Two" and best["points_after"] == 60.0
+    assert wv["pickups_basis"] == "players_points"
+
+
+def test_positions_use_starters_when_present_and_rostered_otherwise():
+    pos = R.positions(LEAGUE, ROSTERS, USERS, WEEKS, PLAYERS)
+    assert pos["available"] and pos["basis"] == "starters"
+    by = {r["roster_id"]: r for r in pos["rows"]}
+    assert by[1]["WR"] == 50 + 80 + 110 and by[1]["RB"] == 40.0            # r2's benched 30 in week 2 does not count
+    assert pos["leaders"]["QB"]["team_name"] == "Dunes"
+    stripped = {w: [dict(m, starters=[]) for m in ms] for w, ms in WEEKS.items()}
+    pos2 = R.positions(LEAGUE, ROSTERS, USERS, stripped, PLAYERS)
+    assert pos2["basis"] == "rostered" and {r["roster_id"]: r for r in pos2["rows"]}[1]["RB"] == 70.0
+    none = {w: [dict(m, starters=[], players_points={}) for m in ms] for w, ms in WEEKS.items()}
+    assert R.positions(LEAGUE, ROSTERS, USERS, none, PLAYERS)["available"] is False
+
+
+def test_mvp_shares_and_league_top():
+    mv = R.mvp(LEAGUE, ROSTERS, USERS, WEEKS, PLAYERS)
+    assert mv["available"]
+    top = mv["top"][0]        # q1 across three rosters: 30+20+99 + 10 + 130 = 289, most of it for the Dunes
+    assert top["player_name"] == "Quin One" and top["points"] == 289.0 and top["team_name"] == "Dunes"
+    assert mv["top"][1]["player_name"] == "Wide One" and mv["top"][1]["points"] == 50 + 40 + 80 + 110
+    by = {r["roster_id"]: r for r in mv["rows"]}
+    assert by[2]["player"]["player_name"] == "Wide Two" and by[2]["player"]["share"] == round(215 / 235, 4)
+
+
+def test_rookie_drafts_graded_in_hindsight_per_pick_and_per_manager():
+    chain = _chain()
+    rd = R.rookie_drafts(chain, {"L1": WEEKS}, PLAYERS)       # no weeks for L0: 2025 is not counted
+    assert rd["available"] and rd["seasons_counted"] == [2026] and rd["n_drafts"] == 2 and rd["n_graded"] == 2
+    d26 = next(d for d in rd["drafts"] if d["season"] == 2026)
+    rows = {r["pick_no"]: r for r in d26["rows"]}
+    # points since 2026 draft (all 2026 weeks incl. playoffs): w2 215, t1 10, w1 480, r2 50 → ranks w1 1, w2 2, r2 3, t1 4
+    assert rows[3]["points_since"] == 480.0 and rows[3]["hindsight_rank"] == 1 and rows[3]["value"] == 2
+    assert rows[2]["hindsight_rank"] == 4 and rows[2]["value"] == -2 and rows[2]["hit"] is False
+    assert rows[1]["hit"] is True and rows[3]["hit"] is True                 # two first-round slots → top two are hits
+    assert d26["steals"][0]["player_name"] == "Wide One" and d26["busts"][0]["player_name"] == "Tight One"
+    # the 2025 rookie draft is graded on 2026's points only (2025 weeks unknown), and says so
+    d25 = next(d for d in rd["drafts"] if d["season"] == 2025)
+    assert d25["available"] and d25["seasons_counted"] == [2026]
+    r25 = {r["pick_no"]: r for r in d25["rows"]}
+    assert r25[1]["points_since"] == 20 + 50 + 70 + 110.5 + 10 and r25[2]["points_since"] == 30 + 20 + 99 + 10 + 130
+    # managers: Ann (u1) picked r1 (2025 pick 1, 2nd of the class → −1) and w1 (2026, +2) → avg +0.5;
+    # Cy (u3) picked q1 (2025 pick 2, 1st → +1) and r2 (2026 pick 4, 3rd → +1) → avg +1.0, the best drafter
+    m = {x["user_id"]: x for x in rd["managers"]}
+    assert m["u1"]["picks"] == 2 and m["u1"]["avg_value"] == 0.5 and m["u1"]["hits"] == 2 and m["u1"]["drafts"] == 2
+    assert [x["user_id"] for x in rd["managers"]] == ["u3", "u1", "u2", "u4"]
+    assert [x["grade"] for x in rd["managers"]] == ["A", "B", "D", "F"]
+    assert m["u4"]["avg_value"] == -2.0 and m["u4"]["best_pick"]["player_name"] == "Tight One"
+    assert rd["best_rookies"][0]["player_name"] == "Wide One"
+    # the startup draft is not a rookie draft
+    assert {d["draft_id"] for d in rd["drafts"]} == {"D26", "D25r"}
+
+
+def test_rookie_drafts_without_points_say_so():
+    chain = _chain()
+    none = {w: [dict(m, players_points={}) for m in ms] for w, ms in WEEKS.items()}
+    rd = R.rookie_drafts(chain, {"L1": none}, PLAYERS)
+    assert rd["available"] is False and rd["reason"] == "no_points" and rd["n_drafts"] == 2 and rd["n_graded"] == 0
+    assert R.rookie_drafts([], {}, PLAYERS)["available"] is False
+
+
+def test_trades_sides_points_since_and_values():
+    tr = R.trades(LEAGUE, ROSTERS, USERS, WEEKS, TRANSACTIONS, PLAYERS, value_of=lambda sid: {"w1": 5000.0}.get(sid))
+    assert tr["n"] == 1
+    t = tr["rows"][0]
+    sides = {s["roster_id"]: s for s in t["sides"]}
+    # w1 to team 1 in week 1: points after = 80 + 110 + 200 = 390; r1 to team 3: 70 + 110.5 + 10 = 190.5
+    assert sides[1]["points_since"] == 390.0 and sides[3]["points_since"] == 190.5
+    assert t["hindsight_winner_roster_id"] == 1
+    assert sides[1]["dynasty_value"] == 5000 and sides[3]["dynasty_value"] is None and sides[3]["unvalued"] == 2  # r1 + a pick
+    assert sides[3]["picks"][0]["season"] == "2027"
+
+
+def test_history_across_the_chain_with_champion_from_next_season():
+    hi = R.history(_chain())
+    assert hi["available"] and hi["n_seasons"] == 2 and [s["season"] for s in hi["seasons"]] == [2025, 2026]
+    s25 = hi["seasons"][0]
+    assert s25["champion_known"] and s25["champion_roster_id"] == 3 and s25["champion_team_name"] == "Cyclones"
+    assert hi["seasons"][1]["champion_known"] is False
+    at = {r["user_id"]: r for r in hi["all_time"]}
+    assert at["u3"]["titles"] == 1 and at["u3"]["seasons"] == 2 and at["u3"]["wins"] == 2 + 2
+    assert at["u1"]["points_for"] == 201.0 + 301.5
+
+
+def test_build_marks_the_viewer_and_carries_every_section():
+    out = R.build(LEAGUE, ROSTERS, USERS, WEEKS, TRANSACTIONS, PLAYERS, _chain(), team=2)
+    assert out["you"]["team_name"] == "Bob" and out["teams"] == 4 and out["weeks_scored"] == [1, 2, 3, 4]
+    assert out["regular_season_done"] is True
+    for k in ("standings", "chaos", "waivers", "positions", "mvp", "rookie_drafts", "trades", "shame", "history"):
+        assert out[k]["available"], k
+    titles = [s["title"] for s in out["superlatives"]]
+    assert "Draft Guru" in titles and "Robbed" in titles and "Waiver Shark" in titles

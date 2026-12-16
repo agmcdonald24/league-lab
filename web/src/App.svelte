@@ -52,6 +52,7 @@
   dynasty: () => import("./routes/Dynasty.svelte"), // ---- DY-3: dynasty values from DynastyProcess
   rookies: () => import("./routes/Rookies.svelte"), // ---- DY-5: the dynasty rookie board
   prospects: () => import("./routes/Prospects.svelte"), // ---- DY-7: our prospect board
+  recap: () => import("./routes/Recap.svelte"), // ---- DY-2: the season recap
   } as const;
   type LazyName = keyof typeof LAZY;
   const isLazy = (n: string): n is LazyName => n in LAZY;

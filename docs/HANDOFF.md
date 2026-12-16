@@ -84,8 +84,15 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   `docs/ROOKIE_MODEL.md`. The finding is the brake: draft pick alone beats every college feature held out (2018–2023
   classes, 437 players); do not let a college-stats ranking onto a page as a prediction. The inputs (~900 MB) are
   downloaded, not committed (`ROOKIE_DATA_DIR`); `out/dataset.csv` is.
-  **Next is DY-2, the season recap, on demand** (Andrew: "Recap on demand"), then DY-4's open half (owned picks from
-  Sleeper's `traded_picks`) and the FantasyPros link on the board when the rookie page opens.
+  **DY-2 the same day: the season recap, on demand** (`src/league_lab/recap.py` pure, `GET /api/recap`, `/recap`
+  under Research), with the feature Andrew relayed — rookie drafts graded in hindsight per pick and per manager. The
+  traps: every section has its own `available` and `basis` (Sleeper does not always carry `starters` or
+  `players_points`; the fixtures show both states); the moves are read through the current `leg`, the weeks through
+  `last_scored_leg`; the first season's biggest draft is the startup and a short second one is a rookie draft
+  (`draft_kind` alone calls every first-season draft a startup); a prior season's weeks are read only when Sleeper
+  still serves them, and the grades say which seasons were counted. Not seen on a live league. **Next**: Andrew on
+  `/recap` with his dynasty league, then DY-4's open half (owned picks from Sleeper's `traded_picks`), the recap's
+  shareable image, and the FantasyPros link on the board when the rookie page opens.
 
 ## The tasks, in order (details and acceptance in `docs/PROJECT_PLAN.md` § Iteration 9b)
 

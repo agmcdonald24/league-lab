@@ -1222,6 +1222,18 @@ cells; their labels:
 | no board | "The rookie board is not available right now." + "The board is read from DynastyProcess once a day; the last copy is used when the read fails. None has been read yet." | 0 rookies in a tile |
 <!-- ---- end DY-4 / DY-5 -->
 
+## The season recap (DY-2, Iteration 39, 2026-12-16; `src/league_lab/recap.py`, `api/league_lab_api/recap.py`, `routes/Recap.svelte`; docs/DYNASTY.md § 5)
+
+| Where | Words | Never |
+|---|---|---|
+| the answer | "2 weeks scored, the regular season is still going: this is the story so far. Team 8 leads at 2–0 with 285 points. You are Team 3. Built from Sleeper the moment you opened it." | "final" before the regular season is done |
+| a section's basis (code: `basis`, `basis_words`) | "from the starters' points each week" · "from every rostered player's points each week (Sleeper did not carry who started)" · "Not available: no player points: Sleeper did not carry them for these weeks." | a position total of 0 for a week Sleeper did not score |
+| the rookie-draft grade (code: `value`, `hindsight_rank`, `grade`) | "value = pick number − hindsight rank" · "+2 slots per pick · 2 of 2 hits · best: Wide One (WR, 2026 pick 3)" · "graded on 2026" · "Not graded: the 2025 draft (no player points)" | "the best drafter" when no draft is graded; a grade for a draft with no points |
+| steals and busts (code: `steals`, `busts`) | "Steals: Wide One (pick 3, +2, Anvils)" · "Busts: Tight One (pick 2, −2, Dunes)" (first-round picks below their slot only) | "bust" for a late pick that merely missed |
+| a trade's hindsight (code: `points_since`, `hindsight_winner_team_name`) | "Anvils ahead by points since" · "points since: not known" · "value 5,237" (today's DynastyProcess price, the flavour named) | the price on the day of the trade (we do not have it) |
+| the champion (code: `champion_known`) | "Champions: 2024: not known · 2025: Cyclones" · "Sleeper names a season's champion only once the next season's league exists." | a champion inferred from the standings |
+| luck (code: `luck_wins`) | "+0.9 wins over what the points deserved" · "−0.7 wins against what the points deserved" | "lucky" on a luck inside ±0.5 |
+
 ## Our board for the next class (DY-7, Iteration 39, 2026-12-16; `src/league_lab/prospects.py`, `api/league_lab_api/prospects.py`, `routes/Prospects.svelte`; docs/DYNASTY.md § 4b)
 
 | Where | Words | Never |

@@ -570,6 +570,46 @@ test("Prospects: our board for the next class — our ranks first, the seed belo
   if (!isMobile) await expect(page.getByTestId("prospects-list")).toContainText("Per game");
 });
 
+test("Recap: the standings first, every section says its basis, the rookie drafts said when none, your rows marked", async ({ page }, info) => {
+  // ---- DY-2 (Iteration 39): the season recap on the Test League (two scored weeks with player points, no starters,
+  // a redraft chain: no rookie draft to grade), from web/fixtures/recap_<league>.json
+  await page.goto(`/recap?league=${TEST_LEAGUE}&team=3`);
+  await expect(page.getByTestId("recap-head")).toContainText("Test League: the 2026 season recap");
+  await expect(page.getByTestId("recap-answer")).toContainText("2 weeks scored, the regular season is still going");
+  await expect(page.getByTestId("recap-answer")).toContainText("You are Team 3.");
+  await expect(page.getByTestId("tile-weeks").getByTestId("stat-value")).toHaveText("2");
+  await expect(page.getByTestId("tile-teams").getByTestId("stat-value")).toHaveText("10");
+  await expect(page.getByTestId("tile-trades").getByTestId("stat-value")).toHaveText("1");
+  await expect(page.getByTestId("standing-row")).toHaveCount(10);
+  await expect(page.locator('[data-testid="standing-row"][data-you]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="standing-row"][data-you]')).toContainText("Team 3");
+  await expect(page.getByTestId("recap-chaos")).toContainText("Closest game");
+  await expect(page.getByTestId("recap-positions")).toContainText("every rostered player's points each week (Sleeper did not carry who started)");
+  await expect(page.getByTestId("pos-row")).toHaveCount(10);
+  await expect(page.getByTestId("recap-mvp")).toContainText("Josh Allen");
+  await expect(page.getByTestId("mvp-row")).toHaveCount(10);
+  await expect(page.getByTestId("recap-waivers")).toContainText("18 adds this season");
+  await expect(page.getByTestId("recap-trades")).toContainText("1 trade this season");
+  await expect(page.getByTestId("trade-row")).toContainText("De'Von Achane");
+  await expect(page.getByTestId("trade-row")).toContainText("points since: not known"); // the trade is in the current, unscored week
+  await expect(page.getByTestId("rookies-unavailable")).toHaveText("This league's chain has no rookie draft to grade.");
+  await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not carry who started");
+  await expect(page.getByTestId("history-row")).toHaveCount(11); // ten managers now and one who left (Old Manager)
+  await expect(page.getByTestId("recap-history")).toContainText("3 seasons in this league's history");
+  await expect(page.getByTestId("superlative").first()).toContainText("The Juggernaut");
+  await expect(page.getByTestId("sub-recap")).toBeVisible();
+  await noSidewaysScroll(page);
+  await shot(page, "recap", info.project.name);
+  // the house dynasty league: no player points at all — the sections built on them say so
+  await page.goto(dyn("/recap"));
+  await expect(page.getByTestId("recap-answer")).toContainText("2 weeks scored");
+  await expect(page.getByTestId("standing-row")).toHaveCount(12);
+  await expect(page.getByTestId("positions-unavailable")).toContainText("no player points");
+  await expect(page.getByTestId("mvp-unavailable")).toContainText("no player points");
+  await expect(page.getByTestId("recap-waivers")).toContainText("What the pickups scored is not known");
+  await expect(page.getByTestId("trade-row")).toHaveCount(4);
+});
+
 test("Dynasty: the answer first, the list in the league's flavour, your rows marked, the roster totals, the picks", async ({ page, isMobile }, info) => {
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("dynasty-answer")).toContainText("Values in one quarterback (this league starts one quarterback)");

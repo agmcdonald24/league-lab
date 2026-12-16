@@ -23859,3 +23859,67 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   combine coverage about two thirds; the "a few" set was chosen on the same classes it was scored on.
 * **Next**: a mock-draft or FantasyPros-order stand-in for the pick so the model can be scored pre-draft; the
   2024–2025 classes as an out-of-time check of a frozen small model; then, only then, anything on a page.
+
+## DY-2 — the season recap, on demand, with rookie drafts graded in hindsight (2026-12-16, Wednesday evening; one developer, cloud sandbox)
+
+* **Why**: Andrew: "Continue with the recap. One feature that was just requested for dynasty was tracking rookie
+  drafts and grading in hindsight the best drafted rookies as well as the teams who tend to draft the best rookies."
+  Earlier: "Recap on demand."
+* **Plan sections**: PROJECT_PLAN § Iteration 39 DY-2 (first build); `docs/DYNASTY.md` § 5 (the "built" table).
+* **Files changed**: `src/league_lab/recap.py` (new), `tests/test_dy2_recap.py` (new, 10), `api/league_lab_api/recap.py`
+  (new), `api/league_lab_api/main.py` (the router after prospects, `require_auth` + `needs_league`),
+  `api/league_lab_api/ratelimit.py` (`RESEARCH_EXACT | {"/api/recap"}`), `api/tests/test_dy2.py` (new, 8),
+  `web/fixtures/recap_9000000000000000001.json` and `recap_1321941740235550720.json` (recorded), `web/src/lib/api.ts`
+  (the `Recap*` types, `recapPath`), `router.svelte.ts`, `components/TopBar.svelte` (Research sub-tab "Recap"),
+  `App.svelte` (LAZY), `routes/Recap.svelte` (new), `e2e/fixtures.ts` (`/api/recap` → the file), `e2e/fixtures.spec.ts`
+  ("Recap:"), `e2e/ib1/fixtures.spec.ts` and `e2e/ix5/fixtures.spec.ts` (+ "Recap"), `docs/DYNASTY.md`,
+  `docs/PROJECT_PLAN.md`, `docs/HANDOFF.md`, `docs/WORDS.md`, `CHANGELOG.md`, `app/whats_new.md`, `api/RELEASE`, this file.
+* **Input / output**: `recap.build(league, rosters, users, weeks, transactions, players, chain, weeks_by_league, value_of,
+  team)` → `{league_id, league_name, season, status, weeks_scored, playoff_week_start, regular_season_done, teams,
+  roster_id, you, standings, chaos, waivers, positions, mvp, rookie_drafts, trades, shame, history, superlatives}`;
+  each section `{available, words, basis / basis_words, …}`. `rookie_drafts`: `drafts[]` (`season`, `available`,
+  `seasons_counted`, `rows[]` with `pick_no, round, user_id, team_name, player_name, position, points_since,
+  hindsight_rank, value, hit`, `steals`, `busts`, `best`), `managers[]` (`picks, avg_value, hits, hit_rate, r1_picks,
+  r1_hits, best_pick, worst_pick, rank, grade`), `best_rookies[]`, `seasons_counted`, `n_drafts`, `n_graded`.
+  `GET /api/recap?league=&team=` → the same plus `available`, `values_source`, `on_demand {weeks_fetched,
+  transaction_rounds, seasons_in_chain, prior_seasons_with_weeks, seconds}`.
+* **Commands**: `uv run pytest tests/test_dy2_recap.py` · `cd api && LEAGUE_LAB_DATABASE_URL=… uv run pytest tests/test_dy2.py`
+  · `uv run ruff check …` · `cd web && npm run lint && npm run build && npx playwright test -c playwright.fixtures.config.ts -g "Recap:"`
+  · `scripts/gate.sh` · `scripts/copy_standard.py --check`.
+* **Evidence**:
+  * root `tests/test_dy2_recap.py` on a synthetic four-team league (three regular weeks with player points and starters,
+    a playoff week, two byes, a failed claim, a trade with a pick) and a two-season chain (startup + rookie draft in
+    2025, rookie draft in 2026): standings 1–2 / 320 / 285.5 for the Anvils with all-play 4 and luck as the League
+    screen; the closest game by 0.5, the blowout by 70; the bench 30 left (the solver on QB/RB/WR/FLEX); waivers count
+    only complete moves, best pickup Wide Two 60 after the add; positions by starters (WR 240, the benched 30 not
+    counted), by rostered without starters (RB 70), unavailable without points; MVP Quin One 289 across three rosters;
+    the 2026 rookie draft: Wide One pick 3 → rank 1, value +2, Tight One pick 2 → rank 4, value −2; the 2025 draft
+    graded on 2026's points only and saying so; managers Cy A (+1.0), Ann B (+0.5), Bob D, Dee F; the startup not a
+    rookie draft; no points → `reason: no_points`; trades: 390 vs 190.5 points since, value 5,000 vs none with two
+    unvalued; history: the 2025 champion from 2026's `latest_league_winner_roster_id`, 2026's not known. 10 passed.
+  * api `tests/test_dy2.py` in fixture mode: the Test League (`last_scored_leg` 2: two weeks, ten rows, player points
+    without starters → positions `basis: rostered`, MVP Josh Allen 76.5, 18 adds, one trade in week 3 with "points
+    since" unknown and DynastyProcess values 5,237 / 1,369, bench unavailable, a redraft chain → `no_rookie_draft`,
+    three seasons of history, `transaction_rounds` 3); the house dynasty league (no player points: positions and MVP
+    unavailable, pickups' points unknown, 4 trades with no points since); the cache (no second Sleeper read for a
+    team the standings know), team 99 → 404, `ref:half` → `needs_league`, `mfl:` → `reason: provider`, an unknown
+    league → 404; the two recordings. 8 passed.
+  * web: `npm run lint` 224 files 0 errors 0 warnings; `npm run build` ok; fixtures e2e "Recap:" ×2 (phone and
+    desktop), ib1 four-tabs ×2 and ix5 sub-tabs green with "Recap" added; the two screenshots reviewed (desktop: two
+    columns — standings, chaos, positional war, rookie drafts left; MVPs, arms race, trade market, shame, history,
+    method right; phone: one column, no sideways scroll; the viewer's rows in the accent color; eleven history rows
+    because one manager left).
+  * `scripts/gate.sh`, `copy_standard.py --check`: see the commit's run below (recorded before the commit).
+* **Data partitions touched**: none (no database read or written; the recap is Sleeper on demand).
+* **Unresolved limitations**: (1) not seen on a live league — the sandbox has no Sleeper; the rookie-draft grades
+  need a dynasty chain whose seasons carry `players_points`, which the fixtures do not have (the cross-season path
+  is covered by the synthetic unit test only); (2) a pick's points count only the seasons Sleeper still serves and the
+  page says which; a player cut and re-added elsewhere still counts (his points are his, whoever rostered him) — the
+  plan's "rostered weeks only" was not built: the draft's hindsight is the player's production, not the drafter's
+  keeping of him; (3) hits use the first round's size as N: a 12-team draft grades a top-12 finish a hit; (4) the
+  champion is only known from the next season's league; the current season's never; (5) dynasty value on a trade is
+  today's price, not the day's; (6) no shareable image; (7) the memo holds 64 leagues an hour; a six-season chain
+  costs ~18 matchup calls per prior season on the first open (`on_demand.seconds` is in the answer; not measured
+  live).
+* **Next**: Andrew opens `/recap` on his dynasty league and on the Test League; DY-4's open half (`traded_picks`);
+  the recap's shareable image; the first nightly's `prospects.board` seed on Neon.

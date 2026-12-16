@@ -1,0 +1,741 @@
+"""DY-2 (Iteration 39) — the season recap, built on demand from Sleeper's shapes (docs/DYNASTY.md § 5).
+
+Pure functions: nothing here reads the network or a database. ``build`` takes the league, its rosters and users,
+the scored weeks (``{week: [matchup, ...]}``), the season's transactions, Sleeper's player directory, the league's
+chain (``draft_intel.fetch_chain`` records, newest first) with any prior seasons' weeks, and an optional dynasty
+value lookup, and returns the sections the Recap screen draws — each one a plain dict with its own ``basis`` and
+``available`` so that a thing the data cannot support is said, never shown as 0 (AGENTS.md rule 5):
+
+* **standings** — the regular season (weeks before ``playoff_week_start``; a bye has no ``matchup_id``): wins,
+  losses, points for and against, the all-play record and luck (wins − games × all-play rate: the League screen's rule).
+* **chaos** — the highest and lowest weeks, the closest game, the biggest blowout, the luckiest and unluckiest, the
+  steadiest and the wildest (standard deviation of weekly points).
+* **waivers** — claims and free-agent adds per team, FAAB spent, the biggest bid, and the best pickups: a player's
+  points for the roster that added him in the weeks after the add (needs ``players_points``).
+* **positions** — points by position per team: from the starters when Sleeper carries them (``basis`` "starters"),
+  else from every rostered player's points ("rostered"); the league's leader at each position.
+* **mvp** — each team's top scorer and his share of the team's points; the league's top players.
+* **rookie_drafts** — the chain's rookie drafts graded in hindsight: each pick's points since the draft (the draft
+  season's weeks and every later season the chain has), the hindsight rank among the class, the value over slot
+  (pick number − hindsight rank: positive is a steal), the steals and the busts, the best rookies, and each
+  manager's record across the drafts (average value, hits, best pick). Says which seasons were counted.
+* **trades** — every trade: the sides, each side's points since the trade (the hindsight winner) and, when a value
+  lookup is given, each side's dynasty value today.
+* **shame** — the worst week, the heaviest loss, the most points scored in a loss, the fewest in a win, and the
+  points left on the bench against the best legal lineup (``lineup.solve``, starters needed).
+* **history** — the chain's seasons: each manager's record and points from Sleeper's roster settings, the champion
+  when the next season's league names him, and the all-time table.
+* **superlatives** — one-line awards drawn from the sections above.
+
+Identity: Sleeper ids everywhere; names from the directory, the id when the directory does not know him.
+"""
+
+from __future__ import annotations
+
+import statistics
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
+
+from . import draft_intel as DI
+from . import lineup as LU
+
+POSITIONS = ("QB", "RB", "WR", "TE", "K", "DEF")
+OTHER = "other"
+TOP_N = 10
+BASIS_WORDS = {
+    "starters": "the starters' points each week",
+    "rostered": "every rostered player's points each week (Sleeper did not carry who started)",
+    "none": "no player points: Sleeper did not carry them for these weeks",
+}
+UNAVAILABLE = {"available": False}
+
+
+# ------------------------------------------------------------------------------------------------ helpers
+def _f(v: Any) -> float:
+    try:
+        return float(v or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _int(v: Any) -> int | None:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _round(v: float | None, nd: int = 2) -> float | None:
+    return None if v is None else round(float(v), nd)
+
+
+def team_names(rosters: Iterable[Mapping], users: Iterable[Mapping]) -> dict[int, dict]:
+    """roster_id → {team_name, manager_name, user_id} (the League screen's rule: the user's team name, else his
+    display name, else "Team <roster>")."""
+    by_user = {str(u.get("user_id")): u for u in users if u.get("user_id") is not None}
+    out: dict[int, dict] = {}
+    for r in rosters:
+        rid = _int(r.get("roster_id"))
+        if rid is None:
+            continue
+        u = by_user.get(str(r.get("owner_id") or ""), {})
+        team = ((u.get("metadata") or {}).get("team_name") or "").strip()
+        disp = (u.get("display_name") or "").strip()
+        out[rid] = {"team_name": team or disp or f"Team {rid}", "manager_name": disp or team or f"Team {rid}",
+                    "user_id": str(r.get("owner_id") or "") or None}
+    return out
+
+
+def player_name(players: Mapping, sid: Any) -> str:
+    p = players.get(str(sid)) or {}
+    return (p.get("full_name") or " ".join(str(p.get(k) or "") for k in ("first_name", "last_name")).strip()
+            or str(sid))
+
+
+def player_position(players: Mapping, sid: Any) -> str:
+    p = players.get(str(sid)) or {}
+    pos = str(p.get("position") or "").upper()
+    if pos in POSITIONS:
+        return pos
+    if str(sid).isalpha() and 2 <= len(str(sid)) <= 3:
+        return "DEF"                                            # Sleeper's defenses are team codes
+    return OTHER
+
+
+def regular_weeks(league: Mapping, weeks: Mapping[int, list]) -> dict[int, list]:
+    pws = _int((league.get("settings") or {}).get("playoff_week_start")) or 99
+    return {int(w): ms for w, ms in weeks.items() if int(w) < pws and ms}
+
+
+def games(league: Mapping, weeks: Mapping[int, list]) -> list[dict]:
+    """One row per roster per regular-season week with an opponent: points, opponent, result, margin."""
+    out = []
+    for w, ms in sorted(regular_weeks(league, weeks).items()):
+        by_mid: dict = defaultdict(list)
+        for m in ms:
+            if m.get("matchup_id") is not None:
+                by_mid[m["matchup_id"]].append(m)
+        for m in ms:
+            if m.get("matchup_id") is None:
+                continue
+            opp = next((o for o in by_mid[m["matchup_id"]] if o.get("roster_id") != m.get("roster_id")), None)
+            if opp is None:
+                continue
+            pts, op = _round(_f(m.get("points"))), _round(_f(opp.get("points")))
+            out.append({"week": w, "roster_id": int(m["roster_id"]), "points": pts, "opponent_roster_id": int(opp["roster_id"]),
+                        "opponent_points": op, "result": "W" if pts > op else "L" if pts < op else "T",
+                        "margin": _round(pts - op)})
+    return out
+
+
+def points_by_player(weeks: Mapping[int, list], *, since_week: int = 0, through: Mapping[int, list] | None = None
+                     ) -> tuple[dict[tuple[int, str], float], dict[str, float], bool]:
+    """(per (roster, player) points, per player points, any_points) from ``players_points`` over the weeks given
+    (every scored week, playoffs included: a player's season is his whole season) at or after ``since_week``."""
+    per_roster: dict[tuple[int, str], float] = defaultdict(float)
+    per_player: dict[str, float] = defaultdict(float)
+    any_points = False
+    for w, ms in weeks.items():
+        if int(w) < since_week:
+            continue
+        for m in ms:
+            pp = m.get("players_points") or {}
+            if pp:
+                any_points = True
+            rid = _int(m.get("roster_id"))
+            for sid, v in pp.items():
+                per_roster[(rid, str(sid))] += _f(v)
+                per_player[str(sid)] += _f(v)
+    return per_roster, per_player, any_points
+
+
+# ------------------------------------------------------------------------------------------------ sections
+def standings(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list]) -> dict:
+    names = team_names(rosters, users)
+    g = games(league, weeks)
+    if not g:
+        return {**UNAVAILABLE, "reason": "no_weeks", "words": "No regular-season week has been scored yet.", "rows": []}
+    by_r: dict[int, list] = defaultdict(list)
+    for x in g:
+        by_r[x["roster_id"]].append(x)
+    # all-play: each week every roster's score against every other's
+    by_w: dict[int, dict[int, float]] = defaultdict(dict)
+    for x in g:
+        by_w[x["week"]][x["roster_id"]] = x["points"]
+    ap: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for _w, pts in by_w.items():
+        for rid, p in pts.items():
+            for o, q in pts.items():
+                if o == rid:
+                    continue
+                ap[rid][0 if p > q else 1 if p < q else 2] += 1
+    rows = []
+    for rid in sorted(set(by_r) | set(names)):
+        gs = by_r.get(rid, [])
+        pf = sum(x["points"] for x in gs)
+        pa = sum(x["opponent_points"] for x in gs)
+        wins = sum(1 for x in gs if x["result"] == "W")
+        a = ap.get(rid, [0, 0, 0])
+        tot = sum(a)
+        rate = (a[0] + 0.5 * a[2]) / tot if tot else None
+        pts = [x["points"] for x in gs]
+        rows.append({"roster_id": rid, **names.get(rid, {"team_name": f"Team {rid}", "manager_name": f"Team {rid}", "user_id": None}),
+                     "wins": wins, "losses": sum(1 for x in gs if x["result"] == "L"), "ties": sum(1 for x in gs if x["result"] == "T"),
+                     "games": len(gs), "points_for": _round(pf), "points_against": _round(pa),
+                     "avg_points": _round(pf / len(gs)) if gs else None,
+                     "stddev_points": _round(statistics.stdev(pts)) if len(pts) > 1 else None,
+                     "best_week": max(pts) if pts else None, "worst_week": min(pts) if pts else None,
+                     "all_play_wins": a[0], "all_play_losses": a[1], "all_play_ties": a[2],
+                     "all_play_pct": _round(rate, 4), "expected_wins": _round(len(gs) * rate) if rate is not None else None,
+                     "luck_wins": _round(wins - len(gs) * rate) if rate is not None else None})
+    rows.sort(key=lambda r: (-r["wins"], -(r["points_for"] or 0), r["roster_id"]))
+    for i, r in enumerate(rows, 1):
+        r["standing"] = i
+    n_weeks = len(by_w)
+    return {"available": True, "rows": rows, "weeks": n_weeks, "words": f"{n_weeks} regular-season week{'s' if n_weeks != 1 else ''} scored."}
+
+
+def chaos(league: Mapping, st: Mapping, weeks: Mapping[int, list]) -> dict:
+    if not st.get("available"):
+        return {**UNAVAILABLE, "reason": "no_weeks"}
+    g = games(league, weeks)
+    name = {r["roster_id"]: r["team_name"] for r in st["rows"]}
+
+    def row(x: Mapping) -> dict:
+        return {"roster_id": x["roster_id"], "team_name": name.get(x["roster_id"]), "week": x["week"], "points": x["points"],
+                "opponent_roster_id": x["opponent_roster_id"], "opponent_team_name": name.get(x["opponent_roster_id"]),
+                "opponent_points": x["opponent_points"], "margin": x["margin"]}
+    hi, lo = max(g, key=lambda x: x["points"]), min(g, key=lambda x: x["points"])
+    decided = [x for x in g if x["result"] == "W"]
+    closest = min(decided, key=lambda x: x["margin"]) if decided else None
+    blowout = max(decided, key=lambda x: x["margin"]) if decided else None
+    luck = [r for r in st["rows"] if r.get("luck_wins") is not None]
+    steady = [r for r in st["rows"] if r.get("stddev_points") is not None]
+    out = {"available": True, "highest_week": row(hi), "lowest_week": row(lo),
+           "closest_game": row(closest) if closest else None, "biggest_blowout": row(blowout) if blowout else None,
+           "luckiest": max(luck, key=lambda r: r["luck_wins"]) if luck else None,
+           "unluckiest": min(luck, key=lambda r: r["luck_wins"]) if luck else None,
+           "steadiest": min(steady, key=lambda r: r["stddev_points"]) if steady else None,
+           "wildest": max(steady, key=lambda r: r["stddev_points"]) if steady else None,
+           "all_scores": sorted((x["points"] for x in g), reverse=True)}
+    out["words"] = (f"The week of the season: {out['highest_week']['team_name']} with {hi['points']:.2f} in week {hi['week']}. "
+                    f"The floor: {out['lowest_week']['team_name']} with {lo['points']:.2f} in week {lo['week']}.")
+    if closest:
+        out["words"] += f" Closest game: {name.get(closest['roster_id'])} over {name.get(closest['opponent_roster_id'])} by {closest['margin']:.2f} in week {closest['week']}."
+    return out
+
+
+def waivers(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping) -> dict:
+    names = team_names(rosters, users)
+    per: dict[int, dict] = {rid: {"roster_id": rid, **n, "claims": 0, "free_agent_adds": 0, "drops": 0, "faab_spent": 0,
+                                  "biggest_bid": None} for rid, n in names.items()}
+    adds: list[dict] = []
+    for t in transactions:
+        kind = str(t.get("type") or "")
+        if kind not in ("waiver", "free_agent") or str(t.get("status") or "complete") != "complete":
+            continue
+        bid = _int((t.get("settings") or {}).get("waiver_bid")) or 0
+        leg = _int(t.get("leg")) or 0
+        for sid, rid in (t.get("adds") or {}).items():
+            rid = _int(rid)
+            if rid is None:
+                continue
+            p = per.setdefault(rid, {"roster_id": rid, "team_name": f"Team {rid}", "manager_name": f"Team {rid}", "user_id": None,
+                                     "claims": 0, "free_agent_adds": 0, "drops": 0, "faab_spent": 0, "biggest_bid": None})
+            p["claims" if kind == "waiver" else "free_agent_adds"] += 1
+            if kind == "waiver":
+                p["faab_spent"] += bid
+                if bid and (p["biggest_bid"] is None or bid > p["biggest_bid"]["bid"]):
+                    p["biggest_bid"] = {"bid": bid, "sleeper_player_id": str(sid), "player_name": player_name(players, sid), "week": leg}
+            adds.append({"roster_id": rid, "team_name": p["team_name"], "sleeper_player_id": str(sid),
+                         "player_name": player_name(players, sid), "position": player_position(players, sid),
+                         "kind": kind, "bid": bid if kind == "waiver" else None, "week": leg})
+        for _sid, rid in (t.get("drops") or {}).items():
+            rid = _int(rid)
+            if rid in per:
+                per[rid]["drops"] += 1
+    # the best pickups: the player's points for that roster in the weeks after the add
+    best: list[dict] = []
+    any_points = False
+    for a in adds:
+        per_roster, _pp, has = points_by_player(weeks, since_week=a["week"] + 1)
+        any_points = any_points or has
+        pts = per_roster.get((a["roster_id"], a["sleeper_player_id"]))
+        a["points_after"] = _round(pts) if has else None
+        if has and pts:
+            best.append(a)
+    best.sort(key=lambda a: -(a["points_after"] or 0))
+    seen: set[tuple[int, str]] = set()
+    uniq = []
+    for a in best:
+        k = (a["roster_id"], a["sleeper_player_id"])
+        if k not in seen:
+            seen.add(k)
+            uniq.append(a)
+    rows = sorted(per.values(), key=lambda p: (-(p["claims"] + p["free_agent_adds"]), p["roster_id"]))
+    bids = [p["biggest_bid"] | {"roster_id": p["roster_id"], "team_name": p["team_name"]} for p in per.values() if p["biggest_bid"]]
+    out = {"available": bool(adds), "rows": rows, "moves": len(adds),
+           "biggest_bid": max(bids, key=lambda b: b["bid"]) if bids else None,
+           "best_pickups": uniq[:TOP_N], "pickups_basis": "players_points" if any_points else "none",
+           "most_active": rows[0] if rows and (rows[0]["claims"] + rows[0]["free_agent_adds"]) else None}
+    if not adds:
+        out["words"] = "No waiver claim or free-agent add this season."
+    else:
+        ma = out["most_active"]
+        out["words"] = f"{len(adds)} adds this season; the most active: {ma['team_name']} with {ma['claims'] + ma['free_agent_adds']}."
+        if out["biggest_bid"]:
+            b = out["biggest_bid"]
+            out["words"] += f" Biggest bid: {b['team_name']}, {b['bid']} on {b['player_name']} in week {b['week']}."
+        if uniq:
+            out["words"] += f" Best pickup: {uniq[0]['player_name']} for {uniq[0]['team_name']}, {uniq[0]['points_after']:.1f} points after the add."
+        elif not any_points:
+            out["words"] += " What the pickups scored is not known: Sleeper carried no player points for these weeks."
+    return out
+
+
+def positions(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], players: Mapping) -> dict:
+    names = team_names(rosters, users)
+    reg = regular_weeks(league, weeks)
+    has_starters = any(m.get("starters") for ms in reg.values() for m in ms)
+    has_points = any(m.get("players_points") for ms in reg.values() for m in ms)
+    if not has_points:
+        return {**UNAVAILABLE, "reason": "no_player_points", "basis": "none", "basis_words": BASIS_WORDS["none"], "rows": []}
+    basis = "starters" if has_starters else "rostered"
+    per: dict[int, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    for _w, ms in reg.items():
+        for m in ms:
+            rid = _int(m.get("roster_id"))
+            pp = m.get("players_points") or {}
+            ids = [str(s) for s in (m.get("starters") or []) if s and str(s) != "0"] if basis == "starters" else list(pp)
+            for sid in ids:
+                per[rid][player_position(players, sid)] += _f(pp.get(sid))
+    rows = []
+    for rid, n in names.items():
+        d = per.get(rid, {})
+        tot = sum(d.values())
+        rows.append({"roster_id": rid, **n, "total": _round(tot), **{p: _round(d.get(p, 0.0)) for p in POSITIONS + (OTHER,)},
+                     "shares": {p: _round(d.get(p, 0.0) / tot, 4) if tot else None for p in POSITIONS}})
+    rows.sort(key=lambda r: -(r["total"] or 0))
+    leaders = {p: max(rows, key=lambda r: r[p] or 0) for p in POSITIONS if any((r[p] or 0) > 0 for r in rows)}
+    out = {"available": True, "basis": basis, "basis_words": BASIS_WORDS[basis], "rows": rows,
+           "leaders": {p: {"roster_id": r["roster_id"], "team_name": r["team_name"], "points": r[p]} for p, r in leaders.items()}}
+    parts = [f"{p}: {r['team_name']} ({r[p]:.0f})" for p, r in leaders.items() if p in ("QB", "RB", "WR", "TE")]
+    out["words"] = ("Who won each position, by " + out["basis_words"] + " — " + "; ".join(parts) + ".") if parts else "No position totals."
+    return out
+
+
+def mvp(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], players: Mapping) -> dict:
+    names = team_names(rosters, users)
+    reg = regular_weeks(league, weeks)
+    per_roster, per_player, has = points_by_player(reg)
+    if not has:
+        return {**UNAVAILABLE, "reason": "no_player_points", "basis_words": BASIS_WORDS["none"], "rows": [], "top": []}
+    team_tot: dict[int, float] = defaultdict(float)
+    for (rid, _sid), v in per_roster.items():
+        team_tot[rid] += v
+    rows = []
+    for rid, n in names.items():
+        mine = [(sid, v) for (r, sid), v in per_roster.items() if r == rid]
+        if not mine:
+            rows.append({"roster_id": rid, **n, "player": None})
+            continue
+        sid, v = max(mine, key=lambda x: x[1])
+        rows.append({"roster_id": rid, **n, "player": {"sleeper_player_id": sid, "player_name": player_name(players, sid),
+                                                      "position": player_position(players, sid), "points": _round(v),
+                                                      "share": _round(v / team_tot[rid], 4) if team_tot[rid] else None}})
+    rows.sort(key=lambda r: -((r["player"] or {}).get("points") or 0))
+    # the league's top players: where he scored the most (a traded player is split; the biggest share names the team)
+    where: dict[str, tuple[int, float]] = {}
+    for (rid, sid), v in per_roster.items():
+        if sid not in where or v > where[sid][1]:
+            where[sid] = (rid, v)
+    top = [{"sleeper_player_id": sid, "player_name": player_name(players, sid), "position": player_position(players, sid),
+            "points": _round(v), "roster_id": where[sid][0], "team_name": names.get(where[sid][0], {}).get("team_name")}
+           for sid, v in sorted(per_player.items(), key=lambda x: -x[1])[:TOP_N]]
+    out = {"available": True, "rows": rows, "top": top, "basis_words": "every rostered player's points, regular season"}
+    if top:
+        t = top[0]
+        out["words"] = f"The league's MVP by points: {t['player_name']} ({t['position']}, {t['team_name']}), {t['points']:.1f}."
+        lead = rows[0]
+        if lead.get("player") and lead["player"]["share"]:
+            out["words"] += f" The most carried team: {lead['team_name']}, {lead['player']['share'] * 100:.0f}% of its points from {lead['player']['player_name']}."
+    return out
+
+
+def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, list]], players: Mapping) -> dict:
+    """The chain's rookie drafts graded in hindsight. ``weeks_by_league``: league id → its scored weeks (the current
+    season's and any prior season's the caller could read; a missing season is simply not counted and said)."""
+    if not chain:
+        return {**UNAVAILABLE, "reason": "no_chain", "drafts": [], "managers": [], "best_rookies": []}
+    ordered = sorted(chain, key=lambda s: _int(s["league"].get("season")) or 0)
+    oldest = _int(ordered[0]["league"].get("season")) or 0
+    # points per player per season (whole season, playoffs included) for every season we have weeks for
+    season_pts: dict[int, dict[str, float]] = {}
+    for rec in ordered:
+        lid = str(rec["league"].get("league_id") or "")
+        wk = weeks_by_league.get(lid) or {}
+        _pr, pp, has = points_by_player(wk)
+        if has:
+            season_pts[_int(rec["league"].get("season")) or 0] = dict(pp)
+    seasons_counted = sorted(season_pts)
+    drafts_out: list[dict] = []
+    mgr: dict[str, dict] = defaultdict(lambda: {"picks": 0, "value": 0.0, "hits": 0, "r1_picks": 0, "r1_hits": 0,
+                                                 "best": None, "worst": None, "drafts": 0, "names": {}})
+    all_picks: list[dict] = []
+    for rec in ordered:
+        lg = rec["league"]
+        season = _int(lg.get("season")) or 0
+        names = DI._names(rec.get("users") or [])
+        owner = DI._owner_by_roster(rec.get("rosters") or [])
+        drafts = rec.get("drafts") or []
+        most = max((_int((d.get("settings") or {}).get("rounds")) or 0 for d in drafts), default=0)
+        for d in drafts:
+            # the first season's startup is its biggest draft; a short second draft that season is the rookie draft
+            rounds = _int((d.get("settings") or {}).get("rounds")) or 0
+            first = season == oldest and (len(drafts) == 1 or rounds == most)
+            if DI.draft_kind(lg, d, first_season=first) != "rookie":
+                continue
+            picks = rec["picks"].get(str(d.get("draft_id")), []) or []
+            if not picks:
+                continue
+            later = [s for s in seasons_counted if s >= season]
+            if not later:
+                drafts_out.append({"draft_id": str(d.get("draft_id")), "season": season, "rounds": _int((d.get("settings") or {}).get("rounds")),
+                                   "picks": len(picks), "available": False, "reason": "no_points",
+                                   "words": f"The {season} rookie draft cannot be graded: no player points for {season} or later.",
+                                   "seasons_counted": [], "rows": []})
+                continue
+            rows = []
+            for p in sorted(picks, key=lambda p: _int(p.get("pick_no")) or 0):
+                sid = str(p.get("player_id") or "")
+                pts = sum(season_pts[s].get(sid, 0.0) for s in later)
+                uid = str(p.get("picked_by") or owner.get(_int(p.get("roster_id")) or -1) or "")
+                rows.append({"pick_no": _int(p.get("pick_no")), "round": _int(p.get("round")), "roster_id": _int(p.get("roster_id")),
+                             "user_id": uid or None, "manager_name": names.get(uid, {}).get("display_name"),
+                             "team_name": names.get(uid, {}).get("team_name"), "sleeper_player_id": sid,
+                             "player_name": DI._player_name(p) if p.get("metadata") else player_name(players, sid),
+                             "position": DI._position(p) if p.get("metadata") else player_position(players, sid),
+                             "points_since": _round(pts)})
+            order = sorted(rows, key=lambda r: (-(r["points_since"] or 0), r["pick_no"] or 0))
+            for i, r in enumerate(order, 1):
+                r["hindsight_rank"] = i
+                r["value"] = (r["pick_no"] or 0) - i
+            r1 = max(1, sum(1 for r in rows if r["round"] == 1))
+            for r in rows:
+                r["hit"] = r["hindsight_rank"] <= r1
+                r["season"] = season
+                all_picks.append(r)
+                if r["user_id"]:
+                    m = mgr[r["user_id"]]
+                    m["picks"] += 1
+                    m["value"] += r["value"]
+                    m["hits"] += int(r["hit"])
+                    m["names"] = names.get(r["user_id"], m["names"])
+                    if r["round"] == 1:
+                        m["r1_picks"] += 1
+                        m["r1_hits"] += int(r["hit"])
+                    if m["best"] is None or r["value"] > m["best"]["value"]:
+                        m["best"] = r
+                    if m["worst"] is None or r["value"] < m["worst"]["value"]:
+                        m["worst"] = r
+            for uid in {r["user_id"] for r in rows if r["user_id"]}:
+                mgr[uid]["drafts"] += 1
+            steals = sorted(rows, key=lambda r: -r["value"])[:5]
+            busts = sorted((r for r in rows if r["round"] == 1), key=lambda r: r["value"])[:5]
+            drafts_out.append({"draft_id": str(d.get("draft_id")), "season": season, "rounds": _int((d.get("settings") or {}).get("rounds")),
+                               "picks": len(rows), "available": True, "seasons_counted": later, "rows": rows,
+                               "steals": steals, "busts": busts, "best": order[:5],
+                               "words": (f"The {season} rookie draft, graded on {_seasons_words(later)}: the steal was {steals[0]['player_name']} "
+                                         f"(pick {steals[0]['pick_no']}, {_ordinal(steals[0]['hindsight_rank'])} of the class by points) by {steals[0]['team_name']}; "
+                                         + (f"the bust {busts[0]['player_name']} (pick {busts[0]['pick_no']}, {_ordinal(busts[0]['hindsight_rank'])}) by {busts[0]['team_name']}."
+                                            if busts and busts[0]["value"] < 0 else "no first-round pick fell below its slot."))
+                               if steals else f"The {season} rookie draft has no picks to grade."})
+    managers = []
+    for uid, m in mgr.items():
+        managers.append({"user_id": uid, "manager_name": m["names"].get("display_name"), "team_name": m["names"].get("team_name"),
+                         "drafts": m["drafts"], "picks": m["picks"], "avg_value": _round(m["value"] / m["picks"]) if m["picks"] else None,
+                         "hits": m["hits"], "hit_rate": _round(m["hits"] / m["picks"], 3) if m["picks"] else None,
+                         "r1_picks": m["r1_picks"], "r1_hits": m["r1_hits"], "best_pick": m["best"], "worst_pick": m["worst"]})
+    managers.sort(key=lambda m: (-(m["avg_value"] or -1e9), -(m["hit_rate"] or 0), m["manager_name"] or ""))
+    for i, m in enumerate(managers, 1):
+        m["rank"] = i
+        m["grade"] = _grade(i, len(managers))
+    graded = [d for d in drafts_out if d.get("available")]
+    best_rookies = sorted(all_picks, key=lambda r: -(r["points_since"] or 0))[:TOP_N]
+    out = {"available": bool(graded), "drafts": drafts_out, "managers": managers, "best_rookies": best_rookies,
+           "seasons_counted": seasons_counted, "n_drafts": len(drafts_out), "n_graded": len(graded),
+           "basis_words": "each pick's points in this league from the draft's season through the newest season with player points; "
+                          "hindsight rank = his place in his class by those points; value = pick number − hindsight rank"}
+    if not drafts_out:
+        out["reason"] = "no_rookie_draft"
+        out["words"] = "This league's chain has no rookie draft to grade."
+    elif not graded:
+        out["reason"] = "no_points"
+        out["words"] = "The rookie drafts cannot be graded: Sleeper carried no player points for their seasons."
+    else:
+        top = managers[0]
+        out["words"] = (f"{len(graded)} rookie draft{'s' if len(graded) != 1 else ''} graded on {_seasons_words(seasons_counted)}. "
+                        f"The best drafter: {top['team_name']} ({top['avg_value']:+.1f} slots per pick, {top['hits']} of {top['picks']} hits). "
+                        f"The best rookie drafted: {best_rookies[0]['player_name']} ({best_rookies[0]['season']}, pick {best_rookies[0]['pick_no']}, "
+                        f"{best_rookies[0]['points_since']:.1f} points since).")
+    return out
+
+
+def _seasons_words(seasons: list[int]) -> str:
+    if not seasons:
+        return "no season"
+    return str(seasons[0]) if len(seasons) == 1 else f"{seasons[0]}–{seasons[-1]}"
+
+
+def _ordinal(n: int) -> str:
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _grade(rank: int, n: int) -> str:
+    """A letter by rank among the league's drafters (quintiles; the top always A, the bottom always D or lower)."""
+    if n <= 1:
+        return "A"
+    q = (rank - 1) / (n - 1)
+    return "A" if q < 0.2 else "B" if q < 0.4 else "C" if q < 0.6 else "D" if q < 0.8 else "F"
+
+
+def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping,
+           value_of: Callable[[str], float | None] | None = None) -> dict:
+    names = team_names(rosters, users)
+    out_rows = []
+    per_team: dict[int, int] = defaultdict(int)
+    for t in transactions:
+        if str(t.get("type") or "") != "trade" or str(t.get("status") or "complete") != "complete":
+            continue
+        leg = _int(t.get("leg")) or 0
+        sides: dict[int, dict] = {}
+        for rid in t.get("roster_ids") or []:
+            rid = _int(rid)
+            if rid is not None:
+                sides[rid] = {"roster_id": rid, "team_name": names.get(rid, {}).get("team_name", f"Team {rid}"), "players": [], "picks": []}
+        for sid, rid in (t.get("adds") or {}).items():
+            rid = _int(rid)
+            if rid in sides:
+                sides[rid]["players"].append({"sleeper_player_id": str(sid), "player_name": player_name(players, sid),
+                                              "position": player_position(players, sid)})
+        for pk in t.get("draft_picks") or []:
+            rid = _int(pk.get("owner_id"))
+            if rid in sides:
+                sides[rid]["picks"].append({"season": str(pk.get("season") or ""), "round": _int(pk.get("round")),
+                                            "original_roster_id": _int(pk.get("roster_id"))})
+        per_roster, _pp, has = points_by_player(weeks, since_week=leg + 1)
+        for s in sides.values():
+            got = sum(per_roster.get((s["roster_id"], p["sleeper_player_id"]), 0.0) for p in s["players"])
+            s["points_since"] = _round(got) if has else None
+            if value_of is not None:
+                vals = [value_of(p["sleeper_player_id"]) for p in s["players"]]
+                s["dynasty_value"] = _round(sum(v for v in vals if v is not None), 0) if any(v is not None for v in vals) else None
+                s["unvalued"] = sum(1 for v in vals if v is None) + len(s["picks"])
+            per_team[s["roster_id"]] += 1
+        rows = list(sides.values())
+        winner = None
+        if has and len(rows) >= 2:
+            best = max(rows, key=lambda s: s["points_since"] or 0)
+            if sum(1 for s in rows if (s["points_since"] or 0) == (best["points_since"] or 0)) == 1:
+                winner = best["roster_id"]
+        out_rows.append({"transaction_id": str(t.get("transaction_id") or ""), "week": leg, "created": t.get("created"),
+                         "sides": rows, "hindsight_winner_roster_id": winner,
+                         "hindsight_winner_team_name": names.get(winner, {}).get("team_name") if winner is not None else None})
+    counts = sorted(({"roster_id": rid, "team_name": names.get(rid, {}).get("team_name"), "trades": n} for rid, n in per_team.items()),
+                    key=lambda r: (-r["trades"], r["roster_id"]))
+    out = {"available": bool(out_rows), "rows": out_rows, "n": len(out_rows), "by_team": counts,
+           "basis_words": "each side's players' points for their new roster in the weeks after the trade; dynasty value is today's market price"}
+    if not out_rows:
+        out["words"] = "No trade this season."
+    else:
+        out["words"] = f"{len(out_rows)} trade{'s' if len(out_rows) != 1 else ''} this season" + (f"; the most active: {counts[0]['team_name']} ({counts[0]['trades']})." if counts else ".")
+        wins: dict[int, int] = defaultdict(int)
+        for r in out_rows:
+            if r["hindsight_winner_roster_id"] is not None:
+                wins[r["hindsight_winner_roster_id"]] += 1
+        if wins:
+            rid, n = max(wins.items(), key=lambda x: x[1])
+            out["words"] += f" By points since, {names.get(rid, {}).get('team_name')} won the most trades ({n})."
+    return out
+
+
+def shame(league: Mapping, st: Mapping, weeks: Mapping[int, list], rosters: list, players: Mapping) -> dict:
+    if not st.get("available"):
+        return {**UNAVAILABLE, "reason": "no_weeks"}
+    g = games(league, weeks)
+    name = {r["roster_id"]: r["team_name"] for r in st["rows"]}
+
+    def row(x: Mapping) -> dict:
+        return {"roster_id": x["roster_id"], "team_name": name.get(x["roster_id"]), "week": x["week"], "points": x["points"],
+                "opponent_team_name": name.get(x["opponent_roster_id"]), "opponent_points": x["opponent_points"], "margin": x["margin"]}
+    losses = [x for x in g if x["result"] == "L"]
+    wins = [x for x in g if x["result"] == "W"]
+    out = {"available": True, "worst_week": row(min(g, key=lambda x: x["points"])),
+           "heaviest_loss": row(min(losses, key=lambda x: x["margin"])) if losses else None,
+           "robbed": row(max(losses, key=lambda x: x["points"])) if losses else None,
+           "luckiest_win": row(min(wins, key=lambda x: x["points"])) if wins else None}
+    # points left on the bench: the best legal lineup from the players' points against the starters' total
+    reg = regular_weeks(league, weeks)
+    slots = [str(s) for s in league.get("roster_positions") or []]
+    bench: dict[int, float] = defaultdict(float)
+    counted = False
+    for _w, ms in reg.items():
+        for m in ms:
+            pp = m.get("players_points") or {}
+            starters = [str(s) for s in (m.get("starters") or []) if s and str(s) != "0"]
+            if not pp or not starters or not slots:
+                continue
+            counted = True
+            actual = sum(_f(pp.get(s)) for s in starters)
+            ps = [LU.Player(id=str(sid), position=player_position(players, sid) if player_position(players, sid) != OTHER else None,
+                            value=_f(v)) for sid, v in pp.items()]
+            try:
+                best = LU.solve(ps, slots, margins=False).total
+            except Exception:  # noqa: BLE001 - a slot set the solver cannot model: no bench number for this league
+                counted = False
+                break
+            bench[_int(m.get("roster_id"))] += max(0.0, best - actual)
+        if not counted:
+            break
+    if counted and bench:
+        rows = sorted(({"roster_id": rid, "team_name": name.get(rid), "left_on_bench": _round(v)} for rid, v in bench.items()),
+                      key=lambda r: -r["left_on_bench"])
+        out["bench"] = {"available": True, "rows": rows, "basis_words": "the best legal lineup from each week's player points, against what was started"}
+    else:
+        out["bench"] = {**UNAVAILABLE, "reason": "no_starters", "basis_words": "Sleeper did not carry who started, so the bench cannot be judged"}
+    w = out["worst_week"]
+    out["words"] = f"The worst week: {w['team_name']}, {w['points']:.2f} in week {w['week']}."
+    if out["robbed"]:
+        r = out["robbed"]
+        out["words"] += f" Robbed: {r['team_name']} lost with {r['points']:.2f} in week {r['week']}."
+    if out["bench"].get("available"):
+        b = out["bench"]["rows"][0]
+        out["words"] += f" Most left on the bench: {b['team_name']}, {b['left_on_bench']:.1f} points."
+    return out
+
+
+def history(chain: list[dict]) -> dict:
+    if not chain:
+        return {**UNAVAILABLE, "reason": "no_chain", "seasons": [], "all_time": []}
+    ordered = sorted(chain, key=lambda s: _int(s["league"].get("season")) or 0)
+    # the champion of season S: the next season's league says `latest_league_winner_roster_id`
+    champ: dict[int, int | None] = {}
+    for i, rec in enumerate(ordered):
+        nxt = ordered[i + 1]["league"] if i + 1 < len(ordered) else None
+        md = (nxt or {}).get("metadata") or {}
+        champ[_int(rec["league"].get("season")) or 0] = _int(md.get("latest_league_winner_roster_id"))
+    seasons = []
+    all_time: dict[str, dict] = defaultdict(lambda: {"wins": 0, "losses": 0, "ties": 0, "points_for": 0.0, "seasons": 0, "titles": 0,
+                                                     "best_finish": None, "names": {}})
+    for rec in ordered:
+        lg = rec["league"]
+        season = _int(lg.get("season")) or 0
+        names = DI._names(rec.get("users") or [])
+        rows = []
+        for r in rec.get("rosters") or []:
+            s = r.get("settings") or {}
+            rid = _int(r.get("roster_id"))
+            uid = str(r.get("owner_id") or "") or None
+            pf = _f(s.get("fpts")) + _f(s.get("fpts_decimal")) / 100
+            rows.append({"roster_id": rid, "user_id": uid, "manager_name": names.get(uid, {}).get("display_name"),
+                         "team_name": names.get(uid, {}).get("team_name"), "wins": _int(s.get("wins")) or 0,
+                         "losses": _int(s.get("losses")) or 0, "ties": _int(s.get("ties")) or 0, "points_for": _round(pf),
+                         "points_against": _round(_f(s.get("fpts_against")) + _f(s.get("fpts_against_decimal")) / 100) if s.get("fpts_against") is not None else None,
+                         "champion": champ.get(season) == rid})
+        rows.sort(key=lambda r: (-r["wins"], -(r["points_for"] or 0)))
+        for i, r in enumerate(rows, 1):
+            r["finish"] = i
+            if r["user_id"]:
+                a = all_time[r["user_id"]]
+                a["wins"] += r["wins"]
+                a["losses"] += r["losses"]
+                a["ties"] += r["ties"]
+                a["points_for"] += r["points_for"] or 0
+                a["seasons"] += 1
+                a["titles"] += int(r["champion"])
+                a["best_finish"] = i if a["best_finish"] is None else min(a["best_finish"], i)
+                a["names"] = names.get(r["user_id"], a["names"])
+        seasons.append({"season": season, "league_id": str(lg.get("league_id") or ""), "name": lg.get("name"), "status": lg.get("status"),
+                        "champion_roster_id": champ.get(season), "champion_known": champ.get(season) is not None,
+                        "champion_team_name": next((r["team_name"] for r in rows if r["champion"]), None), "rows": rows})
+    table = [{"user_id": uid, "manager_name": a["names"].get("display_name"), "team_name": a["names"].get("team_name"),
+              **{k: a[k] for k in ("wins", "losses", "ties", "seasons", "titles", "best_finish")},
+              "points_for": _round(a["points_for"]),
+              "win_pct": _round(a["wins"] / (a["wins"] + a["losses"] + a["ties"]), 3) if (a["wins"] + a["losses"] + a["ties"]) else None}
+             for uid, a in all_time.items()]
+    table.sort(key=lambda r: (-(r["win_pct"] or 0), -(r["points_for"] or 0)))
+    out = {"available": True, "seasons": seasons, "all_time": table, "n_seasons": len(seasons),
+           "basis_words": "Sleeper's roster records per season (the standings it keeps); the champion only when the next season's league names him"}
+    if table:
+        t = table[0]
+        out["words"] = (f"{len(seasons)} season{'s' if len(seasons) != 1 else ''} in this league's history. The best all-time record: "
+                        f"{t['team_name']}, {t['wins']}–{t['losses']}" + (f"–{t['ties']}" if t["ties"] else "")
+                        + (f", {t['titles']} title{'s' if t['titles'] != 1 else ''}." if any(s["champion_known"] for s in seasons) else "; champions are not known."))
+    return out
+
+
+def superlatives(st: Mapping, ch: Mapping, wv: Mapping, tr: Mapping, rd: Mapping, sh: Mapping, pos: Mapping) -> list[dict]:
+    out: list[dict] = []
+
+    def add(title: str, who: Mapping | None, why: str) -> None:
+        if who:
+            out.append({"title": title, "roster_id": who.get("roster_id"), "team_name": who.get("team_name"), "why": why})
+    if st.get("available"):
+        rows = st["rows"]
+        add("The Juggernaut", max(rows, key=lambda r: r["points_for"] or 0), f"most points scored: {max(rows, key=lambda r: r['points_for'] or 0)['points_for']:.0f}")
+        if ch.get("luckiest"):
+            add("Horseshoe", ch["luckiest"], f"{ch['luckiest']['luck_wins']:+.1f} wins over what the points deserved")
+        if ch.get("unluckiest"):
+            add("Snakebit", ch["unluckiest"], f"{ch['unluckiest']['luck_wins']:+.1f} wins against what the points deserved")
+        if ch.get("steadiest"):
+            add("Metronome", ch["steadiest"], f"the steadiest week to week (±{ch['steadiest']['stddev_points']:.1f})")
+        if ch.get("wildest"):
+            add("Rollercoaster", ch["wildest"], f"the wildest week to week (±{ch['wildest']['stddev_points']:.1f})")
+    if wv.get("available") and wv.get("most_active"):
+        m = wv["most_active"]
+        n = m["claims"] + m["free_agent_adds"]
+        add("Waiver Shark", m, f"{n} add{'s' if n != 1 else ''}")
+    if wv.get("best_pickups"):
+        b = wv["best_pickups"][0]
+        add("Best Pickup", b, f"{b['player_name']}: {b['points_after']:.1f} points after the add")
+    if tr.get("available") and tr.get("by_team"):
+        n = tr["by_team"][0]["trades"]
+        add("Dealmaker", tr["by_team"][0], f"{n} trade{'s' if n != 1 else ''}")
+    if rd.get("available") and rd.get("managers"):
+        m = rd["managers"][0]
+        out.append({"title": "Draft Guru", "roster_id": None, "team_name": m["team_name"], "why": f"{m['avg_value']:+.1f} slots per rookie pick, {m['hits']} hits"})
+    if pos.get("available") and pos.get("rows"):
+        p = pos["rows"][0]
+        add("Positional War", p, f"the most points from the lineup: {p['total']:.0f}")
+    if sh.get("available") and sh.get("robbed"):
+        add("Robbed", sh["robbed"], f"lost with {sh['robbed']['points']:.1f} in week {sh['robbed']['week']}")
+    return out
+
+
+def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping,
+          chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, list]] | None = None,
+          value_of: Callable[[str], float | None] | None = None, team: int | None = None) -> dict:
+    """Every section, plus the viewer's roster marked when ``team`` is given."""
+    wbl = dict(weeks_by_league or {})
+    wbl.setdefault(str(league.get("league_id") or ""), weeks)
+    st = standings(league, rosters, users, weeks)
+    ch = chaos(league, st, weeks)
+    wv = waivers(league, rosters, users, weeks, transactions, players)
+    pos = positions(league, rosters, users, weeks, players)
+    mv = mvp(league, rosters, users, weeks, players)
+    rd = rookie_drafts(chain, wbl, players)
+    tr = trades(league, rosters, users, weeks, transactions, players, value_of)
+    sh = shame(league, st, weeks, rosters, players)
+    hi = history(chain)
+    names = team_names(rosters, users)
+    me = names.get(int(team)) if team is not None and int(team) in names else None
+    settings = league.get("settings") or {}
+    scored = sorted(int(w) for w, ms in weeks.items() if ms)
+    pws = _int(settings.get("playoff_week_start")) or None
+    return {"league_id": str(league.get("league_id") or ""), "league_name": league.get("name"), "season": _int(league.get("season")),
+            "status": league.get("status"), "weeks_scored": scored, "playoff_week_start": pws,
+            "regular_season_done": bool(pws and scored and max(scored) >= pws - 1),
+            "teams": len(names), "roster_id": team, "you": me,
+            "standings": st, "chaos": ch, "waivers": wv, "positions": pos, "mvp": mv, "rookie_drafts": rd, "trades": tr,
+            "shame": sh, "history": hi, "superlatives": superlatives(st, ch, wv, tr, rd, sh, pos)}

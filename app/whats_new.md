@@ -3,6 +3,19 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 16 (evening) · the season recap, and your rookie drafts graded in hindsight
+
+- **A Recap page under Research.** The season's story from your league's own scores and moves on Sleeper, read the
+  moment you open it: the standings with all-play and luck, the week of the season and the floor, the closest game
+  and the biggest blowout, the waiver-wire arms race and the best pickups, who won each position, every team's MVP,
+  the trade market with what each side has scored since, the hall of shame, and the league's history across its
+  seasons.
+- **Rookie drafts graded in hindsight.** For a dynasty league, every rookie draft Sleeper still holds is regraded by
+  what each pick has scored in your league since: the steals, the busts, the best rookies drafted, and each manager's
+  record as a drafter with a letter grade. The page says which seasons the points come from.
+- **Said, not guessed.** Sleeper does not always carry who started or what each player scored; where it does not,
+  the section says so instead of showing a zero.
+
 ## Dec 16 · our own board for the 2027 rookie class
 
 - **A Prospects page under Research.** Nobody publishes a ranking of next year's rookie class in December, so we

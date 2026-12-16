@@ -47,6 +47,7 @@
       { name: "dynasty", label: "Dynasty", path: "/dynasty" }, // ---- DY-3: dynasty values (a reference key answers too)
       { name: "rookies", label: "Rookies", path: "/rookies" }, // ---- DY-5: the rookie board (a reference key answers too)
       { name: "prospects", label: "Prospects", path: "/prospects" }, // ---- DY-7: our board for the next class (no league needed)
+      { name: "recap", label: "Recap", path: "/recap" }, // ---- DY-2: the season recap (a league's own, on demand)
       ],
     },
     // ---- IM-5 (Wave I-M): DFS, one screen (no league needed)

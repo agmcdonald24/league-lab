@@ -2,7 +2,27 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
-## 2026-12-16 — Iteration 39: our board for the 2027 class (DY-7); the rookie-model research (RM-1)
+## 2026-12-16 (evening) — Iteration 39: the season recap, on demand, with rookie drafts graded in hindsight (DY-2)
+
+- **DY-2 — the season recap.** `src/league_lab/recap.py` (pure, over Sleeper's shapes): `standings` (regular season,
+  all-play, luck), `chaos` (highest / lowest week, closest, blowout, luckiest, steadiest, wildest), `waivers`
+  (claims, free-agent adds, drops, FAAB, biggest bid, best pickups by the player's points for that roster after the
+  add), `positions` (by starters when carried, else every rostered player; `basis` said), `mvp` (each team's top
+  scorer and share; the league's top ten), `rookie_drafts` (the chain's rookie drafts: each pick's points since the
+  draft across the seasons with weeks, hindsight rank, value = pick − rank, hit = top-N with N the first round, steals,
+  busts, the best rookies, each manager's picks / average value / hits / best and worst pick / rank / letter grade
+  by quintile; `seasons_counted` said), `trades` (sides, picks, points since for the new roster, DynastyProcess value
+  today, the hindsight winner), `shame` (worst week, heaviest loss, robbed, got away with it, bench points left by
+  `lineup.solve` when starters exist), `history` (each season's records from roster settings, the champion when the
+  next season names him, the all-time table), `superlatives`, `build`. `GET /api/recap?league=&team=`
+  (`api/league_lab_api/recap.py`; research bucket; memo an hour): the league, weeks through `last_scored_leg`,
+  transactions through `leg`, the directory, `draft_intel.fetch_chain`, each prior season's weeks when Sleeper serves
+  them; a non-Sleeper key → `reason: provider`; no scored week → `reason: no_weeks`; a reference key → `needs_league`.
+  `/recap` under Research (`routes/Recap.svelte`): tiles, superlatives, standings, chaos, positional war (stacked
+  bars), rookie drafts in hindsight (grades, best rookies, each draft's steals and busts), MVPs, the arms race, the
+  trade market, the hall of shame, franchise history, how it is built. Fixtures: `web/fixtures/recap_<league>.json`
+  for the Test League (points, no starters, a redraft chain) and the house dynasty league (no player points).
+
 
 - **RM-1 — rookie-model research (no product change).** `analysis/rookie_model/build_dataset.py` (college athlete-seasons
   2014–2026 with team shares from cfbfastR-data; nflverse players / draft picks / combine / season PPR 2014–2025; one

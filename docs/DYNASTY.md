@@ -137,6 +137,27 @@ season per league, cached a day; fine inside Sleeper's 1,000/min), and **the sha
 a group chat, which means a server-rendered PNG, not a screen. The first build is the screen; the image is a second
 task.
 
+**Built 2026-12-16 (DY-2), on demand** (Andrew: "Recap on demand"). `src/league_lab/recap.py` is pure: it takes the
+league, rosters, users, the scored weeks, the season's transactions, the directory, the chain and any prior seasons'
+weeks, and returns every section with its own `available` and `basis`. `GET /api/recap?league=&team=` reads it all
+from Sleeper when the page is opened (the weeks through `last_scored_leg`, the moves through the current `leg`, the
+chain with its drafts, each prior season's weeks when Sleeper still serves them) and keeps it an hour; `/recap`
+under Research draws it. What each section is built on, and what it says when the data is not there:
+
+| Section | Built on | Says when it cannot |
+|---|---|---|
+| Standings, chaos, hall of shame's games | the regular-season matchups (before `playoff_week_start`; a bye has no `matchup_id`); all-play and luck as the League screen | "no scored week" |
+| Waiver arms race | `transactions` of type waiver / free_agent with status complete; FAAB from `settings.waiver_bid`; best pickups = the player's `players_points` for that roster in the weeks after the add | the counts always; "what the pickups scored is not known" without player points |
+| Positional war, MVP | `players_points` per matchup; starters when Sleeper carries `starters` (`basis: starters`), else every rostered player (`basis: rostered`) | `available: false, reason: no_player_points` |
+| **Rookie drafts in hindsight** (the feature asked for on 2026-12-16) | the chain's drafts of kind rookie (`draft_intel.draft_kind`; the first season's biggest draft is the startup, a short second draft that season is a rookie draft); each pick's points = `players_points` in the draft's season and every later season with weeks; hindsight rank within the class; value = pick number − hindsight rank; a hit = a top-N finish where N is the first round's size; per manager (Sleeper user, across seasons): picks, average value, hits, best and worst pick, a rank and a letter by quintile | a draft without points for its season is listed as not graded; no rookie draft: said |
+| Trade market | trades with status complete: each side's players and picks, points since for the new roster (`players_points` after the trade's week), DynastyProcess value today in the league's flavour when the file is loaded | "points since: not known" without player points; a pick or an unvalued player counted as unvalued |
+| Bench points left | `lineup.solve` on each week's `players_points` against the starters' total | "Sleeper did not carry who started" |
+| Franchise history | each season's roster `settings` (wins, losses, fpts); the champion only when the next season's league carries `metadata.latest_league_winner_roster_id` | "champions are not known" |
+
+What Sleeper carries varies by league and season: the Test League fixture has player points for its two scored
+weeks and no starters; the house dynasty fixture has neither, so its recap says so section by section. The
+shareable image is still a second task.
+
 ## 6. Draft intelligence — built (DY-1)
 
 The draft-trends mock became `/draft` under Research (Sleeper leagues only; MFL / ESPN / Yahoo say so). The rules

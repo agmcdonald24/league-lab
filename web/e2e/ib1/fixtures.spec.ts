@@ -78,6 +78,7 @@ const TABS: { tab: string; label: string; first: string; subs: [string, string, 
       ["dynasty", "Dynasty", "dynasty"], // ---- DY-3: the dynasty values
       ["rookies", "Rookies", "rookies"], // ---- DY-5: the rookie board
       ["prospects", "Prospects", "prospects"], // ---- DY-7: our prospect board
+      ["recap", "Recap", "recap"], // ---- DY-2: the season recap
     ],
   },
   // ---- IX-5: DFS left the tabs for the ⋯ menu (four destinations; its route unchanged) — was IM-5's fifth tab

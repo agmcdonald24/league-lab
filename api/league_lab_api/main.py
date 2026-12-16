@@ -1029,6 +1029,9 @@ app.include_router(rookies_mod.router, dependencies=[Depends(require_auth)])
 from . import prospects as prospects_mod  # noqa: E402 - DY-7 (Iteration 39): our prospect board (no league)
 
 app.include_router(prospects_mod.router, dependencies=[Depends(require_auth)])
+from . import recap as recap_mod  # noqa: E402 - DY-2 (Iteration 39): the season recap, on demand from Sleeper
+
+app.include_router(recap_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])
 # ---- end DY-1
 
 
