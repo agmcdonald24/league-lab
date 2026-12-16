@@ -23828,3 +23828,34 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   run on Postgres 16, Neon is 18 (plain DDL, no version-specific syntax).
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
+
+## RM-1 — the rookie model, research pass (2026-12-16, Wednesday, after DY-7; one developer, cloud sandbox)
+
+* **Why**: Andrew: "analyze college players' statistics … what kind of metrics for each position are indicative of
+  NFL success … start building out some kind of a model that could be potentially predictive and useful when it comes
+  to ranking rookies for dynasty." A research deliverable, no product change.
+* **Plan sections**: PROJECT_PLAN § Iteration 39 RM-1 (new row); `docs/ROOKIE_MODEL.md` (new).
+* **Files changed**: `analysis/rookie_model/build_dataset.py`, `analysis/rookie_model/analyze.py` (new),
+  `analysis/rookie_model/out/{dataset.csv,report.md,correlations.csv,models.csv}` (outputs, committed; the 2.4 MB
+  `college_seasons.parquet` ignored), `.gitignore`, `docs/ROOKIE_MODEL.md`, `docs/PROJECT_PLAN.md`, `CHANGELOG.md`,
+  `docs/HANDOFF.md`, this file.
+* **Input / output**: cfbfastR-data rosters + play stats 2014–2026 (13 × 20–62 MB), nflverse `players.csv`,
+  `draft_picks.csv`, `combine.csv`, season PPR 2014–2025 → `college_seasons.parquet` (54,747 athlete-seasons, team
+  shares) and `dataset.csv` (958 drafted QB/RB/WR/TE 2015–2026; 708 with a college record by ESPN id; features at
+  the draft, outcomes after it: `ppr_y1..3`, `best_ppr_3`, `best_ppg_3`, `best_finish_3`, `hit_top`, `hit_top12`).
+* **Commands and evidence**: `ROOKIE_DATA_DIR=<scratch> uv run python analysis/rookie_model/build_dataset.py` (about
+  a minute); `uv run python analysis/rookie_model/analyze.py` → `out/report.md`. The identity check: nflverse
+  `espn_id` = the college roster `athlete_id` (Chase, Robinson, Bowers, Nacua spot-checked); match by class 2018–2026:
+  58/81, 75/79, 75/77, 76/78 (2021), 76/78, 81/82, 78/78, 85/85, 80/80; 2016–2017: 3/79 and 25/85 (older college
+  files use other ids). Classes 2018–2023 (437 players) held out one class at a time: draft pick only Spearman 0.56
+  WR / 0.64 RB / 0.57 TE / 0.60 QB against the best PPR season, AUC 0.85 / 0.85 / 0.86 / 0.79 for a hit; twenty
+  college features alone 0.28 / 0.35 / 0.15 / 0.31; pick + twenty features 0.56 / 0.55 / 0.34 / 0.48 (worse than
+  the pick: overfitting); pick + a few chosen in-sample 0.61 / 0.64 / 0.55 / 0.67. Partial correlations after the
+  pick all within ±0.2 except QB age at the draft −0.31. Base rates: a day-three WR hits 4%, a R1–R2 RB 78–80%.
+  `ruff` clean on the two scripts.
+* **Data partitions touched**: none (the inputs live in the sandbox's scratch directory; nothing under `data/`).
+* **Unresolved limitations**: six classes; no undrafted players; no pre-draft stand-in for the pick; age unknown for
+  current college players (no birth dates in the college files); receiving touchdowns undercounted by the source;
+  combine coverage about two thirds; the "a few" set was chosen on the same classes it was scored on.
+* **Next**: a mock-draft or FantasyPros-order stand-in for the pick so the model can be scored pre-draft; the
+  2024–2025 classes as an out-of-time check of a frozen small model; then, only then, anything on a page.

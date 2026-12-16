@@ -2,7 +2,13 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
-## 2026-12-16 — Iteration 39: our board for the 2027 class (DY-7)
+## 2026-12-16 — Iteration 39: our board for the 2027 class (DY-7); the rookie-model research (RM-1)
+
+- **RM-1 — rookie-model research (no product change).** `analysis/rookie_model/build_dataset.py` (college athlete-seasons
+  2014–2026 with team shares from cfbfastR-data; nflverse players / draft picks / combine / season PPR 2014–2025; one
+  row per drafted QB/RB/WR/TE by ESPN athlete id; `out/dataset.csv` committed, the parquet not) and `analyze.py`
+  (base rates by round, Spearman raw and partial after log pick, leave-one-class-out ridge / logistic: pick only,
+  college only, both, a few). Finding: draft capital dominates; college stats add nothing held out. `docs/ROOKIE_MODEL.md`.
 
 - **DY-7 — our prospect board.** No feed ranks the 2027 class in December, so the board is ours. `src/league_lab/prospects.py`
   reads cfbfastR-data (sportsdataverse, CC BY 4.0): the season's rosters parquet (ESPN athlete id, school, class

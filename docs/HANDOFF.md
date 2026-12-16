@@ -80,6 +80,10 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   touchdown catch to the passer only (receivers' TDs undercounted — said on the page); FCS production tops the
   seed (the level chip); the api tests stand in for `db.query` (`api/tests/test_dy7.py` `FakeDB`) — the SQL itself
   was run on a local Postgres 16 in the sandbox (`initdb` as `nobody`; the evidence in STATUS), not in CI.
+  **RM-1 the same day**: Andrew's side mission, a rookie model from college stats — `analysis/rookie_model/` and
+  `docs/ROOKIE_MODEL.md`. The finding is the brake: draft pick alone beats every college feature held out (2018–2023
+  classes, 437 players); do not let a college-stats ranking onto a page as a prediction. The inputs (~900 MB) are
+  downloaded, not committed (`ROOKIE_DATA_DIR`); `out/dataset.csv` is.
   **Next is DY-2, the season recap, on demand** (Andrew: "Recap on demand"), then DY-4's open half (owned picks from
   Sleeper's `traded_picks`) and the FantasyPros link on the board when the rookie page opens.
 
