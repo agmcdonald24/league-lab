@@ -23994,7 +23994,12 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   api `test_dy2` 8 passed (ten franchises in the Test League's history, one with two managers); web lint 224 files
   0 errors; build ok; the Recap e2e ×2 green (ten history rows, the viewer's marked); `copy_standard` clean; ruff
   clean; gate and the live check in the commit's run below.
-* **Per pick, three ways (the same night)**: Andrew held that his franchise drafts best per pick and that the
+* **Per pick, three ways, with chips (the same night, after Andrew: "maybe make it all three and some kind of a
+  selector … you worded it into oblivion")**: the rookie card has chips Value per pick · Hit rate · Beat the slot
+  (`?grade=`); the franchises are ordered, lettered (quintiles on the page) and numbered by the chosen one, one short
+  line under the chips says what it is; the section's copy, the method card and the notes on the other cards were
+  cut to plain words. Checked on the live league's answer patched into a temporary fixture (not committed): the
+  three views on phone and desktop. Before that: Andrew held that his franchise drafts best per pick and that the
   ranking added value up. It did not — it was already per pick — but the per-pick measures disagree about him:
   on the live league Shake & Bake is 2nd by value per pick (1,706; 17 picks, the fewest), 1st by hit rate (47%),
   and 10th by slots per pick (−1.9) because its average slot is the earliest in the league (19.2) and three early

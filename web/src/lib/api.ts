@@ -3764,6 +3764,7 @@ export interface RecapFranchise {
   avg_pick: number | null;
   rank_by_value_per_pick: number | null;
   rank_by_hit_rate: number | null;
+  rank_by_slots: number;
   valued: number;
   hits: number;
   hit_rate: number | null;

@@ -4,9 +4,14 @@ Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in pl
 
 ## 2026-12-16 (late) — DY-2 regraded: rookie drafts by dynasty value, franchises not users
 
-- **Per pick, three ways** (Andrew: "on a per pick basis we're probably one of the best teams"): each franchise
-  carries `value_per_pick` and `avg_pick` with `rank_by_value_per_pick` and `rank_by_hit_rate` beside the slots
-  grade; the words name the best by each; the page says every measure is per pick and why the grade stays on slots.
+- **Per pick, three ways, one at a time** (Andrew: "on a per pick basis we're probably one of the best teams";
+  then "maybe make it all three and some kind of a selector" and "you worded it into oblivion"): each franchise
+  carries `value_per_pick`, `avg_pick`, `rank_by_value_per_pick`, `rank_by_hit_rate` and `rank_by_slots`; the page
+  has chips — Value per pick · Hit rate · Beat the slot (`?grade=`, value by default; slot when no value feed) — and
+  orders, letters and numbers the franchises by the chosen one, with one short line saying what it is. The rookie
+  card's copy, the method card and the section notes were cut to plain words (WORDS.md § "The season recap");
+  the API's `words` for the section name the best by each of the three. The Draft Guru superlative is by value
+  per pick.
 
 - **The rookie-draft grades go off dynasty value** (Andrew: "I would like this to go off dynasty value for best
   drafters"): `recap.rookie_drafts(..., value_of)` carries two lenses per pick — `dynasty_value` / `value_rank` /

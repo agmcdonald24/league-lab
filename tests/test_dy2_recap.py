@@ -201,9 +201,10 @@ def test_rookie_drafts_graded_by_dynasty_value_with_a_feed_and_a_franchise_that_
     # roster 3 drafted q1 7000 + r2 0 over two picks → 3500 per pick, 2nd; roster 1's average pick is (1 + 3) / 2
     assert f[4]["value_per_pick"] == 6000 and f[4]["rank_by_value_per_pick"] == 1 and f[3]["rank_by_value_per_pick"] == 2
     assert f[3]["value_per_pick"] == 3500 and f[4]["hit_rate"] == 1.0 and f[4]["rank_by_hit_rate"] == 1 and f[1]["avg_pick"] == 2.0
-    assert "haul per pick" not in rd["words"] and "best hit rate" not in rd["words"]   # the top franchise leads every measure
+    assert rd["words"].startswith("2 rookie drafts, graded by what each pick is worth today. Best value per pick: Eagles (6,000). Best hit rate: Eagles (100%). Best against the slot: Eagles (+1.0).")
+    assert f[4]["rank_by_slots"] == 1
     assert rd["best_rookies"][0]["player_name"] == "Quin One" and rd["best_rookies"][1]["player_name"] == "Tight One"
-    assert "dynasty value today" in rd["words"] and "Eagles" in rd["words"]
+    assert "Best rookie drafted: Quin One (2025, pick 2)." in rd["words"]
 
 
 def test_rookie_drafts_without_points_or_values_say_so():

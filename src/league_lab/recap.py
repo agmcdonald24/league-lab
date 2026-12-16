@@ -508,6 +508,7 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
     franchises.sort(key=lambda x: (-(x["avg_slots"] if x["avg_slots"] is not None else -1e9), -(x["hit_rate"] or 0), x["team_name"] or ""))
     for i, x in enumerate(franchises, 1):
         x["rank"] = i
+        x["rank_by_slots"] = i
         x["grade"] = _grade(i, len(franchises))
     # the other per-pick measures, each with its own league rank: the haul per pick (rewards early picks) and the hit
     # rate (a top-N place, N the first round's size) — the grade stays on slots, drafting against the slot you held
@@ -544,13 +545,13 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         br = best_rookies[0]
         haul = next((x for x in franchises if x.get("rank_by_value_per_pick") == 1), None)
         hits = next((x for x in franchises if x.get("rank_by_hit_rate") == 1), None)
-        out["words"] = (f"{len(graded)} rookie draft{'s' if len(graded) != 1 else ''} graded on "
-                        f"{'dynasty value today' if lens == 'value' else 'points in this league, ' + _seasons_words(seasons_counted)}. "
-                        f"The best drafting franchise against its slots: {top['team_name']} ({top['avg_slots']:+.1f} slots per pick, {top['hits']} of {top['picks']} hits)"
-                        + (f"; the biggest haul per pick: {haul['team_name']} ({haul['value_per_pick']:,.0f} of value per pick)" if haul and haul is not top else "")
-                        + (f"; the best hit rate: {hits['team_name']} ({hits['hit_rate'] * 100:.0f}%)" if hits and hits is not top else "") + ". "
-                        f"The best rookie drafted: {br['player_name']} ({br['season']}, pick {br['pick_no']}, "
-                        + (f"value {br['dynasty_value']:,.0f} today" if lens == "value" else f"{br['points_since']:.1f} points since") + ").")
+        n = len(graded)
+        out["words"] = (f"{n} rookie draft{'s' if n != 1 else ''}, graded by what each pick is worth today. " if lens == "value" else
+                        f"{n} rookie draft{'s' if n != 1 else ''}, graded by points in this league, {_seasons_words(seasons_counted)}. ")
+        out["words"] += (f"Best value per pick: {haul['team_name']} ({haul['value_per_pick']:,.0f}). " if haul else "")
+        out["words"] += (f"Best hit rate: {hits['team_name']} ({hits['hit_rate'] * 100:.0f}%). " if hits else "")
+        out["words"] += f"Best against the slot: {top['team_name']} ({top['avg_slots']:+.1f}). "
+        out["words"] += f"Best rookie drafted: {br['player_name']} ({br['season']}, pick {br['pick_no']})."
     return out
 
 
@@ -783,8 +784,9 @@ def superlatives(st: Mapping, ch: Mapping, wv: Mapping, tr: Mapping, rd: Mapping
         n = tr["by_team"][0]["trades"]
         add("Dealmaker", tr["by_team"][0], f"{n} trade{'s' if n != 1 else ''}")
     if rd.get("available") and rd.get("franchises"):
-        m = rd["franchises"][0]
-        add("Draft Guru", m, f"{m['avg_slots']:+.1f} slots per rookie pick by {'dynasty value' if rd.get('lens') == 'value' else 'points'}, {m['hits']} hits")
+        m = next((x for x in rd["franchises"] if x.get("rank_by_value_per_pick") == 1), None) if rd.get("lens") == "value" else rd["franchises"][0]
+        if m:
+            add("Draft Guru", m, f"{m['value_per_pick']:,.0f} of dynasty value per rookie pick" if rd.get("lens") == "value" else f"{m['avg_slots']:+.1f} places above the slot per rookie pick")
     if pos.get("available") and pos.get("rows"):
         p = pos["rows"][0]
         add("Positional War", p, f"the most points from the lineup: {p['total']:.0f}")

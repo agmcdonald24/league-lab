@@ -584,7 +584,7 @@ test("Recap: the standings first, every section says its basis, the rookie draft
   await expect(page.locator('[data-testid="standing-row"][data-you]')).toHaveCount(1);
   await expect(page.locator('[data-testid="standing-row"][data-you]')).toContainText("Team 3");
   await expect(page.getByTestId("recap-chaos")).toContainText("Closest game");
-  await expect(page.getByTestId("recap-positions")).toContainText("every rostered player's points each week (Sleeper did not carry who started)");
+  await expect(page.getByTestId("recap-positions")).toContainText("Sleeper did not record who started, so every rostered player counts");
   await expect(page.getByTestId("pos-row")).toHaveCount(10);
   await expect(page.getByTestId("recap-mvp")).toContainText("Josh Allen");
   await expect(page.getByTestId("mvp-row")).toHaveCount(10);
@@ -593,7 +593,7 @@ test("Recap: the standings first, every section says its basis, the rookie draft
   await expect(page.getByTestId("trade-row")).toContainText("De'Von Achane");
   await expect(page.getByTestId("trade-row")).toContainText("points since: not known"); // the trade is in the current, unscored week
   await expect(page.getByTestId("rookies-unavailable")).toHaveText("This league's chain has no rookie draft to grade.");
-  await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not carry who started");
+  await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not record who started");
   await expect(page.getByTestId("history-row")).toHaveCount(10); // ten franchises (rosters); the manager who left is named on his old roster's line
   await expect(page.locator('[data-testid="history-row"][data-you]')).toContainText("Team 3");
   await expect(page.getByTestId("recap-history")).toContainText("3 seasons in this league's history");
@@ -605,8 +605,8 @@ test("Recap: the standings first, every section says its basis, the rookie draft
   await page.goto(dyn("/recap"));
   await expect(page.getByTestId("recap-answer")).toContainText("2 weeks scored");
   await expect(page.getByTestId("standing-row")).toHaveCount(12);
-  await expect(page.getByTestId("positions-unavailable")).toContainText("no player points");
-  await expect(page.getByTestId("mvp-unavailable")).toContainText("no player points");
+  await expect(page.getByTestId("positions-unavailable")).toContainText("did not record player points");
+  await expect(page.getByTestId("mvp-unavailable")).toContainText("did not record player points");
   await expect(page.getByTestId("recap-waivers")).toContainText("What the pickups scored is not known");
   await expect(page.getByTestId("trade-row")).toHaveCount(4);
 });
