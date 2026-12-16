@@ -3,6 +3,13 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 16 (night) · open a prospect, watch his tape
+
+- **Tap a prospect on our board** to open him: his picture, our note, the season's numbers, and a link to his ESPN
+  page.
+- **Highlight tapes.** Where we have found one on YouTube, it plays right there. The row says "▶ tape". We are
+  adding them by hand, so most rows do not have one yet.
+
 ## Dec 16 (evening) · the season recap, and your rookie drafts graded in hindsight
 
 - **A Recap page under Research.** The season's story from your league's own scores and moves on Sleeper, read the

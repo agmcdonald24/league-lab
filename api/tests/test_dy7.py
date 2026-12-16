@@ -51,17 +51,22 @@ def _rows() -> list[dict]:
 class FakeDB:
     """``db.query`` / ``db.scalar`` on the fixture rows: the three statements the module runs."""
 
-    def __init__(self, rows: list[dict] | None = None, fail: Exception | None = None):
+    def __init__(self, rows: list[dict] | None = None, fail: Exception | None = None, no_tapes: bool = False):
         self.rows = _rows() if rows is None else rows
         self.fail = fail
+        self.no_tapes = no_tapes       # the table as it shipped: no highlight_url column yet
         self.calls: list[str] = []
 
     def query(self, sql: str, params: tuple = (), *, ttl=None) -> pd.DataFrame:
         self.calls.append(sql)
         if self.fail:
             raise self.fail
-        if sql == PR.ROWS_SQL:
+        if sql == PR.ROWS_SQL and self.no_tapes:
+            raise psycopg.errors.UndefinedColumn('column "highlight_url" does not exist')
+        if sql in (PR.ROWS_SQL, PR.ROWS_SQL_BEFORE_TAPES):
             rows = [r for r in self.rows if r["class_year"] == params[0] and not r["hidden"]]
+            if sql == PR.ROWS_SQL_BEFORE_TAPES:
+                rows = [{k: v for k, v in r.items() if k != "highlight_url"} for r in rows]
             rows.sort(key=lambda r: (r["our_rank"] is None, r["our_rank"] or 0, r["seed_rank"]))
             return pd.DataFrame(rows)
         if sql == PR.CLASS_SQL:
@@ -110,6 +115,9 @@ def test_our_order_first_then_the_seed(client, fake):
     assert top["name"] == "Jackson Gutierrez" and top["position"] == "QB" and top["school"] == "Navy"
     assert top["level"] == "FBS" and top["year_word"] == "JR" and top["eligible"] == "yes"
     assert top["tier"] == "1" and top["notes"].startswith("The one we want") and top["updated"] == "2026-12-16"
+    assert top["youtube_id"] == "abcdefghijk" and "highlight_url" not in top        # the id only; the link never reaches the page
+    assert rows[1]["youtube_id"] == "ABCDEFGHIJ1"                                    # a bare id in the column
+    assert rows[2]["youtube_id"] is None
     assert top["height_words"] and top["weight_lb"] and top["headshot_url"].startswith("https://")
     assert top["line"].endswith("in 12 games") and "passing" in top["line"] and "rushing" in top["line"]
     assert top["pos_rank"] == 1 and rows[1]["pos_rank"] == 1 and rows[1]["position"] == "RB"
@@ -174,3 +182,34 @@ def test_record_e2e_answer(client, fake):
     f = ROOT / "web" / "fixtures" / "prospects.json"
     f.write_text(json.dumps(r.json(), separators=(",", ":")) + "\n")
     assert Path(f).stat().st_size > 10_000
+
+
+def test_a_board_without_the_tape_column_yet_still_answers(client, monkeypatch):
+    """Until the sync runs today's hosted_prospects.sql, the table on Neon has no highlight_url: the API reads the
+    older shape and answers without tapes rather than 'not available'."""
+    f = FakeDB(no_tapes=True)
+    monkeypatch.setattr(db, "query", f.query)
+    monkeypatch.setattr(db, "scalar", f.scalar)
+    PR.clear()
+    d = client.get(ROUTE).json()
+    assert d["available"] is True and d["total"] == 79
+    assert all(r["youtube_id"] is None for r in d["rows"])
+    assert PR.ROWS_SQL in f.calls and PR.ROWS_SQL_BEFORE_TAPES in f.calls
+    PR.clear()
+
+
+def test_youtube_id_reads_every_link_shape_and_nothing_else():
+    yid = PR.youtube_id
+    assert yid("https://www.youtube.com/watch?v=abcdefghijk") == "abcdefghijk"
+    assert yid("https://youtube.com/watch?v=abcdefghijk&t=30s") == "abcdefghijk"
+    assert yid("https://m.youtube.com/watch?v=abcdefghijk") == "abcdefghijk"
+    assert yid("https://youtu.be/abcdefghijk?si=xyz") == "abcdefghijk"
+    assert yid("https://www.youtube.com/shorts/abcdefghijk") == "abcdefghijk"
+    assert yid("https://www.youtube.com/embed/abcdefghijk") == "abcdefghijk"
+    assert yid("https://www.youtube.com/live/abcdefghijk") == "abcdefghijk"
+    assert yid(" abcdefghijk ") == "abcdefghijk"
+    assert yid(None) is None and yid("") is None
+    assert yid("https://example.com/watch?v=abcdefghijk") is None                  # not YouTube
+    assert yid("https://www.youtube.com/watch?v=short") is None                     # not an id
+    assert yid("javascript:alert(1)") is None
+    assert yid("https://www.youtube.com/@channel") is None

@@ -101,7 +101,8 @@ use is to actually have analysis with it." So the 2027 board is **ours**, in thr
   columns** only Andrew writes, in DataGrip as the database owner: `our_rank` (ties allowed, then the seed order),
   `tier`, `notes` (shown on the page, ≤ 2,000 characters), `hidden`, and `fp_id` / `sleeper_id` to link a row to
   the FantasyPros rookie board and to Sleeper once those exist (by hand or by a confirmed suggestion — never a name
-  join). A trigger stamps `updated_at` when a hand column changes. `prospects.seed_runs` logs each seed. The app role
+  join), and `highlight_url` (added 2026-12-16): a YouTube link to his tape, embedded when his row is opened on the
+  page (only YouTube; the API passes the video id, never the link). A trigger stamps `updated_at` when a hand column changes. `prospects.seed_runs` logs each seed. The app role
   reads; nothing on the site writes. `docs/HOSTING.md` § "The prospect board" has the editing instructions.
 * **The page** (`/prospects` under Research, `GET /api/prospects`, no league read): our ranks first, the unranked
   below in seed order with a grey number, each with his school, level, class year ("eligible if redshirted" for

@@ -1095,6 +1095,7 @@ nothing else on the site writes them:
 | `notes` | what we think, in plain words (≤ 2,000 characters), shown under his season line |
 | `hidden` | true takes him off the page; the row stays |
 | `fp_id`, `sleeper_id` | his FantasyPros id (when the rookie page has him) and Sleeper id (after the NFL draft): the links to the other boards, by hand, never guessed from a name |
+| `highlight_url` | his highlight tape: a YouTube link pasted as is (`https://www.youtube.com/watch?v=…`, `https://youtu.be/…`, a Short) or the 11-character video id. A tap on his row opens him on the page with the tape embedded (from youtube-nocookie.com, loaded only when opened). Only YouTube is accepted: the table refuses any other link, and the page is given the video id, never the link |
 
 `updated_at` and `updated_by` move by trigger. The page reads the table every five minutes (the API's memo), so an
 edit shows within five minutes. The seed columns (name, school, stats, `seed_rank` …) are rewritten each night: a

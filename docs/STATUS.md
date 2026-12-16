@@ -23870,6 +23870,33 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-7b — a prospect opens; his highlight tape from YouTube (2026-12-16, night; one developer, cloud sandbox)
+
+* **Why**: Andrew: "In our prospect pool, I would like to be able to click and open these players. I don't know if
+  there's like a news feed for ESPN that we can pull for them. But … I'm going to start pulling highlight tapes from
+  YouTube, and I want to be able to add those highlight tapes as something that can be potentially embedded into the
+  site."
+* **Built**: a hand column `highlight_url` on `prospects.board` (a YouTube link or the video id; a check constraint
+  refuses anything else; in the trigger and the comment; `alter table … add column if not exists` so the table on
+  Neon takes it at the next nightly or `--apply-sql`); `GET /api/prospects` rows carry `youtube_id` (the id parsed
+  out of watch?v=, youtu.be, /shorts/, /embed/, /live/ or a bare id; the link itself never leaves the API); on the
+  page each row is a button, `?player=` opens a modal sheet (picture, name, tier, line, our rank and seed, note, the
+  tape embedded from youtube-nocookie.com only once open, the season's numbers, his ESPN page), "▶ tape" on a row
+  that has one, "No highlight tape yet." otherwise. HOSTING § "The prospect board" has the column.
+* **Not built**: an ESPN news feed — ESPN has no licensed feed for college players, and the sandbox reaches no
+  ESPN host; the sheet links to his ESPN page. The tapes are other people's videos: the sheet says so and that
+  YouTube sets cookies on play (youtube-nocookie.com defers them until then).
+* **Evidence**: the SQL on a scratch Postgres 16 (the shipped file, then today's twice, no error; the trigger
+  stamps `updated_by`; `https://example.com/x` refused by `board_highlight`; a bare id accepted); `api/tests/
+  test_dy7.py` 7 passed; web lint 224 files 0 errors; e2e Prospects 4 passed (phone and desktop; the embed's frame
+  aborted in the test); the sheet looked at on both. **Live**: the column exists on Neon only after the next sync
+  runs `hosted_prospects.sql` (or Andrew runs `scripts/prospects_seed.py --apply-sql` with the owner URL); until
+  then the API catches `UndefinedColumn` on `ROWS_SQL`, logs it, and reads `ROWS_SQL_BEFORE_TAPES` (the shipped
+  shape) — the page is right, without tapes (`test_a_board_without_the_tape_column_yet_still_answers`). After the
+  sync, a tape pasted into `highlight_url` in DataGrip shows within five minutes (the memo).
+* **Unresolved**: no bulk way to add tapes beyond DataGrip; no check that the video still exists; the ESPN page
+  link assumes `athlete_id` is ESPN's (cfbfastR-data's key is; the headshot URL confirms it).
+
 ## RM-1 — the rookie model, research pass (2026-12-16, Wednesday, after DY-7; one developer, cloud sandbox)
 
 * **Why**: Andrew: "analyze college players' statistics … what kind of metrics for each position are indicative of

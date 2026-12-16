@@ -2,6 +2,27 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 (night) — DY-7b: a prospect opens; his highlight tape from YouTube
+
+- **A tap on a prospect opens him** (Andrew: "I would like to be able to click and open these players … pull like
+  the highlight video that comes out of YouTube"): the row is a button; `?player=<athlete id>` opens a modal sheet
+  (`<dialog>`: Escape, ×, a tap outside and Back close it; focus returns to the row) with his picture (ESPN's, the
+  silhouette when it fails), name and tier, the position line, our rank and seed, our note, the tape, the season's
+  numbers, and a link to his ESPN page. A row with a tape says "▶ tape".
+- **The tape**: a new hand column `highlight_url` on `prospects.board` (`scripts/hosted_prospects.sql`: `add column
+  if not exists` for the table already on Neon, a check constraint that accepts only a youtube.com / youtu.be link
+  or an 11-character video id, in the `board_touch` trigger and the table comment; tested on a scratch Postgres:
+  the shipped shape first, today's file twice, the trigger stamps the edit, `https://example.com/x` is refused).
+  `GET /api/prospects` returns `youtube_id` (`prospects.youtube_id`: watch?v=, youtu.be, /shorts/, /embed/, /live/,
+  a bare id; anything else is None) and never the link; the page embeds
+  `https://www.youtube-nocookie.com/embed/<id>` (already in the CSP's `frame-src`), lazily, only once the sheet is
+  open, with a line saying it is someone else's video and YouTube sets cookies on play.
+- **Not built**: an ESPN news feed. ESPN publishes no licensed feed for college players, and this environment
+  reaches no ESPN host; the sheet links to his ESPN page instead.
+- Tests: `api/tests/test_dy7.py` (the id on the answer, the link never; 13 link shapes), the fixture
+  `prospects_board.csv` / `make_dy7_fixtures.py` with two tapes, `web/fixtures/prospects.json` re-recorded; the
+  e2e "Prospects: a tap opens the prospect…" (the sheet, the embed's `src`, no tape, Escape, a direct link).
+
 ## 2026-12-16 (night) — DY-2e: the overall rookie-draft grade is value over the slot
 
 - **Value over the slot** (Andrew: "the value per pick probably rewards fewer picks … there's got to be like some

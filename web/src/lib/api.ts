@@ -3558,6 +3558,7 @@ export interface Prospect {
   notes: string | null;
   fp_id: string | null;
   sleeper_id: string | null;
+  youtube_id: string | null; // his highlight tape on YouTube (the 11-character id; the page embeds it when his row is opened)
   updated: string | null; // the day a hand column last changed
   rank: number; // the board's order: our ranks first, then the seed
   pos_rank: number;

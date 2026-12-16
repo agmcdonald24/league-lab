@@ -570,6 +570,40 @@ test("Prospects: our board for the next class — our ranks first, the seed belo
   if (!isMobile) await expect(page.getByTestId("prospects-list")).toContainText("Per game");
 });
 
+test("Prospects: a tap opens the prospect — his numbers, our note, his highlight tape embedded from YouTube when the row has one", async ({ context, page }, info) => {
+  // the tape is never fetched in a test: the embed's frame is aborted (youtube-nocookie.com is the CSP's frame-src)
+  await context.route(/youtube-nocookie\.com/, (route) => route.abort());
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
+  const rows = page.getByTestId("pr-row");
+  await expect(rows.first()).toContainText("Jackson Gutierrez");
+  await expect(rows.first().getByTestId("pr-tape")).toBeVisible(); // the row says it has a tape
+  await expect(page.locator('[data-testid="pr-row"][data-tape]')).toHaveCount(2);
+  await rows.first().click();
+  const sheet = page.getByTestId("pr-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/player=5220473/);
+  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
+  await expect(page.getByTestId("pr-sheet-notes")).toContainText("The one we want");
+  await expect(page.getByTestId("pr-sheet-tape").locator("iframe")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abcdefghijk");
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText("Rushing yards");
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText("1,776");
+  await expect(sheet.getByRole("link", { name: "His ESPN page" })).toHaveAttribute("href", "https://www.espn.com/college-football/player/_/id/5220473");
+  await shot(page, "prospect-sheet", info.project.name);
+  // × closes it and the URL forgets him; a row without a tape says so
+  await page.getByTestId("pr-sheet-close").click();
+  await expect(sheet).toBeHidden();
+  await expect(page).not.toHaveURL(/player=/);
+  await rows.nth(2).click();
+  await expect(sheet).toBeVisible();
+  await expect(page.getByTestId("pr-sheet-no-tape")).toHaveText("No highlight tape yet.");
+  await expect(page.getByTestId("pr-sheet-tape")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  // a link straight to a prospect opens him
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=5220473`);
+  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
+});
+
 test("Recap: the standings first, every section says its basis, the rookie drafts said when none, your rows marked", async ({ page }, info) => {
   // ---- DY-2 (Iteration 39): the season recap on the Test League (two scored weeks with player points, no starters,
   // a redraft chain: no rookie draft to grade), from web/fixtures/recap_<league>.json
