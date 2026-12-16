@@ -3760,6 +3760,10 @@ export interface RecapFranchise {
   avg_value_slots: number | null;
   avg_points_slots: number | null;
   dynasty_value: number | null;
+  value_per_pick: number | null; // the haul per pick (rewards early picks); its own league rank beside it
+  avg_pick: number | null;
+  rank_by_value_per_pick: number | null;
+  rank_by_hit_rate: number | null;
   valued: number;
   hits: number;
   hit_rate: number | null;

@@ -23994,6 +23994,13 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   api `test_dy2` 8 passed (ten franchises in the Test League's history, one with two managers); web lint 224 files
   0 errors; build ok; the Recap e2e ×2 green (ten history rows, the viewer's marked); `copy_standard` clean; ruff
   clean; gate and the live check in the commit's run below.
+* **Per pick, three ways (the same night)**: Andrew held that his franchise drafts best per pick and that the
+  ranking added value up. It did not — it was already per pick — but the per-pick measures disagree about him:
+  on the live league Shake & Bake is 2nd by value per pick (1,706; 17 picks, the fewest), 1st by hit rate (47%),
+  and 10th by slots per pick (−1.9) because its average slot is the earliest in the league (19.2) and three early
+  misses (Trey Lance at 4, Stetson Bennett at 23, Roman Wilson at 25) cost 54 slots. `value_per_pick`, `avg_pick`,
+  `rank_by_value_per_pick` and `rank_by_hit_rate` are now on each franchise and on the page beside the slots grade;
+  the grade stays on slots (the measure that does not reward holding early picks), said on the page.
 * **Unresolved**: (1) dynasty value is today's price for every class — a 2021 pick and a 2026 pick are judged by the
   same market on the same day, which favours the young; the points lens beside it is the balance, not a fix; (2) a
   player the market does not list counts as 0 by value — right for a bust, harsh for a player the file simply

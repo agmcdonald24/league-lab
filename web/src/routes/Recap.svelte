@@ -35,6 +35,7 @@
   const franchises = $derived(d?.rookie_drafts?.franchises ?? []);
   const byValue = $derived(d?.rookie_drafts?.lens === "value");
   const managersWord = (ms: { name: string; seasons: number[] }[]) => (ms.length > 1 ? ms.map((m) => `${m.name} ${m.seasons.length > 1 ? `${m.seasons[0]}–${m.seasons[m.seasons.length - 1]}` : m.seasons[0]}`).join(", ") : "");
+  const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
   const valueWord = (v: number | null | undefined) => (v == null ? "no market value" : `value ${Math.round(v).toLocaleString()}`);
   const gradedDrafts = $derived((d?.rookie_drafts?.drafts ?? []).filter((x) => x.available));
   const ungraded = $derived((d?.rookie_drafts?.drafts ?? []).filter((x) => !x.available));
@@ -172,6 +173,7 @@
           {#if d.rookie_drafts?.available}
             <p class="mb-3 text-sm text-ink-3" data-testid="rookies-lens">{d.rookie_drafts.words} Graded by {d.rookie_drafts.lens_words} {d.rookie_drafts.basis_words}.</p>
             <h3 class="ll-label mb-1">Which franchises draft best</h3>
+            <p class="mb-2 text-xs text-ink-3">Every number is per pick, so trading picks away costs nothing here. The grade is by slots: how far above or below the slot held each pick landed. The haul per pick and the hit rate reward early picks, so they are ranked beside it, not blended in.</p>
             <div class="divide-y divide-line">
               {#each franchises as m (m.roster_id)}
                 <div class="flex items-center gap-3 py-1.5 text-sm" data-testid="franchise-row" data-you={isYou(m.roster_id) || undefined}>
@@ -179,7 +181,10 @@
                   <div class="min-w-0 flex-1">
                     <div class="truncate font-semibold {isYou(m.roster_id) ? 'text-accent' : 'text-ink'}">{m.team_name ?? m.manager_name}{isYou(m.roster_id) ? " (you)" : ""}{managersWord(m.managers) ? ` · ${managersWord(m.managers)}` : ""}</div>
                     <div class="truncate text-xs text-ink-2">
-                      {signed(m.avg_slots)} slots per pick{byValue ? ` by value (${signed(m.avg_points_slots)} by points)` : ""} · {m.hits} of {m.picks} hits{byValue && m.dynasty_value != null ? ` · ${Math.round(m.dynasty_value).toLocaleString()} of value drafted` : ""}{m.best_pick ? ` · best: ${pickWords(m.best_pick)}` : ""}
+                      {signed(m.avg_slots)} slots per pick{byValue ? ` by value (${signed(m.avg_points_slots)} by points)` : ""} · {m.picks} pick{m.picks === 1 ? "" : "s"}, average slot {n1(m.avg_pick, 0)}{m.best_pick ? ` · best: ${pickWords(m.best_pick)}` : ""}
+                    </div>
+                    <div class="truncate text-xs text-ink-2" data-testid="franchise-per-pick">
+                      {#if byValue && m.value_per_pick != null}{Math.round(m.value_per_pick).toLocaleString()} of value per pick{m.rank_by_value_per_pick ? ` (${ordinal(m.rank_by_value_per_pick)})` : ""} · {/if}hit rate {pct(m.hit_rate)}{m.rank_by_hit_rate ? ` (${ordinal(m.rank_by_hit_rate)})` : ""}, {m.hits} of {m.picks}
                     </div>
                   </div>
                 </div>

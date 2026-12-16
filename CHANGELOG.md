@@ -4,6 +4,10 @@ Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in pl
 
 ## 2026-12-16 (late) — DY-2 regraded: rookie drafts by dynasty value, franchises not users
 
+- **Per pick, three ways** (Andrew: "on a per pick basis we're probably one of the best teams"): each franchise
+  carries `value_per_pick` and `avg_pick` with `rank_by_value_per_pick` and `rank_by_hit_rate` beside the slots
+  grade; the words name the best by each; the page says every measure is per pick and why the grade stays on slots.
+
 - **The rookie-draft grades go off dynasty value** (Andrew: "I would like this to go off dynasty value for best
   drafters"): `recap.rookie_drafts(..., value_of)` carries two lenses per pick — `dynasty_value` / `value_rank` /
   `value_slots` (DynastyProcess today, the league's flavour; a player the market does not list counts as 0) and
