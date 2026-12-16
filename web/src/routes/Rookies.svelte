@@ -28,13 +28,14 @@
   ];
   const pos = $derived(POSITIONS.some((p) => p.key === route.current.params.get("position")) ? (route.current.params.get("position") as string) : "ALL");
   const showAll = $derived(route.current.params.get("all") === "1");
-  const who = $derived(route.current.params.get("who") === "free" ? "free" : "all"); // free: nobody in this league has him
+  // free: nobody in this league has him; mine: on your roster (the redesign's quick filters)
+  const who = $derived(["free", "mine"].includes(route.current.params.get("who") ?? "") ? (route.current.params.get("who") as "free" | "mine") : "all");
 
   const r = new Remote<Rookies>();
   $effect(() => r.load(rookiesPath(league, team), onauth));
   const d = $derived(r.data);
   const ready = $derived(d !== null && d.available);
-  const rows = $derived((d?.rows ?? []).filter((x) => (pos === "ALL" || x.position === pos) && (who === "all" || x.rostered_by_roster_id === null)));
+  const rows = $derived((d?.rows ?? []).filter((x) => (pos === "ALL" || x.position === pos) && (who === "all" || (who === "free" ? x.rostered_by_roster_id === null : x.yours))));
   const LIMIT = 60;
   const shown = $derived(showAll ? rows : rows.slice(0, LIMIT));
   const you = $derived(d?.you ?? null);
@@ -53,7 +54,11 @@
 </script>
 
 <main class="space-y-4" data-testid="rookies">
-  <ScreenHead eyebrow="Research · Rookies" title={d?.class_year ? `Rookie rankings: the ${d.class_year} class` : "Rookie rankings"} testid="rookies-head">
+  <ScreenHead eyebrow="Research / Rookies" title={d?.class_year ? `Rookie rankings: the ${d.class_year} class` : "Rookie rankings"} testid="rookies-head">
+    {#if ready && d}
+      <!-- the redesign: the class, the stage, the source and its date in one context line -->
+      <p class="ll-context" data-testid="rookies-meta">{d.class_year ?? "This"} class · {d.stage === "pre_draft" ? "before the NFL draft" : "after the NFL draft"} · {d.source.name} · {d.source.date_words ?? "date unknown"}</p>
+    {/if}
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="rookies-answer"
@@ -103,7 +108,8 @@
               <Chips
                 items={[
                   { key: "all", label: "Everyone" },
-                  { key: "free", label: "Free agents" },
+                  { key: "free", label: "Available" },
+                  ...(you ? [{ key: "mine", label: "My rookies" }] : []),
                 ]}
                 current={who}
                 label="Who"
@@ -141,7 +147,7 @@
         {#if rows.length > shown.length}
           <button type="button" class="mt-3 text-sm font-semibold text-accent" data-testid="rookies-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
         {:else if !rows.length}
-          <p class="ll-empty">No rookie matches.</p>
+          <p class="ll-empty" data-testid="rookies-empty">{who === "mine" ? "None of this class is on your roster." : who === "free" ? "Every rookie here is on a roster." : "No rookie matches."}</p>
         {/if}
       </Card>
 

@@ -104,7 +104,7 @@
 {/snippet}
 
 <main class="space-y-4" data-testid="trends">
-  <ScreenHead eyebrow="Research · Trends" title="Below and above expectation">
+  <ScreenHead eyebrow="Research / Trends" title="Below and above expectation">
     {#snippet answer()}
       {#if r.data && (due || hot)}
         {#if due}<strong>Below expectation: {due.player_name}</strong> ({lower(whyLine(due))}).{/if}

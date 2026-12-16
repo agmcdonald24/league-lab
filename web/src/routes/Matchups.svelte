@@ -252,7 +252,7 @@
 {/snippet}
 
 <main class="space-y-5" data-testid="matchups">
-  <ScreenHead eyebrow="Research · Matchups" title={d.data?.week ? `${view === "everyone" ? "Matchups" : "Your matchups"}, week ${d.data.week}` : "Matchups"}>
+  <ScreenHead eyebrow="Research / Matchups" title={d.data?.week ? `${view === "everyone" ? "Matchups" : "Your matchups"}, week ${d.data.week}` : "Matchups"}>
     {#snippet answer()}
       {#if view === "everyone"}
         <span data-testid="board-answer"

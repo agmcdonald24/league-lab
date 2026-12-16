@@ -6,6 +6,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **The ISAF redesign's fourth slice is in** (2026-12-16): Dynasty as three views, Rookies' quick filters, DFS's
+  optional file step, the research context lines — `docs/STATUS.md` § "fourth slice", `docs/DESIGN.md`. Still open
+  from the brief: Compare's kickoff and Dynasty's "market research" mark (both need a field the API does not send),
+  league setup (/leagues: the flow already shows the step, the platform and one field; a restyle only), support and
+  editorial (About, Blog, Article, Account, Watchlist), and the phone's one-control league + team picker.
 * **The ISAF redesign's third slice is in** (2026-12-16): the public home (the question, the list after the
   actions on a phone), Stats (one View menu, the comparison bar) and Draft (one row per manager across both charts,
   the picked manager's profile) — `docs/STATUS.md` § "third slice", `docs/DESIGN.md`. Still open from the brief:

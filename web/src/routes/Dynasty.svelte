@@ -16,6 +16,7 @@
   import ErrorCard from "../components/ErrorCard.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
   import StatTile from "../components/StatTile.svelte";
+  import Tabs from "../components/Tabs.svelte";
 
   let { league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -41,6 +42,16 @@
   const r = new Remote<Dynasty>();
   $effect(() => r.load(dynastyPath(league, flavourParam, team), onauth));
   const d = $derived(r.data);
+  // ---- the redesign: the three views (rosters only where the league has them)
+  const VIEWS = $derived([
+    { key: "players", label: "Player values" },
+    ...(d?.ownership && d?.rosters?.length ? [{ key: "rosters", label: "Roster totals" }] : []),
+    { key: "picks", label: "Pick prices" },
+  ]);
+  const view = $derived.by(() => {
+    const v = route.current.params.get("view") ?? "players";
+    return VIEWS.some((x) => x.key === v) ? v : "players";
+  });
   const ready = $derived(d !== null && d.available);
   const flavour = $derived(d?.flavour ?? flavourParam ?? "1qb");
   const rows = $derived((d?.rows ?? []).filter((x) => pos === "ALL" || x.position === pos));
@@ -59,7 +70,11 @@
 </script>
 
 <main class="space-y-4" data-testid="dynasty">
-  <ScreenHead eyebrow="Research · Dynasty" title={d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
+  <ScreenHead eyebrow="Research / Dynasty" title={d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
+    {#if ready && d}
+      <!-- the redesign: the format, the source and its date in one context line -->
+      <p class="ll-context" data-testid="dynasty-meta">{d.flavour_words} · {d.source.name} · {d.source.date_words ?? "date unknown"}</p>
+    {/if}
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="dynasty-answer"
@@ -96,8 +111,11 @@
       <StatTile label="Values as of" value={d.source.date_words ?? "—"} size="sm" caption="{d.source.name}, from FantasyPros" testid="tile-date" />
     </div>
 
+    <!-- the redesign: player values, roster totals and pick prices as three views on ?view= (market values, never weekly points) -->
+    <Tabs items={VIEWS} current={view} onpick={(v) => setParams({ view: v === "players" ? null : v, all: null })} size="sm" label="View" testid="dynasty-views" />
     <div class="space-y-4 wide:grid wide:grid-cols-[1.6fr_1fr] wide:items-start wide:gap-4 wide:space-y-0">
-      <!-- column 1: the list -->
+      <!-- column 1: the view -->
+      {#if view === "players"}
       <Card title="Player values" testid="dynasty-list">
         <div class="mb-3 flex flex-wrap items-end gap-x-6 gap-y-2">
           <div>
@@ -143,10 +161,7 @@
           <p class="ll-empty">No valued player at {pos}.</p>
         {/if}
       </Card>
-
-      <!-- column 2: the rosters, the picks, how to read this -->
-      <div class="space-y-4">
-        {#if d.ownership && d.rosters?.length}
+      {:else if view === "rosters" && d.ownership && d.rosters?.length}
           <Card title="Rosters by total value" testid="dynasty-rosters">
             <p class="mb-2 text-sm text-ink-3">The sum of every valued player on the roster, in {d.flavour_words}. Depth counts as much as stars here: read it with the top asset.</p>
             <div class="space-y-1.5">
@@ -164,7 +179,7 @@
               {/each}
             </div>
           </Card>
-        {/if}
+      {:else}
         <Card title="Draft picks" testid="dynasty-picks">
           <p class="mb-2 text-sm text-ink-3">What the market pays for a pick, in {d.flavour_words}. A slot (1.01) once the order is known, a third of a round before it.</p>
           <ul class="divide-y divide-line">
@@ -179,6 +194,10 @@
             <button type="button" class="mt-2 text-sm font-semibold text-accent" onclick={() => setParams({ all: "1" })}>All {picks.length} picks</button>
           {/if}
         </Card>
+      {/if}
+
+      <!-- column 2: how to read this -->
+      <div class="space-y-4">
         <Card title="How to read this" testid="dynasty-howto">
           <ul class="space-y-2 text-sm text-ink-2">
             <li><span class="font-semibold text-ink">A trade's market price.</span> Add up each side's values; the market's answer is the bigger sum. Our own verdict on Trades is this season's lineup gain, a different question.</li>

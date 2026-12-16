@@ -2,6 +2,14 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 — the ISAF redesign, fourth slice: Dynasty, Rookies and DFS; the research context lines
+
+- **Dynasty**: player values, roster totals and pick prices as three views on `?view=`; the format, source and date
+  as a context line under the answer. **Rookies**: Available and My rookies as quick filters, with empty states that
+  say which filter emptied the list; the class, stage, source and date as a context line. **DFS**: the salary file as
+  an explicit optional step; the site and week in the context line. Every research screen's context line in the
+  mockups' slash form. No number changed; the dynasty spec opens the views it reads.
+
 ## 2026-12-16 — the ISAF redesign, third slice: the public home, Stats and Draft on the brief's patterns
 
 - **Public home** (PDF p. 9): the title asks "Who should you start this week?" under a context line that names the

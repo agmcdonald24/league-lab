@@ -500,3 +500,26 @@ exact count "×2"). Under 1024 px a switch shows one chart at a time (`draft-cha
 both stay in the document. The league's share line sits under the chart; "Who to watch" is the API's takeaways; the
 league's donut, the manager profiles (a name picks the profile too) and "How to use this" follow. `MixBars` and
 `TimingDots` are deleted (DraftRows replaces both). Nothing new is counted: every figure is the answer's.
+
+## Dynasty, Rookies and DFS (the redesign's fourth slice)
+
+**Dynasty** (`routes/Dynasty.svelte`): the context line "Research / Dynasty"; under the answer a second context line
+names the format, the source and its date ("one quarterback · DynastyProcess · 11 Dec 2026", `dynasty-meta`). Player
+values, roster totals and pick prices are **three views** on `?view=` (`dynasty-views`: Player values · Roster
+totals, where the league has rosters · Pick prices), one at a time, "How to read this" beside whichever is open. The
+flavour and position chips stay on the player values; "Show all" and the pick list are unchanged. Market values and
+weekly points never share a view. (The brief's "mark the view as market research in redraft" waits on the answer
+saying the league's type; `/api/dynasty` does not today.)
+
+**Rookies** (`routes/Rookies.svelte`): the context line names the class, the stage, the source and its date
+(`rookies-meta`); the Who chips are Everyone · **Available** · **My rookies** (with a team) as quick filters; the
+empty states say which filter emptied the list ("None of this class is on your roster." / "Every rookie here is on a
+roster.", `rookies-empty`). The board, the spread and the methodology are unchanged.
+
+**DFS** (`routes/Dfs.svelte`): the context line "DFS / DraftKings / Week 15"; without a slate the salary file is an
+**explicit optional step** ("Optional step · Add the contest's salary file", `dfs-file-step`) above the file box, and
+the projections stand on their own beside it. Nothing about the file, its validation or the value tables changed.
+
+**Every research screen's context line** uses the slash form of the mockups ("Research / Rankings", "Research /
+Compare", "Research / Draft intelligence"). Compare keeps its layout: the brief's kickoff beside the edge waits on
+`/api/compare` carrying a kickoff time, which it does not today.

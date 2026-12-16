@@ -23901,6 +23901,27 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: a mock-draft or FantasyPros-order stand-in for the pick so the model can be scored pre-draft; the
   2024–2025 classes as an out-of-time check of a frozen small model; then, only then, anything on a page.
 
+## The ISAF redesign, fourth slice (2026-12-16; one developer, cloud sandbox)
+
+* **What**: Dynasty (three views on `?view=`, the format / source / date line), Rookies (Available and My rookies as
+  quick filters, the empty states, the class / stage / source / date line), DFS (the salary file as an explicit
+  optional step, the site and week in the context line), and every research screen's context line in the mockups'
+  slash form — `docs/DESIGN.md` § "Dynasty, Rookies and DFS" and the changelog. Files: `web/src/routes/Dynasty.svelte`,
+  `Rookies.svelte`, `Dfs.svelte`, and the one-line context change in `Rankings`, `Trends`, `Matchups`, `Compare`,
+  `Draft`; the dynasty test in `e2e/fixtures.spec.ts` opens the roster and pick views. No API change, no new number.
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`.
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 223 files);
+  `npm run build` OK; the fixtures e2e suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`:
+  702 passed, 64 skipped, 0 failed (11.7 min). The dynasty test opens the Roster totals and Pick prices views before
+  counting their rows (two call sites); no other assertion changed. Captures in
+  `docs/handbacks/isaf/after-{dynasty,dynasty-rosters,dynasty-picks,rookies,rookies-mine,dfs}_*.png`.
+* **Left out, with the reason**: Compare's "kickoff" beside the edge (`/api/compare` sends no kickoff time; the drawer
+  and the lineup do, from the schedule); Dynasty's "market research" mark in a redraft league (`/api/dynasty` does not
+  say the league's type; `/api/draft-intel` does); league setup is already the brief's shape (the step list, the
+  platform, one field, the format / league / team card on the same screen) and was left as it is rather than
+  restyled under 16 specs; support and editorial (About, Blog, Article, Account, Watchlist) and the one-control
+  league + team picker under 768 px are the remaining pages.
+
 ## The ISAF redesign, third slice (2026-12-16; one developer, cloud sandbox)
 
 * **What**: the public home (PDF p. 9), Stats (p. 5) and Draft (p. 6) on the brief's patterns — the details in

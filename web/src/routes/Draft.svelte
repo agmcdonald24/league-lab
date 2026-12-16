@@ -85,7 +85,7 @@
 </script>
 
 <main class="space-y-4" data-testid="draft">
-  <ScreenHead eyebrow="Research · Draft intelligence" title={d?.league_name ? `${d.league_name}: draft intelligence` : "Draft intelligence"} testid="draft-head">
+  <ScreenHead eyebrow="Research / Draft intelligence" title={d?.league_name ? `${d.league_name}: draft intelligence` : "Draft intelligence"} testid="draft-head">
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="draft-answer"

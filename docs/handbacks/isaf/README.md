@@ -21,3 +21,8 @@ board for the reference league and no players answer for League of Scrubs, so `a
 tools without the list and `after-players` the error state; the specs' own captures show the rest: `after-home-live-*`
 (from `e2e/in1`: the list, the matchups, the record) and `after-players-table-*` (from `e2e/im2`: Key stats on a
 375 phone, the Full table at 1300).
+
+**Fourth slice (the same day)**: `after-dynasty_*` (the player values view), `after-dynasty-rosters_*`,
+`after-dynasty-picks_*`, `after-rookies_*`, `after-rookies-mine_*` and `after-dfs_*` (the harness has no DraftKings
+projections fixture, so the projections column shows the fixture's refusal; the optional step and the file box are
+the change). Captured with `web/e2e-scratch/shots4.spec.ts`.
