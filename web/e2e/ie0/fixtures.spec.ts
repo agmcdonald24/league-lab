@@ -14,7 +14,7 @@
 import { expect, test, type Page, type Request, type Route } from "@playwright/test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { serveFixtures } from "../fixtures";
+import { chipNames, pickPlayers, serveFixtures } from "../fixtures";
 
 const FILE = join(import.meta.dirname, "..", "..", "fixtures", "mfl", "api_70587_ie0.json");
 const RECORD = process.env.IE0_RECORD ?? "";
@@ -92,6 +92,16 @@ function watchEvaluate(page: Page): { give: string[]; get: string[] }[] {
 
 const shot = (name: string, project: string) => join(process.env.SHOTS_DIR ?? "e2e/.out", `ie0-${name}-${project}.png`);
 const give = (page: Page, id: string) => page.locator(`[data-testid="give-option"][data-id="${id}"] input[type="checkbox"]`);
+// December 2026: the rosters are behind the picker — a chip per key in the package, the checkboxes in the dialog
+const chip = (page: Page, id: string) => page.locator(`[data-testid="chip-give"][data-id="${id}"]`);
+async function inPicker(page: Page, side: "give" | "get", check: (dialog: ReturnType<Page["getByTestId"]>) => Promise<void>) {
+  await page.getByTestId(`add-${side}`).click();
+  const dialog = page.getByTestId("roster-picker");
+  await expect(dialog).toBeVisible();
+  await check(dialog);
+  await dialog.getByTestId("picker-cancel").click();
+  await expect(dialog).toHaveCount(0);
+}
 
 test("the review's link: Houston Texans QB + Tuten for Rice stays a two-for-one, through reload and toggling", async ({ page }, info) => {
   if (info.project.name === "phone") await page.setViewportSize({ width: 375, height: 812 });
@@ -100,10 +110,14 @@ test("the review's link: Houston Texans QB + Tuten for Rice stays a two-for-one,
   await page.goto(REVIEW);
   const calc = page.getByTestId("trade-calc");
   await expect(calc.getByTestId("trade-result")).toBeVisible();
-  // both assets ticked, both named, the request carried both
-  await expect(give(page, "mfl:0682")).toBeChecked();
-  await expect(give(page, "12490")).toBeChecked();
-  await expect(calc.getByTestId("picked-give")).toHaveText("Houston Texans QB + Bhayshul Tuten");
+  // both assets in the package, both named, the request carried both (ticked in the picker)
+  await expect(chip(page, "mfl:0682")).toBeVisible();
+  await expect(chip(page, "12490")).toBeVisible();
+  await expect(chipNames(calc, "give")).toHaveText(["Houston Texans QB", "Bhayshul Tuten"]);
+  await inPicker(page, "give", async () => {
+    await expect(give(page, "mfl:0682")).toBeChecked();
+    await expect(give(page, "12490")).toBeChecked();
+  });
   await expect(calc.getByTestId("trade-headline")).toContainText("Houston Texans QB and Bhayshul Tuten");
   expect(sent.at(-1)).toMatchObject({ give: ["mfl:0682", "12490"], get: ["10229"] });
   // the answer describes the same trade: the roster-size line (two for one: a spot opens), Houston out of team QB
@@ -123,10 +137,13 @@ test("the review's link: Houston Texans QB + Tuten for Rice stays a two-for-one,
   expect(qbLine).toMatch(/starts at team QB in place of Houston Texans QB \(traded\)/);
   await expect(mineAfter).toContainText(qbLine);
   await expect(mineAfter.getByTestId("lineup-out")).toContainText("Houston Texans QB");
-  // a unit's row: its team's badge, named for a screen reader; nothing on the page reads "Free agent"
-  const hou = page.locator('[data-testid="give-option"][data-id="mfl:0682"]');
-  await expect(hou.getByTestId("team-badge")).toHaveText("HOU");
-  await expect(hou.getByTestId("team-badge")).toHaveAttribute("aria-label", "Houston Texans");
+  // a unit's row in the picker: its team's badge, named for a screen reader; nothing on the page reads "Free agent"
+  await inPicker(page, "give", async () => {
+    const hou = page.locator('[data-testid="give-option"][data-id="mfl:0682"]');
+    await expect(hou.getByTestId("team-badge")).toHaveText("HOU");
+    await expect(hou.getByTestId("team-badge")).toHaveAttribute("aria-label", "Houston Texans");
+    await expect(page.locator('[aria-label="Free agent"], [title="Free agent"]')).toHaveCount(0);
+  });
   await expect(page.locator('[aria-label="Free agent"], [title="Free agent"]')).toHaveCount(0);
   await noSidewaysScroll(page);
   await page.screenshot({ path: shot("review-link", info.project.name), fullPage: true });
@@ -134,22 +151,22 @@ test("the review's link: Houston Texans QB + Tuten for Rice stays a two-for-one,
   // reload: the same package
   await page.reload();
   await expect(calc.getByTestId("trade-result")).toBeVisible();
-  await expect(give(page, "mfl:0682")).toBeChecked();
+  await expect(chip(page, "mfl:0682")).toBeVisible();
   await expect(calc.getByTestId("trade-headline")).toContainText("Houston Texans QB and Bhayshul Tuten");
 
-  // untick the team QB: the URL, the request, the summary and the lineup all lose him
-  await give(page, "mfl:0682").uncheck();
+  // take the team QB out (the chip's ×): the URL, the request, the summary and the lineup all lose him
+  await chip(page, "mfl:0682").getByTestId("chip-remove").click();
   await expect(page).toHaveURL(/give=12490(&|$)/);
-  await expect(calc.getByTestId("picked-give")).toHaveText("Bhayshul Tuten");
+  await expect(chipNames(calc, "give")).toHaveText(["Bhayshul Tuten"]);
   await expect(calc.getByTestId("trade-headline")).not.toContainText("Houston Texans QB");
   await expect.poll(() => sent.at(-1)?.give).toEqual(["12490"]);
   await expect(calc.getByTestId("trade-headline")).toContainText("Bhayshul Tuten");
-  // tick him again: back to the two-for-one
-  await give(page, "mfl:0682").check();
+  // tick him again in the picker and commit: back to the two-for-one
+  await pickPlayers(page, "give", ["mfl:0682"]);
   await expect(page).toHaveURL(/give=12490%2Cmfl%3A0682|give=12490,mfl%3A0682/);
   await expect.poll(() => sent.at(-1)?.give).toEqual(["12490", "mfl:0682"]);
   await expect(calc.getByTestId("trade-headline")).toContainText("Houston Texans QB");
-  await expect(calc.getByTestId("picked-give")).toHaveText("Bhayshul Tuten + Houston Texans QB");
+  await expect(chipNames(calc, "give")).toHaveText(["Bhayshul Tuten", "Houston Texans QB"]);
 });
 
 test("Finder → Try it: a package with a team QB opens with every asset ticked and named", async ({ page }, info) => {
@@ -178,8 +195,8 @@ test("Finder → Try it: a package with a team QB opens with every asset ticked 
   const calc = page.getByTestId("trade-calc");
   await expect(calc.getByTestId("trade-result")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`give=${gids.map(encodeURIComponent).join("(,|%2C)")}`));
-  for (const g of gids) await expect(give(page, g)).toBeChecked();
-  await expect(calc.getByTestId("picked-give")).toHaveText(names.join(" + "));
+  for (const g of gids) await expect(chip(page, g)).toBeVisible();
+  await expect(chipNames(calc, "give")).toHaveText(names);
   await expect(calc.getByTestId("trade-headline")).toContainText(names.join(" and "));
   expect(sent.at(-1)?.give).toEqual(gids);
   // a shared link (a fresh page on the same URL) opens the same trade
@@ -187,7 +204,7 @@ test("Finder → Try it: a package with a team QB opens with every asset ticked 
   const other = await page.context().newPage();
   await other.goto(url);
   await expect(other.getByTestId("trade-result")).toBeVisible();
-  await expect(other.getByTestId("picked-give")).toHaveText(names.join(" + "));
+  await expect(chipNames(other, "give")).toHaveText(names);
   await other.close();
   await noSidewaysScroll(page);
 });
@@ -202,7 +219,8 @@ test("an asset nobody can analyse is named, with no verdict, and can be taken ou
   await expect(un.getByTestId("unavailable-row")).toHaveCount(1);
   await expect(un).toContainText("Can't analyse mfl:9999 (you give): not a player isuckatfantasy knows in this league.");
   await expect(calc.getByTestId("trade-result")).toHaveCount(0); // no verdict
-  await expect(calc.getByTestId("picked-give")).toContainText(/Houston Texans QB \+ mfl:9999\s\(not on this roster\)/);
+  await expect(chipNames(calc, "give")).toHaveText(["Houston Texans QB", "mfl:9999"]);
+  await expect(chip(page, "mfl:9999")).toContainText("(not on this roster)");
   await page.screenshot({ path: shot("unavailable", info.project.name), fullPage: true });
   await un.getByTestId("unavailable-remove").click();
   await expect(page).toHaveURL(/give=mfl%3A0682(&|$)/);

@@ -620,11 +620,16 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   await expect(page.getByTestId("dyn-row").first()).toContainText("Jaxon Smith-Njigba");
   await expect(page.getByTestId("dyn-row").first()).toContainText("10,256");
   await expect(page.locator('[data-testid="dyn-row"][data-you]').first()).toContainText("you");
+  await expect(page.getByTestId("dynasty-flavour-1qb")).toHaveAttribute("aria-pressed", "true");
+  // the redesign: roster totals and pick prices are views of their own (?view=)
+  await page.getByTestId("dynasty-views-rosters").click();
   await expect(page.getByTestId("dyn-roster")).toHaveCount(10);
   await expect(page.locator('[data-testid="dyn-roster"][data-you]')).toContainText("(you)");
+  await page.getByTestId("dynasty-views-picks").click();
   await expect(page.getByTestId("dyn-pick")).toHaveCount(12);
   await expect(page.getByTestId("dyn-pick").first()).toContainText("2026 Pick 1.01");
-  await expect(page.getByTestId("dynasty-flavour-1qb")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("dynasty-views-players").click();
+  await expect(page.getByTestId("dyn-row")).toHaveCount(60);
   await expect(page.getByTestId("sub-dynasty")).toBeVisible();
   await noSidewaysScroll(page);
   await shot(page, "dynasty", info.project.name);
@@ -643,8 +648,9 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   await page.goto(`/dynasty?league=${DYNASTY}&team=12`);
   await expect(page.getByTestId("dynasty-answer")).toContainText("Values in superflex (this league starts two quarterback slots)");
   await expect(page.getByTestId("dynasty-flavour-sf")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("dyn-roster")).toHaveCount(12);
   await expect(page.getByTestId("dyn-row").first()).toContainText("Josh Allen");
+  await page.getByTestId("dynasty-views-rosters").click(); // the redesign: the rosters are a view
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(12);
   if (isMobile) await noSidewaysScroll(page);
   // a league with no recorded answer: the head and an error card, never a blank page
   await page.goto(`/dynasty?league=${SCRUBS}&team=2`);
@@ -678,7 +684,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.evaluate(() => document.fonts.ready);
       await noSidewaysScroll(page);
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      if (scheme === "dark") expect(bg, `${s.name}: dark background`).toBe("rgb(10, 13, 19)");
+      if (scheme === "dark") expect(bg, `${s.name}: dark background`).toBe("rgb(11, 16, 23)");
       else expect(bg, `${s.name}: light background`).toBe("rgb(242, 244, 247)");
       await page.screenshot({ path: join(G3_SHOTS, `g3_${s.name}_${info.project.name}_${scheme}.png`), fullPage: true });
     }

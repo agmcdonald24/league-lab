@@ -275,11 +275,11 @@
   <LeaguesPage {mine} current={league} onuser={signedInUser} onauth={needLogin} />
 {:else}
   {@const league = frameLeague}<!-- IN-1: the frame's league (the reference league on the home / blog without one) -->
-  <!-- the league's screens: one bar (picker + tabs + search), then the screen, the research pane beside it (900 px+) or
+  <!-- the league's screens: one bar (picker + tabs + search), then the screen, the research pane beside it (1024 px+) or
        over it (a phone). IB-1: a player's page sits in the same frame (the tab bar stays). -->
   <TopBar {options} {league} {team} onauth={needLogin} />
   <div class="wide:flex wide:items-start">
-    <div class="ll-under-bar mx-auto w-full max-w-6xl min-w-0 px-4 pt-4 wide:flex-1" data-section={sectionOf(r.name)}>
+    <div class="ll-under-bar mx-auto w-full max-w-content min-w-0 px-gutter pt-3 wide:flex-1 wide:pt-6" data-section={sectionOf(r.name)}>
       <!-- ---- IN-5: each screen behind a boundary (a render error: ErrorCard, the bar stays; a new screen starts again) -->
       <svelte:boundary onerror={(e, reset) => crashed(e, reset, "screen")}>
       {#snippet failed()}<ErrorCard crashed={r.name} />{/snippet}

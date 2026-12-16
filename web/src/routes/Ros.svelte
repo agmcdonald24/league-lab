@@ -7,7 +7,7 @@
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
   import { answerLine, rankOf, weeksSpan, whole, yoursLine } from "../lib/ros";
-  // ---- IA-3 (Wave I-A): headshots, the range bar, the pieces (columns from 900 px, a tap-to-expand row everywhere),
+  // ---- IA-3 (Wave I-A): headshots, the range bar, the pieces (columns from 1024 px, a tap-to-expand row everywhere),
   // the sort, "why this number", the market line and the rankings' honesty line
   import { byeWords, PIECE_COLUMNS, PIECE_LABELS, pieceText, rangeBar, rangeWords, RANKINGS_HOWTO, sortPlayers, type SortKey } from "../lib/ros";
   import Headshot from "../components/Headshot.svelte";

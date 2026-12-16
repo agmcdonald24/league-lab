@@ -6,7 +6,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DYNASTY, FIXTURES, SCRUBS, serveFixtures, TEST_LEAGUE } from "../fixtures";
+import { DYNASTY, FIXTURES, SCRUBS, serveFixtures, TEST_LEAGUE, pickPlayers } from "../fixtures";
 import { evalKey, serveDecisions, type DecisionCalls } from "../decisions-fixtures";
 
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
@@ -57,7 +57,7 @@ test("the trade calculator is its own link in the Decisions row", async ({ page,
   // the Trades screen keeps the partners (and links here), not the pickers
   await page.goBack();
   await expect(page.getByTestId("finder")).toBeVisible();
-  await expect(page.getByTestId("pick-give")).toHaveCount(0);
+  await expect(page.getByTestId("add-give")).toHaveCount(0);
   await expect(page.getByTestId("calc-link")).toBeVisible();
 });
 
@@ -79,9 +79,10 @@ for (const league of [TEST_LEAGUE, DYNASTY, SCRUBS]) {
     await expect(page.getByTestId("verdict")).toHaveText(plain(a.verdict));
     await page.evaluate(() => ((window as unknown as { __noReload: number }).__noReload = 1));
     // the tick: one more (or one fewer) player, as the saved variant has it
-    for (const id of pk.to.get.filter((x) => !pk.from.get.includes(x))) await page.locator(`[data-testid="get-option"][data-id="${id}"] input`).check();
-    for (const id of pk.from.get.filter((x) => !pk.to.get.includes(x))) await page.locator(`[data-testid="get-option"][data-id="${id}"] input`).uncheck();
-    for (const id of pk.from.give.filter((x) => !pk.to.give.includes(x))) await page.locator(`[data-testid="give-option"][data-id="${id}"] input`).uncheck();
+    // the roster picker (December 2026): each side committed at once
+    if (pk.to.get.some((x) => !pk.from.get.includes(x)) || pk.from.get.some((x) => !pk.to.get.includes(x)))
+      await pickPlayers(page, "get", pk.to.get.filter((x) => !pk.from.get.includes(x)), pk.from.get.filter((x) => !pk.to.get.includes(x)));
+    if (pk.from.give.some((x) => !pk.to.give.includes(x))) await pickPlayers(page, "give", [], pk.from.give.filter((x) => !pk.to.give.includes(x)));
     await expect(page.getByTestId("dial-label")).toHaveText(b.decision.dial.label);
     await expect(dial).toHaveAttribute("data-score", String(b.decision.dial.score));
     expect(a.decision.dial.label).not.toEqual(b.decision.dial.label);

@@ -6,6 +6,27 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **The ISAF redesign's fourth slice is in** (2026-12-16): Dynasty as three views, Rookies' quick filters, DFS's
+  optional file step, the research context lines — `docs/STATUS.md` § "fourth slice", `docs/DESIGN.md`. Still open
+  from the brief: Compare's kickoff and Dynasty's "market research" mark (both need a field the API does not send),
+  league setup (/leagues: the flow already shows the step, the platform and one field; a restyle only), support and
+  editorial (About, Blog, Article, Account, Watchlist), and the phone's one-control league + team picker.
+* **The ISAF redesign's third slice is in** (2026-12-16): the public home (the question, the list after the
+  actions on a phone), Stats (one View menu, the comparison bar) and Draft (one row per manager across both charts,
+  the picked manager's profile) — `docs/STATUS.md` § "third slice", `docs/DESIGN.md`. Still open from the brief:
+  research (Compare, Matchups, Trends, Dynasty, Rookies, Prospects, DFS), setup (/leagues), support and editorial,
+  and the phone's one-control league + team picker.
+* **The ISAF redesign's second slice is in** (2026-12-16): My Week, the waiver claim cards and the League screen
+  (standings by default, the rest as `?view=` views) on the brief's patterns — `docs/STATUS.md` § "second slice",
+  `docs/DESIGN.md`. The rest of the brief's pages (Stats, Draft, the public home, research / setup / support /
+  editorial, the phone's one-control context picker) are still open.
+* **The ISAF redesign (2026-12-16) is one slice in**: the shared tokens (`web/src/app.css`; DESIGN.md § Tokens),
+  the trade calculator and Partners (DESIGN.md § "The trade screens"), the league's `rules` on `GET /api/team` and
+  the trade card. The other screens wear the tokens but keep their layouts — STATUS.md § "The ISAF redesign" lists
+  what the brief still asks for, page by page, and the data questions to settle against the model before any
+  number changes. `wide` is now 1024 px. The brief, the PDF and `isaf-theme.css` are Andrew's uploads, not in the
+  repository.
+
 * **The product's name is isuckatfantasy** (2026-10-04, Andrew: "rename the app effective immediately"; he is on the
   domain). One constant on each side — `web/src/lib/brand.ts` (`APP_NAME`, `APP_MARK` "isaf"; the icons from
   `web/scripts/make-icons.py`) and `api/league_lab_api/settings.py` (`APP_NAME`) — every sentence a manager reads

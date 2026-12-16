@@ -97,7 +97,7 @@
 </script>
 
 <main class="space-y-4" data-testid="rankings">
-  <ScreenHead eyebrow={browsing ? `Rankings · ${scoringName}` : "Research · Rankings"} title={view === "week" ? "Who to start this week" : "Rest-of-season rankings"} testid="rankings-head">
+  <ScreenHead eyebrow={browsing ? `Rankings / ${scoringName}` : "Research / Rankings"} title={view === "week" ? "Who to start this week" : "Rest-of-season rankings"} testid="rankings-head">
     {#snippet answer()}
       {#if d && !d.notice}
         <span data-testid="rankings-answer"
@@ -293,7 +293,7 @@
       <span class="flex shrink-0 items-center gap-2">
         <button type="button" class="min-h-9 px-2 text-sm font-semibold text-ink-3 hover:text-ink" onclick={() => setParams({ pick: null })} data-testid="rankings-picks-clear">Clear</button>
         {#if picks.length >= 2}
-          <a href={compareHref(league, team, picks)} class="inline-flex min-h-9 items-center rounded-md bg-accent px-3 text-sm font-semibold text-on-accent" data-testid="rankings-compare"
+          <a href={compareHref(league, team, picks)} class="ll-control primary min-h-10 px-3 text-sm" data-testid="rankings-compare"
             >Who should I start? Compare {picks.length} ›</a
           >
         {/if}
@@ -306,7 +306,7 @@
   .ll-rk-bar {
     bottom: calc(var(--ll-bar-h) + env(safe-area-inset-bottom) + 0.5rem);
   }
-  @media (min-width: 56.25rem) {
+  @media (min-width: 64rem) {
     .ll-rk-bar {
       bottom: 0.75rem;
     }

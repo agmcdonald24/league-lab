@@ -2,7 +2,7 @@
   // Research · Trends (Wave G; IA-1's words): below and above expectation. The answer first — who scores below what his
   // work is worth and who scores above it, with the reason — then every player as a row with his gap as a bar (actual minus expected
   // points per game, this league's scoring), his work per game under it (IA-1: targets and carries, last 3 and the season,
-  // snaps, expected and actual points) and the reason in a sentence; filters for the view, the position and whose players. From 900 px the
+  // snaps, expected and actual points) and the reason in a sentence; filters for the view, the position and whose players. From 1024 px the
   // picked player's detail sits on the right: his card, the two numbers as bars, his role alert, his last 3 games, his
   // points by week. GET /api/trends (mart_player_trend_tags + actual vs expected + role alerts).
   import { researchPaths, type TrendsGraded, type TrendRow } from "../lib/api";
@@ -104,7 +104,7 @@
 {/snippet}
 
 <main class="space-y-4" data-testid="trends">
-  <ScreenHead eyebrow="Research · Trends" title="Below and above expectation">
+  <ScreenHead eyebrow="Research / Trends" title="Below and above expectation">
     {#snippet answer()}
       {#if r.data && (due || hot)}
         {#if due}<strong>Below expectation: {due.player_name}</strong> ({lower(whyLine(due))}).{/if}

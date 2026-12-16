@@ -14,7 +14,7 @@
     season: number;
     scoring: string;
     schedule?: ScheduleRow[];
-    tall?: boolean; // the full page from 900 px: a taller plot beside the ratings
+    tall?: boolean; // the full page from 1024 px: a taller plot beside the ratings
     position?: string | null; // DEF: its points by week come with the projections (no game log for a unit)
     testid?: string;
   } = $props();

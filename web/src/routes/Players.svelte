@@ -23,7 +23,6 @@
   import Expander from "../components/Expander.svelte";
   import Md from "../components/Md.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
-  import Tabs from "../components/Tabs.svelte";
   import ErrorCard from "../components/ErrorCard.svelte"; // ---- IH-1: the API down / a 500 / still waiting
   import StatsTable from "../components/stats/StatsTable.svelte"; // ---- IM-2
   import { csv, field as fieldOf, fullColumns, groupOf, show as showOf, title as titleOf, why as whyOf, type Mode, type PosGroup } from "../components/stats/columns"; // ---- IM-2
@@ -38,6 +37,9 @@
   const params = $derived(route.current.params);
   const ctx = $derived({ league, team });
   const leagueName = $derived(options.find((o) => o.league_id === league)?.name ?? "this league");
+  // ---- the redesign (PDF p. 5): the context line names the area, the league and its scoring; the title is the screen
+  const scoringLabel = $derived(options.find((o) => o.league_id === league)?.scoring_label ?? null);
+  const eyebrow = $derived(["Research", isRef(league) ? null : leagueName].filter(Boolean).join(" / "));
 
   // ---- the URL's state (a shared link reopens the same view)
   type Pos = "ALL" | "WRTE" | "WR" | "TE" | "RB" | "QB";
@@ -119,7 +121,7 @@
 
   // ---- IM-2: the views. `view=` in the URL (a tap writes it: shareable, kept by a saved view); without it the view
   // last picked on this device.
-  // ---- IX-3 (Wave I-X): Key stats first on every width (no more Full table from 900 px); the named views
+  // ---- IX-3 (Wave I-X): Key stats first on every width (no more Full table from 1024 px); the named views
   const VIEW_NAMES = ["key", "production", "opportunity", "role", "efficiency", "advanced", "byweek", "full"]; // JA-1: + byweek
   // ---- IX-3: remembered per position group (lib/prefs.ts `ll.stats.tables`; IM-2's one key carried over once)
   const remembered = $derived(accountPrefs.statsTableFor(group));
@@ -403,8 +405,8 @@
     setParams({ sel: next.length ? next.join(",") : null });
   }
   const selected = $derived(sel.map((id) => r.data?.players.find((p) => p.gsis_id === id)).filter((p): p is StatsRow => !!p));
-  // ---- IX-3 round 2 (Wave I-X): on a phone (under 900 px) the filters fold behind one "Filters" button that names
-  // every filter in force while it is closed ("Filters: When trailing · Free agents"); from 900 px nothing changes
+  // ---- IX-3 round 2 (Wave I-X): on a phone (under 1024 px) the filters fold behind one "Filters" button that names
+  // every filter in force while it is closed ("Filters: When trailing · Free agents"); from 1024 px nothing changes
   let filtersOpen = $state(false);
   const inForce = $derived(
     [
@@ -428,7 +430,11 @@
 </script>
 
 <main class="space-y-4" data-testid="players">
-  <ScreenHead eyebrow="Research · Stats" title={r.data ? `Stats, ${r.data.season}` : "Stats"}>
+  <ScreenHead {eyebrow} title="Player stats">
+    {#if r.data}
+      <!-- the season, the scoring and the window (from 640 px: a phone's first screen is the answer and the table) -->
+      <p class="ll-context hidden sm:block" data-testid="players-context">{r.data.season} season{scoringLabel ? ` · ${scoringLabel}` : ""} · {r.data.window.label}{r.data.players.length ? ` · ${r.data.players.length} players` : ""}</p>
+    {/if}
     {#snippet answer()}
       {#if leader && bwKey && bwCol}
         <!-- ---- JA-1: by week -->
@@ -458,7 +464,7 @@
     {/snippet}
   </ScreenHead>
 
-  <!-- ---- JA-5 (Wave J-A): from 900 px the controls are one row — the positions, the weeks (one line), the situation, and
+  <!-- ---- JA-5 (Wave J-A): from 1024 px the controls are one row — the positions, the weeks (one line), the situation, and
        one Filters button that names what is in force and opens the rest in place; a phone keeps its stack (round 2) -->
   <div class="ll-controls space-y-2.5">
     <!-- ---- IX-3 round 2: the phone's one Filters button (aria-expanded), naming what is in force while closed -->
@@ -594,15 +600,19 @@
   </div>
 
   {#if selected.length}
-    <section class="rounded-lg border border-line bg-surface p-3" data-testid="stats-compare">
-      <div class="mb-2 flex flex-wrap items-center gap-2">
-        <h2 class="text-base font-semibold">Side by side ({selected.length} of 4)</h2>
-        {#if selected.length >= 2}
-          <a class="text-sm text-accent underline" href={withContext(`/compare?a=${selected[0].gsis_id}&b=${selected[1].gsis_id}${stretchQs}`, ctx)} data-testid="stats-open-compare"
-            >Open {selected[0].player_name} and {selected[1].player_name} in Compare</a
-          >
-        {:else}<span class="text-sm text-ink-2">Pick one to four more.</span>{/if}
-        <button type="button" class="ml-auto text-sm text-ink-2 underline" onclick={() => setParams({ sel: null })}>Clear</button>
+    <!-- ---- the redesign (PDF p. 5): the comparison bar, shown once a player is ticked -->
+    <section class="rounded-lg border border-accent/50 bg-surface p-3" data-testid="stats-compare">
+      <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 class="text-base font-semibold"><span class="text-accent">{selected.length} selected</span> <span class="text-ink-3">·</span> Side by side ({selected.length} of 4)</h2>
+        <span class="min-w-0 truncate text-sm text-ink-2">{selected.map((p) => p.player_name).join(" / ")}</span>
+        <span class="ml-auto flex items-center gap-2">
+          <button type="button" class="ll-control text-sm" onclick={() => setParams({ sel: null })}>Clear</button>
+          {#if selected.length >= 2}
+            <a class="ll-control primary text-sm" href={withContext(`/compare?a=${selected[0].gsis_id}&b=${selected[1].gsis_id}${stretchQs}`, ctx)} data-testid="stats-open-compare"
+              >Compare players <span aria-hidden="true">›</span></a
+            >
+          {:else}<span class="text-sm text-ink-2">Pick one to three more.</span>{/if}
+        </span>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm tabnum">
@@ -628,16 +638,15 @@
   {:else}
     <!-- ---- IM-2: the view (Key stats · Full table), the CSV, the group toggles, the table, every player -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="stats-toolbar">
-      <div class="ll-viewtabs min-w-0 max-w-full"><!-- ---- IX-3 round 2: one row on a phone, scrolling inside itself -->
-        <Tabs
-          items={[...viewDefs.map((d) => ({ key: d.key, label: d.label })), { key: "byweek", label: "By week" }, { key: "full", label: "Full table" }]}
-          current={view}
-          onpick={setView}
-          size="sm"
-          label="Table view"
-          testid="stats-table-view"
-        />
-      </div>
+      <!-- ---- the redesign (PDF p. 5): the eight presets, By week and the Full table in one labelled menu -->
+      <label class="inline-flex min-h-9 items-center gap-2 rounded-md border border-accent bg-accent-soft pl-3 text-sm font-semibold text-ink">
+        <span class="ll-label text-accent">View</span>
+        <select class="ll-stats-view min-h-9 cursor-pointer appearance-none bg-transparent py-1 pr-8 pl-1 text-sm font-semibold text-ink focus:outline-none" value={view} onchange={(e) => setView(e.currentTarget.value)} aria-label="Table view" data-testid="stats-table-view">
+          {#each viewDefs as v (v.key)}<option value={v.key} data-testid={`stats-table-view-${v.key}`}>{v.label}</option>{/each}
+          <option value="byweek" data-testid="stats-table-view-byweek">By week</option>
+          <option value="full" data-testid="stats-table-view-full">Full table</option>
+        </select>
+      </label>
       <span class="hidden text-sm text-ink-2 sm:inline" data-testid="stats-col-count">{cols.length} column{cols.length === 1 ? "" : "s"}</span>
       <!-- ---- IX-3: the question the view answers (JA-2: on a phone it shares its row with the CSV link; from 640 px its own line) -->
       <p class="line-clamp-2 min-w-0 flex-1 text-sm text-ink-2 sm:order-last sm:line-clamp-none sm:basis-full" data-testid="stats-view-question">
@@ -651,7 +660,7 @@
         aria-busy={csvBusy}
         data-from={csvFrom ?? undefined}
         aria-label="Download CSV"
-        data-testid="stats-csv"><span aria-hidden="true">↓</span> <span class="hidden sm:inline">Download</span> CSV</a
+        data-testid="stats-csv"><span aria-hidden="true">↓</span> <span class="hidden sm:inline">Export</span> CSV</a
       >
     </div>
     {#if view === "byweek"}
@@ -752,19 +761,22 @@
     }
   }
   /* ---- IM-2: the table's own styles live in components/stats/StatsTable.svelte */
-  /* ---- IX-3 round 2: under 900 px the filters fold behind the Filters button and the view tabs keep one row */
+  /* ---- IX-3 round 2: under 1024 px the filters fold behind the Filters button and the view tabs keep one row */
   @media (max-width: 899px) {
     .ll-fold:not(.ll-open) {
       display: none;
     }
-    .ll-viewtabs :global(nav) {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .ll-viewtabs :global(nav > *) {
-      flex-shrink: 0;
-    }
+  }
+  /* the view menu: the native select without its chrome, a caret drawn in the control's ink */
+  .ll-stats-view {
+    background-image: linear-gradient(45deg, transparent 50%, var(--ll-ink-2) 50%), linear-gradient(135deg, var(--ll-ink-2) 50%, transparent 50%);
+    background-position:
+      calc(100% - 14px) 50%,
+      calc(100% - 9px) 50%;
+    background-size:
+      5px 5px,
+      5px 5px;
+    background-repeat: no-repeat;
   }
   /* ---- JA-5: the panels behind Filters are folded on every width now; the weeks' box only on a phone (season) */
   .ll-fold:not(.ll-open) {
@@ -775,8 +787,8 @@
       display: none;
     }
   }
-  /* ---- JA-5: from 900 px, one control row: positions · weeks · situation · Filters; the panels open under it */
-  @media (min-width: 900px) {
+  /* ---- JA-5: from 1024 px, one control row: positions · weeks · situation · Filters; the panels open under it */
+  @media (min-width: 1024px) {
     .ll-controls {
       display: flex;
       flex-wrap: wrap;

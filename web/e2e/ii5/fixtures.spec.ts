@@ -191,7 +191,7 @@ test("the platform is remembered, ?platform= opens it, ESPN and Yahoo are choice
 });
 
 test("League: an MFL league's moves are said not read, never 'No completed moves'", async ({ page }) => {
-  await page.goto("/league?league=mfl%3A70587&team=1");
+  await page.goto("/league?league=mfl%3A70587&team=1&view=activity");
   await expect(page.getByTestId("moves")).toBeVisible();
   await expect(page.getByTestId("moves-unavailable")).toHaveText("Transactions: not available for MFL leagues yet.");
   await expect(page.getByTestId("moves")).not.toContainText("No completed moves");

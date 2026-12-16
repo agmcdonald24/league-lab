@@ -47,13 +47,13 @@ for (const scheme of ["dark", "light"] as const) {
   test(`power rankings and the rest of the season, League of Scrubs team 2 (${scheme})`, async ({ page }, info) => {
     const o = read("outlook_scrubs_2.json");
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto(`/league?league=${SCRUBS}&team=2`);
+    await page.goto(`/league?league=${SCRUBS}&team=2&view=power`);
     const power = page.getByTestId("power");
     await expect(power).toBeVisible();
     // the first two blocks: above the standings
     const top = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
     expect(await top("power")).toBeLessThan(await top("season"));
-    expect(await top("season")).toBeLessThan(await top("standings"));
+    await expect(page.getByTestId("standings")).toHaveCount(0); // the redesign: the standings are their own view
     // every team, ranked by points per week; mine marked; the metric said once; no arrows
     await expect(page.getByTestId("power-row")).toHaveCount(o.power.rows.length);
     await expect(page.getByTestId("power-row").first()).toContainText(o.power.rows[0].team_name);
@@ -105,7 +105,7 @@ for (const scheme of ["dark", "light"] as const) {
 
 test("a league with byes: the bye column; a league without an outlook keeps the rankings and says why", async ({ page }, info) => {
   const d = read("outlook_dynasty_12.json");
-  await page.goto(`/league?league=${DYNASTY}&team=12`);
+  await page.goto(`/league?league=${DYNASTY}&team=12&view=power`);
   await expect(page.getByTestId("season-row")).toHaveCount(d.outlook.rows.length);
   await expect(page.getByTestId("def-bye")).toBeVisible();
   await expect(page.getByTestId("season-words")).toContainText("6 teams make the playoffs");
@@ -114,7 +114,7 @@ test("a league with byes: the bye column; a league without an outlook keeps the 
   await shot(page, "dynasty", info.project.name);
 
   const t = read("outlook_test_3.json");
-  await page.goto(`/league?league=${TEST_LEAGUE}&team=3`);
+  await page.goto(`/league?league=${TEST_LEAGUE}&team=3&view=power`);
   await expect(page.getByTestId("power-row")).toHaveCount(t.power.rows.length);
   await expect(page.getByTestId("no-outlook")).toHaveText(`No outlook for the rest of the season: ${t.outlook.reason}.`);
   await expect(page.getByTestId("season-row")).toHaveCount(0);

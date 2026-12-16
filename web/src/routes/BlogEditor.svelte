@@ -3,7 +3,7 @@
   // account the server lists in LEAGUE_LAB_EDITORS gets past the first call; everyone else sees one line and a link.
   // Title, summary, tags, author line, the address, and the markdown body with a live preview through lib/md.ts `mdDoc`
   // (components/blog/PostBody.svelte: the public post's own renderer — escaped first, no second renderer), side by side
-  // from 900 px, a Write / Preview switch below. A draft saves itself (2.5 s after the last change, to the server) and
+  // from 1024 px, a Write / Preview switch below. A draft saves itself (2.5 s after the last change, to the server) and
   // its unsent text is kept on this device too; a published post saves when "Save changes" is tapped, so readers never
   // see half a sentence. A stale save is a conflict shown in words — never a silent overwrite.
   import { onDestroy } from "svelte";

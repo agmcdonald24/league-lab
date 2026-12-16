@@ -104,7 +104,9 @@ test("a bench player with no projection shows a dash and the words, never 0.00",
 
 test("the team QB is counted in the season value, and the Finder leaves out trades on the value gap", async ({ page }, info) => {
   await page.goto(`/trade-calc?league=${encodeURIComponent(MFL)}&team=8&partner=12&give=${encodeURIComponent("mfl:0682")},12490&get=10229`);
-  await expect(page.getByTestId("trade-alternative")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("trade-result")).toBeVisible({ timeout: 90_000 });
+  await page.getByTestId("depth-x").locator("summary").first().click(); // December 2026: the disclosure
+  await expect(page.getByTestId("trade-alternative")).toBeVisible();
   await page.getByTestId("why").locator("summary").first().click();
   const sv = page.getByTestId("season-value-words");
   // IR-2 fix: the season value line is the saved answer's (re-saved: the team QB still counted, no "Not counted")

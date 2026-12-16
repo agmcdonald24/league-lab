@@ -117,7 +117,7 @@ test("an answer without `win` shows the summary and no chance", async ({ page })
 });
 
 test("League screen, a house league: this week's games with both teams' chance, asked after the screen shows", async ({ page }, info) => {
-  await page.goto(`/league?league=${SCRUBS}&team=6`);
+  await page.goto(`/league?league=${SCRUBS}&team=6&view=matchups`);
   const card = page.getByTestId("league-odds");
   await expect(card).toBeVisible();
   const games = card.getByTestId("league-game");
@@ -137,7 +137,7 @@ test("League screen, a house league: this week's games with both teams' chance, 
 });
 
 test("League screen, dad's league: the odds sit in the week's matchups card, both games of the double header", async ({ page }, info) => {
-  await page.goto(`/league?league=${encodeURIComponent("mfl:70587")}&team=1`);
+  await page.goto(`/league?league=${encodeURIComponent("mfl:70587")}&team=1&view=matchups`);
   const card = page.getByTestId("league-matchups");
   await expect(card).toBeVisible();
   await expect(card.getByTestId("game-odds").first()).toBeVisible();

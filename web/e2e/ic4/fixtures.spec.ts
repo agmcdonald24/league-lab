@@ -124,7 +124,7 @@ test("Team Hub: the unit is named with its team", async ({ page }, info) => {
 test("League: week 4's double header lists both of Knight Train's games", async ({ page }, info) => {
   if (info.project.name === "phone") await page.setViewportSize({ width: 375, height: 812 });
   await pickKnightTrain(page);
-  await page.goto(`/league?${Q}`);
+  await page.goto(`/league?${Q}&view=matchups`);
   const lg = page.getByTestId("league");
   const m = lg.getByTestId("league-matchups");
   await expect(m).toBeVisible();

@@ -59,13 +59,13 @@ test.beforeEach(async ({ page }, info) => {
 test("share → the link in a clean context → the guest League screen → pick your team", async ({ browser, context, page }, info) => {
   await setUp(context);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto(`/league?league=${SCRUBS}&team=2`);
+  await page.goto(`/league?league=${SCRUBS}&team=2&view=power`);
   await expect(page.getByTestId("power")).toBeVisible();
   await expect(page.getByTestId("guest-strip")).toHaveCount(0); // a manager with a team: no strip
   await page.getByTestId("league-share").click();
   await expect(page.getByTestId("league-share")).toContainText("Link copied");
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toBe(new URL(`/league?league=${SCRUBS}`, page.url()).toString());
+  expect(link).toBe(new URL(`/league?league=${SCRUBS}&view=power`, page.url()).toString()); // the redesign: the link opens the power view
   await noSidewaysScroll(page);
   await shot(page, "share", info.project.name);
 
@@ -98,7 +98,7 @@ test("share → the link in a clean context → the guest League screen → pick
 test("movement: places moved and the playoff odds' change, from last week's kept ranking", async ({ context, page }, info) => {
   await setUp(context);
   const o = read("outlook_scrubs_2.json");
-  await page.goto(`/league?league=${SCRUBS}&team=2`);
+  await page.goto(`/league?league=${SCRUBS}&team=2&view=power`);
   await expect(page.getByTestId("season-row")).toHaveCount(o.outlook.rows.length);
   const moved = o.power.rows.filter((r: { moved: number | null }) => r.moved != null);
   expect(moved.length).toBeGreaterThan(0);
@@ -122,7 +122,7 @@ test("movement: places moved and the playoff odds' change, from last week's kept
 
 test("the power rankings first, the rest of the season when it is ready", async ({ context, page }, info) => {
   await setUp(context, { delayFull: 2500 });
-  await page.goto(`/league?league=${SCRUBS}&team=2`);
+  await page.goto(`/league?league=${SCRUBS}&team=2&view=power`);
   await expect(page.getByTestId("power-row").first()).toBeVisible();
   await expect(page.getByTestId("season-pending")).toBeVisible();
   await expect(page.getByTestId("season-pending")).toContainText("Playing out the rest of the season");

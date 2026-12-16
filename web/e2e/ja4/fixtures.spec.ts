@@ -85,7 +85,9 @@ async function evaluate(context: BrowserContext, body: unknown) {
 test("the Folk trade: section 5 says each player's role note where the card has one, nothing for a kicker", async ({ context, page }, info) => {
   await evaluate(context, FOLK);
   await page.goto(`/trade-calc?league=${SCRUBS}&team=2&partner=3&give=650&get=421,11792`);
-  await expect(page.getByTestId("five-5")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("trade-result")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("depth-x").locator("summary").first().click(); // December 2026: section 5 behind "Depth, risk and market value"
+  await expect(page.getByTestId("five-5")).toBeVisible();
   for (const [key, n] of Object.entries(FOLK.roles as Record<string, { role: string; left_early: string | null }>)) {
     const row = page.locator(`[data-testid="five-player"][data-key="${key}"]`);
     if (!(await row.count())) continue;                     // a cut player listed elsewhere

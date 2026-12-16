@@ -72,10 +72,11 @@ test("dad's league: My Week says when MFL's rosters were read; Waivers says MFL 
   await expect(line).toHaveText(
     /^Free agents are first come, first served on MFL: a claim is yours as soon as MFL takes it(; players lock at their own kickoff — the next game starts \w+ \d{1,2}:\d\d (AM|PM) ET)?\.$/,
   );
-  // one line under the title, above the cards
-  const head = await page.getByTestId("waiver-lineup").boundingBox();
+  // in the screen's head (December 2026: "Claims process" beside the title from 1024 px, under it before), above the cards
+  const head = await page.getByTestId("screen-head").boundingBox();
+  const cards = await page.getByTestId("top3").boundingBox();
   const box = await line.boundingBox();
-  expect(box && head && box.y > head.y).toBeTruthy();
+  expect(box && head && cards && box.y >= head.y && box.y + box.height <= head.y + head.height + 1 && box.y < cards.y).toBeTruthy();
   await noSidewaysScroll(page);
   await shot(page, "waivers-mfl", info.project.name);
 });

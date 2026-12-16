@@ -150,10 +150,11 @@ for (const league of [SCRUBS, TEST_LEAGUE]) {
     for (const x of ["why", "lineups-x"]) await expect(page.getByTestId(x)).not.toHaveAttribute("open", "");
     await expect(page.getByTestId("trade-details")).toBeHidden();
     await expect(page.getByTestId("lineup-after").first()).toBeHidden();
-    // browse the roster lists: scroll to the partner's list
-    await page.getByTestId("pick-get").scrollIntoViewIfNeeded();
+    // December 2026: the rosters are behind the picker (a dialog); the page under the result is the three disclosures —
+    // scroll to the last of them, past the result
+    await page.getByTestId("why").scrollIntoViewIfNeeded();
     await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="pick-get"]') as HTMLElement;
+      const el = document.querySelector('[data-testid="why"]') as HTMLElement;
       window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 40);
     });
     // the decision is on screen while the partner's list is: the dial's row itself, or — once it has scrolled away — the
@@ -179,7 +180,7 @@ for (const league of [SCRUBS, TEST_LEAGUE]) {
     await expect(bar.getByTestId("dial-chip")).toContainText(pk.from.label);
     await expect(page.getByTestId("verdict-bar-package")).not.toHaveText("");
     if (info.project.name === "phone") {
-      await expect(page.getByTestId("pick-get")).toBeInViewport();
+      await expect(page.getByTestId("why")).toBeInViewport();
       await expect(page.getByTestId("verdict-bar-detail")).toHaveCount(0); // collapsed: a tap opens it
       await page.getByTestId("verdict-bar-toggle").click();
       await expect(page.getByTestId("verdict-bar-toggle")).toHaveAttribute("aria-expanded", "true");

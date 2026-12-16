@@ -58,9 +58,13 @@ test("the Folk trade: five questions in order, the lineup panel, keep / claim / 
   const d = ev.decision;
   await evaluate(context, ev);
   await page.goto(`/trade-calc?league=${SCRUBS}&team=2&partner=3&give=650&get=421,11792`);
-  await expect(page.getByTestId("trade-five")).toBeVisible({ timeout: 30_000 });
+  // December 2026: the five questions sit behind "Who changes slots?" (lineups-x) and "Depth, risk and market value" (depth-x)
+  await expect(page.getByTestId("trade-result")).toBeVisible({ timeout: 30_000 });
+  for (const x of ["lineups-x", "depth-x"]) await page.getByTestId(x).locator("summary").first().click();
   // the conclusion, then the package, then the five questions in the review's order
-  const order = ["verdict", "three-apart", "trade-assets", "five-1", "five-2", "five-3", "five-4", "five-5", "why", "lineups-x"];
+  // December 2026: questions 1–2 behind "Who changes slots?" (lineups-x), 3–5 behind "Depth, risk and market value"
+  // (depth-x), the arithmetic behind "How this was calculated" (why): opened above, the order holds
+  const order = ["verdict", "three-apart", "lineups-x", "trade-assets", "five-1", "five-2", "depth-x", "five-3", "five-4", "five-5", "why"];
   const ys = [];
   for (const t of order) ys.push(await top(page, t));
   for (let i = 1; i < ys.length; i++) expect(ys[i], `${order[i]} below ${order[i - 1]}`).toBeGreaterThan(ys[i - 1]);
@@ -111,7 +115,9 @@ test("a trade the calculator calls worth proposing: the trade is the best of the
   const d = ev.decision;
   await evaluate(context, ev);
   await page.goto(`/trade-calc?league=${SCRUBS}&team=2&partner=6&give=650&get=11581`);
-  await expect(page.getByTestId("trade-five")).toBeVisible({ timeout: 30_000 });
+  // December 2026: the five questions sit behind "Who changes slots?" (lineups-x) and "Depth, risk and market value" (depth-x)
+  await expect(page.getByTestId("trade-result")).toBeVisible({ timeout: 30_000 });
+  for (const x of ["lineups-x", "depth-x"]) await page.getByTestId(x).locator("summary").first().click();
   await expect(page.getByTestId("recommendation")).toContainText("Worth proposing");
   await expect(page.getByTestId("five-plausibility")).toHaveText(ev.card.plausibility.label);
   await expect(page.getByTestId("way-trade")).toHaveAttribute("data-best", "true");
@@ -125,7 +131,9 @@ test("no claim beats standing pat: the claim's box says so", async ({ context, p
   const ev = rec.dyn;
   await evaluate(context, ev);
   await page.goto(`/trade-calc?league=1321941740235550720&team=12&partner=10&give=11559&get=7594,13287`);
-  await expect(page.getByTestId("trade-five")).toBeVisible({ timeout: 30_000 });
+  // December 2026: the five questions sit behind "Who changes slots?" (lineups-x) and "Depth, risk and market value" (depth-x)
+  await expect(page.getByTestId("trade-result")).toBeVisible({ timeout: 30_000 });
+  for (const x of ["lineups-x", "depth-x"]) await page.getByTestId(x).locator("summary").first().click();
   await expect(page.getByTestId("way-claim")).toContainText("no claim found");
   await expect(page.getByTestId("three-ways-claim")).toHaveCount(0);
   await expect(page.getByTestId("way-trade")).toHaveAttribute("data-best", "true");

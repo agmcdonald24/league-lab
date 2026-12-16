@@ -181,6 +181,19 @@ export function openFullPage(key: string, ctx: LinkContext): void {
 
 /** For a name that is a link (`<a href="/player/<key>…">`): a plain tap opens the drawer with this context; Cmd / Ctrl /
  *  middle click still opens the full page. No key → nothing changes (a plain link). */
+// From 1024 px the screen narrows beside the drawer and can reflow (two columns to one under the redesign's 1024 px
+// breakpoint): the tapped link is kept in view once the layout has settled. On a phone the sheet covers the screen
+// where it was, so nothing moves.
+function keepInView(el: Element): void {
+  if (typeof matchMedia !== "function" || !matchMedia("(min-width: 64rem)").matches) return;
+  const check = () => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > window.innerHeight || r.top < 0) el.scrollIntoView({ block: "nearest" });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(check));
+  setTimeout(check, 300);
+}
+
 export function playerLink(key: string | null | undefined, opts: OpenPlayerOptions = {}): Attachment<HTMLElement> {
   return (el) => {
     if (!key) return;
@@ -189,6 +202,7 @@ export function playerLink(key: string | null | undefined, opts: OpenPlayerOptio
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault(); // the app's link handler (router.interceptLinks) then leaves it alone
       openPlayer(key, { ...opts, returnFocus: opts.returnFocus ?? el });
+      keepInView(el);
     };
     el.addEventListener("click", onClick);
     return () => {
@@ -206,13 +220,14 @@ function hook(href: string, a: HTMLAnchorElement): boolean {
   if (!m) return false;
   const key = decodeURIComponent(m[1]);
   openPlayer(key, { returnFocus: a, context: { name: a.textContent?.trim() || null } });
+  keepInView(a);
   return true;
 }
 setLinkHook(hook);
 
 // ---- II-6 (Wave I-J): a Back that closes the drawer (×, Escape, the browser's Back) lands on the entry before the
 // first open. A parameter the screen wrote while the drawer was open — a search typed < 250 ms before the tap (its
-// debounce lands after the open), a filter or sort changed beside the drawer from 900 px — is on the drawer's entry
+// debounce lands after the open), a filter or sort changed beside the drawer from 1024 px — is on the drawer's entry
 // only, so the landed entry is rewritten to the screen as it is now, minus `pane` / `from`, before the screen renders
 // it: one history entry per screen, Back still closes the drawer first, nothing typed is lost.
 export function screenUnderDrawer(left: string, landed: string): string | null {

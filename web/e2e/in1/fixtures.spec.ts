@@ -112,7 +112,8 @@ test("home: the name, one sentence, two actions and live projections above the f
   await size(page, isMobile);
   await page.goto("/");
   await expect(page.getByTestId("home")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("isuckatfantasy");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Who should you start this week?"); // the redesign: the question first; the name is the context line
+  await expect(page.getByTestId("home-eyebrow")).toContainText("isuckatfantasy");
   await expect(page.getByTestId("home-sentence")).toContainText("Our own projections for every player");
   await expect(page.getByTestId("home-open")).toHaveAttribute("href", "/leagues");
   await expect(page.getByTestId("home-browse")).toHaveAttribute("href", "/players?league=ref:half");
@@ -143,7 +144,7 @@ test("home: the name, one sentence, two actions and live projections above the f
   await expect(page.getByTestId("home-record-lead")).not.toContainText("weak spot");
   await expect(page.getByTestId("home-record-line")).toBeVisible();
   await expect(page.getByTestId("home-post")).toHaveCount(1);
-  await expect(page.getByTestId("home-tool")).toHaveCount(4);
+  await expect(page.getByTestId("home-tool")).toHaveCount(5); // the redesign: Compare joins the four
   await expect(page.locator('[data-tool="trade"]')).toHaveAttribute("href", "/trade-calc?league=ref%3Ahalf");
   await expect(page.getByTestId("error-card")).toHaveCount(0);
   await expect(page.getByTestId("home").getByText(/no league/i)).toHaveCount(0); // rule 9: the home never says "No league"

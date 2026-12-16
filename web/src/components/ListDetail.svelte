@@ -1,5 +1,5 @@
 <script lang="ts">
-  // List on the left, detail on the right from 900 px (the free-agent screens); stacked on a phone. The detail stays
+  // List on the left, detail on the right from 1024 px (the free-agent screens); stacked on a phone. The detail stays
   // in view while the list scrolls (sticky). On a phone the detail comes first when `detailFirst` (the answer first),
   // or is left out when `phoneDetail` is false (a tap on a name opens the player's own card instead).
   import type { Snippet } from "svelte";

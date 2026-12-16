@@ -77,15 +77,15 @@ const colHeads = (page: Page) => table(page).locator('thead th[scope=col]:has([d
 const pctText = (v: unknown) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : "—");
 const wrteAvailable = WRTE.catalogue.filter((c) => c.available && c.positions.some((p) => p === "WR" || p === "TE"));
 
-test("Full table: every WR / TE column we have (> 25) under group headers; Key stats one tap away; the view in the URL and remembered", async ({ page, context, isMobile }, info) => {
+test("Full table: every WR / TE column we have (> 25) under group headers; Key stats one tap away; the view in the URL and remembered", async ({ page, context }, info) => {
   await serve(context);
   await page.goto(url("&position=WRTE"));
   await expect(rows(page).first()).toBeVisible();
   // IX-3 (Wave I-X), on purpose: every width opens on Key stats (was: the desktop on the Full table — the review's § 2)
-  await expect(page.getByTestId("stats-table-view-key")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("stats-table-view")).toHaveValue("key");
   await expect(table(page)).toHaveAttribute("data-view", "key");
   await expect(page.getByTestId("stats-group-row")).toHaveCount(0);
-  await tap(page, page.getByTestId("stats-table-view-full"), isMobile);
+  await page.getByTestId("stats-table-view").selectOption("full"); // the redesign: one View menu
   await expect(page).toHaveURL(/[?&]view=full/);
   await expect(table(page)).toHaveAttribute("data-view", "full");
   // every available column for WR / TE (today's API: no `full` list, derived here), in groups
@@ -110,7 +110,7 @@ test("Full table: every WR / TE column we have (> 25) under group headers; Key s
   // remembered on this device (per position since IX-3): a fresh visit without view= opens on the view picked last
   await page.goto(url("&position=WRTE"));
   await expect(table(page)).toHaveAttribute("data-view", "full");
-  await tap(page, page.getByTestId("stats-table-view-key"), isMobile);
+  await page.getByTestId("stats-table-view").selectOption("key"); // the redesign: one View menu
   await expect(page).toHaveURL(/[?&]view=key/);
   await expect(table(page)).toHaveAttribute("data-view", "key");
   expect(await colHeads(page).count()).toBeLessThanOrEqual(8); // IX-3, on purpose: Key stats is at most eight columns (was 14)
@@ -318,7 +318,7 @@ test("a dash keeps its reason on a tap; a small sample is greyed with its size; 
   expect(["solid", "auto"]).toContain(ring); // the focus is visible
 });
 
-test("IM-1's answer shape: the API's groups and full list win; a new column the rows do not carry yet is a dash with its reason", async ({ page, context, isMobile }) => {
+test("IM-1's answer shape: the API's groups and full list win; a new column the rows do not carry yet is a dash with its reason", async ({ page, context }) => {
   await serve(context, "im1");
   await page.goto(url("&position=WRTE&view=full"));
   await expect(rows(page).first()).toBeVisible();
@@ -336,7 +336,7 @@ test("IM-1's answer shape: the API's groups and full list win; a new column the 
   await expect(drops).toHaveText("—");
   await expect(drops).toHaveAttribute("title", /PFR has not charted his games yet/);
   // Key stats: IX-3 (on purpose) — at most eight columns, whatever the preset's list (adot is in the Advanced view)
-  await tap(page, page.getByTestId("stats-table-view-key"), isMobile);
+  await page.getByTestId("stats-table-view").selectOption("key"); // the redesign: one View menu
   expect(await colHeads(page).count()).toBeLessThanOrEqual(8);
   await expect(page.getByTestId("sort-target_share")).toBeVisible();
   await noSidewaysScroll(page);

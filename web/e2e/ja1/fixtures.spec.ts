@@ -147,7 +147,7 @@ test("by week: one stat across the weeks, the season's value and a trend mark; a
   await serve(context);
   await page.goto(url("&view=byweek&stat=target_share"));
   await expect(rows(page).first()).toBeVisible();
-  await expect(page.getByTestId("stats-table-view-byweek")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("stats-table-view")).toHaveValue("byweek");
   for (const w of BW.byweek!.weeks) await expect(page.getByTestId(`sort-w${w}`)).toHaveCount(1);
   await expect(page.getByTestId("sort-total")).toHaveCount(1);
   await expect(page.getByTestId("sort-trend")).toHaveCount(1);

@@ -8,7 +8,9 @@
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
   import { allPlayRecord, errorWords, f1, luckLine, moveKind, moveWords, s1 } from "../lib/decisions";
-  import { restoreScroll } from "../lib/router.svelte";
+  import { restoreScroll, route } from "../lib/router.svelte";
+  import Tabs from "../components/Tabs.svelte";
+  import { ordinal } from "../components/league/outlook";
   import { fmt, seqFill, seqInk } from "../lib/theme";
   import Bar from "../components/Bar.svelte";
   import Card from "../components/Card.svelte";
@@ -38,7 +40,8 @@
   // the outlook's answer for THIS league only (the canonical key: lower-case, no padding)
   const info = $derived(outlookInfo && outlookInfo.league_id.toLowerCase() === league.trim().toLowerCase() ? outlookInfo : null);
   const shareable = $derived(!isRef(league) && (platformOf(league) === "sleeper" || platformOf(league) === "mfl") && info?.shareable !== false);
-  const shareUrl = $derived(`${location.origin}/league?league=${/^[A-Za-z0-9:]+$/.test(league) ? league : encodeURIComponent(league)}`);
+  // the link opens the power rankings view (the share line's promise)
+  const shareUrl = $derived(`${location.origin}/league?league=${/^[A-Za-z0-9:]+$/.test(league) ? league : encodeURIComponent(league)}&view=power`);
   let shared = $state<"idle" | "copied" | "manual">("idle");
   async function share() {
     const url = shareUrl;
@@ -115,6 +118,11 @@
   $effect(() => {
     void league;
     oddsAfter = false;
+    // the redesign: the outlook is only asked in its own view; on the others the odds need not wait for it
+    if (view !== "power") {
+      oddsAfter = true;
+      return;
+    }
     const t = setTimeout(() => (oddsAfter = true), 6000);
     return () => clearTimeout(t);
   });
@@ -164,6 +172,34 @@
     const n = options.find((o) => o.league_id === league)?.name;
     return n && n !== "This league" ? n : (info?.league_name ?? "The league"); // ---- IO-2: a shared link's league
   });
+  // ---- the redesign (PDF p. 7; docs/DESIGN.md § "League"): standings first; projections, results, luck and the rest
+  // in labelled views, one at a time (?view=; rewritten in place, as Waivers' views are)
+  const LEAGUE_VIEWS = [
+    { key: "standings", label: "Standings" },
+    { key: "power", label: "Power rankings" },
+    { key: "matchups", label: "Matchups" },
+    { key: "insights", label: "Season insights" },
+    { key: "activity", label: "Activity" },
+    { key: "draft", label: "Draft" },
+  ];
+  const view = $derived.by(() => {
+    const v = route.current.params.get("view");
+    return LEAGUE_VIEWS.some((x) => x.key === v) ? (v as string) : "standings";
+  });
+  // "Your season": the standing, the points rank and the schedule luck, from the rows the screen already has
+  const mineRow = $derived(team == null ? null : (data?.standings.find((s) => s.roster_id === team) ?? null));
+  const pointsRank = $derived.by(() => {
+    if (!mineRow || mineRow.points_for == null) return null;
+    const better = (data?.standings ?? []).filter((s) => s.points_for != null && (s.points_for as number) > (mineRow.points_for as number)).length;
+    return better + 1;
+  });
+  const mineLuck = $derived(team == null ? null : (data?.all_play.find((r) => r.roster_id === team) ?? null));
+  const scoringLabel = $derived(options.find((o) => o.league_id === league)?.scoring_label ?? null);
+  // the week's projected points for my game, once the odds are in (information only; the calls stay on My Week)
+  const myGame = $derived(odds && team != null ? (odds.games.find((g) => g.a.roster_id === team || g.b.roster_id === team) ?? null) : null);
+  const mySide = $derived(myGame ? (myGame.a.roster_id === team ? myGame.a : myGame.b) : null);
+  const theirSide = $derived(myGame ? (myGame.a.roster_id === team ? myGame.b : myGame.a) : null);
+  // ---- end the redesign
   const bench = $derived([...(data?.profiles ?? [])].sort((a, b) => (b.total_bench_points_left ?? 0) - (a.total_bench_points_left ?? 0)));
   const benchMax = $derived(Math.max(1, ...bench.map((r) => r.total_bench_points_left ?? 0)));
   // one card per transaction (a trade or an add + drop is one move)
@@ -243,35 +279,34 @@
     <ScreenHead eyebrow={`League · ${data.season} · ${data.weeks_scored} week${data.weeks_scored === 1 ? "" : "s"} played`} title={leagueName}>
       {#snippet answer()}
         <p data-testid="league-answer"><Md text={luckLine(data!, team)} {ctx} /></p>
-        <p class="mt-1 text-sm text-ink-3">Luck = wins minus the wins your points deserve (your record if you had played every team every week).</p>
       {/snippet}
-      {#if shareable}
-        <!-- ---- IO-2: the League link (no team) for the group chat -->
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-4 text-sm font-semibold" onclick={share} data-testid="league-share"
-            ><span aria-hidden="true">↗</span>{shared === "copied" ? "Link copied" : "Share"}</button
-          >
-          <span class="text-xs text-ink-3">The power rankings and the rest of the season, for anyone in the league.</span>
-          {#if shared === "manual"}
-            <label class="block w-full text-xs text-ink-3"
-              >Copy this link:
-              <input class="ll-input mt-1 w-full py-1.5 text-sm" readonly value={shareUrl} onfocus={(e) => e.currentTarget.select()} data-testid="league-share-url" /></label
+      <p class="text-sm text-ink-3" data-testid="league-meta">{data.standings.length} teams{scoringLabel ? ` · ${scoringLabel}` : ""}</p>
+      {#snippet aside()}
+        {#if shareable}
+          <!-- ---- IO-2: the League link (no team) for the group chat — in the head's aside (the redesign) -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="ll-control text-sm" onclick={share} data-testid="league-share"
+              >{shared === "copied" ? "Link copied" : "Share rankings"} <span aria-hidden="true">›</span></button
             >
-          {/if}
-          <span class="sr-only" aria-live="polite">{shared === "copied" ? "Link copied" : ""}</span>
-        </div>
-      {/if}
+            {#if shared === "manual"}
+              <label class="block w-full text-xs text-ink-3"
+                >Copy this link:
+                <input class="ll-input mt-1 w-full py-1.5 text-sm" readonly value={shareUrl} onfocus={(e) => e.currentTarget.select()} data-testid="league-share-url" /></label
+              >
+            {/if}
+            <span class="sr-only" aria-live="polite">{shared === "copied" ? "Link copied" : ""}</span>
+          </div>
+        {/if}
+      {/snippet}
     </ScreenHead>
   {/if}
 
-  <!-- ---- IN-6 (Wave I-N): the first two blocks — power rankings and the rest of the season. IO-2: asked at once, beside
-       the screen's own answer (not after it), the power rankings first -->
-  {#if !error}<Outlook {league} {team} {onauth} onload={(d) => (outlookInfo = d)} onfail={() => (oddsAfter = true)} />{/if}
-
   {#if data}
+    <!-- the redesign: one view at a time; standings is the default (PDF p. 7) -->
+    <Tabs items={LEAGUE_VIEWS} current={view} onpick={(v) => setParams({ view: v === "standings" ? null : v })} size="sm" label="View" testid="league-views" />
 
-    <div class="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
-      <div class="min-w-0 space-y-4">
+    {#if view === "standings"}
+      <div class="grid grid-cols-1 gap-gap wide:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] wide:items-start" data-testid="view-standings">
       <Card title="Standings" pad={false} testid="standings">
         <div class="grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.75rem_3.75rem] items-center gap-x-2 px-3 pt-1 pb-1.5 text-label font-semibold tracking-[0.08em] text-ink-3 uppercase">
           <span class="text-right">#</span><span>Team</span><span class="text-right">W-L</span><span class="text-right">Points</span><span class="text-right" title="Your record if you had played every team every week">All-play</span>
@@ -299,6 +334,48 @@
         </ol>
       </Card>
 
+
+        <div class="space-y-gap">
+          {#if mineRow}
+            <Card title="Your season" testid="your-season">
+              <dl class="divide-y divide-line">
+                <div class="flex items-start justify-between gap-3 py-2.5 first:pt-0">
+                  <div><dt class="text-base font-semibold text-ink">Standing</dt><dd class="text-sm text-ink-3">Regular-season standings</dd></div>
+                  <dd class="tabnum text-2xl font-extrabold text-ink" data-testid="season-standing">{ordinal(mineRow.standing)}</dd>
+                </div>
+                {#if pointsRank}
+                  <div class="flex items-start justify-between gap-3 py-2.5">
+                    <div><dt class="text-base font-semibold text-ink">Points scored</dt><dd class="tabnum text-sm text-ink-3">{fmt.whole(mineRow.points_for)} points over {data.weeks_scored} week{data.weeks_scored === 1 ? "" : "s"}</dd></div>
+                    <dd class="tabnum text-2xl font-extrabold text-ink" data-testid="season-points-rank">{ordinal(pointsRank)}</dd>
+                  </div>
+                {/if}
+                {#if mineLuck?.luck_wins != null}
+                  <div class="flex items-start justify-between gap-3 py-2.5 last:pb-0">
+                    <div><dt class="text-base font-semibold text-ink">Schedule luck</dt><dd class="tabnum text-sm text-ink-3">{mineLuck.wins} win{mineLuck.wins === 1 ? "" : "s"} vs. {mineLuck.expected_wins != null ? f1(mineLuck.expected_wins) : "—"} expected from all-play</dd></div>
+                    <dd class="tabnum text-2xl font-extrabold {mineLuck.luck_wins < -0.05 ? 'text-warn' : mineLuck.luck_wins > 0.05 ? 'text-good' : 'text-ink'}" data-testid="season-luck">{s1(mineLuck.luck_wins)} wins</dd>
+                  </div>
+                {/if}
+              </dl>
+            </Card>
+          {/if}
+          {#if myGame && mySide && theirSide && odds?.week != null && mySide.expected != null && theirSide.expected != null}
+            <Card testid="week-projection">
+              <p class="ll-context">Week {odds.week} <span class="text-ink-3" aria-hidden="true">/</span> Projected points</p>
+              <dl class="mt-2 space-y-1.5">
+                <div class="flex items-baseline justify-between gap-3"><dt class="text-base font-semibold text-ink">You</dt><dd class="tabnum text-xl font-extrabold text-ink">{Math.round(mySide.expected)}</dd></div>
+                <div class="flex items-baseline justify-between gap-3"><dt class="min-w-0 truncate text-base font-semibold text-ink">{theirSide.team_name ?? "Opponent"}</dt><dd class="tabnum text-xl font-extrabold text-ink">{Math.round(theirSide.expected)}</dd></div>
+              </dl>
+              {#if mySide.percent != null}<p class="mt-1 text-sm text-ink-3">{mySide.percent}% to win, from both best lineups' ranges.</p>{/if}
+              <a class="mt-3 inline-flex min-h-9 items-center text-sm font-semibold text-accent" href={withContext("/", ctx)}>Review lineup <span aria-hidden="true">›</span></a>
+            </Card>
+          {/if}
+        </div>
+      </div>
+    {:else if view === "power"}
+      <!-- ---- IN-6 (Wave I-N): power rankings and the rest of the season. IO-2: asked at once, the power rankings first -->
+      <div data-testid="view-power"><Outlook {league} {team} {onauth} onload={(d) => (outlookInfo = d)} onfail={() => (oddsAfter = true)} /></div>
+    {:else if view === "matchups"}
+      <div class="grid grid-cols-1 gap-gap wide:grid-cols-2 wide:items-start" data-testid="view-matchups">
       <!-- ---- IC-4 (Wave I-D): this week's matchups and the last scored week's, each game once (both games of a double header) -->
       {#each data.matchups ?? [] as m (m.week)}
         <Card title={m.played ? `Week ${m.week} results` : `Week ${m.week} matchups`} pad={false} testid={m.played ? "league-results" : "league-matchups"}>
@@ -345,35 +422,10 @@
         </Card>
       {/if}
       <!-- ---- end IH-3 -->
-      {#if weekCols.length}
-        <Card title="Weekly scoring rank" testid="week-ranks">
-          <!-- the last 5 weeks on a phone, the last 10 from 900 px: the grid never scrolls sideways -->
-          <div
-            class="grid grid-cols-[minmax(0,1fr)_repeat(var(--cp),2.25rem)] gap-[2px] wide:grid-cols-[minmax(0,11rem)_repeat(var(--cw),minmax(2.25rem,3.5rem))]"
-            style="--cp:{Math.min(5, weekCols.length)};--cw:{Math.min(10, weekCols.length)}"
-            data-testid="rank-grid"
-          >
-            <span></span>
-            {#each weekCols as c, i (c.key)}<span class="ll-label pb-1 text-center {colClass(i)}">{c.label}</span>{/each}
-            {#each rankRows as r (r.key)}
-              {@const yours = Number(r.key) === team}
-              <span class="truncate pr-2 text-sm leading-8 {yours ? 'font-bold text-ink' : 'text-ink-2'}" data-testid="rank-row">{r.label}</span>
-              {#each weekCols as c, i (c.key)}
-                {@const x = rankCell(r.key, c.key)}
-                <span
-                  class="tabnum h-8 rounded-sm text-center text-sm leading-8 font-semibold {yours ? 'ring-2 ring-accent ring-inset' : ''} {colClass(i)}"
-                  style="background:{x.t === null ? 'var(--ll-sunken)' : seqFill(0.08 + x.t * 0.92)};color:{x.t === null ? 'var(--ll-ink-3)' : seqInk(0.08 + x.t * 0.92)}"
-                  title={x.title}>{x.display}</span
-                >
-              {/each}
-            {/each}
-          </div>
-          <p class="mt-2 text-xs text-ink-3">Where each team's score ranked that week (1 = the week's top score; darker = higher). A team that keeps landing near the top but keeps losing is unlucky; the opposite is riding a soft schedule.</p>
-        </Card>
-      {/if}
       </div>
-
-      <div class="space-y-4">
+    {:else if view === "insights"}
+      <div class="grid grid-cols-1 gap-gap wide:grid-cols-2 wide:items-start" data-testid="view-insights">
+        <div class="min-w-0 space-y-gap">
         <Card title="Who has been lucky" testid="luck">
           <div class="space-y-2">
             {#each luck as r (r.roster_id)}
@@ -410,10 +462,38 @@
         {:else}
           <p class="ll-empty text-sm" data-testid="no-profiles">Points left on the bench need every lineup of the league's past weeks: they show for the leagues {APP_NAME} Lab keeps every night.</p>
         {/if}
+        </div>
+        <div class="min-w-0 space-y-gap">
+      {#if weekCols.length}
+        <Card title="Weekly scoring rank" testid="week-ranks">
+          <!-- the last 5 weeks on a phone, the last 10 from 1024 px: the grid never scrolls sideways -->
+          <div
+            class="grid grid-cols-[minmax(0,1fr)_repeat(var(--cp),2.25rem)] gap-[2px] wide:grid-cols-[minmax(0,11rem)_repeat(var(--cw),minmax(2.25rem,3.5rem))]"
+            style="--cp:{Math.min(5, weekCols.length)};--cw:{Math.min(10, weekCols.length)}"
+            data-testid="rank-grid"
+          >
+            <span></span>
+            {#each weekCols as c, i (c.key)}<span class="ll-label pb-1 text-center {colClass(i)}">{c.label}</span>{/each}
+            {#each rankRows as r (r.key)}
+              {@const yours = Number(r.key) === team}
+              <span class="truncate pr-2 text-sm leading-8 {yours ? 'font-bold text-ink' : 'text-ink-2'}" data-testid="rank-row">{r.label}</span>
+              {#each weekCols as c, i (c.key)}
+                {@const x = rankCell(r.key, c.key)}
+                <span
+                  class="tabnum h-8 rounded-sm text-center text-sm leading-8 font-semibold {yours ? 'ring-2 ring-accent ring-inset' : ''} {colClass(i)}"
+                  style="background:{x.t === null ? 'var(--ll-sunken)' : seqFill(0.08 + x.t * 0.92)};color:{x.t === null ? 'var(--ll-ink-3)' : seqInk(0.08 + x.t * 0.92)}"
+                  title={x.title}>{x.display}</span
+                >
+              {/each}
+            {/each}
+          </div>
+          <p class="mt-2 text-xs text-ink-3">Where each team's score ranked that week (1 = the week's top score; darker = higher). A team that keeps landing near the top but keeps losing is unlucky; the opposite is riding a soft schedule.</p>
+        </Card>
+      {/if}
+        </div>
       </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
+    {:else if view === "activity"}
+      <div class="grid grid-cols-1 gap-gap wide:grid-cols-2 wide:items-start" data-testid="view-activity">
       <Card title="Latest moves" pad={false} testid="moves">
         {#if !moves.length && movesGap}
           <p class="px-4 pb-4 text-base text-ink-2" data-testid="moves-unavailable">{movesGap}.</p><!-- II-5 -->
@@ -447,6 +527,9 @@
         {/if}
       </Card>
 
+      </div>
+    {:else if view === "draft"}
+      <div data-testid="view-draft">
       <Card title={data.draft ? `The draft · ${draftRounds.length} rounds` : "The draft"} pad={false} testid="draft">
         {#if !data.draft}
           <p class="px-4 pb-4 text-base text-ink-2" data-testid="no-draft">
@@ -486,7 +569,8 @@
           <p class="px-4 pb-3 text-xs text-ink-3">Pick → where he ranks at his position by points so far ({fmt.whole(data.weeks_scored)} weeks): a WR taken 8th among WRs who is 2nd was a steal.</p>
         {/if}
       </Card>
-    </div>
+      </div>
+    {/if}
 
     <Expander title="How to read this" testid="howto">
       <div class="text-base leading-snug">

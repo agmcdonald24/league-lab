@@ -80,7 +80,7 @@
 <script lang="ts">
   // The app's bar: the wordmark, the four tabs, the search field, the league / team picker, the overflow menu (⋯:
   // About the numbers, other leagues). On a phone the four tabs sit in a bar at the bottom (thumb reach, always one
-  // tap away) and the search field opens from the magnifier over the bar; from 900 px the tabs sit in the top bar,
+  // tap away) and the search field opens from the magnifier over the bar; from 1024 px the tabs sit in the top bar,
   // and from 1280 px the search field is always open. The screens of the tab on screen are the second row. Picking a
   // league or team rewrites the URL in place (no Back step); a tab is a real link (same tab, one history entry).
   import { get, paths, peek, Unauthorized, type Hit, type Roster } from "../lib/api";
@@ -238,14 +238,14 @@
 {/snippet}
 
 <header class="border-b border-line bg-surface pt-[env(safe-area-inset-top)]" data-testid="top-bar">
-  <div class="relative mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 wide:gap-4 wide:py-2.5">
+  <div class="relative mx-auto flex max-w-content items-center gap-2 px-gutter py-2 wide:gap-4 wide:py-2.5">
     <!-- the wordmark: from 640 px (on a phone My Team is the way home, and the picker needs the room) -->
     <a href={href("/")} class="order-1 hidden shrink-0 items-center gap-1.5 text-sm font-extrabold tracking-tight uppercase sm:flex" aria-label="{APP_NAME}, my team">
-      <span class="grid h-7 w-7 place-items-center rounded-sm bg-accent text-[11px] font-black text-on-accent">{APP_MARK}</span>
-      <span class="hidden xl:inline normal-case">{APP_NAME}</span>
+      <span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-[11px] font-black text-on-accent">{APP_MARK}</span>
+      <span class="ll-display hidden text-base xl:inline normal-case">{APP_NAME}</span>
     </a>
 
-    <!-- one nav: the bottom bar on a phone, inline in the top bar from 900 px -->
+    <!-- one nav: the bottom bar on a phone, inline in the top bar from 1024 px -->
     <nav
       class="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] wide:static wide:z-auto wide:order-2 wide:gap-1 wide:border-0 wide:bg-transparent wide:p-0"
       aria-label="Screens"
@@ -255,9 +255,9 @@
         {@const on = section === t.key}
         <a
           href={t.href}
-          class="flex h-[var(--ll-bar-h)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold wide:h-9 wide:flex-none wide:flex-row wide:gap-0 wide:rounded-sm wide:px-3 wide:text-sm {on
+          class="flex h-[var(--ll-bar-h)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold wide:h-10 wide:flex-none wide:flex-row wide:gap-0 wide:rounded-md wide:px-3.5 wide:text-sm wide:font-bold {on
             ? 'text-accent wide:bg-accent wide:text-on-accent'
-            : 'text-ink-3 hover:text-ink wide:text-ink-2'}"
+            : 'text-ink-3 hover:text-ink wide:text-ink-2 wide:hover:bg-raised'}"
           aria-current={on ? "page" : undefined}
           data-testid={`tab-${t.key}`}
         >
@@ -270,7 +270,7 @@
     <!-- the search field: always open from 1280 px; a magnifier under that (the field then covers the bar's row) -->
     <button
       type="button"
-      class="order-4 grid h-10 w-9 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink xl:hidden"
+      class="order-4 grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink xl:hidden"
       aria-label="Find a player"
       onclick={openSearch}
       data-testid="search-open">{@render icon("search")}</button
@@ -338,7 +338,7 @@
     <div class="relative order-5 shrink-0">
       <button
         type="button"
-        class="grid h-10 w-9 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink {here === 'about' ? 'text-accent' : ''}"
+        class="grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink {here === 'about' ? 'text-accent' : ''}"
         aria-label="More"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
@@ -384,11 +384,11 @@
     </div>
   </div>
   {#if sub.length}
-    <div class="mx-auto max-w-6xl px-4 pb-2">
+    <div class="mx-auto max-w-content px-gutter pb-2">
       <!-- a phone: one row that scrolls inside itself when the labels do not fit (the page never does); the picked one
            is scrolled into view -->
       <nav
-        class="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] wide:mx-0 wide:px-0"
+        class="-mx-gutter flex gap-2 overflow-x-auto px-gutter [scrollbar-width:none] wide:mx-0 wide:px-0"
         aria-label={SECTIONS.find((s) => s.key === section)?.label ?? "Screens"}
         data-testid="subtabs"
         {@attach (el) => el.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" })}
@@ -396,9 +396,9 @@
         {#each sub as s (s.name)}
           <a
             href={href(s.path)}
-            class="inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm font-semibold {here === s.name || (here === 'receivers' && s.name === 'players')
+            class="inline-flex min-h-9 shrink-0 items-center rounded-md border px-3.5 text-sm font-semibold {here === s.name || (here === 'receivers' && s.name === 'players')
               ? 'border-accent bg-accent-soft text-ink'
-              : 'border-line text-ink-2 hover:text-ink'}"
+              : 'border-line-strong bg-page text-ink-2 hover:border-accent hover:text-ink'}"
             aria-current={here === s.name || (here === "receivers" && s.name === "players") ? "page" : undefined}
             data-testid={`sub-${s.name}`}>{s.label}</a
           >

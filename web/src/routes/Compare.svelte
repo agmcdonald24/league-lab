@@ -245,7 +245,7 @@
 {/snippet}
 
 <main class="space-y-4" data-testid="compare">
-  <ScreenHead eyebrow="Research · Compare" title="Two players, side by side">
+  <ScreenHead eyebrow="Research / Compare" title="Two players, side by side">
     {#snippet answer()}
       {#if A && B}
         <span data-testid="compare-answer"

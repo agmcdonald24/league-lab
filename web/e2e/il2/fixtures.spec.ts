@@ -54,7 +54,7 @@ const shot = (page: Page, name: string, project: string) =>
   page.screenshot({ path: join(process.env.SHOTS_DIR ?? "e2e/.out", `il2-${name}-${project}.png`), fullPage: false });
 
 test("League shows MFL's moves: one card per move, newest first, the trade both ways", async ({ page }, info) => {
-  await page.goto(`/league?league=${KEY}&team=1`);
+  await page.goto(`/league?league=${KEY}&team=1&view=activity`);
   const card = page.getByTestId("moves");
   await expect(card).toBeVisible();
   await expect(card.getByTestId("moves-unavailable")).toHaveCount(0);
@@ -79,7 +79,7 @@ test("League shows MFL's moves: one card per move, newest first, the trade both 
 });
 
 test("this week's matchups carry MFL's live score beside the odds; My Week counts the game that is over", async ({ page }, info) => {
-  await page.goto(`/league?league=${KEY}&team=1`);
+  await page.goto(`/league?league=${KEY}&team=1&view=matchups`);
   const card = page.getByTestId("league-matchups");
   await expect(card).toBeVisible();
   const this4 = league().matchups.find((m) => !m.played)!;

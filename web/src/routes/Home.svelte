@@ -28,11 +28,17 @@
   const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
   let pos = $state<(typeof POSITIONS)[number]>("WR");
   let top = $state<Record<string, TopRow[] | "loading" | "failed">>({});
+  // ---- the redesign (PDF p. 9): the week in the context line, from whichever board answers first (null: no week yet)
+  let week = $state<number | null>(null);
+  const noteWeek = (b: MatchupBoard) => {
+    if (week === null && typeof b.week === "number") week = b.week;
+  };
   async function loadTop(p: string) {
     if (top[p] && top[p] !== "failed") return;
     top[p] = "loading";
     // both at once (a missing board must not cost a second round trip); the board wins when it has rows
     const [b, r] = await Promise.allSettled([get<MatchupBoard>(homePaths.board(L, p, null, 5)), get<RosList>(homePaths.ros(L, p, 40))]);
+    if (b.status === "fulfilled") noteWeek(b.value);
     const fromB = b.status === "fulfilled" ? (b.value.rows ?? []).map(fromBoard).filter((x): x is TopRow => x !== null) : [];
     const fromR = r.status === "fulfilled" ? fromRos(r.value.players, 5) : [];
     top[p] = fromB.length ? fromB.slice(0, 5) : fromR.length ? fromR : "failed";
@@ -54,6 +60,7 @@
   $effect(() => {
     get<MatchupBoard>(homePaths.board(L, "WR", "tone", 5))
       .then((b) => {
+        noteWeek(b);
         const rows = fromBoardWithTone(b);
         board = rows.length ? rows : null;
       })
@@ -85,38 +92,43 @@
       .catch(() => (posts = null));
   });
 
+  // ---- the redesign (PDF p. 9): "Explore this week" — what to do, not what the tool is called; Compare joins the four
   const TOOLS = [
-    { key: "players", title: "Research", what: "Every player's stats, trends and this week's projection.", href: link("/players") },
-    { key: "trade", title: "Trade calculator", what: "Weigh a trade in PPR, Half PPR or Standard.", href: link("/trade-calc") },
-    { key: "matchups", title: "Matchups", what: "Who each receiver faces this week, and how tough it is.", href: link("/matchups") },
-    { key: "dfs", title: "DFS", what: "DraftKings and FanDuel values for this week's slate.", href: link("/dfs") },
+    { key: "compare", title: "Compare players", what: "See two to four options side by side.", href: link("/compare") },
+    { key: "matchups", title: "Check matchups", what: "See which defenses give up the most points to each position.", href: link("/matchups") },
+    { key: "trade", title: "Test a trade", what: "Compare both sides in your scoring format.", href: link("/trade-calc") },
+    { key: "players", title: "Research a player", what: "Every player's stats, trends and this week's projection.", href: link("/players") },
+    { key: "dfs", title: "Price a DFS slate", what: "DraftKings and FanDuel values for this week's slate.", href: link("/dfs") },
   ];
 </script>
 
 <main class="space-y-6 pb-6" data-testid="home">
-  <div class="grid gap-5 wide:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] wide:items-start wide:gap-8">
-    <!-- the five-second answer: the name, one sentence, two actions -->
+  <div class="grid gap-5 wide:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] wide:items-start wide:gap-x-8 wide:gap-y-3">
+    <!-- the five-second answer (the redesign, PDF p. 9): the context line names the site and the week, the title asks
+         the question anyone can answer, one sentence, two actions, then who it works with -->
     <section class="space-y-3 wide:pt-4" data-testid="home-hero">
-      <h1 class="flex items-center gap-2 text-3xl font-extrabold tracking-tight wide:text-[2.5rem] wide:leading-tight">
-        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-sm bg-accent text-sm font-black text-on-accent wide:h-11 wide:w-11" aria-hidden="true">{APP_MARK}</span>{APP_NAME}
-      </h1>
-      <p class="text-lg leading-snug text-ink-2 wide:text-xl" data-testid="home-sentence">
-        Our own projections for every player, his trends and his matchups, priced in your scoring — then your lineup, waivers and trades once you
-        open your league.
+      <p class="ll-context flex items-center gap-2" data-testid="home-eyebrow">
+        <span class="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-accent text-[10px] font-black text-on-accent normal-case" aria-hidden="true">{APP_MARK}</span>
+        <span>{APP_NAME}{week !== null ? ` / Week ${week}` : ` / ${scoring}`}</span>
       </p>
-      <p class="text-sm leading-snug text-ink-3" data-testid="home-beta">Beta. What each number has been checked against, and what has not, is on <a class="ll-link" href="/about#checked">About the numbers</a>.</p><!-- ---- IR-4 -->
-      <div class="flex flex-wrap gap-2">
-        <a href="/leagues" class="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-on-accent" data-testid="home-open">Open your league</a>
-        <a href={BROWSE_HREF} class="inline-flex min-h-11 items-center rounded-md border border-line px-4 font-semibold" data-testid="home-browse">Browse players</a>
+      <h1 class="ll-display text-[2.25rem] leading-[1.05] text-ink wide:text-[3rem]">Who should you start this&nbsp;week?</h1>
+      <p class="text-lg leading-snug text-ink-2 wide:text-xl" data-testid="home-sentence">
+        Our own projections for every player, priced in {scoring}: compare players here, or open your league to see who helps your lineup, your
+        waivers and your trades.
+      </p>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <a href="/leagues" class="ll-control primary" data-testid="home-open">Open your league</a>
+        <a href={BROWSE_HREF} class="ll-control" data-testid="home-browse">Browse players</a>
       </div>
-      <p class="hidden text-sm leading-snug text-ink-3 wide:block">Sleeper, MyFantasyLeague, ESPN or Yahoo. No account, no password to your league.</p>
     </section>
-
     <!-- live content above the fold: this week's top projections -->
     {#if topShown}
-    <section class="rounded-lg border border-line bg-surface" style="box-shadow:var(--ll-shadow)" data-testid="home-top">
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-3">
-        <h2 class="text-lg leading-tight font-bold">This week's top projections <span class="text-sm font-semibold text-ink-3">· {scoring}</span></h2>
+    <section class="rounded-lg border border-line bg-surface wide:row-span-2" style="box-shadow:var(--ll-shadow)" data-testid="home-top">
+      <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 px-4 pt-3">
+        <div>
+          <h2 class="text-lg leading-tight font-bold">Top projections</h2>
+          <p class="ll-context mt-0.5" data-testid="home-top-context">{week !== null ? `Week ${week} / ` : ""}{scoring}</p>
+        </div>
         <Tabs items={POSITIONS.map((p) => ({ key: p, label: p }))} current={pos} onpick={(k) => (pos = k as typeof pos)} size="sm" label="Position" testid="home-top-pos" />
       </div>
       {#if topRows === "loading" || topRows === undefined}
@@ -126,10 +138,13 @@
       {:else if topRows === "failed"}
         <p class="p-4 text-sm text-ink-3" data-testid="home-top-none">No projections to show at {posWords(pos).toLowerCase()} right now.</p>
       {:else}
+        <div class="mt-2 hidden grid-cols-[1rem_minmax(0,1fr)_auto] gap-3 border-b border-line px-4 pb-1 sm:grid" aria-hidden="true">
+          <span></span><span class="ll-label">Player · range</span><span class="ll-label text-right">Projected</span>
+        </div>
         <ol class="divide-y divide-line" data-testid="home-top-rows">
           {#each topRows as p, i (p.gsis_id)}
             <li class="flex min-h-14 items-center gap-3 px-4 py-2" data-testid="home-top-row">
-              <span class="tabnum w-4 shrink-0 text-sm text-ink-3">{i + 1}</span>
+              <span class="tabnum w-4 shrink-0 text-sm font-semibold text-ink-3">{i + 1}</span>
               <span class="hidden shrink-0 sm:block"><Headshot url={p.headshot_url} name={p.player_name} team={p.team} size={36} /></span>
               <div class="min-w-0 flex-1">
                 <a href={link(`/player/${p.gsis_id}`)} class="block truncate font-semibold hover:underline" data-testid="home-top-name">{p.player_name}</a>
@@ -143,8 +158,8 @@
                 </div>
               </div>
               <div class="shrink-0 text-right">
-                <div class="tabnum text-xl leading-none font-bold">{fmt.pts(p.week)}</div>
-                <div class="mt-0.5 text-xs text-ink-3">this week</div>
+                <div class="tabnum text-2xl leading-none font-bold text-ink">{fmt.pts(p.week)}</div>
+                <div class="mt-0.5 text-xs text-ink-3">pts</div>
               </div>
             </li>
           {/each}
@@ -157,15 +172,21 @@
           {:else}
             Projected points this week in {scoring} scoring.
           {/if}
-          <a class="ll-link" href={link("/rankings")} data-testid="home-every-player">Every player ›</a><!-- ---- IP-2: the rankings -->
+          <a class="ll-link font-semibold" href={link("/rankings")} data-testid="home-every-player">All rankings ›</a><!-- ---- IP-2: the rankings -->
         </p>
       {/if}
     </section>
     {/if}
+    <!-- the fine print: after the list, so on a phone the list follows the actions; from 1024 px under the actions -->
+    <section class="space-y-1.5 wide:col-start-1" data-testid="home-fine">
+      <p class="text-sm leading-snug text-ink-3">Sleeper, MyFantasyLeague, ESPN and Yahoo. Explore without creating an account.</p>
+      <p class="text-sm leading-snug text-ink-3" data-testid="home-beta">Beta. What each number has been checked against, and what has not, is on <a class="ll-link" href="/about#checked">About the numbers</a>.</p><!-- ---- IR-4 -->
+    </section>
+
   </div>
 
   <div class="grid gap-5 wide:grid-cols-2 wide:items-start">
-    <!-- two across from 900 px: the board and the record; without the board, the record and the blog -->
+    <!-- two across from 1024 px: the board and the record; without the board, the record and the blog -->
     {#if board}
       <!-- matchups to target this week (IN-3's board; hidden when the route is missing) -->
       <section class="rounded-lg border border-line bg-surface" data-testid="home-matchups">
@@ -270,8 +291,8 @@
 
   <!-- the tools -->
   <section class="space-y-3" data-testid="home-tools">
-    <h2 class="text-lg leading-tight font-bold">The tools, open to everyone</h2>
-    <ul class="grid grid-cols-2 gap-3 wide:grid-cols-4">
+    <h2 class="text-lg leading-tight font-bold">Explore this week</h2>
+    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 wide:grid-cols-5">
       {#each TOOLS as t (t.key)}
         <li>
           <a href={t.href} class="block h-full rounded-lg border border-line bg-surface p-4 hover:border-accent" data-testid="home-tool" data-tool={t.key}>
@@ -281,6 +302,6 @@
         </li>
       {/each}
     </ul>
-    <p class="text-sm leading-snug text-ink-3">Every number here is in {scoring} scoring. Open your league and they are priced in its own rules.</p>
+    <p class="text-sm leading-snug text-ink-3">The tools are open to everyone, in {scoring} scoring. Open your league and they are priced in its own rules.</p>
   </section>
 </main>

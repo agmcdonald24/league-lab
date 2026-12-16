@@ -27,13 +27,13 @@
 <section
   class="relative overflow-hidden rounded-lg border border-line {tone === 'raised' ? 'bg-raised' : 'bg-surface'} {tone === 'accent'
     ? 'ring-1 ring-accent/50'
-    : ''} {pad ? 'p-4' : ''} {cls}"
+    : ''} {pad ? 'p-inset' : ''} {cls}"
   style="box-shadow:var(--ll-shadow)"
   data-testid={testid}
 >
   {#if accent}<span class="absolute inset-y-0 left-0 w-1" style="background:{accent}" aria-hidden="true"></span>{/if}
   {#if title || action}
-    <header class="mb-3 flex items-baseline justify-between gap-2 {pad ? '' : 'px-4 pt-4'}">
+    <header class="mb-3 flex items-baseline justify-between gap-2 {pad ? '' : 'px-inset pt-inset'}">
       {#if title}<h2 class="ll-label">{title}</h2>{/if}
       {#if action}<div class="text-sm">{@render action()}</div>{/if}
     </header>

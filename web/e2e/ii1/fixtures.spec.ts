@@ -132,6 +132,8 @@ test("the calculator: a kicker for a starter is labelled implausible, from the s
   await page.goto(`/trade-calc?league=${SCRUBS}&team=2&partner=10&give=650&get=3294`);
   // IZ-2 (on purpose): the calculator says the card's parts in its five questions (the card is the Trade Finder's)
   await expect(page.getByTestId("five-plausibility")).toHaveText("Implausible", { timeout: WAIT });
+  // December 2026: questions 2–5 sit behind the disclosures
+  for (const x of ["lineups-x", "depth-x"]) await page.getByTestId(x).locator("summary").first().click();
   await expect(page.getByTestId("five-refuse")).toContainText("A K for a starter (Dak Prescott)");
   await expect(page.getByTestId("trade-alternative")).toContainText("Against your best waiver move:");
   await expect(page.getByTestId("three-ways")).toBeVisible();

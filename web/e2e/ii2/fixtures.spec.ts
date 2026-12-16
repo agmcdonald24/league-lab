@@ -317,7 +317,7 @@ test("a slower, older answer never overwrites a newer pick; a card read once is 
 const SCREENS: { path: string; extra?: string; screen: string; link: (page: Page) => Locator }[] = [
   { path: "/team", screen: "team", link: (p) => p.getByTestId("team").locator('a[href^="/player/"]').filter({ visible: true }).first() },
   { path: "/ros", screen: "ros", link: (p) => p.getByTestId("ros").locator('a[href^="/player/"]').filter({ visible: true }).first() },
-  { path: "/league", screen: "league", link: (p) => p.getByTestId("league").locator('a[href^="/player/"]').filter({ visible: true }).first() },
+  { path: "/league", extra: "&view=activity", screen: "league", link: (p) => p.getByTestId("league").locator('a[href^="/player/"]').filter({ visible: true }).first() }, // the redesign: the moves are the Activity view
   { path: "/trades", screen: "trades", link: (p) => p.getByTestId("trades").locator('a[href^="/player/"]').filter({ visible: true }).first() },
   { path: "/matchups", screen: "matchups", link: (p) => p.getByTestId("matchups").locator('a[href^="/player/"]').filter({ visible: true }).first() },
   { path: "/", screen: "my-week", link: (p) => p.getByTestId("my-week").locator('a[href^="/player/"]').filter({ visible: true }).first() },

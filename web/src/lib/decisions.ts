@@ -303,3 +303,30 @@ export function effectTone(label: string): "text-bad" | "text-ink-2" | "text-goo
   return label === "Makes their lineup weaker" || label === "No deal" ? "text-bad" : label === "About even" || label === "Maybe" ? "text-ink-2" : "text-good";
 }
 // ---- end IE-1
+
+// ---- the trade deadline (the December 2026 redesign): the league's rules on the team hub (`rules`) and on the trade
+// card, compared with the week in play; an answer recorded before the rules were sent still carries the fact in the
+// card's `legal.notes` ("The league's trade deadline (week 11) has passed."), read as the fallback. MFL's deadline is
+// not read (said on the card), so never "passed" there.
+export interface TradeDeadline {
+  week: number; // the last week trades go through
+  passed: boolean;
+}
+export function tradeDeadline(
+  rules: { trade_deadline: number | null; platform?: string | null; this_week?: number | null } | null | undefined,
+  thisWeek: number | null | undefined,
+  notes: string[] | null | undefined = null,
+): TradeDeadline | null {
+  if (rules && rules.trade_deadline !== null && rules.trade_deadline !== undefined && rules.platform !== "mfl") {
+    const week = rules.this_week ?? thisWeek ?? null;
+    return { week: rules.trade_deadline, passed: week !== null && week > rules.trade_deadline };
+  }
+  for (const n of notes ?? []) {
+    const m = /trade deadline \(week (\d+)\) has passed/i.exec(n);
+    if (m) return { week: Number(m[1]), passed: true };
+  }
+  return null;
+}
+/** The one line of the deadline notice; the calculator's and the Partners screen's second sentence differ. */
+export const deadlineWords = (d: TradeDeadline, where: "calc" | "partners") =>
+  `Trade deadline passed in Week ${d.week}. ${where === "calc" ? "You can still test a deal here." : "You can still explore team fit."}`;

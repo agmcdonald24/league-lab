@@ -59,28 +59,28 @@ async function openFilters(page: Page) {
 const rows = (page: Page) => table(page).getByTestId("players-table-row");
 const colHeads = (page: Page) => table(page).locator('thead th[scope=col]:has([data-testid^="sort-"])');
 
-test("a first visit opens on Key stats (at most eight columns) on every width; each named view says its question; the Full table one tap away", async ({ page, context, isMobile }) => {
+test("a first visit opens on Key stats (at most eight columns) on every width; each named view says its question; the Full table one tap away", async ({ page, context }) => {
   await serve(context);
   await page.goto(url("&position=WRTE"));
   await expect(rows(page).first()).toBeVisible();
-  await expect(page.getByTestId("stats-table-view-key")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("stats-table-view")).toHaveValue("key");
   await expect(table(page)).toHaveAttribute("data-view", "key");
   const n = await colHeads(page).count();
   expect(n).toBeLessThanOrEqual(8);
   expect(n).toBe(WRTE.views.wrte.find((v) => v.key === "key")!.columns.length);
   await expect(page.getByTestId("stats-view-question")).toContainText("Key stats:");
   for (const label of ["Production", "Opportunity", "Role changes", "Efficiency", "Advanced", "Full table"]) {
-    await expect(page.getByTestId("stats-table-view").getByRole("button", { name: label, exact: true })).toBeVisible();
+    await expect(page.getByTestId("stats-table-view").getByRole("option", { name: label, exact: true })).toHaveCount(1); // the redesign: one View menu
   }
   // Opportunity: its question, IX-1's on-field share among its columns
-  await tap(page, page.getByTestId("stats-table-view-opportunity"), isMobile);
+  await page.getByTestId("stats-table-view").selectOption("opportunity"); // the redesign: one View menu
   await expect(page).toHaveURL(/[?&]view=opportunity/);
   await expect(page.getByTestId("stats-view-question")).toContainText("How much of his team's offence comes his way?");
   await expect(page.getByTestId("sort-on_field_target_share")).toHaveCount(1);
   expect(await colHeads(page).count()).toBeLessThanOrEqual(8);
   for (const v of WRTE.views.wrte) expect(v.columns.length, v.key).toBeLessThanOrEqual(8);
   // the Full table, one tap
-  await tap(page, page.getByTestId("stats-table-view-full"), isMobile);
+  await page.getByTestId("stats-table-view").selectOption("full"); // the redesign: one View menu
   await expect(table(page)).toHaveAttribute("data-view", "full");
   expect(await colHeads(page).count()).toBeGreaterThan(25);
   // the group of snap columns is "Snaps" in a season with no route column (2026)
@@ -101,18 +101,18 @@ test("the view is remembered per position; IM-2's one key is carried over once",
   await page.goto(url("&position=RB"));
   await expect(rows(page).first()).toBeVisible();
   await expect(table(page)).toHaveAttribute("data-view", "key");
-  await tap(page, page.getByTestId("stats-table-view-full"), isMobile);
+  await page.getByTestId("stats-table-view").selectOption("full"); // the redesign: one View menu
   await expect(table(page)).toHaveAttribute("data-view", "full");
   // a full RB table does not force a full WR / TE table
   await tap(page, page.getByTestId("pos-WRTE"), isMobile);
   await expect(page).not.toHaveURL(/[?&]view=/);
   await expect(table(page)).toHaveAttribute("data-view", "key");
-  await tap(page, page.getByTestId("stats-table-view-efficiency"), isMobile);
-  await expect(page.getByTestId("stats-table-view-efficiency")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("stats-table-view").selectOption("efficiency"); // the redesign: one View menu
+  await expect(page.getByTestId("stats-table-view")).toHaveValue("efficiency");
   await page.goto(url("&position=RB"));
   await expect(table(page)).toHaveAttribute("data-view", "full");
   await page.goto(url("&position=WRTE"));
-  await expect(page.getByTestId("stats-table-view-efficiency")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("stats-table-view")).toHaveValue("efficiency");
   // IM-2's single key (a desktop that picked the Full table once): carried over to every position, then gone
   await page.evaluate(() => {
     localStorage.removeItem("ll.stats.tables");
@@ -178,7 +178,7 @@ test("a card opened from the table and closed keeps the position, view, filter, 
   await expect(page.getByTestId("pane")).toHaveCount(0);
   const after = new URL(page.url());
   for (const k of ["position", "view", "sit", "sort", "dir"]) expect(after.searchParams.get(k), k).toBe(addr.searchParams.get(k));
-  await expect(page.getByTestId("stats-table-view-opportunity")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("stats-table-view")).toHaveValue("opportunity");
   await expect(page.getByTestId("sit-trailing")).toHaveAttribute("aria-pressed", "true");
   if (isMobile) await expect(page.getByTestId("stats-filters-label")).toHaveText("Filters: When trailing");
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(2);
@@ -217,9 +217,8 @@ test("a phone opens on the answer: Filters folded (named when in force), the vie
   await expect(page.getByTestId("stats-filters-label")).toHaveText("Filters");
   for (const id of ["players-search", "who-all", "players-team", "stats-weeks", "mode-game", "stats-min", "stats-minopp", "sit-all", "stats-columns", "role-cards"]) await expect(page.getByTestId(id), id).toBeHidden();
   await expect(page.getByTestId("pos-WRTE")).toBeInViewport();
-  // the view tabs in one row: every tab on the same line, the page never wider than the screen
-  const tops = await page.getByTestId("stats-table-view").locator("button").evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
+  // the view menu (the redesign: one labelled select) on the first screen, the page never wider than the screen
+  await expect(page.getByTestId("stats-table-view")).toBeInViewport();
   await noSidewaysScroll(page);
   // whole rows above the fold: the screen's bottom or, on a phone, the top of the fixed bottom menu
   const seen = await rows(page).evaluateAll((rs) => {

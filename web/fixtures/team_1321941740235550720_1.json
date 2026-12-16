@@ -1330,5 +1330,10 @@
    "**Depth: your bench alone would field 49.7** in week 4 — 11th of 12 in the league (week 4)."
   ],
   "source": "quoted from app/pages/1_Team_Hub.py (the first two cards)"
+ },
+ "rules": {
+  "trade_deadline": 12,
+  "league_type": "dynasty",
+  "platform": "sleeper"
  }
 }

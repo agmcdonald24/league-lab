@@ -23766,6 +23766,47 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   superlatives, positional war, MVP ranks, steals / busts from the drafts + DY-3 values, the trade market, hall of
   shame) with its history tables; on demand or nightly is Andrew's call. Then `traded_picks` for DY-4's other half.
 
+## The ISAF redesign, first slice (2026-12-16, Wednesday; one developer, cloud sandbox)
+
+* **Why**: Andrew's brief (`ISAF-Implementation-Brief.md`, the twelve-page design review PDF, `isaf-theme.css`):
+  restyle the site on the brief's tokens, rebuild the trade calculator and Partners as the vertical slice, then carry
+  the patterns to the other screens. Build order kept: tokens → Trades → patterns.
+* **Plan sections**: DESIGN.md § Tokens (rewritten), § "The trade screens" (new); INTERFACES.md (the team hub's and the
+  card's `rules`); CHANGELOG 2026-12-16.
+* **Files changed**: `web/src/app.css`; `components/{PosBadge,Tabs,Chips,Card,ScreenHead,TopBar,Expander}.svelte`,
+  `App.svelte`; `routes/decisions/{TradeCalc,RosterPicker (new),WindowControl,TradeFive}.svelte`; `routes/{Trades,
+  Waivers,MyWeek,Home,Rankings,Players,League (no-op) }.svelte` and `Rankings`, `WeekSlider`, `Outlook`, `Players`,
+  `Waivers`, `TradeCalc` (the 900 → 1024 px breakpoint); `lib/api.ts` (`LeagueRules`, `Team.rules`, `TradeCard.rules`),
+  `lib/decisions.ts` (`tradeDeadline`, `deadlineWords`); `api/league_lab_api/decisions.py` (`league_rules`, `team()`
+  `rules`, the card's `rules`); `web/fixtures/team_*.json` (+`rules`, 32 files); e2e: `fixtures.ts`, `fixtures.spec.ts`,
+  `decisions`, `ia2`, `ib2`, `ie0`, `ie2`, `if2`, `ig1`, `ii1`, `ir2`, `iz2`, `ja4`.
+* **Commands**: `cd web && npm ci && npm run lint && npm run build`; `cd api && uv run pytest tests/test_ii1.py
+  tests/test_ir2.py -q`; `npx playwright test --config e2e-scratch/fixtures.config.ts …` (the sandbox's Chromium 1243
+  through a scratch copy of the project config; the project config itself expects Playwright 1.56's build 1194).
+* **Evidence**: lint / svelte-check / tsc clean (223 files); build OK (TradeCalc chunk 80 kB); API tests 9 passed, 9
+  skipped (database); e2e trade-related specs (`ia2 ib2 ir2 iz2 ie0 dy4 ie2 ii1 ja4 if2 ig1 decisions`) **92 passed**;
+  the full fixtures suite's first run: 694 passed, 6 failed, 64 skipped — the six were the dark canvas assertion
+  (updated to the new token), a `scroll-margin` rule of the token pass that moved restored scroll positions (removed;
+  three specs), Waivers' deadline test (updated: the line is in the head, beside the title from 1024 px) and the
+  phone Stats density test (the head tightened: 3 rows on the first screen at 375 × 812 again); the second full run:
+  **698 passed, 64 skipped, 2 failed** — both the same `il5` watchlist test (phone and desktop) at its analytics
+  event-order assertion, a timing race under the full suite's load: the spec passes alone in both projects (14/14,
+  twice) and touches nothing this slice changed. Captures (`docs/handbacks/isaf/`, dark, 1280×720 and 390×844,
+  before and after) for home, My Week, Waivers, Partners, the calculator (empty, result, picker), League, Stats, Draft: no
+  sideways scroll at 320 / 390 / 768 / 1024 / 1280 / 1440 on seven routes; at 1280×720 and 1440×960 both "+ Add
+  player" controls and the four result tiles fit the first screen; the editor moves 0 px when the answer lands.
+* **Data questions the brief raised** (PDF p. 12, the brief § Data checks) — **not changed, to verify against the
+  model, never from the mockups**: the waiver baseline (+5.5 vs +5.8 for the same claim); the weekly rank (6th vs
+  5th); the "weeks remaining" labels (15–16 vs 15–18: the calculator shows the answer's `span`, which is the model's);
+  the draft counts; the +11.2 / +11.3 rounding. The calculator's "best claim" line reads the answer's `alternative`
+  (`waiver_alternative.mine`) and `alternative.beyond.mine`, the same numbers the five questions show.
+* **Left out of this slice (the brief's page-by-page table, outstanding)**: the League screen's view switcher
+  (Standings / Power rankings / Matchups / Season insights / Activity / Draft) and "Your season" panel; My Week's
+  matchup bar with the win chance and the "changes to review" cards; Waivers' claim cards with the two tiles; the
+  Stats table's column picker / "Key stats" / compare bar; the public Home's "Who should you start this week?" and
+  "Top projections" panel; the research, setup, support and editorial routes; the one-control league + team picker
+  under 768 px (`Picker.svelte` is still two selects). Each takes the shared tokens today; the layouts are the old ones.
+
 ## DY-7 (Iteration 39) — our board for the 2027 class: the prospects table, the seed, the page (2026-12-16, Wednesday; one developer, cloud sandbox)
 
 * **Why**: Andrew: "when I said rookie value I meant 2027 incoming class" and then "Why don't we figure out a way
@@ -23923,3 +23964,71 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   live).
 * **Next**: Andrew opens `/recap` on his dynasty league and on the Test League; DY-4's open half (`traded_picks`);
   the recap's shareable image; the first nightly's `prospects.board` seed on Neon.
+
+## The ISAF redesign, fourth slice (2026-12-16; one developer, cloud sandbox)
+
+* **What**: Dynasty (three views on `?view=`, the format / source / date line), Rookies (Available and My rookies as
+  quick filters, the empty states, the class / stage / source / date line), DFS (the salary file as an explicit
+  optional step, the site and week in the context line), and every research screen's context line in the mockups'
+  slash form — `docs/DESIGN.md` § "Dynasty, Rookies and DFS" and the changelog. Files: `web/src/routes/Dynasty.svelte`,
+  `Rookies.svelte`, `Dfs.svelte`, and the one-line context change in `Rankings`, `Trends`, `Matchups`, `Compare`,
+  `Draft`; the dynasty test in `e2e/fixtures.spec.ts` opens the roster and pick views. No API change, no new number.
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`.
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 223 files);
+  `npm run build` OK; the fixtures e2e suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`:
+  702 passed, 64 skipped, 0 failed (11.7 min). The dynasty test opens the Roster totals and Pick prices views before
+  counting their rows (two call sites); no other assertion changed. Captures in
+  `docs/handbacks/isaf/after-{dynasty,dynasty-rosters,dynasty-picks,rookies,rookies-mine,dfs}_*.png`.
+* **Left out, with the reason**: Compare's "kickoff" beside the edge (`/api/compare` sends no kickoff time; the drawer
+  and the lineup do, from the schedule); Dynasty's "market research" mark in a redraft league (`/api/dynasty` does not
+  say the league's type; `/api/draft-intel` does); league setup is already the brief's shape (the step list, the
+  platform, one field, the format / league / team card on the same screen) and was left as it is rather than
+  restyled under 16 specs; support and editorial (About, Blog, Article, Account, Watchlist) and the one-control
+  league + team picker under 768 px are the remaining pages.
+
+## The ISAF redesign, third slice (2026-12-16; one developer, cloud sandbox)
+
+* **What**: the public home (PDF p. 9), Stats (p. 5) and Draft (p. 6) on the brief's patterns — the details in
+  `docs/DESIGN.md` § "The public home, Stats and Draft" and the changelog. Files: `web/src/routes/Home.svelte`,
+  `routes/Players.svelte`, `routes/Draft.svelte`, `components/draft/DraftRows.svelte` (new; `MixBars.svelte` and
+  `TimingDots.svelte` deleted), the specs `e2e/in1` (the question, five tools), `im2`, `ix3`, `ja1` (the View menu is
+  a select). No API change, no new number: the home's week is the board's `week`, the draft profile's bars are the
+  manager's `early` over `early_total` against `league_mix`, the repeat count is `repeat_picks[].seasons.length`.
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`
+  (the sandbox harness; the repo's config wants Playwright's own Chromium build).
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 223 files);
+  `npm run build` OK; the fixtures e2e suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`:
+  702 passed, 64 skipped, 0 failed (11.6 min); after the last Home fix (the list spans both rows from 1024 px) the
+  Home specs (`in1`, `in2`, `io4`, `ii2`) again: 45 passed, 0 failed. Two phone regressions were caught by the specs
+  and fixed before the gate: the Home's first projection row had dropped below a 667 px fold (the fine print now
+  follows the list on a phone) and the Stats head had grown enough to push a table row off the first screen (the
+  season / scoring context line shows from 640 px). The Draft spec passed unchanged (same ids, 29 QB and 29 TE
+  dots). Captures in `docs/handbacks/isaf/after-{home,players,draft}_*.png`, plus `after-home-live_*` (from `in1`)
+  and `after-players-table_*` (from `im2`), which show what the scratch harness cannot serve.
+* **Left out (still the brief's later pages)**: the research screens other than Stats and Draft (Compare, Matchups,
+  Trends, Dynasty, Rookies, Prospects, DFS), setup (/leagues), support and editorial, the one-control league + team
+  picker under 768 px; on Stats the "Columns (N)" button of p. 5 (the picker stays in the Filters fold, where the
+  phone specs expect it) and a sticky bottom comparison bar (it would sit on the phone's bottom menu).
+
+## The ISAF redesign, second slice (2026-12-16; one developer, cloud sandbox)
+
+* **What**: My Week (PDF p. 3), Waivers' claim cards (p. 4) and League (p. 7) on the brief's patterns — the details in
+  `docs/DESIGN.md` § "My Week, Waivers and League" and the changelog. Files: `web/src/routes/MyWeek.svelte`,
+  `routes/League.svelte`, `routes/Waivers.svelte`, `routes/decisions/ClaimCard.svelte`, `components/LineupTable.svelte`;
+  the specs `e2e/decisions`, `ic4`, `ih3`, `ii4`, `ii5`, `il2`, `in6`, `io2` (the view each reads). No API change,
+  no new number: every figure on the three screens is the answer's own (My Week's `win.percent`, the claim's
+  `move.displaced` / `move.drop`, the standings' `points_for` and the all-play rows' `expected_wins` / `luck_wins`).
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`
+  (the sandbox harness; the repo's config wants Playwright's own Chromium build).
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 224 files);
+  `npm run build` OK; the fixtures e2e suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`:
+  702 passed, 64 skipped, 0 failed (10.6 min). Eight League specs now open the view they read (`?view=`), the
+  drawer spec reads the Activity view, and the share-link expectation carries `&view=power`; no assertion was
+  loosened. Acceptance notes: on the waiver page the top-three claim cards measure 1599 px on a 375 wide phone
+  (the existing "under two screens" budget is 1624); IL-5's watchlist GA event-order check failed once under
+  full-suite load on desktop and passed 14/14 alone, so it is a load flake, not a regression. Captures in
+  `docs/handbacks/isaf/after-*.png` (My Week, Waivers, League retaken).
+* **Left out (still the brief's later pages)**: Stats' column picker and compare bar (p. 5), Draft (p. 6), the public
+  home's "Who should you start this week?" and top projections (p. 9), research / setup / support / editorial, the
+  one-control league + team picker under 768 px, the Waivers sort control (there is no sort in the answer to drive it)
+  and the "Compare other drops" link (no screen lists the alternative drops yet).

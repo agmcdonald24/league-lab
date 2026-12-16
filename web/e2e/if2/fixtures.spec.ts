@@ -125,6 +125,8 @@ test("the Finder's first card is the headline, measured against the best waiver 
 
 test("the calculator: the review's headline trade against the claim, the strip, the raw totals not a fairness test", async ({ page }, info) => {
   await page.goto(`/trade-calc?league=${encodeURIComponent(MFL)}&team=8&partner=12&give=${encodeURIComponent("mfl:0682")}&get=10229,${encodeURIComponent("mfl:0677")}`);
+  await expect(page.getByTestId("trade-result")).toBeVisible({ timeout: 30_000 });
+  for (const x of ["lineups-x", "depth-x"]) await page.getByTestId(x).locator("summary").first().click(); // December 2026: the disclosures
   const alt = page.getByTestId("trade-alternative");
   await expect(alt).toContainText("Against your best waiver move:");
   const ev = savedEval("mfl:0677"); // IR-2 fix: the trade against the claim on the decision's basis, the strip its numbers

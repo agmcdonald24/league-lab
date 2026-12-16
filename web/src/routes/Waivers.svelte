@@ -129,7 +129,7 @@
   // a free agent's row: the detail on the right (desktop); on a phone (no room for it) the research pane, when in the build
   function pickFa(f: FreeAgent) {
     picked = f.gsis_id ?? f.sleeper_id ?? null;
-    if (typeof matchMedia === "function" && !matchMedia("(min-width: 56.25rem)").matches)
+    if (typeof matchMedia === "function" && !matchMedia("(min-width: 64rem)").matches)
       openPlayer(f.gsis_id, { from: "waiver", context: { add: f.sleeper_id, name: f.player_name } }, () => {});
   }
   const one = (c: WaiverCard) => `${c.move.add.sleeper_id ?? ""}|${c.move.drop?.sleeper_id ?? ""}`;
@@ -204,12 +204,18 @@
       <p class="text-sm text-ink-3" data-testid="waiver-lineup">
         Your lineup this week: <strong class="tabnum text-ink">{f1(data.lineup_value)}</strong> in {scoring}{closest}.
       </p>
-      <!-- ---- IG-3: when claims run (the league's own settings) and when the next game starts -->
-      {#if data.deadline?.words}
-        <p class="text-sm leading-snug text-ink-3" data-testid="waiver-deadline">
-          {#if data.deadline.runs_at}<time datetime={data.deadline.runs_at}>{data.deadline.words}</time>{:else}{data.deadline.words}{/if}
-        </p>
-      {/if}
+      <!-- ---- IG-3: when claims run (the league's own settings) and when the next game starts — the aside below -->
+      {#snippet aside()}
+        {@const dl = data?.deadline ?? null}
+        {#if dl?.words}
+          <div class="rounded-md border border-line bg-surface px-4 py-2.5 wide:max-w-[22rem]">
+            <span class="ll-label block">Claims process</span>
+            <p class="text-sm leading-snug text-ink" data-testid="waiver-deadline">
+              {#if dl.runs_at}<time datetime={dl.runs_at}>{dl.words}</time>{:else}{dl.words}{/if}
+            </p>
+          </div>
+        {/if}
+      {/snippet}
       <!-- ---- end IG-3 -->
     </ScreenHead>
 
@@ -235,13 +241,13 @@
       <section class="space-y-2" data-testid="top3">
         <!-- ---- IX-5: a kicker or defense is never counted among the strongest (judged on this week, a rough guide, last) -->
         <h2 class="text-xl font-bold">{gradedN === 0 ? "This week's kicker and defense claims" : gradedN === 1 ? "The strongest move" : `The ${gradedN === 2 ? "two" : "three"} strongest moves`}</h2>
-        <div class="grid grid-cols-1 gap-3 wide:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 wide:grid-cols-2 wide:gap-gap min-[90rem]:grid-cols-3">
           {#each top3 as c, i (`${one(c)}#${i}`)}
             <!-- ---- II-4: the horizon on each claim (helps this week / covers a bye / helps later / upside stash) -->
             {@const h = horizonOf(c, data.week ?? 0)}
-            <div class="space-y-1" data-testid="top-move-wrap">
-              <span class="inline-block rounded-sm px-2 py-0.5 text-xs font-bold {h.key === 'now' && !c.guide ? 'bg-accent-soft text-accent' : 'bg-raised text-ink-2'}" data-testid="top-move-horizon" data-horizon={h.key}>{c.guide ? `${h.label}: a rough guide` : h.label}</span>
-              <ClaimCard card={c} {ctx} rank={i + 1} testid="top-move" news={newsOf(c)} />
+            <!-- the redesign: the horizon is the card's context line ("01 / HELPS THIS WEEK") -->
+            <div data-testid="top-move-wrap">
+              <ClaimCard card={c} {ctx} rank={i + 1} testid="top-move" news={newsOf(c)} kicker={c.guide ? `${h.label}: a rough guide` : h.label} kickerKey={h.key} kickerTestid="top-move-horizon" />
             </div>
           {/each}
         </div>

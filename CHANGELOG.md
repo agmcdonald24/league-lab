@@ -24,6 +24,88 @@ Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in pl
   for the Test League (points, no starters, a redraft chain) and the house dynasty league (no player points).
 
 
+## 2026-12-16 — the ISAF redesign, fourth slice: Dynasty, Rookies and DFS; the research context lines
+
+- **Dynasty**: player values, roster totals and pick prices as three views on `?view=`; the format, source and date
+  as a context line under the answer. **Rookies**: Available and My rookies as quick filters, with empty states that
+  say which filter emptied the list; the class, stage, source and date as a context line. **DFS**: the salary file as
+  an explicit optional step; the site and week in the context line. Every research screen's context line in the
+  mockups' slash form. No number changed; the dynasty spec opens the views it reads.
+
+## 2026-12-16 — the ISAF redesign, third slice: the public home, Stats and Draft on the brief's patterns
+
+- **Public home** (PDF p. 9): the title asks "Who should you start this week?" under a context line that names the
+  site and the week; one sentence; Open your league beside Browse players; the fine print (providers, no account,
+  beta) under the actions from 1024 px and after the list on a phone, so the list follows the actions; "Top
+  projections" with the week and scoring as its context line and "All rankings ›"; "Explore this week" as five
+  actions (Compare joins the four). The matchups, the record and the blog below are unchanged.
+- **Stats** (PDF p. 5): "Player stats" under "Research / the league"; the season, scoring, window and count as a
+  context line from 640 px; the named views, By week and the Full table in one labelled View menu (a native select)
+  instead of a row of tabs; "Export CSV"; the comparison bar leads with the count and names and ends in "Compare
+  players ›". Every filter, column, saved view, CSV and by-week behaviour is unchanged.
+- **Draft** (PDF p. 6): the early-round mix and the first-QB / first-TE timing as one row per manager across both
+  charts (the new `DraftRows`; `MixBars` and `TimingDots` deleted), you first and picked by default; a row is a
+  button whose pick reads that manager's exact counts, years and rounds into the profile card beside it ("Repeat
+  picks" with "×2"); under 1024 px a switch shows one chart at a time; "Who to watch" for the takeaways. Every
+  figure is the answer's own count.
+- **Tests**: the Home spec reads the question and the five tools; the Stats specs select the View option; the Draft
+  spec is unchanged (same ids, same dot count). Lint and typecheck clean; e2e: see STATUS.
+
+## 2026-12-16 — the ISAF redesign, second slice: My Week, Waivers and League on the brief's patterns
+
+- **My Week** (PDF p. 3): the matchup as one panel — your total, the win chance with its bar, the opponent's total,
+  the sentence and its basis under the bar (the three lines stay when a total is missing); the decisions in one card
+  titled by their count ("Three changes to review" / "Your lineup is set"), a change amber-tinted, the rest rows; the
+  recommended lineup's total in its header and the slots in position colours. No new numbers: the answer's.
+- **Waivers** (PDF p. 4): a claim card opens with its rank, the player, two gain tiles (this week / the window, each
+  "starter pts"), then who loses a start ("Starts over: Likely · 7.2 to 7.8") and who leaves the roster ("Suggested
+  drop") before the sentence and its reasons; two cards across from 1024 px, three from 1440. The list rows keep
+  their shape.
+- **League** (PDF p. 7): standings first, by default; power rankings, matchups, season insights (luck, bench,
+  weekly ranks), activity and the draft as labelled views on `?view=`; "Your season" (standing, points rank, schedule
+  luck) and the week's projected points beside the standings; Share in the head's aside, its link opening the power
+  view. The outlook is asked only in its view.
+- **Tests**: the eight League specs open the view they read; the claim and My Week ids are unchanged
+  (`lineup-total` moved to the header). Lint and typecheck clean; e2e: see STATUS.
+
+## 2026-12-16 — the ISAF redesign, first slice: the shared tokens, the trade calculator and Partners, the league's rules on the API
+
+- **The shared tokens** (`web/src/app.css`, `docs/DESIGN.md` § Tokens): the brief's dark palette name for name (canvas
+  `#0b1017`, panel `#141b26`, raised `#1a2331`, rule `#303b4a`, control edge `#68798f`, text `#f6f8fc` / `#d6dfeb` /
+  `#abb9cd`, action `#3dde78` on `#07140d`, selected `#122d26`, risk `#ffc168` on `#31271b`, loss `#ff8b82`, insight
+  `#a0ef55`, focus `#9bd4ff`); the light set keeps its roles. Position tags carry the abbreviation in the position's
+  color on its wash (RB green, WR blue, QB orange, TE purple, K cyan, DEF gray). Helvetica Neue / Avenir Next local
+  stacks (nothing downloaded); the display title (`.ll-display`, 800, −0.03 em); 12 / 9 / 6 px radii; 1504 px content
+  width with fluid gutters, gaps and panel insets; a 3 px focus ring on everything; 44 px controls (`.ll-control`:
+  outlined on the canvas, selected = the tinted surface inside the green outline, `.primary` = solid green — the
+  current section and the strongest action only); the amber notice (`.ll-warning`). `wide` is **1024 px** (was 900),
+  in CSS and in the four matchMedia / media queries that mirrored it. `Tabs`, `Chips`, the sub-tabs, `WindowControl`
+  and the top bar follow the control hierarchy; `Card` pads 20–24 px; `ScreenHead` gets the context line, the display
+  title and an `aside` slot (a week or window control beside the title from 1024 px); `Expander` gets a caption.
+- **The trade calculator** (`routes/decisions/TradeCalc.svelte`, new `RosterPicker.svelte`; DESIGN.md § "The trade
+  screens"): the editor ("Your trade": partner, chips for both sides with "+ Add player", the fit line, "Changes here
+  never update Sleeper.") beside the result from 1024 px, first on a phone; the result one live region with a held
+  height (the editor moves 0 px when the answer lands); the roster picker a modal dialog (full screen on a phone, a
+  panel on the right from 1024 px) with search, position chips, role and projection, multi-select, Cancel / "Add N
+  players", focus restored; the best claim beside the trade's margin over it; the five questions and the arithmetic
+  behind three disclosures ("Who changes slots?", "Depth, risk and market value", "How this was calculated", with the
+  model version and publish date as its caption). Changing the partner keeps what you give, clears what you get and
+  says so. The verdict bar appears only once the result has scrolled past the top (a scroll listener).
+- **The deadline**: `decisions.league_rules(league_id, is_house)` (from `ii1_rules`) is on `GET /api/team` as `rules`
+  and on the trade card as `card.rules` ({trade_deadline, league_type, platform; the card adds `this_week`});
+  `lib/decisions.tradeDeadline()` reads it (fallback: the recorded card's legal note). Passed: "Trade deadline passed in
+  Week N. You can still test a deal here." + SIMULATION ONLY on the calculator and Partners ("…explore team fit."),
+  the Try buttons read "Test …", and "Simulation only" sits under the recommendation. The web team fixtures carry
+  `rules` (Scrubs: a passed deadline — the closed state the brief asks to show; the others open).
+- **Patterns on the other screens**: Home's hero in the display face with the control hierarchy; My Week's context
+  line and display title; Waivers' "Claims process" beside the title; the Partners "Try" buttons; Rankings' compare.
+- **Tests**: `e2e/fixtures.ts` gains `pickPlayers()` / `chipNames()`; the specs that ticked the old roster lists
+  (decisions, ia2, ib2, ie0) drive the picker; the order specs (ie2, iz2) and the ones reading sections 2–5 (ii1, ir2,
+  ja4, if2, ig1) open the disclosures first; `fixtures.spec.ts` asserts the new dark canvas. Lint and typecheck clean;
+  `api/tests/test_ii1.py` + `test_ir2.py` 9 passed (9 need the database). The full fixtures suite: see STATUS.
+
+## 2026-12-16 — Iteration 39: our board for the 2027 class (DY-7); the rookie-model research (RM-1)
+
 - **RM-1 — rookie-model research (no product change).** `analysis/rookie_model/build_dataset.py` (college athlete-seasons
   2014–2026 with team shares from cfbfastR-data; nflverse players / draft picks / combine / season PPR 2014–2025; one
   row per drafted QB/RB/WR/TE by ESPN athlete id; `out/dataset.csv` committed, the parquet not) and `analyze.py`

@@ -7,7 +7,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DYNASTY, FIXTURES, SCRUBS, serveFixtures, TEST_LEAGUE } from "../fixtures";
+import { DYNASTY, FIXTURES, SCRUBS, serveFixtures, TEST_LEAGUE, pickPlayers } from "../fixtures";
 import { serveDecisions, type DecisionCalls } from "../decisions-fixtures";
 
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
@@ -189,6 +189,8 @@ for (const scheme of SCHEMES) {
       await expect(page.getByTestId("standing-row")).toHaveCount(l.standings.length);
       await expect(page.getByTestId("standing-row").first()).toContainText(l.standings[0].team_name);
       await expect(page.locator('[data-testid="standing-row"][data-yours="1"]')).toContainText(`${me.wins}-${me.losses}`);
+      // the redesign: luck, the bench and the weekly ranks under Season insights; the moves under Activity; the draft under Draft
+      await page.getByTestId("league-views-insights").click();
       await expect(page.getByTestId("luck-bar")).toHaveCount(l.all_play.length);
       const luckiest = [...l.all_play].sort((a, b) => b.luck_wins - a.luck_wins)[0];
       await expect(page.getByTestId("luck-bar").first()).toContainText(luckiest.team_name);
@@ -197,7 +199,9 @@ for (const scheme of SCHEMES) {
       // weekly scoring rank: every team, best average first; your row marked
       await expect(page.getByTestId("rank-row")).toHaveCount(l.standings.length);
       await expect(page.getByTestId("rank-row").filter({ hasText: "(you)" })).toHaveCount(1);
+      await page.getByTestId("league-views-activity").click();
       await expect(page.getByTestId("move").first()).toContainText(l.transactions[0].player_name);
+      await page.getByTestId("league-views-draft").click();
       await expect(page.locator('[data-testid="pick"]:visible')).toHaveCount(l.standings.length * 2);
       await expect(page.getByTestId("pick").first()).toContainText(l.draft[0].player_name);
       await noSidewaysScroll(page);
@@ -206,9 +210,11 @@ for (const scheme of SCHEMES) {
       const t = fx(`league_${TEST_LEAGUE}_3.json`);
       await page.goto(`/league?league=${TEST_LEAGUE}&team=3`);
       await expect(page.getByTestId("league-answer")).toContainText(plain(t.words.headline));
-      await expect(page.getByTestId("no-draft")).toBeVisible();
-      await expect(page.getByTestId("no-profiles")).toBeVisible();
       await expect(page.getByTestId("standing-row")).toHaveCount(t.standings.length);
+      await page.getByTestId("league-views-draft").click();
+      await expect(page.getByTestId("no-draft")).toBeVisible();
+      await page.getByTestId("league-views-insights").click();
+      await expect(page.getByTestId("no-profiles")).toBeVisible();
       await noSidewaysScroll(page);
       await shot(page, "league_test", info, scheme);
       await context.close();
@@ -247,11 +253,9 @@ for (const scheme of SCHEMES) {
       const other = fx(otherName);
       await page.getByTestId("partner").selectOption(String(other.partner));
       await expect(page).toHaveURL(new RegExp(`partner=${other.partner}`));
-      for (const id of ids(best.give)) {
-        if (!ids(other.give).includes(id)) await page.locator(`[data-testid="give-option"][data-id="${id}"] input`).uncheck();
-      }
-      for (const id of ids(other.give)) await page.locator(`[data-testid="give-option"][data-id="${id}"] input`).check();
-      for (const id of ids(other.get)) await page.locator(`[data-testid="get-option"][data-id="${id}"] input`).check();
+      // the roster picker (December 2026): one side at a time, committed at once
+      await pickPlayers(page, "give", ids(other.give), ids(best.give).filter((id) => !ids(other.give).includes(id)));
+      await pickPlayers(page, "get", ids(other.get));
       await expect(page.getByTestId("verdict")).toHaveText(other.verdict);
       // the partner finder: who has a RB for me (back on the Trades screen)
       const rb = fx(`trades_partners_${DYNASTY}_12_RB.json`);

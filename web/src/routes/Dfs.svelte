@@ -301,7 +301,7 @@
 {/snippet}
 
 <main class="space-y-5 pb-6" data-testid="dfs">
-  <ScreenHead eyebrow={`DFS · ${siteName}${slate ? ` · week ${slate.week}` : proj ? ` · week ${proj.week}` : ""}`} title="Daily fantasy values">
+  <ScreenHead eyebrow={`DFS / ${siteName}${slate ? ` / Week ${slate.week}` : proj ? ` / Week ${proj.week}` : ""}`} title="Daily fantasy values">
     {#snippet answer()}
       {#if slate}
         <span data-testid="dfs-answer"
@@ -325,6 +325,12 @@
     <section class="grid grid-cols-1 gap-4 wide:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <!-- the board first on a phone (it is what the screen opens for); on a desktop the file sits on the left -->
       <div class="order-2 min-w-0 space-y-3 wide:order-1">
+        <!-- the redesign: the salary file is an explicit, optional step — the projections work without it -->
+        <div data-testid="dfs-file-step">
+          <p class="ll-context">Optional step</p>
+          <h2 class="text-lg leading-tight font-bold">Add the contest's salary file</h2>
+          <p class="text-sm leading-snug text-ink-3">The projections stand on their own. With the file, each salary is priced against the projection and the undervalued players come first.</p>
+        </div>
         <FileBox {site} {busy} onfile={addFile} />
         {#if fileError}<p class="rounded-md bg-bad-soft p-3 text-sm" role="alert" data-testid="dfs-file-error">{fileError}</p>{/if}
         <div class="rounded-lg border border-line bg-surface p-4">
