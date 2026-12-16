@@ -3721,9 +3721,16 @@ export interface RecapPick {
   sleeper_player_id: string;
   player_name: string;
   position: string;
+  franchise: string | null; // the roster's team today
   points_since: number | null;
-  hindsight_rank: number;
-  value: number; // pick number − hindsight rank: positive is a steal
+  points_rank: number | null;
+  points_slots: number | null; // pick number − place in the class by points: positive is a steal
+  dynasty_value: number | null; // DynastyProcess today, the league's flavour; null = the market does not list him
+  valued: boolean;
+  value_rank: number | null;
+  value_slots: number | null;
+  rank: number; // by the lens in use
+  slots: number;
   hit: boolean;
   season: number;
 }
@@ -3736,18 +3743,24 @@ export interface RecapDraft {
   reason?: string;
   words: string;
   seasons_counted: number[];
+  has_points?: boolean;
   rows: RecapPick[];
   steals?: RecapPick[];
   busts?: RecapPick[];
   best?: RecapPick[];
 }
-export interface RecapDrafter {
-  user_id: string;
+export interface RecapFranchise {
+  roster_id: number;
+  team_name: string | null; // the team today
   manager_name: string | null;
-  team_name: string | null;
+  managers: { name: string; seasons: number[] }[]; // everyone who picked for this roster
   drafts: number;
   picks: number;
-  avg_value: number | null;
+  avg_slots: number | null; // by the lens in use
+  avg_value_slots: number | null;
+  avg_points_slots: number | null;
+  dynasty_value: number | null;
+  valued: number;
   hits: number;
   hit_rate: number | null;
   r1_picks: number;
@@ -3758,8 +3771,10 @@ export interface RecapDrafter {
   grade: "A" | "B" | "C" | "D" | "F";
 }
 export interface RecapRookieDrafts extends RecapSection {
+  lens?: "value" | "points";
+  lens_words?: string;
   drafts: RecapDraft[];
-  managers: RecapDrafter[];
+  franchises: RecapFranchise[];
   best_rookies: RecapPick[];
   seasons_counted?: number[];
   n_drafts?: number;
@@ -3814,9 +3829,10 @@ export interface RecapSeason {
   rows: RecapSeasonRow[];
 }
 export interface RecapAllTime {
-  user_id: string;
+  roster_id: number; // the franchise: Sleeper keeps the roster across seasons
   manager_name: string | null;
-  team_name: string | null;
+  team_name: string | null; // the team today
+  managers: { name: string; seasons: number[] }[];
   wins: number;
   losses: number;
   ties: number;

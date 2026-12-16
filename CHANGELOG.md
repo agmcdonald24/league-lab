@@ -2,6 +2,22 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 (late) — DY-2 regraded: rookie drafts by dynasty value, franchises not users
+
+- **The rookie-draft grades go off dynasty value** (Andrew: "I would like this to go off dynasty value for best
+  drafters"): `recap.rookie_drafts(..., value_of)` carries two lenses per pick — `dynasty_value` / `value_rank` /
+  `value_slots` (DynastyProcess today, the league's flavour; a player the market does not list counts as 0) and
+  `points_since` / `points_rank` / `points_slots` — with `rank`, `slots` and `hit` by the main lens (`lens:
+  "value"` when the file is loaded, else `"points"`); steals, busts and the best rookies by the same lens (the
+  cross-draft list no longer favours older classes). A draft with no points for its season still grades by value.
+- **Franchises, not Sleeper users.** `rookie_drafts.franchises` and `history.all_time` group by `roster_id` (Sleeper
+  keeps it across seasons), named by the team today with `managers: [{name, seasons}]` for everyone who held the
+  roster — a team whose owner account changed (Shake and Bake → Shake & Bake) is one line again. `managers` is gone
+  from `rookie_drafts`; `user_id` is gone from `all_time` (AGENTS.md rule 9: consumers updated — api.ts,
+  Recap.svelte, the tests, the e2e).
+- The screen: "Which franchises draft best" with both averages, the value drafted, the managers; the history table
+  names the managers under a roster that changed hands; the method card says so.
+
 ## 2026-12-16 (evening) — Iteration 39: the season recap, on demand, with rookie drafts graded in hindsight (DY-2)
 
 - **DY-2 — the season recap.** `src/league_lab/recap.py` (pure, over Sleeper's shapes): `standings` (regular season,

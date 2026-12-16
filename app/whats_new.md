@@ -11,8 +11,12 @@ in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
   the trade market with what each side has scored since, the hall of shame, and the league's history across its
   seasons.
 - **Rookie drafts graded in hindsight.** For a dynasty league, every rookie draft Sleeper still holds is regraded by
-  what each pick has scored in your league since: the steals, the busts, the best rookies drafted, and each manager's
-  record as a drafter with a letter grade. The page says which seasons the points come from.
+  what each pick is worth on the dynasty market today, with what he has scored in your league since beside it: the
+  steals, the busts, the best rookies drafted, and each franchise's record as a drafter with a letter grade. A pick
+  that took time to pay off (a fourth-round tight end who is a starter now) is judged by what he is worth, not only
+  by what he scored while he waited.
+- **Franchises, not accounts.** The history table and the draft grades follow the roster through the seasons, so a
+  team that changed hands or changed its Sleeper account is one line with every manager named.
 - **Said, not guessed.** Sleeper does not always carry who started or what each player scored; where it does not,
   the section says so instead of showing a zero.
 

@@ -594,7 +594,8 @@ test("Recap: the standings first, every section says its basis, the rookie draft
   await expect(page.getByTestId("trade-row")).toContainText("points since: not known"); // the trade is in the current, unscored week
   await expect(page.getByTestId("rookies-unavailable")).toHaveText("This league's chain has no rookie draft to grade.");
   await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not carry who started");
-  await expect(page.getByTestId("history-row")).toHaveCount(11); // ten managers now and one who left (Old Manager)
+  await expect(page.getByTestId("history-row")).toHaveCount(10); // ten franchises (rosters); the manager who left is named on his old roster's line
+  await expect(page.locator('[data-testid="history-row"][data-you]')).toContainText("Team 3");
   await expect(page.getByTestId("recap-history")).toContainText("3 seasons in this league's history");
   await expect(page.getByTestId("superlative").first()).toContainText("The Juggernaut");
   await expect(page.getByTestId("sub-recap")).toBeVisible();

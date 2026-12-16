@@ -23975,6 +23975,31 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: Andrew opens `/recap` on his dynasty league (it answers live; the grades are worth a look) and on the Test League; DY-4's open half (`traded_picks`);
   the recap's shareable image; the first nightly's `prospects.board` seed on Neon.
 
+## DY-2b — the rookie-draft grades by dynasty value; franchises, not Sleeper users (2026-12-16, late evening)
+
+* **Why**: Andrew, on the live recap: "I would like this to go off dynasty value for best drafters … I've certainly
+  had some hits that are paying off this year like Isaiah Likely that I don't feel got a fair shake" and "the
+  franchise history is splitting shake & bake into two teams … we've been here all those seasons" (roster 12 is
+  Chazk92 through 2023 and amcdonald24 after on Sleeper). He also believes 2021 pick 7 (Zach Wilson) was made by
+  another manager than the one Sleeper's pick record names (roster 1, `picked_by` bdv128): not changed — we show
+  Sleeper's record and say so on the page; DY-4's `traded_picks` is where a traded slot can be checked.
+* **Files changed**: `src/league_lab/recap.py` (`rookie_drafts(..., value_of)`: the value and points lenses, `lens`,
+  `franchises`; `history`: `all_time` by roster with `managers`), `tests/test_dy2_recap.py` (11: a value-lens test
+  with a franchise that changed hands), `api/tests/test_dy2.py`, the two `web/fixtures/recap_*.json` (re-recorded),
+  `web/src/lib/api.ts` (`RecapPick`, `RecapFranchise`, `RecapAllTime`), `routes/Recap.svelte`, `e2e/fixtures.spec.ts`,
+  `docs/DYNASTY.md` § 5, `docs/WORDS.md`, `docs/HANDOFF.md`, `CHANGELOG.md`, `app/whats_new.md`, `api/RELEASE`, this file.
+* **Evidence**: root `tests/test_dy2_recap.py` 11 passed (by value: a 6,000 tight end at pick 2 ranks first (+1), the
+  1,000 receiver at pick 1 second (−1), an unlisted back counts 0; a 2025 draft with no points still grades by value;
+  the franchise that changed hands is one line with both managers and its 2026 pick; the points lens carried beside);
+  api `test_dy2` 8 passed (ten franchises in the Test League's history, one with two managers); web lint 224 files
+  0 errors; build ok; the Recap e2e ×2 green (ten history rows, the viewer's marked); `copy_standard` clean; ruff
+  clean; gate and the live check in the commit's run below.
+* **Unresolved**: (1) dynasty value is today's price for every class — a 2021 pick and a 2026 pick are judged by the
+  same market on the same day, which favours the young; the points lens beside it is the balance, not a fix; (2) a
+  player the market does not list counts as 0 by value — right for a bust, harsh for a player the file simply
+  lacks (606 of 609 rows map; the rest are rare); (3) a traded pick's maker is Sleeper's `picked_by`, which we
+  cannot verify from the sandbox (api.sleeper.app is not reachable) — Andrew's Zach Wilson doubt stays open.
+
 ## The ISAF redesign, fourth slice (2026-12-16; one developer, cloud sandbox)
 
 * **What**: Dynasty (three views on `?view=`, the format / source / date line), Rookies (Available and My rookies as

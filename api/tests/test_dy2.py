@@ -50,6 +50,8 @@ def test_the_test_league_recap(client):
     # a redraft chain: no rookie draft to grade, said
     assert d["rookie_drafts"]["available"] is False and d["rookie_drafts"]["reason"] == "no_rookie_draft"
     assert d["history"]["available"] and d["history"]["n_seasons"] == 3 and [s["season"] for s in d["history"]["seasons"]] == [2024, 2025, 2026]
+    assert len(d["history"]["all_time"]) == 10 and all(a["roster_id"] for a in d["history"]["all_time"])      # franchises, not users
+    assert any(len(a["managers"]) == 2 for a in d["history"]["all_time"])                                   # the roster that changed hands names both
     assert d["superlatives"] and all({"title", "team_name", "why"} <= set(s) for s in d["superlatives"])
     assert d["on_demand"]["seasons_in_chain"] == 3 and d["on_demand"]["transaction_rounds"] == 3
 

@@ -111,7 +111,12 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   `players_points`; the fixtures show both states); the moves are read through the current `leg`, the weeks through
   `last_scored_leg`; the first season's biggest draft is the startup and a short second one is a rookie draft
   (`draft_kind` alone calls every first-season draft a startup); a prior season's weeks are read only when Sleeper
-  still serves them, and the grades say which seasons were counted. Not seen on a live league. **Next**: Andrew on
+  still serves them, and the grades say which seasons were counted. Seen live on the dynasty league (six drafts
+  graded in 10 s). The same evening Andrew asked for the grades to go off dynasty value and noticed his roster split
+  in two across a change of Sleeper account: the grades now carry a value lens (main when DynastyProcess is loaded)
+  and a points lens, and both the grades and the all-time history group by roster (franchise), every manager named.
+  He also doubts one 2021 attribution (Zach Wilson): Sleeper's pick record says roster 1 / bdv128; a traded pick's
+  record on Sleeper is what we show, and DY-4's `traded_picks` half is where to check it. **Next**: Andrew on
   `/recap` with his dynasty league, then DY-4's open half (owned picks from Sleeper's `traded_picks`), the recap's
   shareable image, and the FantasyPros link on the board when the rookie page opens.
 
