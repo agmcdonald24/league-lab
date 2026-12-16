@@ -6,6 +6,10 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **The ISAF redesign's second slice is in** (2026-12-16): My Week, the waiver claim cards and the League screen
+  (standings by default, the rest as `?view=` views) on the brief's patterns — `docs/STATUS.md` § "second slice",
+  `docs/DESIGN.md`. The rest of the brief's pages (Stats, Draft, the public home, research / setup / support /
+  editorial, the phone's one-control context picker) are still open.
 * **The ISAF redesign (2026-12-16) is one slice in**: the shared tokens (`web/src/app.css`; DESIGN.md § Tokens),
   the trade calculator and Partners (DESIGN.md § "The trade screens"), the league's `rules` on `GET /api/team` and
   the trade card. The other screens wear the tokens but keep their layouts — STATUS.md § "The ISAF redesign" lists

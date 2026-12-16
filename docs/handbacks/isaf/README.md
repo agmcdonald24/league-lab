@@ -9,3 +9,9 @@ fixture has no players answer for this league, so the error state), `draft`. Com
 pp. 1–2 (calculator), 8 (Partners), 3 (My Week), 4 (Waivers), 5 (Stats), 6 (Draft), 7 (League), 9 (Home), 11 (the
 visual rules). Captured with `web/e2e-scratch/shots.spec.ts` (not checked in: a scratch harness for the sandbox's
 Chromium).
+
+**Second slice (the same day)**: the `after-*` captures were retaken once My Week (p. 3), the waiver claim cards
+(p. 4) and League (p. 7, the standings view) were on the brief's patterns, so `after-myweek`, `after-waivers` and
+`after-league` show the second slice; the other routes are unchanged from the first. `after-myweek` is the base
+fixture (an answer recorded before the weekly actions existed, so the older "calls that matter" cards); the matchup
+panel, the lineup header and the slot colours are the new ones.

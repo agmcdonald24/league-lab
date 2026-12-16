@@ -23900,3 +23900,26 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   combine coverage about two thirds; the "a few" set was chosen on the same classes it was scored on.
 * **Next**: a mock-draft or FantasyPros-order stand-in for the pick so the model can be scored pre-draft; the
   2024–2025 classes as an out-of-time check of a frozen small model; then, only then, anything on a page.
+
+## The ISAF redesign, second slice (2026-12-16; one developer, cloud sandbox)
+
+* **What**: My Week (PDF p. 3), Waivers' claim cards (p. 4) and League (p. 7) on the brief's patterns — the details in
+  `docs/DESIGN.md` § "My Week, Waivers and League" and the changelog. Files: `web/src/routes/MyWeek.svelte`,
+  `routes/League.svelte`, `routes/Waivers.svelte`, `routes/decisions/ClaimCard.svelte`, `components/LineupTable.svelte`;
+  the specs `e2e/decisions`, `ic4`, `ih3`, `ii4`, `ii5`, `il2`, `in6`, `io2` (the view each reads). No API change,
+  no new number: every figure on the three screens is the answer's own (My Week's `win.percent`, the claim's
+  `move.displaced` / `move.drop`, the standings' `points_for` and the all-play rows' `expected_wins` / `luck_wins`).
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`
+  (the sandbox harness; the repo's config wants Playwright's own Chromium build).
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 224 files);
+  `npm run build` OK; the fixtures e2e suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`:
+  702 passed, 64 skipped, 0 failed (10.6 min). Eight League specs now open the view they read (`?view=`), the
+  drawer spec reads the Activity view, and the share-link expectation carries `&view=power`; no assertion was
+  loosened. Acceptance notes: on the waiver page the top-three claim cards measure 1599 px on a 375 wide phone
+  (the existing "under two screens" budget is 1624); IL-5's watchlist GA event-order check failed once under
+  full-suite load on desktop and passed 14/14 alone, so it is a load flake, not a regression. Captures in
+  `docs/handbacks/isaf/after-*.png` (My Week, Waivers, League retaken).
+* **Left out (still the brief's later pages)**: Stats' column picker and compare bar (p. 5), Draft (p. 6), the public
+  home's "Who should you start this week?" and top projections (p. 9), research / setup / support / editorial, the
+  one-control league + team picker under 768 px, the Waivers sort control (there is no sort in the answer to drive it)
+  and the "Compare other drops" link (no screen lists the alternative drops yet).

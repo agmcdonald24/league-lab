@@ -431,3 +431,36 @@ deal here." with "SIMULATION ONLY" on both trade routes (Partners: "…explore t
 appears only once the result has scrolled up past the top of the screen (a scroll listener, not an observer: a jump
 from below the screen to above it crosses no threshold), so on a phone it never covers the top bar before the result
 has been seen.
+
+## My Week, Waivers and League (the redesign's second slice)
+
+**My Week** (PDF p. 3; `routes/MyWeek.svelte`): the context line names the week and the league; the title is the team
+in the display face; the record line under it. The matchup is one panel (`matchup`, one per game of a double header):
+your total on the left ("Best lineup projection" before kickoff, "So far + still to play" during, "Final score"
+after), the chance in the middle as the headline with a bar at its percent (the answer's `win.percent`), the sentence
+and its basis under the bar, the opponent's name and total on the right; without both totals the three lines as they
+were. The decisions are one card (`week-actions`) titled by their count ("Three changes to review"; none: "Your lineup
+is set") with the provider's name on the right where its lineup is known; a `change` is the amber-tinted card with the
+kind as a capitals pill, a close call or a review line a row under a rule. "Recommended lineup" carries its total in
+the header ("116.6 pts"; the table's foot no longer repeats it) and the slot in its player's position colour
+(`LineupTable`: `--ll-pos-*`; an empty slot muted). Nothing new is computed: the numbers are the answer's.
+
+**Waivers** (PDF p. 4; `routes/decisions/ClaimCard.svelte`): a full card opens with the rank as the context line
+("01 / CLAIM"; the focused claim: "The claim you asked about"), the player (name, position tag, team, "projects N"),
+then **two tiles**: the lead number as before (`claim-gain`: this week's starter gain when the API sends a lead, else
+the window's) and the other horizon beside it (`claim-gain-2`: "weeks N–M in total" under a this-week lead; "this
+week" beside a window's gain when it differs), each "starter pts". Under them, before any claim is made, **who loses a
+start and who leaves the roster** (p. 4's note): "Starts over" from `move.displaced` (his projection → the add's), or
+"Starts in: an empty slot"; "Suggested drop" from `move.drop` (or "none: an open roster spot"). A rule, then the
+sentence (`claim-lead`, the cumulative total), the reason, the cost, the news, the keep-alternative notice. A list row
+(`compact`, the views) keeps the old shape. The three strongest moves are two across from 1024 px, three from 1440.
+
+**League** (PDF p. 7; `routes/League.svelte`): **standings are the default**; the rest sits in labelled views, one at
+a time, on `?view=` (rewritten in place, as Waivers' views): Standings · Power rankings · Matchups · Season insights
+(luck, the bench's hindsight, the weekly scoring rank) · Activity (the latest moves) · Draft. The head keeps the luck
+sentence as the answer and adds "N teams · the scoring"; "Share rankings ›" sits in the aside (the link opens the
+power view, which is what the share line promises). Beside the standings, **Your season**: the standing, the points
+rank (counted from the standings' points for) and the schedule luck (amber below zero, green above; "7 wins vs. 7.7
+expected from all-play"), and, once the week's odds are in, **Week N / Projected points** for your game with "Review
+lineup ›". The outlook (power rankings + the rest of the season) is asked only when its view is open, so the other
+views' odds no longer wait for it. The e2e specs that read a view open it (`?view=` or the `league-views-*` tab).

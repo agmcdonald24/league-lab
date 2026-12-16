@@ -41,6 +41,12 @@
   const UNIT_POSITIONS = new Set(["TMQB", "TMPK"]);
   const isUnit = (r: LineupRow) => UNIT_POSITIONS.has(r.position ?? "");
   // ---- end IC-2
+  // the redesign: the slot in its player's position colour (the tokens of docs/DESIGN.md); an empty slot muted
+  const POS = new Set(["qb", "rb", "wr", "te", "k", "def"]);
+  function posColor(r: LineupRow): string {
+    const p = (r.position ?? "").toLowerCase();
+    return r.player_name ? `var(--ll-pos-${POS.has(p) ? p : "def"})` : "var(--ll-ink-3)";
+  }
 </script>
 
 <table class="w-full table-fixed border-collapse text-base" data-testid={testid}>
@@ -55,7 +61,7 @@
   <tbody>
     {#each rows as r, i (i)}
       <tr class="border-b border-line align-middle last:border-0">
-        <td class="py-1.5 pr-1 text-sm font-semibold text-ink-3">{r.slot}</td>
+        <td class="py-1.5 pr-1 text-sm font-bold" style="color:{posColor(r)}">{r.slot}</td>
         <td class="py-1.5 pr-1 leading-snug">
           <div class="flex min-w-0 items-center gap-2">
             {#if r.player_name && isUnit(r)}<span class="inline-flex w-8 shrink-0 justify-center" data-testid="unit-badge"

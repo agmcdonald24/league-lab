@@ -24,7 +24,21 @@
     focus = false,
     testid = "claim",
     news = null,
-  }: { card: WaiverCard; ctx: LinkContext; rank?: number | null; compact?: boolean; focus?: boolean; testid?: string; news?: ChangedLine[] | null } = $props();
+    kicker = null,
+    kickerKey = null,
+    kickerTestid = "claim-kicker",
+  }: {
+    card: WaiverCard;
+    ctx: LinkContext;
+    rank?: number | null;
+    compact?: boolean;
+    focus?: boolean;
+    testid?: string;
+    news?: ChangedLine[] | null;
+    kicker?: string | null; // the card's kind in the context line ("Helps this week"; default "Claim")
+    kickerKey?: string | null; // its key (`data-horizon`), the accent when it helps now
+    kickerTestid?: string;
+  } = $props();
 
   const m = $derived(c.move);
   // the number: the bye week's gain in Bye coverage, else the horizon's; this week's beside it when it differs
@@ -33,26 +47,33 @@
   const thisWeekFirst = $derived(!!c.lead && c.week_gain == null && (c.this_week ?? 0) >= 0.05);
   const big = $derived(thisWeekFirst ? c.this_week : (c.week_gain ?? c.gain ?? m.horizon_gain));
   const bigLabel = $derived(thisWeekFirst ? "this week" : (c.week_gain_label ?? (c.lead && c.total_words ? `${c.gain_label} in total` : c.gain_label)));
+  // the redesign's second tile: the window's total under a this-week lead, else this week beside a window's gain
+  const second = $derived.by<{ label: string; value: number | null } | null>(() => {
+    if (thisWeekFirst) {
+      const v = c.gain ?? m.horizon_gain;
+      return v != null ? { label: `${c.gain_label} in total`, value: v } : null;
+    }
+    if (c.this_week != null && c.this_week >= 0.05 && Math.abs(c.this_week - (big ?? 0)) >= 0.05) return { label: "this week", value: c.this_week };
+    return null;
+  });
   // ---- end IE-1
   const href = (g: string | null | undefined) => (g ? withContext(`/player/${g}`, ctx) : null);
   const paneOpts = $derived({ from: "waiver" as const, context: { add: m.add.sleeper_id, drop: m.drop?.sleeper_id ?? null, name: m.add.player_name } });
 </script>
 
-{#snippet body()}
+{#snippet head()}
   <div class="flex gap-3 {compact ? 'items-center' : 'items-start'}"><!-- II-6: a card's headshot sits beside the name, not mid-block -->
-    {#if rank !== null}<span class="tabnum w-4 shrink-0 text-sm font-bold text-ink-3 {compact ? '' : 'mt-3.5'}">{rank}</span>{/if}
+    {#if rank !== null && compact}<span class="tabnum w-4 shrink-0 text-sm font-bold text-ink-3">{rank}</span>{/if}
     <Headshot url={m.add.headshot_url} name={m.add.player_name ?? ""} team={m.add.team} size={compact ? 40 : 48} />
-    <!-- ---- II-6 (Wave I-J): the name wins. A card (the top three) stacks the gain under the name when the space beside
-         the headshot is under 22rem (a three-across card at 1300, with or without the drawer; a phone): a container
-         query, so the drawer opening narrows it too. The name wraps, never cut; a list row (`compact`) keeps the gain on
-         the right (the list scans down that column) and lets the name wrap. -->
-    <div class="min-w-0 flex-1 {compact ? '' : '@container'}">
-      <div class={compact ? "flex items-center gap-3" : "flex flex-col gap-1.5 @min-[22rem]:flex-row @min-[22rem]:items-center @min-[22rem]:gap-3"}>
+    <!-- ---- II-6 (Wave I-J): the name wins: it wraps, never cut; a list row (`compact`) keeps the gain on the right (the
+         list scans down that column). The redesign (PDF p. 4): a card puts the gains in two tiles under the name. -->
+    <div class="min-w-0 flex-1">
+      <div class={compact ? "flex items-center gap-3" : ""}>
         <div class="min-w-0 flex-1">
           {#if href(m.add.gsis_id)}
-            <a class="ll-name block text-base leading-tight font-bold break-words wide:text-lg" href={href(m.add.gsis_id)} {@attach paneAt(m.add.gsis_id, paneOpts)} data-testid="claim-add">{m.add.player_name}</a>
+            <a class="ll-name block leading-tight font-bold break-words {compact ? 'text-base wide:text-lg' : 'text-xl wide:text-2xl'}" href={href(m.add.gsis_id)} {@attach paneAt(m.add.gsis_id, paneOpts)} data-testid="claim-add">{m.add.player_name}</a>
           {:else}
-            <span class="block text-base leading-tight font-bold break-words wide:text-lg" data-testid="claim-add">{m.add.player_name}</span>
+            <span class="block leading-tight font-bold break-words {compact ? 'text-base wide:text-lg' : 'text-xl wide:text-2xl'}" data-testid="claim-add">{m.add.player_name}</span>
           {/if}
           <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-ink-3" data-testid="claim-meta">
             <PosBadge pos={m.add.position} />
@@ -60,14 +81,19 @@
             <span class="min-w-0 truncate">{m.add.projection != null ? `projects ${f1(m.add.projection)}` : "no projection yet"}</span>
           </div>
         </div>
-        <div class={compact ? "shrink-0 text-right" : "flex items-baseline gap-2 @min-[22rem]:block @min-[22rem]:shrink-0 @min-[22rem]:text-right"} data-testid="claim-gain-box">
-          <div class="tabnum text-2xl leading-none font-extrabold {big != null && big >= 0.05 ? 'text-good' : 'text-ink'}" data-testid="claim-gain">{s1(big)}</div>
-          <div class="ll-label {compact ? 'mt-1' : '@min-[22rem]:mt-1'}">{bigLabel}</div>
-        </div>
+        {#if compact}
+          <div class="shrink-0 text-right" data-testid="claim-gain-box">
+            <div class="tabnum text-2xl leading-none font-extrabold {big != null && big >= 0.05 ? 'text-good' : 'text-ink'}" data-testid="claim-gain">{s1(big)}</div>
+            <div class="ll-label mt-1">{bigLabel}</div>
+          </div>
+        {/if}
       </div>
     </div>
     <!-- ---- end II-6 -->
   </div>
+{/snippet}
+
+{#snippet tail()}
   {#if c.lead}
     <!-- ---- IE-1: this week's starter gain first, the window's total second and cumulative; an alternative says so -->
     <p class="mt-2 text-base leading-snug font-semibold text-ink" data-testid="claim-lead">
@@ -78,7 +104,7 @@
   <p class="mt-2 text-base leading-snug text-ink" data-testid="claim-reason">{c.reason}</p>
   {#if c.guide}<p class="mt-1 text-sm leading-snug text-ink-2" data-testid="claim-guide">{c.guide}</p>{/if}<!-- IX-5 -->
   <p class="mt-1 text-sm leading-snug text-ink-3" data-testid="claim-cost">
-    {c.cost}{#if !c.lead && c.this_week != null && c.this_week >= 0.05 && Math.abs(c.this_week - (big ?? 0)) >= 0.05}<span class="ml-1">{`· this week ${s1(c.this_week)}`}</span>{/if}
+    {c.cost}{#if compact && !c.lead && c.this_week != null && c.this_week >= 0.05 && Math.abs(c.this_week - (big ?? 0)) >= 0.05}<span class="ml-1">{`· this week ${s1(c.this_week)}`}</span>{/if}
   </p>
   <!-- ---- JA-4: the news about the player claimed (the feed's line, asked after the claims show; nothing reads it) -->
   {#if news?.length}<div class="mt-2" data-testid="claim-news"><DecisionNews lines={news} names={false} /></div>{/if}
@@ -91,7 +117,66 @@
 {/snippet}
 
 {#if compact}
-  <div class="px-3 py-3" data-testid={testid} data-add={m.add.sleeper_id}>{@render body()}</div>
+  <div class="px-3 py-3" data-testid={testid} data-add={m.add.sleeper_id}>{@render head()}{@render tail()}</div>
 {:else}
-  <Card accent={teamColors(m.add.team).accent} tone={focus ? "accent" : "plain"} testid={testid}>{@render body()}</Card>
+  <!-- the redesign's claim card: the rank as the context line, the player, two gain tiles, who he starts over and the
+       drop (both named before a claim: p. 4's note), a rule, then the sentence and its reasons -->
+  <Card accent={teamColors(m.add.team).accent} tone={focus ? "accent" : "plain"} testid={testid}>
+    <p class="ll-context mb-1 flex flex-wrap items-center gap-x-2" data-testid="claim-eyebrow">
+      {#if rank !== null}<span class="tabnum">{String(rank).padStart(2, "0")}</span><span class="text-ink-3" aria-hidden="true">/</span>{/if}
+      {#if kicker}
+        <span class={kickerKey === "now" && !c.guide ? "" : "text-ink-3"} data-testid={kickerTestid} data-horizon={kickerKey}>{kicker}</span>
+      {:else}
+        <span>{focus ? "The claim you asked about" : "Claim"}</span>
+      {/if}
+    </p>
+    {@render head()}
+    <div class="mt-2.5 grid grid-cols-2 gap-2" data-testid="claim-gain-box">
+      <div class="min-w-0 rounded-md bg-raised px-3 py-2">
+        <div class="ll-label leading-tight">{bigLabel}</div>
+        <div class="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+          <span class="tabnum text-xl leading-none font-extrabold wide:text-2xl {big != null && big >= 0.05 ? 'text-good' : 'text-ink'}" data-testid="claim-gain">{s1(big)}</span>
+          <span class="text-[11px] whitespace-nowrap text-ink-3">starter pts</span>
+        </div>
+      </div>
+      {#if second}
+        <div class="min-w-0 rounded-md bg-raised px-3 py-2">
+          <div class="ll-label leading-tight">{second.label}</div>
+          <div class="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+            <span class="tabnum text-xl leading-none font-extrabold text-ink wide:text-2xl" data-testid="claim-gain-2">{s1(second.value)}</span>
+            <span class="text-[11px] whitespace-nowrap text-ink-3">starter pts</span>
+          </div>
+        </div>
+      {/if}
+    </div>
+    {#if m.displaced?.player_name || m.fills_empty_slot || m.drop || m.open_roster_spots}
+      <dl class="mt-2 space-y-1 text-base leading-snug">
+        {#if m.displaced?.player_name}
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="shrink-0 text-ink-2">Starts over</dt>
+            <dd class="min-w-0 text-right font-semibold text-ink" data-testid="claim-displaced">
+              {m.displaced.player_name}{#if m.displaced.projection != null && m.add.projection != null}<span class="font-normal text-ink-3">&nbsp;· {f1(m.displaced.projection)} to {f1(m.add.projection)}</span>{/if}
+            </dd>
+          </div>
+        {:else if m.fills_empty_slot}
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="shrink-0 text-ink-2">Starts in</dt>
+            <dd class="min-w-0 text-right font-semibold text-ink" data-testid="claim-displaced">an empty {m.add_slot ?? "slot"}</dd>
+          </div>
+        {/if}
+        {#if m.drop}
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="shrink-0 text-ink-2">Suggested drop</dt>
+            <dd class="min-w-0 text-right font-semibold text-ink" data-testid="claim-drop">{m.drop.player_name}</dd>
+          </div>
+        {:else if m.open_roster_spots}
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="shrink-0 text-ink-2">Suggested drop</dt>
+            <dd class="min-w-0 text-right text-ink-2" data-testid="claim-drop">none: an open roster spot</dd>
+          </div>
+        {/if}
+      </dl>
+    {/if}
+    <div class="mt-2 border-t border-line">{@render tail()}</div>
+  </Card>
 {/if}

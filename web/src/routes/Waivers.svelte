@@ -241,13 +241,13 @@
       <section class="space-y-2" data-testid="top3">
         <!-- ---- IX-5: a kicker or defense is never counted among the strongest (judged on this week, a rough guide, last) -->
         <h2 class="text-xl font-bold">{gradedN === 0 ? "This week's kicker and defense claims" : gradedN === 1 ? "The strongest move" : `The ${gradedN === 2 ? "two" : "three"} strongest moves`}</h2>
-        <div class="grid grid-cols-1 gap-3 wide:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 wide:grid-cols-2 wide:gap-gap min-[90rem]:grid-cols-3">
           {#each top3 as c, i (`${one(c)}#${i}`)}
             <!-- ---- II-4: the horizon on each claim (helps this week / covers a bye / helps later / upside stash) -->
             {@const h = horizonOf(c, data.week ?? 0)}
-            <div class="space-y-1" data-testid="top-move-wrap">
-              <span class="inline-block rounded-sm px-2 py-0.5 text-xs font-bold {h.key === 'now' && !c.guide ? 'bg-accent-soft text-accent' : 'bg-raised text-ink-2'}" data-testid="top-move-horizon" data-horizon={h.key}>{c.guide ? `${h.label}: a rough guide` : h.label}</span>
-              <ClaimCard card={c} {ctx} rank={i + 1} testid="top-move" news={newsOf(c)} />
+            <!-- the redesign: the horizon is the card's context line ("01 / HELPS THIS WEEK") -->
+            <div data-testid="top-move-wrap">
+              <ClaimCard card={c} {ctx} rank={i + 1} testid="top-move" news={newsOf(c)} kicker={c.guide ? `${h.label}: a rough guide` : h.label} kickerKey={h.key} kickerTestid="top-move-horizon" />
             </div>
           {/each}
         </div>

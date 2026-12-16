@@ -176,7 +176,7 @@ test("Team, League: depth defined, hindsight labelled, no promise that luck even
   await expect(page.getByTestId("team-tiles")).toContainText("Depth (bench lineup)");
   await expect(page.getByTestId("team-tiles")).toContainText("best legal lineup from the bench");
   await noSidewaysScroll(page);
-  await page.goto(`/league?league=${DYNASTY}&team=12`);
+  await page.goto(`/league?league=${DYNASTY}&team=12&view=insights`);
   await expect(page.getByTestId("luck")).toContainText("Past luck says nothing about the weeks left");
   await expect(page.locator("body")).not.toContainText("It evens out over a season");
   await expect(page.getByTestId("bench")).toContainText("Points left on the bench (hindsight)");

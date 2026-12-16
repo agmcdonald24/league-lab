@@ -2,6 +2,23 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 — the ISAF redesign, second slice: My Week, Waivers and League on the brief's patterns
+
+- **My Week** (PDF p. 3): the matchup as one panel — your total, the win chance with its bar, the opponent's total,
+  the sentence and its basis under the bar (the three lines stay when a total is missing); the decisions in one card
+  titled by their count ("Three changes to review" / "Your lineup is set"), a change amber-tinted, the rest rows; the
+  recommended lineup's total in its header and the slots in position colours. No new numbers: the answer's.
+- **Waivers** (PDF p. 4): a claim card opens with its rank, the player, two gain tiles (this week / the window, each
+  "starter pts"), then who loses a start ("Starts over: Likely · 7.2 to 7.8") and who leaves the roster ("Suggested
+  drop") before the sentence and its reasons; two cards across from 1024 px, three from 1440. The list rows keep
+  their shape.
+- **League** (PDF p. 7): standings first, by default; power rankings, matchups, season insights (luck, bench,
+  weekly ranks), activity and the draft as labelled views on `?view=`; "Your season" (standing, points rank, schedule
+  luck) and the week's projected points beside the standings; Share in the head's aside, its link opening the power
+  view. The outlook is asked only in its view.
+- **Tests**: the eight League specs open the view they read; the claim and My Week ids are unchanged
+  (`lineup-total` moved to the header). Lint and typecheck clean; e2e: see STATUS.
+
 ## 2026-12-16 — the ISAF redesign, first slice: the shared tokens, the trade calculator and Partners, the league's rules on the API
 
 - **The shared tokens** (`web/src/app.css`, `docs/DESIGN.md` § Tokens): the brief's dark palette name for name (canvas

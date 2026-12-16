@@ -189,6 +189,8 @@ for (const scheme of SCHEMES) {
       await expect(page.getByTestId("standing-row")).toHaveCount(l.standings.length);
       await expect(page.getByTestId("standing-row").first()).toContainText(l.standings[0].team_name);
       await expect(page.locator('[data-testid="standing-row"][data-yours="1"]')).toContainText(`${me.wins}-${me.losses}`);
+      // the redesign: luck, the bench and the weekly ranks under Season insights; the moves under Activity; the draft under Draft
+      await page.getByTestId("league-views-insights").click();
       await expect(page.getByTestId("luck-bar")).toHaveCount(l.all_play.length);
       const luckiest = [...l.all_play].sort((a, b) => b.luck_wins - a.luck_wins)[0];
       await expect(page.getByTestId("luck-bar").first()).toContainText(luckiest.team_name);
@@ -197,7 +199,9 @@ for (const scheme of SCHEMES) {
       // weekly scoring rank: every team, best average first; your row marked
       await expect(page.getByTestId("rank-row")).toHaveCount(l.standings.length);
       await expect(page.getByTestId("rank-row").filter({ hasText: "(you)" })).toHaveCount(1);
+      await page.getByTestId("league-views-activity").click();
       await expect(page.getByTestId("move").first()).toContainText(l.transactions[0].player_name);
+      await page.getByTestId("league-views-draft").click();
       await expect(page.locator('[data-testid="pick"]:visible')).toHaveCount(l.standings.length * 2);
       await expect(page.getByTestId("pick").first()).toContainText(l.draft[0].player_name);
       await noSidewaysScroll(page);
@@ -206,9 +210,11 @@ for (const scheme of SCHEMES) {
       const t = fx(`league_${TEST_LEAGUE}_3.json`);
       await page.goto(`/league?league=${TEST_LEAGUE}&team=3`);
       await expect(page.getByTestId("league-answer")).toContainText(plain(t.words.headline));
-      await expect(page.getByTestId("no-draft")).toBeVisible();
-      await expect(page.getByTestId("no-profiles")).toBeVisible();
       await expect(page.getByTestId("standing-row")).toHaveCount(t.standings.length);
+      await page.getByTestId("league-views-draft").click();
+      await expect(page.getByTestId("no-draft")).toBeVisible();
+      await page.getByTestId("league-views-insights").click();
+      await expect(page.getByTestId("no-profiles")).toBeVisible();
       await noSidewaysScroll(page);
       await shot(page, "league_test", info, scheme);
       await context.close();
