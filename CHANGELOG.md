@@ -2,6 +2,68 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-16 (night) — DY-7b: a prospect opens; his highlight tape from YouTube
+
+- **A tap on a prospect opens him** (Andrew: "I would like to be able to click and open these players … pull like
+  the highlight video that comes out of YouTube"): the row is a button; `?player=<athlete id>` opens a modal sheet
+  (`<dialog>`: Escape, ×, a tap outside and Back close it; focus returns to the row) with his picture (ESPN's, the
+  silhouette when it fails), name and tier, the position line, our rank and seed, our note, the tape, the season's
+  numbers, and a link to his ESPN page. A row with a tape says "▶ tape".
+- **The tape**: a new hand column `highlight_url` on `prospects.board` (`scripts/hosted_prospects.sql`: `add column
+  if not exists` for the table already on Neon, a check constraint that accepts only a youtube.com / youtu.be link
+  or an 11-character video id, in the `board_touch` trigger and the table comment; tested on a scratch Postgres:
+  the shipped shape first, today's file twice, the trigger stamps the edit, `https://example.com/x` is refused).
+  `GET /api/prospects` returns `youtube_id` (`prospects.youtube_id`: watch?v=, youtu.be, /shorts/, /embed/, /live/,
+  a bare id; anything else is None) and never the link; the page embeds
+  `https://www.youtube-nocookie.com/embed/<id>` (already in the CSP's `frame-src`), lazily, only once the sheet is
+  open, with a line saying it is someone else's video and YouTube sets cookies on play.
+- **Not built**: an ESPN news feed. ESPN publishes no licensed feed for college players, and this environment
+  reaches no ESPN host; the sheet links to his ESPN page instead.
+- Tests: `api/tests/test_dy7.py` (the id on the answer, the link never; 13 link shapes), the fixture
+  `prospects_board.csv` / `make_dy7_fixtures.py` with two tapes, `web/fixtures/prospects.json` re-recorded; the
+  e2e "Prospects: a tap opens the prospect…" (the sheet, the embed's `src`, no tape, Escape, a direct link).
+
+## 2026-12-16 (night) — DY-2e: the overall rookie-draft grade is value over the slot
+
+- **Value over the slot** (Andrew: "the value per pick probably rewards fewer picks … there's got to be like some
+  sort of combo value … an overall grade"): `recap.rookie_drafts` now sets a going rate for each part of the draft
+  from the league's own rookie picks — the average dynasty value today of every pick ever made from the top half of
+  round 1, the rest of round 1, round 2, 3, … (round 1 is split only when it has 8+ picks; a player the market does
+  not list counts as 0) — and each pick carries `slot_bucket` and `value_over_slot` = value today − that rate. Each
+  franchise carries `avg_value_over_slot` and `rank_by_value_over_slot`; with a value feed that is the overall order,
+  `rank` and `grade` (without one the order stays by slots), `rank_by_slots` is its own rank, and the answer carries
+  `overall` and `slot_rates` (bucket, label, picks, rate). The words open "Best overall: …"; Draft Guru is the overall
+  best. On the page: a fourth chip, Overall, first and default, with one line naming the going rates; the three
+  measures stay as the breakdown. On the live league: Taco Corp. +652, masonbrandonn +643, Shake & Bake +346 (3rd
+  of 12), the rest from +224 to −517; the top half of round 1 is worth 3,627 today, round 4 216.
+- Tests: `tests/test_dy2_recap.py` (the synthetic chain's rates 3,500 / 50 and the order 4 · 3 · 1 · 2), the API
+  fixtures re-recorded (`web/fixtures/recap_*.json`: the new keys, no rookie draft to grade in either).
+
+## 2026-12-16 (late) — DY-2 regraded: rookie drafts by dynasty value, franchises not users
+
+- **Per pick, three ways, one at a time** (Andrew: "on a per pick basis we're probably one of the best teams";
+  then "maybe make it all three and some kind of a selector" and "you worded it into oblivion"): each franchise
+  carries `value_per_pick`, `avg_pick`, `rank_by_value_per_pick`, `rank_by_hit_rate` and `rank_by_slots`; the page
+  has chips — Value per pick · Hit rate · Beat the slot (`?grade=`, value by default; slot when no value feed) — and
+  orders, letters and numbers the franchises by the chosen one, with one short line saying what it is. The rookie
+  card's copy, the method card and the section notes were cut to plain words (WORDS.md § "The season recap");
+  the API's `words` for the section name the best by each of the three. The Draft Guru superlative is by value
+  per pick.
+
+- **The rookie-draft grades go off dynasty value** (Andrew: "I would like this to go off dynasty value for best
+  drafters"): `recap.rookie_drafts(..., value_of)` carries two lenses per pick — `dynasty_value` / `value_rank` /
+  `value_slots` (DynastyProcess today, the league's flavour; a player the market does not list counts as 0) and
+  `points_since` / `points_rank` / `points_slots` — with `rank`, `slots` and `hit` by the main lens (`lens:
+  "value"` when the file is loaded, else `"points"`); steals, busts and the best rookies by the same lens (the
+  cross-draft list no longer favours older classes). A draft with no points for its season still grades by value.
+- **Franchises, not Sleeper users.** `rookie_drafts.franchises` and `history.all_time` group by `roster_id` (Sleeper
+  keeps it across seasons), named by the team today with `managers: [{name, seasons}]` for everyone who held the
+  roster — a team whose owner account changed (Shake and Bake → Shake & Bake) is one line again. `managers` is gone
+  from `rookie_drafts`; `user_id` is gone from `all_time` (AGENTS.md rule 9: consumers updated — api.ts,
+  Recap.svelte, the tests, the e2e).
+- The screen: "Which franchises draft best" with both averages, the value drafted, the managers; the history table
+  names the managers under a roster that changed hands; the method card says so.
+
 ## 2026-12-16 (evening) — Iteration 39: the season recap, on demand, with rookie drafts graded in hindsight (DY-2)
 
 - **DY-2 — the season recap.** `src/league_lab/recap.py` (pure, over Sleeper's shapes): `standings` (regular season,

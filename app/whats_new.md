@@ -3,6 +3,13 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 16 (night) · open a prospect, watch his tape
+
+- **Tap a prospect on our board** to open him: his picture, our note, the season's numbers, and a link to his ESPN
+  page.
+- **Highlight tapes.** Where we have found one on YouTube, it plays right there. The row says "▶ tape". We are
+  adding them by hand, so most rows do not have one yet.
+
 ## Dec 16 (evening) · the season recap, and your rookie drafts graded in hindsight
 
 - **A Recap page under Research.** The season's story from your league's own scores and moves on Sleeper, read the
@@ -11,8 +18,17 @@ in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
   the trade market with what each side has scored since, the hall of shame, and the league's history across its
   seasons.
 - **Rookie drafts graded in hindsight.** For a dynasty league, every rookie draft Sleeper still holds is regraded by
-  what each pick has scored in your league since: the steals, the busts, the best rookies drafted, and each manager's
-  record as a drafter with a letter grade. The page says which seasons the points come from.
+  what each pick is worth on the dynasty market today, with what he has scored in your league since beside it: the
+  steals, the busts, the best rookies drafted, and each franchise's record as a drafter with a letter grade. A pick
+  that took time to pay off (a fourth-round tight end who is a starter now) is judged by what he is worth, not only
+  by what he scored while he waited.
+- **One overall grade, and three ways to break it down.** The overall grade is value over the slot: what each
+  player is worth today minus what your league's picks from that part of the draft are usually worth, averaged
+  per pick. A late pick that became a starter counts for more than an early one that did, and fewer picks is not a
+  penalty. Underneath it: value per pick, hit rate, and how far each pick beat its slot. Pick one with a tap; the
+  letters and the order follow it.
+- **Franchises, not accounts.** The history table and the draft grades follow the roster through the seasons, so a
+  team that changed hands or changed its Sleeper account is one line with every manager named.
 - **Said, not guessed.** Sleeper does not always carry who started or what each player scored; where it does not,
   the section says so instead of showing a zero.
 

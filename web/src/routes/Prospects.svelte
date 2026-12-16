@@ -10,6 +10,7 @@
   import { route, setParams } from "../lib/router.svelte";
   import { positionColor } from "../lib/theme";
   import Card from "../components/Card.svelte";
+  import Headshot from "../components/Headshot.svelte";
   import Chips from "../components/Chips.svelte";
   import ErrorCard from "../components/ErrorCard.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
@@ -54,6 +55,43 @@
   const fmt = (v: number | null) => (v === null ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: 1 }));
   const whoWords = (x: Prospect) => `${x.year_word ?? ""}${x.eligible === "if redshirted" ? " · eligible if redshirted" : ""}`;
   const fbs = $derived(d?.by_level?.FBS ?? 0);
+
+  // a tap on a row opens the prospect (?player=<athlete id>: linkable, Back closes it): his line, our note, the season's
+  // numbers, his ESPN page, and his highlight tape when a YouTube link is on his row — embedded from
+  // youtube-nocookie.com (the CSP's frame-src), loaded only once the sheet is open. Escape and × close it.
+  const openId = $derived(route.current.params.get("player"));
+  const open = $derived(openId ? ((d?.rows ?? []).find((x) => x.athlete_id === openId) ?? null) : null);
+  let sheet: HTMLDialogElement | undefined = $state();
+  let opener: HTMLElement | null = null;
+  $effect(() => {
+    if (!sheet) return;
+    if (open && !sheet.open) sheet.showModal();
+    else if (!open && sheet.open) sheet.close();
+  });
+  const show = (x: Prospect, e: Event) => {
+    opener = e.currentTarget as HTMLElement;
+    setParams({ player: x.athlete_id });
+  };
+  const hide = () => {
+    if (openId) setParams({ player: null });
+    opener?.focus();
+    opener = null;
+  };
+  const espn = (x: Prospect) => `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id)}`;
+  const STAT_ROWS: { key: keyof Prospect; label: string; when: (x: Prospect) => boolean }[] = [
+    { key: "games", label: "Games", when: () => true },
+    { key: "pass_cmp", label: "Completions", when: (x) => x.pass_att > 0 },
+    { key: "pass_att", label: "Attempts", when: (x) => x.pass_att > 0 },
+    { key: "pass_yds", label: "Passing yards", when: (x) => x.pass_att > 0 },
+    { key: "pass_td", label: "Passing TD", when: (x) => x.pass_att > 0 },
+    { key: "pass_int", label: "Interceptions", when: (x) => x.pass_att > 0 },
+    { key: "rush_att", label: "Carries", when: (x) => x.rush_att > 0 },
+    { key: "rush_yds", label: "Rushing yards", when: (x) => x.rush_att > 0 },
+    { key: "rush_td", label: "Rushing TD", when: (x) => x.rush_att > 0 },
+    { key: "rec", label: "Catches", when: (x) => x.rec > 0 },
+    { key: "rec_yds", label: "Receiving yards", when: (x) => x.rec > 0 },
+    { key: "rec_td", label: "Receiving TD", when: (x) => x.rec > 0 },
+  ];
 </script>
 
 <main class="space-y-4" data-testid="prospects">
@@ -122,11 +160,19 @@
             <span class="ll-label">#</span><span class="ll-label">Prospect</span><span class="ll-label">The season</span><span class="ll-label text-right">Points</span><span class="ll-label text-right">Per game</span>
           </div>
           {#each shown as x (x.athlete_id)}
-            <div class="grid grid-cols-[2.5rem_1fr_4.5rem] gap-x-2 gap-y-0.5 py-2 sm:grid-cols-[2.5rem_1fr_minmax(0,1.4fr)_4.5rem_4rem] sm:items-start" data-testid="pr-row" data-ranked={x.ranked || undefined}>
+            <button
+              type="button"
+              class="grid w-full grid-cols-[2.5rem_1fr_4.5rem] gap-x-2 gap-y-0.5 py-2 text-left hover:bg-sunken/60 focus-visible:bg-sunken/60 focus-visible:outline-none sm:grid-cols-[2.5rem_1fr_minmax(0,1.4fr)_4.5rem_4rem] sm:items-start"
+              data-testid="pr-row"
+              data-ranked={x.ranked || undefined}
+              data-tape={x.youtube_id ? "1" : undefined}
+              aria-haspopup="dialog"
+              onclick={(e) => show(x, e)}
+            >
               <span class="tabnum pt-0.5 text-sm font-bold {x.ranked ? 'text-accent' : 'text-ink-3'}" title={x.ranked ? "our rank" : "seed order"}>{x.ranked ? x.our_rank : x.seed_rank}</span>
               <span class="min-w-0">
                 <span class="block truncate text-sm font-semibold text-ink"
-                  >{x.name}{#if x.tier}<span class="ml-1.5 rounded-sm bg-sunken px-1.5 text-[11px] font-semibold text-ink-2" data-testid="pr-tier">tier {x.tier}</span>{/if}</span
+                  >{x.name}{#if x.tier}<span class="ml-1.5 rounded-sm bg-sunken px-1.5 text-[11px] font-semibold text-ink-2" data-testid="pr-tier">tier {x.tier}</span>{/if}{#if x.youtube_id}<span class="ml-1.5 text-[11px] font-semibold text-accent" data-testid="pr-tape" title="a highlight tape">▶ tape</span>{/if}</span
                 >
                 <span class="block text-xs text-ink-3"
                   ><span class="font-bold" style="color:{positionColor(x.position)}">{x.position}{x.pos_rank}</span> · {x.school}{x.level ? ` (${x.level})` : ""} · {whoWords(x)}{x.height_words ? ` · ${x.height_words}` : ""}{x.weight_lb ? `, ${x.weight_lb} lb` : ""}</span
@@ -139,7 +185,7 @@
               </span>
               <span class="tabnum pt-0.5 text-right text-sm font-bold text-ink">{fmt(x.points)}</span>
               <span class="tabnum hidden pt-0.5 text-right text-sm text-ink-2 sm:block">{fmt(x.ppg)}</span>
-            </div>
+            </button>
           {/each}
         </div>
         {#if rows.length > shown.length}
@@ -147,6 +193,7 @@
         {:else if !rows.length}
           <p class="ll-empty">No prospect matches.</p>
         {/if}
+        <p class="mt-3 text-xs text-ink-3">Tap a prospect for his season's numbers, our note and his highlight tape where we have one.</p>
       </Card>
 
       <div class="space-y-4">
@@ -172,3 +219,64 @@
     </div>
   {/if}
 </main>
+
+<!-- the prospect sheet: a modal dialog; ?player= in the URL; Escape, × and a tap outside close it -->
+<dialog
+  bind:this={sheet}
+  class="m-auto max-h-[92dvh] w-[min(100vw-1rem,40rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-page p-0 text-ink shadow-xl backdrop:bg-black/60"
+  data-testid="pr-sheet"
+  aria-labelledby="pr-sheet-title"
+  oncancel={(e) => {
+    e.preventDefault();
+    hide();
+  }}
+  onclose={hide}
+  onclick={(e) => {
+    if (e.target === sheet) hide();
+  }}
+>
+  {#if open}
+    <div class="p-4 sm:p-5">
+      <div class="flex items-start gap-3">
+        <Headshot url={open.headshot_url} name={open.name} size={56} eager />
+        <div class="min-w-0 flex-1">
+          <h2 id="pr-sheet-title" class="text-lg leading-tight font-bold text-ink" data-testid="pr-sheet-name">
+            {open.name}{#if open.tier}<span class="ml-2 align-middle rounded-sm bg-sunken px-1.5 text-[11px] font-semibold text-ink-2">tier {open.tier}</span>{/if}
+          </h2>
+          <p class="mt-0.5 text-sm text-ink-2">
+            <span class="font-bold" style="color:{positionColor(open.position)}">{open.position}{open.pos_rank}</span> · {open.school}{open.level ? ` (${open.level})` : ""} · {whoWords(open)}{open.height_words ? ` · ${open.height_words}` : ""}{open.weight_lb ? `, ${open.weight_lb} lb` : ""}
+          </p>
+          <p class="mt-0.5 text-xs text-ink-3">{open.ranked ? `Our rank ${open.our_rank}` : "Not ranked by us yet"} · seed {open.seed_rank} · {open.points === null ? "—" : fmt(open.points)} points, {fmt(open.ppg)} per game</p>
+        </div>
+        <button type="button" class="-mt-1 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-xl leading-none text-ink-2 hover:bg-raised hover:text-ink" aria-label="Close" data-testid="pr-sheet-close" onclick={hide}>×</button>
+      </div>
+      {#if open.notes}<p class="mt-3 text-sm text-ink-2" data-testid="pr-sheet-notes">{open.notes}</p>{/if}
+      {#if open.youtube_id}
+        <div class="mt-3 aspect-video w-full overflow-hidden rounded-lg bg-black" data-testid="pr-sheet-tape">
+          <iframe
+            class="h-full w-full"
+            src={`https://www.youtube-nocookie.com/embed/${open.youtube_id}`}
+            title={`${open.name}: highlight tape`}
+            loading="lazy"
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <p class="mt-1 text-xs text-ink-3">The tape is a YouTube video someone else made and posted; it plays from YouTube, which sets its own cookies once you press play.</p>
+      {:else}
+        <p class="mt-3 text-sm text-ink-3" data-testid="pr-sheet-no-tape">No highlight tape yet.</p>
+      {/if}
+      <h3 class="ll-label mt-4 mb-1">The {open.season} season</h3>
+      <p class="text-sm text-ink-2">{open.line}</p>
+      <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3" data-testid="pr-sheet-stats">
+        {#each STAT_ROWS.filter((r) => r.when(open)) as r (r.key)}
+          <div class="flex justify-between gap-2 border-b border-line py-0.5"><dt class="text-ink-3">{r.label}</dt><dd class="tabnum font-semibold text-ink">{fmt(open[r.key] as number)}</dd></div>
+        {/each}
+      </dl>
+      <p class="mt-3 text-xs text-ink-3">
+        <a class="ll-link" href={espn(open)} rel="noopener" target="_blank">His ESPN page</a> · the picture and the numbers are ESPN's and cfbfastR-data's{open.updated ? ` · our note last changed ${open.updated}` : ""}
+      </p>
+    </div>
+  {/if}
+</dialog>

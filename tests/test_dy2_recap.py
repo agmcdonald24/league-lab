@@ -136,15 +136,17 @@ def test_mvp_shares_and_league_top():
     assert by[2]["player"]["player_name"] == "Wide Two" and by[2]["player"]["share"] == round(215 / 235, 4)
 
 
-def test_rookie_drafts_graded_in_hindsight_per_pick_and_per_manager():
+def test_rookie_drafts_graded_by_points_without_a_value_feed():
     chain = _chain()
-    rd = R.rookie_drafts(chain, {"L1": WEEKS}, PLAYERS)       # no weeks for L0: 2025 is not counted
-    assert rd["available"] and rd["seasons_counted"] == [2026] and rd["n_drafts"] == 2 and rd["n_graded"] == 2
+    rd = R.rookie_drafts(chain, {"L1": WEEKS}, PLAYERS)       # no weeks for L0: 2025 is not counted; no value feed
+    assert rd["available"] and rd["lens"] == "points" and rd["seasons_counted"] == [2026]
+    assert rd["n_drafts"] == 2 and rd["n_graded"] == 2
     d26 = next(d for d in rd["drafts"] if d["season"] == 2026)
     rows = {r["pick_no"]: r for r in d26["rows"]}
     # points since 2026 draft (all 2026 weeks incl. playoffs): w2 215, t1 10, w1 480, r2 50 → ranks w1 1, w2 2, r2 3, t1 4
-    assert rows[3]["points_since"] == 480.0 and rows[3]["hindsight_rank"] == 1 and rows[3]["value"] == 2
-    assert rows[2]["hindsight_rank"] == 4 and rows[2]["value"] == -2 and rows[2]["hit"] is False
+    assert rows[3]["points_since"] == 480.0 and rows[3]["points_rank"] == 1 and rows[3]["points_slots"] == 2
+    assert rows[3]["rank"] == 1 and rows[3]["slots"] == 2 and rows[3]["value_rank"] is None
+    assert rows[2]["rank"] == 4 and rows[2]["slots"] == -2 and rows[2]["hit"] is False
     assert rows[1]["hit"] is True and rows[3]["hit"] is True                 # two first-round slots → top two are hits
     assert d26["steals"][0]["player_name"] == "Wide One" and d26["busts"][0]["player_name"] == "Tight One"
     # the 2025 rookie draft is graded on 2026's points only (2025 weeks unknown), and says so
@@ -152,24 +154,79 @@ def test_rookie_drafts_graded_in_hindsight_per_pick_and_per_manager():
     assert d25["available"] and d25["seasons_counted"] == [2026]
     r25 = {r["pick_no"]: r for r in d25["rows"]}
     assert r25[1]["points_since"] == 20 + 50 + 70 + 110.5 + 10 and r25[2]["points_since"] == 30 + 20 + 99 + 10 + 130
-    # managers: Ann (u1) picked r1 (2025 pick 1, 2nd of the class → −1) and w1 (2026, +2) → avg +0.5;
-    # Cy (u3) picked q1 (2025 pick 2, 1st → +1) and r2 (2026 pick 4, 3rd → +1) → avg +1.0, the best drafter
-    m = {x["user_id"]: x for x in rd["managers"]}
-    assert m["u1"]["picks"] == 2 and m["u1"]["avg_value"] == 0.5 and m["u1"]["hits"] == 2 and m["u1"]["drafts"] == 2
-    assert [x["user_id"] for x in rd["managers"]] == ["u3", "u1", "u2", "u4"]
-    assert [x["grade"] for x in rd["managers"]] == ["A", "B", "D", "F"]
-    assert m["u4"]["avg_value"] == -2.0 and m["u4"]["best_pick"]["player_name"] == "Tight One"
+    # franchises (rosters): roster 1 picked r1 (2025 pick 1, 2nd of the class → −1) and w1 (2026, +2) → avg +0.5;
+    # roster 3 picked q1 (2025 pick 2, 1st → +1) and r2 (2026 pick 4, 3rd → +1) → avg +1.0, the best drafter
+    f = {x["roster_id"]: x for x in rd["franchises"]}
+    assert f[1]["picks"] == 2 and f[1]["avg_slots"] == 0.5 and f[1]["avg_points_slots"] == 0.5 and f[1]["hits"] == 2 and f[1]["drafts"] == 2
+    assert f[1]["avg_value_slots"] is None and f[1]["team_name"] == "Anvils" and f[1]["managers"] == [{"name": "Ann", "seasons": [2025, 2026]}]
+    assert f[1]["value_per_pick"] is None and f[1]["rank_by_value_per_pick"] is None and f[1]["rank_by_hit_rate"] is not None
+    assert rd["overall"] == "slots" and rd["slot_rates"] == [] and f[1]["avg_value_over_slot"] is None and f[1]["rank_by_value_over_slot"] is None
+    assert all(x["rank"] == x["rank_by_slots"] for x in rd["franchises"])
+    assert [x["roster_id"] for x in rd["franchises"]] == [3, 1, 2, 4]
+    assert [x["grade"] for x in rd["franchises"]] == ["A", "B", "D", "F"]
+    assert f[4]["avg_slots"] == -2.0 and f[4]["best_pick"]["player_name"] == "Tight One"
     assert rd["best_rookies"][0]["player_name"] == "Wide One"
     # the startup draft is not a rookie draft
     assert {d["draft_id"] for d in rd["drafts"]} == {"D26", "D25r"}
 
 
-def test_rookie_drafts_without_points_say_so():
+def test_rookie_drafts_graded_by_dynasty_value_with_a_feed_and_a_franchise_that_changed_hands():
+    chain = _chain()
+    # roster 4 changed hands: Dee held it in 2025, Eve in 2026 (the pick stays with the franchise, both named)
+    chain[0]["users"] = USERS[:3] + [{"user_id": "u5", "display_name": "Eve", "metadata": {"team_name": "Eagles"}}]
+    chain[0]["rosters"] = [dict(r, owner_id="u5") if r["roster_id"] == 4 else r for r in ROSTERS]
+    chain[0]["picks"]["D26"] = [dict(p, picked_by="u5") if p["roster_id"] == 4 else p for p in chain[0]["picks"]["D26"]]
+    values = {"w2": 1000.0, "t1": 6000.0, "w1": 100.0, "q1": 7000.0}       # r1, r2 unlisted by the market → 0
+    rd = R.rookie_drafts(chain, {"L1": WEEKS}, PLAYERS, value_of=lambda sid: values.get(sid))
+    assert rd["lens"] == "value" and rd["available"]
+    d26 = next(d for d in rd["drafts"] if d["season"] == 2026)
+    rows = {r["pick_no"]: r for r in d26["rows"]}
+    # by value today: t1 6000 (pick 2 → rank 1, +1), w2 1000 (pick 1 → rank 2, −1), w1 100 (pick 3 → rank 3, 0), r2 0 (pick 4 → 4, 0)
+    assert rows[2]["dynasty_value"] == 6000 and rows[2]["value_rank"] == 1 and rows[2]["slots"] == 1 and rows[2]["hit"]
+    assert rows[1]["slots"] == -1 and rows[1]["hit"] is True and rows[3]["hit"] is False
+    assert rows[4]["valued"] is False and rows[4]["dynasty_value"] is None and rows[4]["value_rank"] == 4
+    assert rows[3]["points_slots"] == 2                                       # the points lens is still carried
+    assert d26["steals"][0]["player_name"] == "Tight One" and d26["busts"][0]["player_name"] == "Wide Two"
+    assert rows[2]["franchise"] == "Eagles" and rows[2]["manager_name"] == "Eve" and rows[2]["team_name"] == "Eagles"
+    # the 2025 draft is graded by value even without points for 2025
+    d25 = next(d for d in rd["drafts"] if d["season"] == 2025)
+    assert d25["available"] and {r["pick_no"]: r["slots"] for r in d25["rows"]} == {1: -1, 2: 1}   # q1 7000 over r1 0
+    f = {x["roster_id"]: x for x in rd["franchises"]}
+    assert f[4]["team_name"] == "Eagles" and f[4]["managers"] == [{"name": "Eve", "seasons": [2026]}]   # roster 4 had no 2025 pick
+    hi = {r["roster_id"]: r for r in R.history(chain)["all_time"]}
+    assert hi[4]["team_name"] == "Eagles" and hi[4]["seasons"] == 2 and hi[4]["managers"] == [{"name": "Dee", "seasons": [2025]}, {"name": "Eve", "seasons": [2026]}]
+    assert f[4]["avg_slots"] == 1.0 and f[4]["avg_value_slots"] == 1.0 and f[4]["dynasty_value"] == 6000 and f[4]["valued"] == 1
+    assert f[1]["avg_slots"] == -0.5 and f[1]["avg_points_slots"] == 0.5     # value −1 and 0; points −1 and +2
+    assert f[3]["avg_slots"] == 0.5                                            # q1 +1, r2 0
+    # the overall grade: value today over the going rate of the slot, this league's own picks setting the rate
+    # (round 1 = (0 + 7000 + 1000 + 6000) / 4 = 3500, too small to split in halves; round 2 = (100 + 0) / 2 = 50):
+    # roster 4 t1 +2500; roster 3 q1 +3500 and r2 −50 → +1725; roster 2 w2 −2500; roster 1 r1 −3500 and w1 +50 → −1725
+    assert rd["overall"] == "value_over_slot"
+    assert rd["slot_rates"] == [{"bucket": "r1", "label": "round 1", "picks": 4, "rate": 3500.0}, {"bucket": "r2", "label": "round 2", "picks": 2, "rate": 50.0}]
+    assert rows[2]["value_over_slot"] == 2500 and rows[4]["value_over_slot"] == -50 and rows[2]["slot_bucket"] == "r1"
+    assert [(x["roster_id"], x["avg_value_over_slot"], x["rank_by_value_over_slot"]) for x in rd["franchises"]] == [(4, 2500.0, 1), (3, 1725.0, 2), (1, -1725.0, 3), (2, -2500.0, 4)]
+    assert [x["grade"] for x in rd["franchises"]] == ["A", "B", "D", "F"]
+    assert rd["franchises"][0]["roster_id"] == 4 and rd["franchises"][0]["grade"] == "A"
+    # the other per-pick measures: roster 4's one pick (t1, 6000) is 6000 per pick and a hit → 1st by both;
+    # roster 3 drafted q1 7000 + r2 0 over two picks → 3500 per pick, 2nd; roster 1's average pick is (1 + 3) / 2
+    assert f[4]["value_per_pick"] == 6000 and f[4]["rank_by_value_per_pick"] == 1 and f[3]["rank_by_value_per_pick"] == 2
+    assert f[3]["value_per_pick"] == 3500 and f[4]["hit_rate"] == 1.0 and f[4]["rank_by_hit_rate"] == 1 and f[1]["avg_pick"] == 2.0
+    assert rd["words"].startswith("2 rookie drafts, graded by what each pick is worth today. Best overall: Eagles (+2,500 of value over the slot per pick). "
+                                  "Best value per pick: Eagles (6,000). Best hit rate: Eagles (100%). Best against the slot: Eagles (+1.0).")
+    assert f[4]["rank_by_slots"] == 1
+    assert rd["best_rookies"][0]["player_name"] == "Quin One" and rd["best_rookies"][1]["player_name"] == "Tight One"
+    assert "Best rookie drafted: Quin One (2025, pick 2)." in rd["words"]
+
+
+def test_rookie_drafts_without_points_or_values_say_so():
     chain = _chain()
     none = {w: [dict(m, players_points={}) for m in ms] for w, ms in WEEKS.items()}
     rd = R.rookie_drafts(chain, {"L1": none}, PLAYERS)
     assert rd["available"] is False and rd["reason"] == "no_points" and rd["n_drafts"] == 2 and rd["n_graded"] == 0
     assert R.rookie_drafts([], {}, PLAYERS)["available"] is False
+    # with a value feed the drafts grade even without points
+    rd2 = R.rookie_drafts(chain, {"L1": none}, PLAYERS, value_of=lambda sid: 1.0)
+    assert rd2["available"] and rd2["n_graded"] == 2 and all(r["points_since"] is None for d in rd2["drafts"] for r in d["rows"])
 
 
 def test_trades_sides_points_since_and_values():
@@ -190,9 +247,9 @@ def test_history_across_the_chain_with_champion_from_next_season():
     s25 = hi["seasons"][0]
     assert s25["champion_known"] and s25["champion_roster_id"] == 3 and s25["champion_team_name"] == "Cyclones"
     assert hi["seasons"][1]["champion_known"] is False
-    at = {r["user_id"]: r for r in hi["all_time"]}
-    assert at["u3"]["titles"] == 1 and at["u3"]["seasons"] == 2 and at["u3"]["wins"] == 2 + 2
-    assert at["u1"]["points_for"] == 201.0 + 301.5
+    at = {r["roster_id"]: r for r in hi["all_time"]}
+    assert at[3]["titles"] == 1 and at[3]["seasons"] == 2 and at[3]["wins"] == 2 + 2 and at[3]["team_name"] == "Cyclones"
+    assert at[1]["points_for"] == 201.0 + 301.5 and at[1]["managers"] == [{"name": "Ann", "seasons": [2025, 2026]}]
 
 
 def test_build_marks_the_viewer_and_carries_every_section():

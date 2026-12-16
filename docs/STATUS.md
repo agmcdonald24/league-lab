@@ -23870,6 +23870,35 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-7b — a prospect opens; his highlight tape from YouTube (2026-12-16, night; one developer, cloud sandbox)
+
+* **Why**: Andrew: "In our prospect pool, I would like to be able to click and open these players. I don't know if
+  there's like a news feed for ESPN that we can pull for them. But … I'm going to start pulling highlight tapes from
+  YouTube, and I want to be able to add those highlight tapes as something that can be potentially embedded into the
+  site."
+* **Built**: a hand column `highlight_url` on `prospects.board` (a YouTube link or the video id; a check constraint
+  refuses anything else; in the trigger and the comment; `alter table … add column if not exists` so the table on
+  Neon takes it at the next nightly or `--apply-sql`); `GET /api/prospects` rows carry `youtube_id` (the id parsed
+  out of watch?v=, youtu.be, /shorts/, /embed/, /live/ or a bare id; the link itself never leaves the API); on the
+  page each row is a button, `?player=` opens a modal sheet (picture, name, tier, line, our rank and seed, note, the
+  tape embedded from youtube-nocookie.com only once open, the season's numbers, his ESPN page), "▶ tape" on a row
+  that has one, "No highlight tape yet." otherwise. HOSTING § "The prospect board" has the column.
+* **Not built**: an ESPN news feed — ESPN has no licensed feed for college players, and the sandbox reaches no
+  ESPN host; the sheet links to his ESPN page. The tapes are other people's videos: the sheet says so and that
+  YouTube sets cookies on play (youtube-nocookie.com defers them until then).
+* **Evidence**: the SQL on a scratch Postgres 16 (the shipped file, then today's twice, no error; the trigger
+  stamps `updated_by`; `https://example.com/x` refused by `board_highlight`; a bare id accepted); `api/tests/
+  test_dy7.py` 7 passed; web lint 224 files 0 errors; e2e Prospects 4 passed (phone and desktop; the embed's frame
+  aborted in the test); the sheet looked at on both. **Live**: the column exists on Neon only after the next sync
+  runs `hosted_prospects.sql` (or Andrew runs `scripts/prospects_seed.py --apply-sql` with the owner URL); until
+  then the API catches `UndefinedColumn` on `ROWS_SQL`, logs it, and reads `ROWS_SQL_BEFORE_TAPES` (the shipped
+  shape) — the page is right, without tapes (`test_a_board_without_the_tape_column_yet_still_answers`). After the
+  sync, a tape pasted into `highlight_url` in DataGrip shows within five minutes (the memo). **Live** (c063aee, CI
+  green, `/api/health` ok): `/api/prospects` answers 1,952 rows with `youtube_id` on every row, all null — the
+  fallback path, until the sync adds the column.
+* **Unresolved**: no bulk way to add tapes beyond DataGrip; no check that the video still exists; the ESPN page
+  link assumes `athlete_id` is ESPN's (cfbfastR-data's key is; the headshot URL confirms it).
+
 ## RM-1 — the rookie model, research pass (2026-12-16, Wednesday, after DY-7; one developer, cloud sandbox)
 
 * **Why**: Andrew: "analyze college players' statistics … what kind of metrics for each position are indicative of
@@ -23950,7 +23979,15 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
     columns — standings, chaos, positional war, rookie drafts left; MVPs, arms race, trade market, shame, history,
     method right; phone: one column, no sideways scroll; the viewer's rows in the accent color; eleven history rows
     because one manager left).
-  * `scripts/gate.sh`, `copy_standard.py --check`: see the commit's run below (recorded before the commit).
+  * `scripts/gate.sh` GATE PASSED (57 s); `copy_standard.py --check` clean; root `uv run pytest` 1846 passed, 33
+    skipped; api DY suites 84 passed, 29 skipped. Merged with the ISAF redesign (origin/main had moved; both sides'
+    CHANGELOG and STATUS blocks kept) and the recap, Draft, Prospects and sub-tab e2e re-run green on the new tokens.
+  * **Live, after the deploy (`/api/health` version `b01115250651`)**: `GET /api/recap?league=1321941740235550720&team=12`
+    answered in 10.5 s (cold): 14 regular-season weeks, starters carried (`positions.basis: starters`, bench points
+    left available), 174 adds, 5 trades, **six rookie drafts graded on 2021–2026** (48 picks each; the best drafter
+    +4.4 slots per pick with 7 of 27 hits; the best rookie drafted Trevor Lawrence, 2021 pick 3), six seasons of
+    history with three known champions. An unknown league id answers `provider_down`, the same as `/api/draft-intel`
+    does today (Sleeper's null for a bad id is not told apart from a failure — pre-existing, not changed here).
 * **Data partitions touched**: none (no database read or written; the recap is Sleeper on demand).
 * **Unresolved limitations**: (1) not seen on a live league — the sandbox has no Sleeper; the rookie-draft grades
   need a dynasty chain whose seasons carry `players_points`, which the fixtures do not have (the cross-season path
@@ -23961,9 +23998,68 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   champion is only known from the next season's league; the current season's never; (5) dynasty value on a trade is
   today's price, not the day's; (6) no shareable image; (7) the memo holds 64 leagues an hour; a six-season chain
   costs ~18 matchup calls per prior season on the first open (`on_demand.seconds` is in the answer; not measured
-  live).
-* **Next**: Andrew opens `/recap` on his dynasty league and on the Test League; DY-4's open half (`traded_picks`);
+  live: 10.5 s cold for the six-season dynasty league); (8) "best rookies drafted" across drafts is cumulative
+  points since each draft, so older classes have more seasons to count — the per-draft grades and the manager
+  grades compare within a class, the cross-draft list does not (said as "points since", not corrected).
+* **Next**: Andrew opens `/recap` on his dynasty league (it answers live; the grades are worth a look) and on the Test League; DY-4's open half (`traded_picks`);
   the recap's shareable image; the first nightly's `prospects.board` seed on Neon.
+
+## DY-2b — the rookie-draft grades by dynasty value; franchises, not Sleeper users (2026-12-16, late evening)
+
+* **Why**: Andrew, on the live recap: "I would like this to go off dynasty value for best drafters … I've certainly
+  had some hits that are paying off this year like Isaiah Likely that I don't feel got a fair shake" and "the
+  franchise history is splitting shake & bake into two teams … we've been here all those seasons" (roster 12 is
+  Chazk92 through 2023 and amcdonald24 after on Sleeper). He also believes 2021 pick 7 (Zach Wilson) was made by
+  another manager than the one Sleeper's pick record names (roster 1, `picked_by` bdv128): not changed — we show
+  Sleeper's record and say so on the page; DY-4's `traded_picks` is where a traded slot can be checked.
+* **Files changed**: `src/league_lab/recap.py` (`rookie_drafts(..., value_of)`: the value and points lenses, `lens`,
+  `franchises`; `history`: `all_time` by roster with `managers`), `tests/test_dy2_recap.py` (11: a value-lens test
+  with a franchise that changed hands), `api/tests/test_dy2.py`, the two `web/fixtures/recap_*.json` (re-recorded),
+  `web/src/lib/api.ts` (`RecapPick`, `RecapFranchise`, `RecapAllTime`), `routes/Recap.svelte`, `e2e/fixtures.spec.ts`,
+  `docs/DYNASTY.md` § 5, `docs/WORDS.md`, `docs/HANDOFF.md`, `CHANGELOG.md`, `app/whats_new.md`, `api/RELEASE`, this file.
+* **Evidence**: root `tests/test_dy2_recap.py` 11 passed (by value: a 6,000 tight end at pick 2 ranks first (+1), the
+  1,000 receiver at pick 1 second (−1), an unlisted back counts 0; a 2025 draft with no points still grades by value;
+  the franchise that changed hands is one line with both managers and its 2026 pick; the points lens carried beside);
+  api `test_dy2` 8 passed (ten franchises in the Test League's history, one with two managers); web lint 224 files
+  0 errors; build ok; the Recap e2e ×2 green (ten history rows, the viewer's marked); `copy_standard` clean; ruff
+  clean; gate and the live check in the commit's run below.
+* **Per pick, three ways, with chips (the same night, after Andrew: "maybe make it all three and some kind of a
+  selector … you worded it into oblivion")**: the rookie card has chips Value per pick · Hit rate · Beat the slot
+  (`?grade=`); the franchises are ordered, lettered (quintiles on the page) and numbered by the chosen one, one short
+  line under the chips says what it is; the section's copy, the method card and the notes on the other cards were
+  cut to plain words. Checked on the live league's answer patched into a temporary fixture (not committed): the
+  three views on phone and desktop. Before that: Andrew held that his franchise drafts best per pick and that the
+  ranking added value up. It did not — it was already per pick — but the per-pick measures disagree about him:
+  on the live league Shake & Bake is 2nd by value per pick (1,706; 17 picks, the fewest), 1st by hit rate (47%),
+  and 10th by slots per pick (−1.9) because its average slot is the earliest in the league (19.2) and three early
+  misses (Trey Lance at 4, Stetson Bennett at 23, Roman Wilson at 25) cost 54 slots. `value_per_pick`, `avg_pick`,
+  `rank_by_value_per_pick` and `rank_by_hit_rate` are now on each franchise and on the page beside the slots grade;
+  the grade stays on slots (the measure that does not reward holding early picks), said on the page.
+* **DY-2e — the overall grade is value over the slot (the same night, after Andrew: "the value per pick probably
+  rewards fewer picks … an overall grade that maybe combines them")**: not a blend of the three (weights nobody could
+  defend) but one measure that answers both objections — per pick, so fewer picks is not a penalty, and against the
+  slot's going rate, so an early pick is held to more. The going rate of a slot is what this league's own rookie
+  picks from that part of the draft (top half of round 1 · rest of round 1 · round 2 · 3 · 4; round 1 split only
+  with 8+ picks) are worth today on average, an unlisted player counting 0; a pick's `value_over_slot` is his value
+  today minus that rate; a franchise's `avg_value_over_slot` sets `rank` and `grade` when a value feed is loaded
+  (`overall: "value_over_slot"`; `rank_by_slots` is its own rank now), and `slot_rates` says the rates. The page's
+  default chip is Overall; the three measures stay as the breakdown. Live league (recomputed from the recap's own
+  rows, the same arithmetic): rates 3,627 / 2,113 / 791 / 331 / 216 from 288 picks; Taco Corp. +652, masonbrandonn
+  +643, Shake & Bake +346 (3rd; its two 2021 wins, Amon-Ra St. Brown at 21 and Nico Collins' class-mates, carry it),
+  Hakuna Nacua +224, Ward +32, Chillen −2, Watsconsent −64, The72Repeat −74, Pitts −193, Owner Of @kuch4120 −204,
+  2 da Moon −436, Them GriDDy Njigba's −517. The rates are one league's 288 picks: a draft class that was strong or
+  weak moves them, and a league with one rookie draft grades every pick against that draft alone (the page says the
+  rates). Evidence: `tests/test_dy2_recap.py` 11 passed; `api/tests/test_dy2.py` 8 passed (fixtures re-recorded);
+  web lint 224 files 0 errors; the Overall chip looked at on the live answer in a temporary fixture (not committed).
+  **Live** (a62446a, then c063aee): `/api/recap?league=1321941740235550720&team=12` in 7.7 s, `overall`
+  value_over_slot, the rates 3,627 / 2,113 / 791 / 331 / 216 from 36 / 36 / 72 / 72 / 72 picks; Taco Corp. +652 (A),
+  masonbrandonn +643 (A), Shake & Bake +346 (A, 3rd; 2nd by value per pick, 1st by hit rate, 10th by slots);
+  the words open "Best overall: Taco Corp. (+652 of value over the slot per pick)."; Draft Guru is Taco Corp.
+* **Unresolved**: (1) dynasty value is today's price for every class — a 2021 pick and a 2026 pick are judged by the
+  same market on the same day, which favours the young; the points lens beside it is the balance, not a fix; (2) a
+  player the market does not list counts as 0 by value — right for a bust, harsh for a player the file simply
+  lacks (606 of 609 rows map; the rest are rare); (3) a traded pick's maker is Sleeper's `picked_by`, which we
+  cannot verify from the sandbox (api.sleeper.app is not reachable) — Andrew's Zach Wilson doubt stays open.
 
 ## The ISAF redesign, fifth slice (2026-12-16; one developer, cloud sandbox)
 

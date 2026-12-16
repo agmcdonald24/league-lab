@@ -3558,6 +3558,7 @@ export interface Prospect {
   notes: string | null;
   fp_id: string | null;
   sleeper_id: string | null;
+  youtube_id: string | null; // his highlight tape on YouTube (the 11-character id; the page embeds it when his row is opened)
   updated: string | null; // the day a hand column last changed
   rank: number; // the board's order: our ranks first, then the seed
   pos_rank: number;
@@ -3721,11 +3722,20 @@ export interface RecapPick {
   sleeper_player_id: string;
   player_name: string;
   position: string;
+  franchise: string | null; // the roster's team today
   points_since: number | null;
-  hindsight_rank: number;
-  value: number; // pick number − hindsight rank: positive is a steal
+  points_rank: number | null;
+  points_slots: number | null; // pick number − place in the class by points: positive is a steal
+  dynasty_value: number | null; // DynastyProcess today, the league's flavour; null = the market does not list him
+  valued: boolean;
+  value_rank: number | null;
+  value_slots: number | null;
+  rank: number; // by the lens in use
+  slots: number;
   hit: boolean;
   season: number;
+  slot_bucket?: string; // which part of the draft the pick came from (r1a, r1b, r2, ...)
+  value_over_slot?: number | null; // value today − the going rate of that bucket in this league (value lens)
 }
 export interface RecapDraft {
   draft_id: string;
@@ -3736,18 +3746,31 @@ export interface RecapDraft {
   reason?: string;
   words: string;
   seasons_counted: number[];
+  has_points?: boolean;
   rows: RecapPick[];
   steals?: RecapPick[];
   busts?: RecapPick[];
   best?: RecapPick[];
 }
-export interface RecapDrafter {
-  user_id: string;
+export interface RecapFranchise {
+  roster_id: number;
+  team_name: string | null; // the team today
   manager_name: string | null;
-  team_name: string | null;
+  managers: { name: string; seasons: number[] }[]; // everyone who picked for this roster
   drafts: number;
   picks: number;
-  avg_value: number | null;
+  avg_slots: number | null; // by the lens in use
+  avg_value_slots: number | null;
+  avg_points_slots: number | null;
+  dynasty_value: number | null;
+  value_per_pick: number | null; // the haul per pick (rewards early picks); its own league rank beside it
+  avg_pick: number | null;
+  avg_value_over_slot: number | null; // the overall grade with a value feed: value today over the slot's going rate, per pick
+  rank_by_value_per_pick: number | null;
+  rank_by_hit_rate: number | null;
+  rank_by_value_over_slot: number | null;
+  rank_by_slots: number;
+  valued: number;
   hits: number;
   hit_rate: number | null;
   r1_picks: number;
@@ -3758,12 +3781,22 @@ export interface RecapDrafter {
   grade: "A" | "B" | "C" | "D" | "F";
 }
 export interface RecapRookieDrafts extends RecapSection {
+  lens?: "value" | "points";
+  lens_words?: string;
   drafts: RecapDraft[];
-  managers: RecapDrafter[];
+  franchises: RecapFranchise[];
   best_rookies: RecapPick[];
   seasons_counted?: number[];
   n_drafts?: number;
   n_graded?: number;
+  overall?: "value_over_slot" | "slots"; // what rank and grade are by
+  slot_rates?: RecapSlotRate[]; // the going rate of each part of the draft, from this league's own picks
+}
+export interface RecapSlotRate {
+  bucket: string;
+  label: string;
+  picks: number;
+  rate: number;
 }
 export interface RecapTradeSide {
   roster_id: number;
@@ -3814,9 +3847,10 @@ export interface RecapSeason {
   rows: RecapSeasonRow[];
 }
 export interface RecapAllTime {
-  user_id: string;
+  roster_id: number; // the franchise: Sleeper keeps the roster across seasons
   manager_name: string | null;
-  team_name: string | null;
+  team_name: string | null; // the team today
+  managers: { name: string; seasons: number[] }[];
   wins: number;
   losses: number;
   ties: number;

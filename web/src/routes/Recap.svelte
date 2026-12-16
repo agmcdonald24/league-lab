@@ -4,9 +4,11 @@
   // waiver wire, the positional war, the MVPs, the rookie drafts graded in hindsight (the best drafted rookies and the
   // managers who draft them), the trade market, the hall of shame and the franchise history. Every section says what
   // it is built on; a thing Sleeper did not carry (who started, a player's points) is said, never shown as 0.
-  import { recapPath, type Recap, type RecapGame, type RecapPick, type RecapPosition } from "../lib/api";
+  import { recapPath, type Recap, type RecapFranchise, type RecapGame, type RecapPosition } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { Remote } from "../lib/remote.svelte";
+  import { route, setParams } from "../lib/router.svelte";
+  import Chips from "../components/Chips.svelte";
   import { positionColor } from "../lib/theme";
   import Card from "../components/Card.svelte";
   import ErrorCard from "../components/ErrorCard.svelte";
@@ -32,10 +34,38 @@
   const standings = $derived(d?.standings?.rows ?? []);
   const posRows = $derived(d?.positions?.rows ?? []);
   const posMax = $derived(Math.max(1, ...posRows.map((x) => x.total ?? 0)));
-  const drafters = $derived(d?.rookie_drafts?.managers ?? []);
+  const franchises = $derived(d?.rookie_drafts?.franchises ?? []);
+  const byValue = $derived(d?.rookie_drafts?.lens === "value");
+  // the overall grade and three ways to break it down, one at a time (the chips; ?grade= in the URL, overall by default)
+  const GRADES = $derived([
+    ...(byValue ? [{ key: "over", label: "Overall" }, { key: "value", label: "Value per pick" }] : []),
+    { key: "hits", label: "Hit rate" },
+    { key: "slot", label: "Beat the slot" },
+  ]);
+  const slotRates = $derived(d?.rookie_drafts?.slot_rates ?? []);
+  const ratesWord = $derived(slotRates.map((r) => `${r.label} ${Math.round(r.rate).toLocaleString()}`).join(", "));
+  const GRADE_WORDS: Record<string, string> = $derived({
+    over: `What each player is worth today minus the going rate of his slot, averaged per pick. The going rate is what this league's own picks from that part of the draft are worth today: ${ratesWord}. Fewer picks is not a penalty.`,
+    value: "Dynasty value of the players drafted, divided by picks made. Rewards early picks.",
+    hits: "Share of picks that are top-12 of their class today.",
+    slot: "How many places above or below its pick number each player ranks today, averaged. A pick that lands where it was taken is 0.",
+  });
+  const grade = $derived.by(() => {
+    const g = route.current.params.get("grade");
+    const ok = GRADES.some((x) => x.key === g) ? (g as string) : byValue ? "over" : "slot";
+    return ok;
+  });
+  const rankOf = (m: RecapFranchise) => (grade === "over" ? m.rank_by_value_over_slot : grade === "value" ? m.rank_by_value_per_pick : grade === "hits" ? m.rank_by_hit_rate : m.rank_by_slots) ?? 99;
+  const letter = (rank: number, n: number) => (n <= 1 ? "A" : (["A", "B", "C", "D", "F"][Math.min(4, Math.floor(((rank - 1) / (n - 1)) * 5))] ?? "F"));
+  const ranked = $derived(franchises.map((m) => ({ ...m, grade: letter(rankOf(m), franchises.length) as RecapFranchise["grade"] })).sort((a, b) => rankOf(a) - rankOf(b)));
+  const signed0 = (v: number | null | undefined) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.round(Math.abs(v)).toLocaleString()}`);
+  const measure = (m: RecapFranchise) => (grade === "over" ? signed0(m.avg_value_over_slot) : grade === "value" ? (m.value_per_pick == null ? "—" : Math.round(m.value_per_pick).toLocaleString()) : grade === "hits" ? `${pct(m.hit_rate)} (${m.hits} of ${m.picks})` : signed(m.avg_slots));
+  const gradedWord = $derived(`${d?.rookie_drafts?.n_graded ?? 0} rookie draft${d?.rookie_drafts?.n_graded === 1 ? "" : "s"}.`);
+  const managersWord = (ms: { name: string; seasons: number[] }[]) => (ms.length > 1 ? ms.map((m) => `${m.name} ${m.seasons.length > 1 ? `${m.seasons[0]}–${m.seasons[m.seasons.length - 1]}` : m.seasons[0]}`).join(", ") : "");
+  const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+  const valueWord = (v: number | null | undefined) => (v == null ? "no market value" : `value ${Math.round(v).toLocaleString()}`);
   const gradedDrafts = $derived((d?.rookie_drafts?.drafts ?? []).filter((x) => x.available));
   const ungraded = $derived((d?.rookie_drafts?.drafts ?? []).filter((x) => !x.available));
-  const pickWords = (p: RecapPick) => `${p.player_name} (${p.position}, ${p.season} pick ${p.pick_no})`;
   const gradeColor = (g: string) => ({ A: "var(--ll-good)", B: "var(--ll-accent)", C: "var(--ll-ink-3)", D: "var(--ll-bad)", F: "var(--ll-bad)" })[g] ?? "var(--ll-ink-3)";
 </script>
 
@@ -91,7 +121,7 @@
         <!-- the standings -->
         <Card title="Standings" testid="recap-standings">
           {#if d.standings?.available}
-            <p class="mb-2 text-sm text-ink-3">{d.standings.words} All-play is each week's score against every other team's; luck is wins above what the points deserved.</p>
+            <p class="mb-2 text-sm text-ink-3">{d.standings.words} All-play: your score against every team, every week. Luck: wins above what your points deserved.</p>
             <div class="overflow-x-auto">
               <table class="w-full text-sm tabnum">
                 <thead class="ll-label text-left"><tr><th class="py-1 pr-2">#</th><th class="py-1 pr-2">Team</th><th class="py-1 pr-2 text-right">W–L</th><th class="py-1 pr-2 text-right">PF</th><th class="hidden py-1 pr-2 text-right sm:table-cell">PA</th><th class="py-1 pr-2 text-right">All-play</th><th class="py-1 text-right">Luck</th></tr></thead>
@@ -136,7 +166,7 @@
         <!-- the positional war -->
         <Card title="Positional war" testid="recap-positions">
           {#if d.positions?.available}
-            <p class="mb-3 text-sm text-ink-3">Points by position, regular season, from {d.positions.basis_words}.</p>
+            <p class="mb-3 text-sm text-ink-3">Points by position, regular season{d.positions.basis === "starters" ? ", starters only" : ". Sleeper did not record who started, so every rostered player counts"}.</p>
             <div class="space-y-2">
               {#each posRows as x (x.roster_id)}
                 <div class="grid grid-cols-[6.5rem_1fr] items-center gap-2 sm:grid-cols-[8.5rem_1fr]" data-testid="pos-row" data-you={isYou(x.roster_id) || undefined}>
@@ -160,23 +190,25 @@
               {/each}
             </div>
           {:else}
-            <p class="text-sm text-ink-2" data-testid="positions-unavailable">Not available: {d.positions?.basis_words ?? "no player points"}.</p>
+            <p class="text-sm text-ink-2" data-testid="positions-unavailable">Not available: Sleeper did not record player points for these weeks.</p>
           {/if}
         </Card>
 
-        <!-- the rookie drafts in hindsight -->
+        <!-- the rookie drafts in hindsight: three ways to grade, picked with chips -->
         <Card title="Rookie drafts in hindsight" testid="recap-rookies">
           {#if d.rookie_drafts?.available}
-            <p class="mb-3 text-sm text-ink-3">{d.rookie_drafts.words} Value is {d.rookie_drafts.basis_words}.</p>
-            <h3 class="ll-label mb-1">Who drafts best</h3>
+            <p class="mb-2 text-sm text-ink-2" data-testid="rookies-lens">{gradedWord} {byValue ? "Every pick is judged by what the player is worth on the dynasty market today." : "Every pick is judged by points scored in this league since the draft."}</p>
+            <Chips items={GRADES} current={grade} label="Grade by" testid="recap-grade" onpick={(k) => setParams({ grade: k === (byValue ? "over" : "slot") ? null : k })} />
+            <p class="mt-1.5 mb-3 text-xs text-ink-3" data-testid="recap-grade-words">{GRADE_WORDS[grade]}</p>
             <div class="divide-y divide-line">
-              {#each drafters as m (m.user_id)}
-                <div class="flex items-center gap-3 py-1.5 text-sm" data-testid="drafter-row">
+              {#each ranked as m (m.roster_id)}
+                <div class="flex items-center gap-3 py-1.5 text-sm" data-testid="franchise-row" data-you={isYou(m.roster_id) || undefined}>
                   <span class="inline-grid h-7 w-7 shrink-0 place-items-center rounded-md text-sm font-black text-white" style="background:{gradeColor(m.grade)}">{m.grade}</span>
                   <div class="min-w-0 flex-1">
-                    <div class="truncate font-semibold text-ink">{m.team_name ?? m.manager_name}</div>
-                    <div class="truncate text-xs text-ink-2">{signed(m.avg_value)} slots per pick · {m.hits} of {m.picks} hits{m.best_pick ? ` · best: ${pickWords(m.best_pick)}` : ""}</div>
+                    <div class="truncate font-semibold {isYou(m.roster_id) ? 'text-accent' : 'text-ink'}">{m.team_name ?? m.manager_name}{isYou(m.roster_id) ? " (you)" : ""}{managersWord(m.managers) ? ` · ${managersWord(m.managers)}` : ""}</div>
+                    <div class="truncate text-xs text-ink-2">{m.picks} pick{m.picks === 1 ? "" : "s"}{m.best_pick ? ` · best: ${m.best_pick.player_name} (${m.best_pick.season}, pick ${m.best_pick.pick_no})` : ""}</div>
                   </div>
+                  <span class="tabnum shrink-0 text-base font-bold text-ink" data-testid="franchise-number">{measure(m)}</span>
                 </div>
               {/each}
             </div>
@@ -184,21 +216,20 @@
               <h3 class="ll-label mt-3 mb-1">Best rookies drafted</h3>
               <ol class="space-y-0.5 text-sm">
                 {#each d.rookie_drafts.best_rookies.slice(0, 5) as p (`${p.season}-${p.sleeper_player_id}`)}
-                  <li class="flex justify-between gap-2"><span class="truncate"><span style="color:{positionColor(p.position)}" class="font-bold">{p.position}</span> {p.player_name} <span class="text-ink-3">({p.season} pick {p.pick_no}, {p.team_name})</span></span><span class="tabnum shrink-0 text-ink-2">{n1(p.points_since)}</span></li>
+                  <li class="flex justify-between gap-2"><span class="truncate"><span style="color:{positionColor(p.position)}" class="font-bold">{p.position}</span> {p.player_name} <span class="text-ink-3">({p.season} pick {p.pick_no}, {p.franchise ?? p.team_name})</span></span><span class="tabnum shrink-0 text-ink-2">{byValue ? valueWord(p.dynasty_value) : n1(p.points_since)}</span></li>
                 {/each}
               </ol>
             {/if}
             {#each gradedDrafts as dr (dr.draft_id)}
               <div class="mt-3 rounded-md bg-sunken px-3 py-2 text-sm" data-testid="draft-grade">
-                <div class="font-semibold text-ink">{dr.season} rookie draft <span class="font-normal text-ink-3">({dr.picks} picks, graded on {dr.seasons_counted.length === 1 ? dr.seasons_counted[0] : `${dr.seasons_counted[0]}–${dr.seasons_counted[dr.seasons_counted.length - 1]}`})</span></div>
-                {#if dr.steals?.length}<div class="text-ink-2"><span class="text-good">Steals:</span> {dr.steals.slice(0, 3).map((p) => `${p.player_name} (pick ${p.pick_no}, ${signed(p.value, 0)}, ${p.team_name})`).join("; ")}.</div>{/if}
-                {#if dr.busts?.some((p) => p.value < 0)}<div class="text-ink-2"><span class="text-bad">Busts:</span> {dr.busts.filter((p) => p.value < 0).slice(0, 3).map((p) => `${p.player_name} (pick ${p.pick_no}, ${signed(p.value, 0)}, ${p.team_name})`).join("; ")}.</div>{/if}
+                <div class="font-semibold text-ink">{dr.season} rookie draft <span class="font-normal text-ink-3">({dr.picks} picks)</span></div>
+                {#if dr.steals?.length}<div class="text-ink-2"><span class="text-good">Steals:</span> {dr.steals.slice(0, 3).map((p) => `${p.player_name} (pick ${p.pick_no}, now ${ordinal(p.rank)} of the class, ${p.franchise ?? p.team_name})`).join("; ")}.</div>{/if}
+                {#if dr.busts?.some((p) => p.slots < 0)}<div class="text-ink-2"><span class="text-bad">Busts:</span> {dr.busts.filter((p) => p.slots < 0).slice(0, 3).map((p) => `${p.player_name} (pick ${p.pick_no}, now ${ordinal(p.rank)}, ${p.franchise ?? p.team_name})`).join("; ")}.</div>{/if}
               </div>
             {/each}
             {#if ungraded.length}<p class="mt-2 text-xs text-ink-3">Not graded: {ungraded.map((x) => `the ${x.season} draft (no player points)`).join("; ")}.</p>{/if}
           {:else}
             <p class="text-sm text-ink-2" data-testid="rookies-unavailable">{d.rookie_drafts?.words}</p>
-            <p class="mt-1 text-xs text-ink-3">A rookie draft is graded by each pick's points in this league since the draft: the steals, the busts, and the managers who find them.</p>
           {/if}
         </Card>
       </div>
@@ -225,7 +256,7 @@
               {/each}
             </ul>
           {:else}
-            <p class="text-sm text-ink-2" data-testid="mvp-unavailable">Not available: {d.mvp?.basis_words ?? "no player points"}.</p>
+            <p class="text-sm text-ink-2" data-testid="mvp-unavailable">Not available: Sleeper did not record player points for these weeks.</p>
           {/if}
         </Card>
 
@@ -254,7 +285,7 @@
 
         <!-- the trade market -->
         <Card title="Trade market" testid="recap-trades">
-          <p class="mb-2 text-sm text-ink-3">{d.trades?.words}{d.trades?.available ? ` Judged by ${d.trades.basis_words}${d.values_source ? ` (DynastyProcess, ${d.values_source.flavour === "sf" ? "superflex" : "one quarterback"})` : ""}.` : ""}</p>
+          <p class="mb-2 text-sm text-ink-3">{d.trades?.words}{d.trades?.available ? " Points since: what each side's players scored for their new team after the trade. Value: today's dynasty market price." : ""}</p>
           {#if d.trades?.available}
             <div class="space-y-2">
               {#each d.trades.rows as t (t.transaction_id)}
@@ -289,7 +320,7 @@
                 {/each}
               </ul>
             {:else}
-              <p class="text-sm text-ink-2" data-testid="bench-unavailable">Not available: {d.shame.bench?.basis_words}.</p>
+              <p class="text-sm text-ink-2" data-testid="bench-unavailable">Not available: Sleeper did not record who started.</p>
             {/if}
           {:else}
             <p class="text-sm text-ink-2">No scored week yet.</p>
@@ -299,13 +330,13 @@
         <!-- the franchise history -->
         <Card title="Franchise history" testid="recap-history">
           {#if d.history?.available}
-            <p class="mb-2 text-sm text-ink-3">{d.history.words} From {d.history.basis_words}.</p>
+            <p class="mb-2 text-sm text-ink-3">{d.history.words} One line per roster, every manager who held it named.</p>
             <table class="w-full text-sm tabnum">
               <thead class="ll-label text-left"><tr><th class="py-1 pr-2">Manager</th><th class="py-1 pr-2 text-right">Seasons</th><th class="py-1 pr-2 text-right">W–L</th><th class="py-1 pr-2 text-right">Win %</th><th class="py-1 text-right">Titles</th></tr></thead>
               <tbody class="divide-y divide-line">
-                {#each d.history.all_time as a (a.user_id)}
-                  <tr data-testid="history-row" class={d.you?.user_id && a.user_id === d.you.user_id ? "font-semibold text-accent" : ""}>
-                    <td class="max-w-[9rem] truncate py-1 pr-2" title={a.manager_name ?? ""}>{a.team_name ?? a.manager_name}</td>
+                {#each d.history.all_time as a (a.roster_id)}
+                  <tr data-testid="history-row" data-you={isYou(a.roster_id) || undefined} class={isYou(a.roster_id) ? "font-semibold text-accent" : ""}>
+                    <td class="max-w-[11rem] py-1 pr-2" title={a.manager_name ?? ""}><div class="truncate">{a.team_name ?? a.manager_name}</div>{#if managersWord(a.managers)}<div class="truncate text-xs font-normal text-ink-3">{managersWord(a.managers)}</div>{/if}</td>
                     <td class="py-1 pr-2 text-right">{a.seasons}</td>
                     <td class="py-1 pr-2 text-right">{rec(a.wins, a.losses, a.ties)}</td>
                     <td class="py-1 pr-2 text-right">{a.win_pct == null ? "—" : (a.win_pct * 100).toFixed(0)}</td>
@@ -315,7 +346,7 @@
               </tbody>
             </table>
             <p class="mt-2 text-xs text-ink-3">
-              Champions: {d.history.seasons.map((s) => `${s.season}: ${s.champion_known ? s.champion_team_name : "not known"}`).join(" · ")}. Sleeper names a season's champion only once the next season's league exists.
+              Champions: {d.history.seasons.map((s) => `${s.season}: ${s.champion_known ? s.champion_team_name : "not known"}`).join(" · ")}. Sleeper only records a champion once the next season's league exists.
             </p>
           {:else}
             <p class="text-sm text-ink-2">No history.</p>
@@ -324,10 +355,11 @@
 
         <Card title="How this is built" testid="recap-method">
           <ul class="space-y-1.5 text-sm text-ink-2">
-            <li><span class="font-semibold text-ink">On demand.</span> Everything here is read from Sleeper when you open the page and kept for an hour: the scored weeks, the season's moves, the league's earlier seasons and their drafts.</li>
-            <li><span class="font-semibold text-ink">Regular season.</span> Standings, chaos and the positional war count the weeks before the playoffs; a bye is not a game. Player totals count the whole season.</li>
-            <li><span class="font-semibold text-ink">Said, not guessed.</span> Sleeper does not always carry who started or what each player scored. Where it does not, the section says so instead of showing 0.</li>
-            <li><span class="font-semibold text-ink">Hindsight.</span> A rookie pick's value is its pick number minus its place in its class by points since the draft. A trade's winner is the side whose players scored more for their new team afterwards; dynasty value is today's price, not the price on the day.</li>
+            <li><span class="font-semibold text-ink">Read from Sleeper when you open the page</span>, kept for an hour.</li>
+            <li><span class="font-semibold text-ink">Regular season only</span> for standings, chaos and positions. A bye is not a game.</li>
+            <li><span class="font-semibold text-ink">Not known is not zero.</span> Where Sleeper did not record something, the section says so.</li>
+            <li><span class="font-semibold text-ink">Rookie picks</span> are judged by today's dynasty market price (DynastyProcess). The overall grade is value over the slot: what the player is worth today minus what this league's picks from that part of the draft are worth on average. A traded pick goes to whoever Sleeper says made it.</li>
+            <li><span class="font-semibold text-ink">Franchises</span> follow the roster across seasons, whoever managed it.</li>
           </ul>
         </Card>
       </div>

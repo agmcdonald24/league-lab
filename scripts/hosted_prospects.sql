@@ -8,7 +8,8 @@
 --   * seed columns — the script's. Name, school, class year, position, height and weight, the season's counting stats,
 --     the half-PPR points, the seed rank. The script replaces them on every run (upsert on the key) and touches nothing
 --     else; a player who leaves the source stays (his hand columns may hold work) with the seed he had.
---   * hand columns — Andrew's, in DataGrip as the database owner: our_rank, tier, notes, hidden, fp_id, sleeper_id.
+--   * hand columns — Andrew's, in DataGrip as the database owner: our_rank, tier, notes, hidden, fp_id, sleeper_id,
+--     highlight_url (a YouTube link to his tape, embedded on the page when a row is opened).
 --     The script never writes them. `updated_at` moves by trigger when one of them changes, so the page can say when
 --     the board was last ranked. `hidden` takes a row off the page without deleting it.
 --
@@ -66,6 +67,7 @@ create table if not exists prospects.board (
   hidden        boolean not null default false,   -- true: off the page, row kept
   fp_id         text,                             -- FantasyPros id, once his rookie-page row exists (links the two boards)
   sleeper_id    text,                             -- Sleeper id, once he is in Sleeper's player list (after the NFL draft)
+  highlight_url text,                             -- a YouTube link (or the 11-character video id) to his highlight tape
   updated_at    timestamptz,                      -- the last change to a hand column (trigger below)
   updated_by    text,
   primary key (class_year, athlete_id),
@@ -78,23 +80,32 @@ create table if not exists prospects.board (
   constraint board_tier_len    check (tier is null or length(tier) <= 24),
   constraint board_notes_len   check (notes is null or length(notes) <= 2000),
   constraint board_fp_id       check (fp_id is null or fp_id ~ '^[0-9]{1,12}$'),
-  constraint board_sleeper_id  check (sleeper_id is null or sleeper_id ~ '^[0-9]{1,12}$')
+  constraint board_sleeper_id  check (sleeper_id is null or sleeper_id ~ '^[0-9]{1,12}$'),
+  constraint board_highlight   check (highlight_url is null or (length(highlight_url) <= 200 and
+                                      highlight_url ~ '^(https://(www\.|m\.)?(youtube\.com|youtu\.be)/|[A-Za-z0-9_-]{11}$)'))
 );
+-- a column added after the table first shipped (2026-12-16, the highlight tapes): the same shape on an older table
+alter table prospects.board add column if not exists highlight_url text;
+alter table prospects.board drop constraint if exists board_highlight;
+alter table prospects.board add constraint board_highlight check (highlight_url is null or (length(highlight_url) <= 200 and
+  highlight_url ~ '^(https://(www\.|m\.)?(youtube\.com|youtu\.be)/|[A-Za-z0-9_-]{11}$)'));
 create index if not exists board_class_order on prospects.board (class_year, hidden, our_rank, seed_rank);
 drop index if exists prospects.board_our_rank_once;   -- ranks may tie: a hand edit that swaps two rows must not fail half way
 
 comment on table prospects.board is
-  'Our board for the next NFL draft class (Iteration 39, DY-7): seed columns from college production (the script''s), hand columns ours (our_rank, tier, notes, hidden, fp_id, sleeper_id). The page reads it; the owner edits it.';
+  'Our board for the next NFL draft class (Iteration 39, DY-7): seed columns from college production (the script''s), hand columns ours (our_rank, tier, notes, hidden, fp_id, sleeper_id, highlight_url). The page reads it; the owner edits it.';
 comment on column prospects.board.our_rank is 'Our order; ties allowed (then the seed order). null = not ranked: the page shows him in seed order after the ranked.';
 comment on column prospects.board.notes is 'Plain words, shown on the page. At most 2000 characters.';
 comment on column prospects.board.hidden is 'true takes the row off the page; the row stays.';
+comment on column prospects.board.highlight_url is 'A YouTube link to his highlight tape (youtube.com/watch?v=…, youtu.be/…, a Short) or the 11-character video id. The page embeds it when his row is opened. Nothing else.';
 
 -- updated_at moves when a hand column changes (never on the seed's upsert)
 create or replace function prospects.board_touch() returns trigger language plpgsql as $$
 begin
   if new.our_rank is distinct from old.our_rank or new.tier is distinct from old.tier
      or new.notes is distinct from old.notes or new.hidden is distinct from old.hidden
-     or new.fp_id is distinct from old.fp_id or new.sleeper_id is distinct from old.sleeper_id then
+     or new.fp_id is distinct from old.fp_id or new.sleeper_id is distinct from old.sleeper_id
+     or new.highlight_url is distinct from old.highlight_url then
     new.updated_at := now();
     if new.updated_by is not distinct from old.updated_by then
       new.updated_by := current_user;

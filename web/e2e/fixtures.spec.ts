@@ -570,6 +570,40 @@ test("Prospects: our board for the next class — our ranks first, the seed belo
   if (!isMobile) await expect(page.getByTestId("prospects-list")).toContainText("Per game");
 });
 
+test("Prospects: a tap opens the prospect — his numbers, our note, his highlight tape embedded from YouTube when the row has one", async ({ context, page }, info) => {
+  // the tape is never fetched in a test: the embed's frame is aborted (youtube-nocookie.com is the CSP's frame-src)
+  await context.route(/youtube-nocookie\.com/, (route) => route.abort());
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
+  const rows = page.getByTestId("pr-row");
+  await expect(rows.first()).toContainText("Jackson Gutierrez");
+  await expect(rows.first().getByTestId("pr-tape")).toBeVisible(); // the row says it has a tape
+  await expect(page.locator('[data-testid="pr-row"][data-tape]')).toHaveCount(2);
+  await rows.first().click();
+  const sheet = page.getByTestId("pr-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/player=5220473/);
+  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
+  await expect(page.getByTestId("pr-sheet-notes")).toContainText("The one we want");
+  await expect(page.getByTestId("pr-sheet-tape").locator("iframe")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abcdefghijk");
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText("Rushing yards");
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText("1,776");
+  await expect(sheet.getByRole("link", { name: "His ESPN page" })).toHaveAttribute("href", "https://www.espn.com/college-football/player/_/id/5220473");
+  await shot(page, "prospect-sheet", info.project.name);
+  // × closes it and the URL forgets him; a row without a tape says so
+  await page.getByTestId("pr-sheet-close").click();
+  await expect(sheet).toBeHidden();
+  await expect(page).not.toHaveURL(/player=/);
+  await rows.nth(2).click();
+  await expect(sheet).toBeVisible();
+  await expect(page.getByTestId("pr-sheet-no-tape")).toHaveText("No highlight tape yet.");
+  await expect(page.getByTestId("pr-sheet-tape")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  // a link straight to a prospect opens him
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=5220473`);
+  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
+});
+
 test("Recap: the standings first, every section says its basis, the rookie drafts said when none, your rows marked", async ({ page }, info) => {
   // ---- DY-2 (Iteration 39): the season recap on the Test League (two scored weeks with player points, no starters,
   // a redraft chain: no rookie draft to grade), from web/fixtures/recap_<league>.json
@@ -584,7 +618,7 @@ test("Recap: the standings first, every section says its basis, the rookie draft
   await expect(page.locator('[data-testid="standing-row"][data-you]')).toHaveCount(1);
   await expect(page.locator('[data-testid="standing-row"][data-you]')).toContainText("Team 3");
   await expect(page.getByTestId("recap-chaos")).toContainText("Closest game");
-  await expect(page.getByTestId("recap-positions")).toContainText("every rostered player's points each week (Sleeper did not carry who started)");
+  await expect(page.getByTestId("recap-positions")).toContainText("Sleeper did not record who started, so every rostered player counts");
   await expect(page.getByTestId("pos-row")).toHaveCount(10);
   await expect(page.getByTestId("recap-mvp")).toContainText("Josh Allen");
   await expect(page.getByTestId("mvp-row")).toHaveCount(10);
@@ -593,8 +627,9 @@ test("Recap: the standings first, every section says its basis, the rookie draft
   await expect(page.getByTestId("trade-row")).toContainText("De'Von Achane");
   await expect(page.getByTestId("trade-row")).toContainText("points since: not known"); // the trade is in the current, unscored week
   await expect(page.getByTestId("rookies-unavailable")).toHaveText("This league's chain has no rookie draft to grade.");
-  await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not carry who started");
-  await expect(page.getByTestId("history-row")).toHaveCount(11); // ten managers now and one who left (Old Manager)
+  await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not record who started");
+  await expect(page.getByTestId("history-row")).toHaveCount(10); // ten franchises (rosters); the manager who left is named on his old roster's line
+  await expect(page.locator('[data-testid="history-row"][data-you]')).toContainText("Team 3");
   await expect(page.getByTestId("recap-history")).toContainText("3 seasons in this league's history");
   await expect(page.getByTestId("superlative").first()).toContainText("The Juggernaut");
   await expect(page.getByTestId("sub-recap")).toBeVisible();
@@ -604,8 +639,8 @@ test("Recap: the standings first, every section says its basis, the rookie draft
   await page.goto(dyn("/recap"));
   await expect(page.getByTestId("recap-answer")).toContainText("2 weeks scored");
   await expect(page.getByTestId("standing-row")).toHaveCount(12);
-  await expect(page.getByTestId("positions-unavailable")).toContainText("no player points");
-  await expect(page.getByTestId("mvp-unavailable")).toContainText("no player points");
+  await expect(page.getByTestId("positions-unavailable")).toContainText("did not record player points");
+  await expect(page.getByTestId("mvp-unavailable")).toContainText("did not record player points");
   await expect(page.getByTestId("recap-waivers")).toContainText("What the pickups scored is not known");
   await expect(page.getByTestId("trade-row")).toHaveCount(4);
 });

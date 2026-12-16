@@ -20,10 +20,11 @@ from league_lab import prospects as P  # noqa: E402
 HERE = Path(__file__).resolve().parent
 TOP = 80
 SEEDED_AT = "2026-12-16 06:10:00+00"
-# hand columns by seed rank: (our_rank, tier, notes, hidden, updated_at)
+# hand columns by seed rank: (our_rank, tier, notes, hidden, updated_at, highlight_url)
 HAND = {
-    5: (1, "1", "The one we want: a runner at quarterback who also throws; superflex gold if he declares.", False, "2026-12-16 15:00:00+00"),
-    8: (2, "1", "Three-down back at a big school; the pass-catching is real.", False, "2026-12-16 15:02:00+00"),
+    5: (1, "1", "The one we want: a runner at quarterback who also throws; superflex gold if he declares.", False, "2026-12-16 15:00:00+00",
+        "https://www.youtube.com/watch?v=abcdefghijk"),      # a tape as a watch link
+    8: (2, "1", "Three-down back at a big school; the pass-catching is real.", False, "2026-12-16 15:02:00+00", "ABCDEFGHIJ1"),   # a bare id
     16: (3, "2", None, False, "2026-12-16 15:03:00+00"),
     4: (3, "2", "A tie on purpose: same tier as the one above, the seed breaks it.", False, "2026-12-16 15:04:00+00"),
     7: (5, "2", None, False, "2026-12-16 15:05:00+00"),
@@ -36,15 +37,15 @@ def main(rosters: str, stats: str) -> None:
     rows = P.build(Path(rosters), Path(stats), season=2026)[:TOP]
     cols = ["class_year", "athlete_id", *[f.name for f in P.Prospect.__dataclass_fields__.values()
                                           if f.name not in ("athlete_id",)],
-            "seeded_at", "our_rank", "tier", "notes", "hidden", "fp_id", "sleeper_id", "updated_at", "updated_by"]
+            "seeded_at", "our_rank", "tier", "notes", "hidden", "fp_id", "sleeper_id", "highlight_url", "updated_at", "updated_by"]
     with (HERE / "prospects_board.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         for p in rows:
             d = P.prospect_dict(p)
-            hand = HAND.get(p.seed_rank, (None, None, None, False, None))
+            hand = HAND.get(p.seed_rank, (None, None, None, False, None, None))
             d.update(class_year=2027, seeded_at=SEEDED_AT, our_rank=hand[0], tier=hand[1], notes=hand[2],
-                     hidden=hand[3], fp_id=None, sleeper_id=None, updated_at=hand[4],
+                     hidden=hand[3], fp_id=None, sleeper_id=None, highlight_url=hand[5] if len(hand) > 5 else None, updated_at=hand[4],
                      updated_by="league_lab_pipeline" if hand[4] else None)
             w.writerow({c: ("" if d.get(c) is None else d[c]) for c in cols})
     print(f"wrote {HERE / 'prospects_board.csv'}: {len(rows)} rows")

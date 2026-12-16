@@ -16,7 +16,9 @@ class in ``memo`` region ``prospects``; an unavailable answer one minute.
 from __future__ import annotations
 
 import logging
+import re
 import time
+from urllib.parse import parse_qs, urlparse
 
 import psycopg
 from fastapi import APIRouter, Response
@@ -44,16 +46,19 @@ ROWS_SQL = """
 select athlete_id, name, first_name, last_name, position, school, conference, level, year, year_word, eligible,
        height_in, weight_lb, headshot_url, season, games, pass_cmp, pass_att, pass_yds, pass_td, pass_int,
        rush_att, rush_yds, rush_td, rec, rec_yds, rec_td, points, ppg, seed_rank, seed_pos_rank, seeded_at,
-       our_rank, tier, notes, fp_id, sleeper_id, updated_at
+       our_rank, tier, notes, fp_id, sleeper_id, highlight_url, updated_at
   from prospects.board
  where class_year = %s and not hidden
  order by our_rank nulls last, seed_rank
 """
+# the board as it shipped (2026-12-16, before the tapes): read when the table on Neon has no highlight_url yet — the
+# nightly's hosted_prospects.sql adds it; until then the page is right without the tapes rather than "not available"
+ROWS_SQL_BEFORE_TAPES = ROWS_SQL.replace(", highlight_url, updated_at", ", updated_at")
 CLASS_SQL = "select max(class_year) as class_year from prospects.board"
 RUN_SQL = """
 select season, rows, seeded_at from prospects.seed_runs where class_year = %s order by seeded_at desc limit 1
 """
-db.not_kept(ROWS_SQL, CLASS_SQL, RUN_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
+db.not_kept(ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
 
 def _position(v: str | None) -> str:
@@ -107,6 +112,31 @@ def _line(r: dict) -> str:
     return f"{s} in {g} games"
 
 
+_YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_YT_URL = re.compile(r"^https://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/")
+
+
+def youtube_id(url: str | None) -> str | None:
+    """The 11-character video id out of a YouTube link (watch?v=, youtu.be/, /shorts/, /embed/, /live/) or a bare id;
+    None for anything else. Only the id reaches the page: the embed is built there, on youtube-nocookie.com."""
+    if not url:
+        return None
+    url = url.strip()
+    if _YT_ID.match(url):
+        return url
+    if not _YT_URL.match(url):
+        return None
+    u = urlparse(url)
+    cand = parse_qs(u.query).get("v", [None])[0]
+    if not cand:
+        parts = [x for x in u.path.split("/") if x]
+        if u.netloc.endswith("youtu.be"):
+            cand = parts[0] if parts else None
+        elif len(parts) >= 2 and parts[0] in ("shorts", "embed", "live", "v"):
+            cand = parts[1]
+    return cand if cand and _YT_ID.match(cand) else None
+
+
 def _row(d: dict, rank: int, pos_rank: int) -> dict:
     counts = {k: _int(d.get(k)) or 0 for k in ("games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int",
                                                  "rush_att", "rush_yds", "rush_td", "rec", "rec_yds", "rec_td")}
@@ -120,6 +150,7 @@ def _row(d: dict, rank: int, pos_rank: int) -> dict:
          "seed_rank": _int(d.get("seed_rank")), "seed_pos_rank": _int(d.get("seed_pos_rank")),
          "our_rank": _int(d.get("our_rank")), "tier": _str(d.get("tier")), "notes": _str(d.get("notes")),
          "fp_id": _str(d.get("fp_id")), "sleeper_id": _str(d.get("sleeper_id")),
+         "youtube_id": youtube_id(_str(d.get("highlight_url"))),
          "updated": _ts(d.get("updated_at")), "rank": rank, "pos_rank": pos_rank}
     r["ranked"] = r["our_rank"] is not None
     r["line"] = _line(r)
@@ -134,7 +165,11 @@ def build(class_year: int | None) -> dict:
             if class_year is None:
                 return {"available": False, "reason": "empty", "class_year": None, "words": EMPTY_WORDS.format(year="next"),
                         "source": P.SOURCE}
-        df = db.query(ROWS_SQL, (class_year,))
+        try:
+            df = db.query(ROWS_SQL, (class_year,))
+        except psycopg.errors.UndefinedColumn:
+            log.warning("prospects: the board has no highlight_url column yet (the sync's hosted_prospects.sql adds it); read without the tapes")
+            df = db.query(ROWS_SQL_BEFORE_TAPES, (class_year,))
         run = db.query(RUN_SQL, (class_year,))
     except (psycopg.Error, db.DataNotReady) as exc:
         log.warning("prospects: the board is not readable (%s)", str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
