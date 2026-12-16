@@ -23950,7 +23950,15 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
     columns — standings, chaos, positional war, rookie drafts left; MVPs, arms race, trade market, shame, history,
     method right; phone: one column, no sideways scroll; the viewer's rows in the accent color; eleven history rows
     because one manager left).
-  * `scripts/gate.sh`, `copy_standard.py --check`: see the commit's run below (recorded before the commit).
+  * `scripts/gate.sh` GATE PASSED (57 s); `copy_standard.py --check` clean; root `uv run pytest` 1846 passed, 33
+    skipped; api DY suites 84 passed, 29 skipped. Merged with the ISAF redesign (origin/main had moved; both sides'
+    CHANGELOG and STATUS blocks kept) and the recap, Draft, Prospects and sub-tab e2e re-run green on the new tokens.
+  * **Live, after the deploy (`/api/health` version `b01115250651`)**: `GET /api/recap?league=1321941740235550720&team=12`
+    answered in 10.5 s (cold): 14 regular-season weeks, starters carried (`positions.basis: starters`, bench points
+    left available), 174 adds, 5 trades, **six rookie drafts graded on 2021–2026** (48 picks each; the best drafter
+    +4.4 slots per pick with 7 of 27 hits; the best rookie drafted Trevor Lawrence, 2021 pick 3), six seasons of
+    history with three known champions. An unknown league id answers `provider_down`, the same as `/api/draft-intel`
+    does today (Sleeper's null for a bad id is not told apart from a failure — pre-existing, not changed here).
 * **Data partitions touched**: none (no database read or written; the recap is Sleeper on demand).
 * **Unresolved limitations**: (1) not seen on a live league — the sandbox has no Sleeper; the rookie-draft grades
   need a dynasty chain whose seasons carry `players_points`, which the fixtures do not have (the cross-season path
@@ -23961,8 +23969,10 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   champion is only known from the next season's league; the current season's never; (5) dynasty value on a trade is
   today's price, not the day's; (6) no shareable image; (7) the memo holds 64 leagues an hour; a six-season chain
   costs ~18 matchup calls per prior season on the first open (`on_demand.seconds` is in the answer; not measured
-  live).
-* **Next**: Andrew opens `/recap` on his dynasty league and on the Test League; DY-4's open half (`traded_picks`);
+  live: 10.5 s cold for the six-season dynasty league); (8) "best rookies drafted" across drafts is cumulative
+  points since each draft, so older classes have more seasons to count — the per-draft grades and the manager
+  grades compare within a class, the cross-draft list does not (said as "points since", not corrected).
+* **Next**: Andrew opens `/recap` on his dynasty league (it answers live; the grades are worth a look) and on the Test League; DY-4's open half (`traded_picks`);
   the recap's shareable image; the first nightly's `prospects.board` seed on Neon.
 
 ## The ISAF redesign, fourth slice (2026-12-16; one developer, cloud sandbox)
