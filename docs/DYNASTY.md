@@ -81,6 +81,37 @@ through the id table (a prospect usually has none yet: shown by name, no card, n
 who has each rookie and which are free agents. What it does not do: no evaluation of ours, no landing-spot grade, no
 pick-to-player mapping (the Dynasty tab prices the picks; this board says who the market expects at the slot).
 
+### 4.1 The December 2026 corrections and the format-aware screen (2026-12-17)
+
+* **Availability is one labelled predicate** (`rookie_board.availability`): every row carries `free`, `rostered`,
+  `identity_unresolved` or `data_unavailable`. Only `free` passes "Available". A rookie with no Sleeper id (not in the
+  id table, or in it without a Sleeper id) is `identity_unresolved`: nobody checked a roster for him, so he is never
+  counted as a free agent. A league whose rosters hold no players is `data_unavailable` for every row. The counts
+  (`counts`, `counts_by_position`) are tallies of the same labels and sum to the class; yours is a subset of rostered.
+  Ownership names its league (`ownership_league`) and the screen drops an answer whose league is not the one open.
+* **One common list.** The DynastyProcess file has exactly one rookie ranking (the `drk` rows of FantasyPros's
+  rookies page); there is no superflex or scoring-specific rookie list. The answer says so (`board.common_source`) and
+  puts the league's scoring beside it; the order never changes with the league.
+* **The class is explicit.** `class_year` in the request and `?class=` in the URL. The class a read carries is kept
+  under its year (`rookie_board.archive`, in the cache directory), so when FantasyPros flips the page the old class is
+  still served, marked `archived`. A class neither on the feed nor kept answers `class_not_available`. Next year's
+  college prospects are the Prospects screen, never rows of this table.
+* **Redraft** opens on the confirmed free agents. A row's details ask the waiver engine (`GET /api/waivers`, the
+  same answer the Waivers tab shows) for the lineup before and after, the starter displaced and the drop, and the
+  free agent's last-three-game snap and target share; a rookie outside the engine's returned moves or free agents
+  says "unavailable" (not zero). The link opens Waivers with him selected (`?add=<sleeper id>`). Nothing on the screen
+  tells a redraft manager to move a rookie pick.
+* **Dynasty / keeper** opens on your rookies, then the free stashes. From the league's own records: the pick he was
+  taken with in the class year's completed draft (`original_selection`; `selections.available` false with the reason
+  when Sleeper has none), his roster slot today (starter, bench, taxi, reserve), and his use in the league's scored
+  lineups (`usage`). The label contributor / spot starter / development needs at least four scored weeks
+  (`MIN_WEEKS_FOR_STAGE`) and is otherwise absent. Today's DynastyProcess value in the league's flavour is shown with
+  its date.
+* **Not shipped, and why.** Value movement: no dated value snapshot exists, and a past price is never rebuilt from
+  today's (`market.movement.available` false, "no earlier snapshot yet"). Hold / Watch / Explore trade labels: no
+  evidence to stand on without that history (`action_labels.available` false). Next opponent on a redraft row: not
+  built.
+
 ## 4b. Our own board for the 2027 class — built as a seed to rank by hand (DY-7, 2026-12-16)
 
 Andrew, on hearing that no feed ranks the 2027 class yet: "Why don't we figure out a way to make one? … can you
@@ -107,13 +138,54 @@ use is to actually have analysis with it." So the 2027 board is **ours**, in thr
 * **The page** (`/prospects` under Research, `GET /api/prospects`, no league read): our ranks first, the unranked
   below in seed order with a grey number, each with his school, level, class year ("eligible if redshirted" for
   sophomores), height and weight, the season in a few words, the points, our tier and note; position, level and
-  "ranked by us" filters; the method and the caveats on the screen. Unavailable (no table, no rows) says so.
+  filters; the method and the caveats on the screen. Unavailable (no table, no rows) says so. (Superseded in part
+  by § 4b.1: the screen is an explorer until grades are published.)
 
-The caveats the source carries, said on the page: the play file credits a touchdown catch to the passer only, so a
-receiver's touchdowns and yards miss his scoring catches (catches and non-scoring yards are complete); the roster
-file does not say who redshirted; every division is in. When FantasyPros opens the 2027 rookie page (late January–
-early February) the Rookies tab shows the consensus and this board stays ours; the `fp_id` column is the bridge.
-The board becomes an evaluation only when Andrew fills in the ranks — until then the page says it is in seed order.
+### 4b.1 The December 2026 corrections (2026-12-17)
+
+* **The touchdown warning was half wrong, and is replaced by what was checked.** The play file names ONE scorer per
+  play (`touchdown_player_id`). On the 4,872 completed touchdown passes of the 2026 file it names the receiver on
+  1,801, the passer on 3,070 and somebody else on 1. Receiving **yards** were never missing. Under the old rule
+  (TD rule 1) both receivers and passers were undercounted. **TD rule 2** (`prospects.td_flags`): a completed pass
+  whose touchdown is credited to the passer or the receiver counts for both.
+* **Validation** (`scripts/prospects_validate.py`, against ESPN's play-by-play in the sportsdataverse-data release,
+  joined on game id and ESPN athlete id; 925 games are in both files, of 1,643 in the seed file — FBS 904 of 904,
+  FCS 148 of 866, other 0 of 48):
+
+  | 2026, the shared games | ours (rule 2) | ESPN | rule 1 |
+  |---|---|---|---|
+  | receiving touchdowns | 2,759 | 2,828 | 1,022 |
+  | passing touchdowns | 2,770 | 2,829 | 1,754 |
+  | rushing touchdowns | 2,888 | 2,934 | |
+  | catches | 33,873 | 34,159 | |
+  | receiving yards | 406,666 | 403,404 | |
+  | receiver player-games with equal TDs | 13,560 of 13,630 | | 12,040 |
+
+  Receiving touchdowns by position: WR 1,847 of 1,887, TE 560 of 574, RB 251 of 257; FCS 156 of 168. **Not
+  verified**: games ESPN's file does not carry (most FCS-versus-FCS and every lower-division game); nothing here was
+  checked against the CollegeFootballData API (its host is not reachable from the build environment).
+* **Identity.** Still the ESPN athlete id in both files. Seven athletes are on two rosters (transfers): the roster
+  row whose team matches the team of most of his stat rows wins. 209 athletes have one or two stray rows under
+  another team label; sums are per athlete, so they do not move. The most games any athlete has is 15.
+* **A seed written under rule 1 says so.** `prospects.seed_runs.source.td_rule` travels with each seed; the API shows
+  the undercount warning and "at least N" beside touchdown counts for a rule-1 seed, and the verified caveat for a
+  rule-2 seed. The hosted table holds a rule-1 seed until the nightly re-seeds it.
+* **The Prospect Explorer.** While no grade is published the screen is an explorer sorted by college points, and says
+  so ("ISAF grades coming soon"); the rank-only filter is absent until `grades_published`. Filters: position, level
+  (FBS, FCS, other), school, games, per game, a device-local watchlist per class; a declaration filter appears only
+  when the hand column `declaration` has data. A row's `seed_rank` / `seed_pos_rank` are places in the whole pool;
+  the screen labels a filtered place as such; `points_pos_pctile` / `ppg_pos_pctile` compare within the position.
+* **The editorial layer** (`scripts/hosted_prospects.sql`, additive): `tier`, `tier_order`, `reason`, `risk`,
+  `reviewed_on`, `review_status` (`unreviewed` / `draft` / `published`), `declaration` — hand columns the seed's
+  upsert never names (`prospects_seed.HAND_COLS`, tested on a real Postgres in `tests/test_prospects_seed.py`).
+  Only a published row's evaluation leaves the API; `n_evaluated` counts them apart from the production pool, and no
+  number of evaluations is required. The SQL has not been run on the hosted database by this change.
+* **Prospects for the picks you own**: a marked hook, `capital.available` false with reason `pick_inventory`, until a
+  pick inventory exists.
+
+The other caveats stand: the roster file does not say who redshirted and nobody's declaration is in the data; every
+division is in; a game without a carry, catch or pass of his is not counted. When FantasyPros opens the 2027 rookie
+page the Rookies tab shows the consensus and this board stays ours; the `fp_id` column is the bridge.
 
 ## 5. The season recap — the mock against our data
 

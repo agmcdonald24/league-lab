@@ -1250,7 +1250,25 @@ cells; their labels:
 | our tier and note (code: `tier`, `notes`) | "tier 1" beside the name; the note in plain words under the line | a tier or note invented by the code |
 | a prospect opened (code: `?player=`, `youtube_id`, the sheet) | a tap on a row opens a sheet: his name and tier, "QB1 · Navy (FBS) · JR · 6'0\", 207 lb", "Our rank 1 · seed 5 · 390.7 points, 32.6 per game", our note, the tape ("▶ tape" on the row that has one) or "No highlight tape yet.", "The 2026 season" with the numbers, "His ESPN page"; under the tape: "The tape is a YouTube video someone else made and posted; it plays from YouTube, which sets its own cookies once you press play." | "modal", "embed", "iframe"; a tape presented as ours; a news feed we do not have |
 | the method (code: `method_words`) | "Seeded from the 2026 college season: every junior, senior and sophomore quarterback, back, receiver and tight end with at least 25 half-PPR points, in production order. Our ranks, tiers and notes are added by hand on top; a player without one sits below the ranked, in seed order." | "model", "algorithm" |
-| the caveats (code: `caveats`) | "The play file credits a touchdown catch to the passer only, so a receiver's touchdowns and yards miss his scoring catches. Catches and non-scoring yards are complete." (and three more, `league_lab.prospects.CAVEATS`) | a receiving-touchdown count presented as complete |
+| the caveats (code: `caveats`, by the seed's `td_rule`) | rule 2: "Touchdown passes: the play file names one scorer per play (the receiver or the passer), so we credit both on a completed pass. Checked against ESPN's play-by-play for the games both sources cover; a game ESPN's file does not have (most lower-division games) could not be checked." · rule 1 (an older seed): the undercount warning and "at least N TD" beside the count | "the play file credits a touchdown catch to the passer only" (false: it names either); "yards miss his scoring catches" (false) |
+| no grades published (code: `grades_published` false) | title "Prospect Explorer"; "2027 prospects · 2026 college production"; "Sorted by college points. ISAF grades coming soon." | "our board", "ranked by us", a rank filter, "0 ranked" in a tile |
+| a place in the pool (code: `seed_rank`, `seed_pos_rank`) | "#12 of all 1,952" · "place 3 in this filtered list" | a filtered place shown as the overall one |
 | unavailable (code: `reason` no_table / empty) | "Our prospect board is not available right now." · "Our board for the 2027 class has no rows yet: the seed has not been written." | an empty list, 0 prospects in a tile |
 | the attribution | "College rosters and play data from cfbfastR-data (sportsdataverse), CC BY 4.0" | the data shown without the source |
 <!-- ---- end DY-7 -->
+
+## This year's rookies, by league format (DY-5, the December 2026 redesign; `api/league_lab_api/rookies.py`, `routes/Rookies.svelte`; docs/DYNASTY.md § 4.1)
+
+| Where | Words | Never |
+|---|---|---|
+| the title (code: `class_title`) | "2026 NFL rookies"; the other class is a link: "2027 college prospects →" | "Rookie rankings" for two classes at once |
+| the list's source (code: `board.words`) | "One common list for every league: the source publishes a single rookie ranking (FantasyPros's rookies page). It is not re-ranked for a league's scoring or for superflex." | "superflex rookie rankings", "your league's ranks" |
+| the columns (code: `board.rank_words`) | "#" the row's place · "Avg rank" the mean of the experts' ranks · "Range" the best and worst rank any expert gave | "Rank" and "Spread" with no explanation |
+| availability (code: `availability`) | "free agent" · "rostered" · "not matched to a Sleeper player: ownership not checked" · "this league's rosters are not readable" | an unmatched rookie called available |
+| redraft, a free agent's line | "Free agent · a claim adds +6.5 over the coming weeks, nothing this week" · "Free agent · compare in Waivers" | "move the pick", "trade it" |
+| the engine has nothing for him | "unavailable here. The waiver engine returned its best 50 of 121 moves and he is not in them; that is not the same as no gain." | "+0.0", "no gain" |
+| dynasty, a rostered rookie's line | "Yours, on the taxi squad" · "Team 4, on the bench" | "development" or "contributor" without four scored weeks of lineups |
+| market movement (code: `market.movement`) | "No earlier snapshot yet: values were not recorded before today, and a past price is never rebuilt from today's." | an arrow, "+0", a reconstructed change |
+| Hold / Watch / Explore trade (code: `action_labels`) | "No Hold, Watch or Explore-trade label is given: there is no dated value history to support one." | any such label |
+| no league | "This is the same for every league. Open your league to see who is a free agent there and which rookies are yours." (once) | ownership words; a second invitation |
+
