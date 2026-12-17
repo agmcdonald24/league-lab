@@ -49,27 +49,34 @@ def _directory() -> dict:
     return json.loads((HERE / "players_nfl.json").read_text())
 
 
-def _meta(directory: dict, sid: str) -> dict:
+def _meta(directory: dict, sid: str, *, years_exp: int | None = None) -> dict:
+    """A pick's metadata. ``years_exp`` is written as at the pick (0: a rookie) only where the script knows it — the
+    rookie drafts' picks; elsewhere the key is absent, as in the trimmed house fixtures."""
     p = directory.get(sid) or {}
     pos = "DEF" if sid.isalpha() else p.get("position")
-    return {"first_name": p.get("first_name") or sid, "last_name": p.get("last_name") or "", "position": pos,
-            "team": p.get("team") or (sid if sid.isalpha() else ""), "player_id": sid, "sport": "nfl"}
+    out = {"first_name": p.get("first_name") or sid, "last_name": p.get("last_name") or "", "position": pos,
+           "team": p.get("team") or (sid if sid.isalpha() else ""), "player_id": sid, "sport": "nfl"}
+    if years_exp is not None:
+        out["years_exp"] = str(years_exp)
+    return out
 
 
-def _priced() -> dict[str, float]:
-    """Sleeper id → the fixture value file's superflex value (the players the dynasty league's hits are drawn from)."""
+def _priced() -> tuple[dict[str, float], dict[str, int | None]]:
+    """Sleeper id → the fixture value file's superflex value (the players the dynasty league's hits are drawn from),
+    and Sleeper id → the file's ``draft_year`` (the NFL class the shared draft classification reads by id)."""
     import sys
     sys.path.insert(0, str(HERE.parents[3] / "src"))
     from league_lab import dynasty_values as DV
     os.environ[DV.CSV_ENV] = str(HERE.with_name("ff") / "values.csv")
     DV.reset()
     t = DV.table()
-    out = {}
+    out, year = {}, {}
     for sid in _directory():
         p = t.for_sleeper(sid)
         if p is not None and p.value("sf") is not None:
             out[sid] = float(p.value("sf"))
-    return out
+            year[sid] = p.draft_year
+    return out, year
 
 
 class Season:
@@ -293,16 +300,23 @@ STARTUP_ROUNDS = ["QB", "RB", "WR", "WR", "RB", "QB", "TE", "WR", "RB", "WR", "R
 
 def dynasty() -> None:
     lid, prefix = DYNASTY, "91000000000002"
-    pools, directory, priced = _pools(), _directory(), _priced()
+    pools, directory, (priced, draft_year) = _pools(), _directory(), _priced()
     rng = random.Random(202)
     pos = {s: p for p, v in pools.items() for s in v}
-    # the rookie classes are drawn first so that both hold players the value file prices (the hits) and players it
-    # does not (the market does not list them); the startup takes the rest
+    # the rookie classes are drawn first. A rookie draft's picks are players OF THAT CLASS: every player the value
+    # file prices with that draft_year (the hits are among them — the shared draft classification reads the class by
+    # id from the same file), filled to 48 with players the file does not list (the market dropped them), whose pick
+    # metadata says years_exp 0 as at the pick. No priced player of another class is in a rookie draft. The startup
+    # takes the rest (its picks carry no years_exp: the priced veterans classify it).
     skill = [s for p in ("QB", "RB", "WR", "TE") for s in pools[p]]
     rng.shuffle(skill)
-    with_value = sorted((s for s in skill if s in priced), key=lambda s: -priced[s])
     without = [s for s in skill if s not in priced]
-    classes = {2025: with_value[0:60:2][:28] + without[:20], 2026: with_value[1:60:2][:28] + without[20:40]}
+    classes = {}
+    for i, season in enumerate((2025, 2026)):
+        own = sorted((s for s in skill if s in priced and draft_year.get(s) == season), key=lambda s: -priced[s])[:36]
+        assert len(own) >= 12, f"the value file prices only {len(own)} players of {season}: no 12 hits"
+        classes[season] = own + without[i * 40:i * 40 + 48 - len(own)]
+        assert len(classes[season]) == 48
     used = set(classes[2025]) | set(classes[2026])
     take = {p: [s for s in pools[p] if s not in used] for p in ("QB", "RB", "WR", "TE")}
     rosters: dict[int, list[str]] = {r: [] for r in range(1, 13)}
@@ -333,7 +347,7 @@ def dynasty() -> None:
             rosters[rid].append(sid)
             rate[sid] = BASE[pos[sid]] * rng.uniform(0.3, 0.9)
             rows.append({"draft_id": did, "pick_no": pick_no, "round": rnd, "draft_slot": slot, "roster_id": rid, "picked_by": f"{prefix}{owner:02d}",
-                         "player_id": sid, "is_keeper": None, "metadata": _meta(directory, sid)})
+                         "player_id": sid, "is_keeper": None, "metadata": _meta(directory, sid, years_exp=0)})
         rookie_picks[season] = rows
     s = Season(lid, DYNASTY_SLOTS, rosters, rate, pos, seed=11)
     r = s.rosters
