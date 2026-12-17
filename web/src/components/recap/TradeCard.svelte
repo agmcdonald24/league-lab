@@ -8,13 +8,13 @@
 
   let { t, isYou, sourceWords = "" }: { t: RecapTrade; isYou: (rid: number | null | undefined) => boolean; sourceWords?: string } = $props();
   const open = $state<Record<string, boolean>>({});
-  const state = $derived(t.overall_winner_roster_id != null ? "winner" : t.complete ? "settled" : "open");
+  const outcome = $derived(t.overall_winner_roster_id != null ? "winner" : t.complete ? "settled" : "open");
 </script>
 
-<article class="rounded-md bg-sunken px-3 py-2 text-sm" data-testid="trade-row" data-state={state} data-trade={t.transaction_id}>
+<article class="rounded-md bg-sunken px-3 py-2 text-sm" data-testid="trade-row" data-state={outcome} data-trade={t.transaction_id}>
   <header class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
     <h4 class="ll-label">Week {t.week}</h4>
-    <span class="text-xs font-semibold {state === 'open' ? 'text-ink-3' : 'text-ink-2'}" data-testid="trade-state">{state === "open" ? "Open: not settled" : state === "winner" ? "Ahead so far" : "No winner"}</span>
+    <span class="text-xs font-semibold {outcome === 'open' ? 'text-ink-3' : 'text-ink-2'}" data-testid="trade-state">{outcome === "open" ? "Open: not settled" : outcome === "winner" ? "Ahead so far" : "No winner"}</span>
   </header>
   {#if t.verdict_words}<p class="mt-0.5 text-ink-2" data-testid="trade-verdict">{t.verdict_words}</p>{/if}
   <div class="mt-1.5 grid gap-1.5 sm:grid-cols-2">

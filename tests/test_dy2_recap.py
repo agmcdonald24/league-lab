@@ -259,10 +259,14 @@ def test_trades_read_each_side_apart_and_name_no_winner_while_open():
     assert t["points_leader_roster_id"] == 1
     # the market reading is its own: one priced player; the other side's player and pick are unpriced, never 0
     assert sides[1]["market"]["players_value"] == 5000 and sides[1]["market"]["complete"] is True
-    assert sides[3]["market"]["players_value"] is None and sides[3]["market"]["unpriced"] == ["Rush One", "2027 round 1"]
+    assert sides[3]["market"]["players_value"] is None and sides[3]["market"]["unpriced"] == ["Rush One", "2027 1st (Anvils's)"]
     pick = sides[3]["picks"][0]
     assert (pick["season"], pick["round"], pick["original_roster_id"], pick["previous_owner_roster_id"], pick["owner_roster_id"]) == ("2027", 1, 1, 1, 3)
     assert pick["status"] == "unspent" and pick["priced"] is False and pick["market_estimate"] is None
+    # the pick is read through the pick inventory: its key, its label by the originating team, its chain
+    assert (pick["key"], pick["label"], pick["counted_as"], pick["resolution"]) == ("2027-1-1", "2027 1st (Anvils's)", "pick", None)
+    assert [s["kind"] for s in pick["chain"]["steps"]] == ["origin", "trade", "unspent"] and pick["chain"]["history"] == "complete"
+    assert pick["chain"]["steps"][-1]["holder_confirmed"] is False             # no traded-pick rows were handed over: as of the last trade read
     # an unspent pick and an unpriced player keep the deal open: no value leader, no overall winner
     assert t["complete"] is False and t["value_leader_roster_id"] is None and t["overall_winner_roster_id"] is None
     assert {u["kind"] for u in t["unresolved"]} == {"pick_unspent", "player_unpriced"}
