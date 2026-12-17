@@ -3495,15 +3495,43 @@ export interface Rookie {
   rostered_by_roster_id: number | null;
   rostered_by_team: string | null;
   yours: boolean;
+  // the one availability predicate (rookie_board.availability): null on a reference key (no league, no ownership)
+  availability: RookieAvailability | null;
+  availability_reason: string | null; // identity_unresolved: not_in_id_table | no_sleeper_id; data_unavailable: no_rosters | rosters_empty
+  availability_words: string | null;
+  // in this league, from its own records (null: not read, or not his case — never zero)
+  original_selection: { season: number; draft_id: string; round: number; pick_no: number; pick_in_round: number | null; label: string; roster_id: number | null; team: string | null; is_keeper: boolean } | null;
+  roster_slot: "starter" | "bench" | "taxi" | "reserve" | null; // where he sits on the roster that has him today
+  usage: { starts: number; started_points: number; weeks_rostered: number } | null; // this league's lineups, the scored weeks
+  stage: "contributor" | "spot_starter" | "development" | null; // only when the lineups can carry a label
+  stage_label: string | null;
+  value: number | null; // today's DynastyProcess value in the league's format; null = unpriced
 }
+export interface RookiePart {
+  available: boolean;
+  reason?: string;
+  words?: string;
+}
+export type RookieAvailability = "free" | "rostered" | "identity_unresolved" | "data_unavailable";
+export type RookieCounts = Record<RookieAvailability | "total", number> & { mine: number | null };
 export interface Rookies {
   available: boolean;
-  reason?: "no_board";
+  reason?: "no_board" | "class_not_available";
   words?: string;
   league_id: string;
   league_name?: string;
+  league_format?: "redraft" | "keeper" | "dynasty" | null; // null: no league (a reference key)
   position?: string;
   class_year?: number | null;
+  class_title?: string; // "2026 NFL rookies" · "2027 college prospects (the consensus before the NFL draft)"
+  archived?: boolean; // the kept copy of a class the feed has moved on from
+  classes?: { requested: number | null; on_feed: number | null; feed_stage: string | null; archived: number[] };
+  board?: { common_source: boolean; format_specific: boolean; page: string; ecr_type: string; words: string; league_scoring_label: string; rank_words: { row: string; avg: string; range: string } };
+  eligible_slots?: Record<"QB" | "RB" | "WR" | "TE", string[]> | null;
+  selections?: (RookiePart & { season?: number; drafts?: number; n?: number }) | null;
+  lineups?: (RookiePart & { weeks?: number; through_week?: number; rule_words?: string; stage_supported?: boolean }) | null;
+  market?: (RookiePart & { flavour: string; flavour_words: string; source: string; scrape_date: string | null; date_words: string | null; unit: string; movement: RookiePart }) | null;
+  action_labels?: RookiePart | null; // Hold / Watch / Explore trade: not offered without evidence
   stage?: "pre_draft" | "post_draft" | null;
   stage_words?: string;
   class_words?: string;
@@ -3515,13 +3543,21 @@ export interface Rookies {
   unmapped?: number;
   rostered?: number | null;
   ownership?: boolean;
+  ownership_league?: { league_id: string; league_name: string } | null; // whose rosters the labels are from
+  ownership_readable?: boolean | null;
+  ownership_unreadable_words?: string | null;
+  counts?: RookieCounts | null; // free + rostered + identity_unresolved + data_unavailable = total; mine ⊂ rostered
+  counts_by_position?: Record<"QB" | "RB" | "WR" | "TE", RookieCounts> | null;
   source: DynastySource;
   you?: { roster_id: number; rookies: Rookie[]; n: number } | null;
 }
-export const rookiesPath = (league: string, team: number | null) => `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
+export const rookiesPath = (league: string, team: number | null, classYear: number | null = null) =>
+  `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}${classYear != null ? `&class_year=${classYear}` : ""}`;
 // ---- end DY-5
-// ---- DY-7 (Iteration 39): our prospect board — the next draft class seeded from college production, ranked by hand
-// (GET /api/prospects; api/league_lab_api/prospects.py; the table scripts/hosted_prospects.sql; docs/DYNASTY.md § 4b)
+// ---- DY-7 (Iteration 39; the December 2026 audit): the Prospect Explorer — the next draft class's college production,
+// with our evaluation on top once anything is published (GET /api/prospects; api/league_lab_api/prospects.py; the
+// table scripts/hosted_prospects.sql; docs/DYNASTY.md § 4b). Three datasets, kept apart: production (the seed), our
+// evaluation (published rows only), his declaration.
 export interface Prospect {
   athlete_id: string; // the ESPN athlete id (cfbfastR-data's key)
   name: string;
@@ -3531,13 +3567,13 @@ export interface Prospect {
   level: "FBS" | "FCS" | "other" | null;
   year: number | null;
   year_word: string | null; // SO · JR · SR
-  eligible: string | null; // "yes" | "if redshirted"
+  eligible: string | null; // "yes" | "if redshirted" (from his class year; nobody's declaration is in the seed)
   height_in: number | null;
   height_words: string | null;
   weight_lb: number | null;
   headshot_url: string | null;
   season: number | null;
-  games: number;
+  games: number; // games with a stat row of his: a floor
   pass_cmp: number;
   pass_att: number;
   pass_yds: number;
@@ -3549,20 +3585,27 @@ export interface Prospect {
   rec: number;
   rec_yds: number;
   rec_td: number;
-  points: number | null; // the season's half-PPR points
+  points: number | null; // the season's standardized half-PPR points
   ppg: number | null;
-  seed_rank: number | null;
-  seed_pos_rank: number | null;
-  our_rank: number | null; // null = not ranked by us yet
+  seed_rank: number | null; // production: his place in the whole class by points
+  seed_pos_rank: number | null; // … and within his position
+  points_pos_pctile: number | null; // 0–100: the share of his position he out-produced (points)
+  ppg_pos_pctile: number | null; // … by points per game
+  pos_n: number; // how many of his position are on the page
+  review_status: "unreviewed" | "draft" | "published";
+  evaluated: boolean; // review_status === "published": the only rows whose evaluation is on the page
+  our_rank: number | null;
   tier: string | null;
+  tier_order: number | null;
+  reason: string | null;
+  risk: string | null;
+  reviewed_on: string | null;
   notes: string | null;
+  declaration: "declared" | "returning" | null; // his, not our review's; null = not known
   fp_id: string | null;
   sleeper_id: string | null;
   youtube_id: string | null; // his highlight tape on YouTube (the 11-character id; the page embeds it when his row is opened)
   updated: string | null; // the day a hand column last changed
-  rank: number; // the board's order: our ranks first, then the seed
-  pos_rank: number;
-  ranked: boolean;
   line: string; // the season in a few words
 }
 export interface ProspectSource {
@@ -3580,18 +3623,27 @@ export interface Prospects {
   class_year: number | null;
   season?: number | null;
   position?: string;
-  rows?: Prospect[];
+  rows?: Prospect[]; // the evaluated first (by tier, then the order within it), then the pool in production order
   total?: number;
-  n_ranked?: number;
+  n_evaluated?: number;
+  grades_published?: boolean;
+  evaluated_at?: string | null;
+  evaluated_words?: string | null;
+  editorial_columns?: boolean;
+  tiers?: string[];
+  has_declarations?: boolean;
   by_position?: Record<"QB" | "RB" | "WR" | "TE", number>;
-  by_level?: Record<"FBS" | "FCS" | "other", number>;
+  by_level?: Record<"FBS" | "FCS" | "other" | "unknown", number>;
   seeded_at?: string | null;
   seeded_words?: string | null;
-  ranked_at?: string | null;
-  ranked_words?: string | null;
   method_words?: string;
   scoring_words?: string;
+  basis_words?: string;
+  td_rule?: number;
   caveats?: string[];
+  stat_notes?: { rec_td: string | null; pass_td: string | null; games: string | null };
+  validation?: { date: string; season: number; td_rule: number; against: string; script: string } | null;
+  capital?: { available: boolean; reason: string; words: string }; // the picks I own: unavailable until a pick inventory exists
   source: ProspectSource;
 }
 export const prospectsPath = (classYear: number | null) => `/api/prospects${classYear != null ? `?class_year=${classYear}` : ""}`;

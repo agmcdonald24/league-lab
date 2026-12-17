@@ -3,7 +3,7 @@
 // scroll) → rest of season → our record — at 390 × 844 (phone) and 1300 × 900 (desktop), for a league the database
 // has never seen (the fictional Test League) and for the house leagues. Screenshots: SHOTS_DIR (default e2e/.out).
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DYNASTY, FIXTURE_PASSWORD, SCRUBS, serveFixtures, TEST_LEAGUE } from "./fixtures";
 
@@ -501,107 +501,473 @@ test("Draft: the answer first, a mix bar and a profile per manager, the timing d
 
 // ---- DY-3 (Iteration 39): the Dynasty screen on the recorded answers (web/fixtures/dynasty_<league>.json: the Test
 // League in one QB with team 3, the house dynasty league in superflex with team 12)
-test("Rookies: the class and its stage first, the consensus order, who has each rookie here, your rookies, the filters", async ({ page, isMobile }, info) => {
-  // ---- DY-5 (Iteration 39): the rookie board on the Test League (team 3), from web/fixtures/rookies_<league>.json
-  await page.goto(`/rookies?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("rookies-head")).toContainText("Rookie rankings: the 2026 class");
-  await expect(page.getByTestId("rookies-answer")).toContainText("146 rookies in the experts' consensus order (after the NFL draft: this class as it stands today), from DynastyProcess on 11 Dec 2026.");
-  await expect(page.getByTestId("rookies-answer")).toContainText("are free agents in Test League; you have ");
-  await expect(page.getByTestId("tile-class").getByTestId("stat-value")).toHaveText("2026");
-  await expect(page.getByTestId("tile-ranked").getByTestId("stat-value")).toHaveText("146");
-  await expect(page.getByTestId("tile-ranked")).toContainText("24 QB · 35 RB · 57 WR · 30 TE");
-  await expect(page.getByTestId("rk-row")).toHaveCount(60); // the first 60, then "Show all"
-  await expect(page.getByTestId("rk-row").first()).toContainText("Jeremiyah Love");
-  await expect(page.getByTestId("rk-row").first()).toContainText("RB1");
-  await expect(page.getByTestId("rookies-you")).toBeVisible();
-  await expect(page.getByTestId("sub-rookies")).toBeVisible();
+// ---- DY-5, the December 2026 redesign: this year's NFL rookies, adapted to the league's format. One common list
+// (the source has a single rookie ranking); a redraft league opens on the confirmed free agents with the waiver
+// engine's answer beside each; a dynasty league opens on your rookies and the free stashes; no league shows the list
+// and one invitation. From web/fixtures/rookies_<league>.json and waivers_<league>_<team>_ALL.json.
+const rookiesFx = (name: string) => readFileSync(join(import.meta.dirname, "..", "fixtures", name), "utf8");
+const rkRow = (page: Page, name: string) => page.locator(`[data-testid="rk-row"][data-name="${name}"]`);
+
+test("Rookies, redraft: opens on Available, the waiver engine's lineup change, the link to Waivers with him selected", async ({ context, page, isMobile }, info) => {
+  await context.route(/\/api\/waivers\?/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: rookiesFx(`waivers_${SCRUBS}_2_ALL.json`) }));
+  const want = JSON.parse(rookiesFx(`rookies_${SCRUBS}.json`)) as { counts: Record<string, number>; class_year: number; board: { league_scoring_label: string } };
+  await page.goto(`/rookies?league=${SCRUBS}&team=2`);
+  await expect(page.getByTestId("rookies-head")).toContainText(`${want.class_year} NFL rookies`);
+  await expect(page).toHaveURL(new RegExp(`class=${want.class_year}`)); // the class is explicit once loaded
+  await expect(page.getByTestId("class-next")).toHaveAttribute("href", new RegExp(`^/prospects\\?.*class=${want.class_year + 1}`));
+  await expect(page.getByTestId("rookies-board")).toContainText("One common list");
+  await expect(page.getByTestId("rookies-scoring")).toContainText(want.board.league_scoring_label);
+  // the default is Available: every row a confirmed free agent, and the count on the button is the number of rows
+  await expect(page.getByTestId("rookies-who-free")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("rookies-who-free")).toContainText(String(want.counts.free));
+  await expect(page.locator('[data-testid="rk-row"]:not([data-availability="free"])')).toHaveCount(0);
+  await expect(page.getByTestId("rookies-who-stash")).toHaveCount(0); // no stash view in a redraft league
+  await expect(page.getByTestId("rookies-you")).toHaveCount(0); // no second list of your rookies
+  // both numeric columns are named at every width; the range is in the row's details on a phone
+  await expect(page.getByTestId("rookies-colhead")).toContainText("Avg rank");
+  if (!isMobile) await expect(page.getByTestId("rookies-colhead")).toContainText("Range");
+  await expect(page.getByTestId("rookies-howto")).toContainText("Avg rank");
+  // a rookie the waiver engine has a move for: the lineup change, the starter displaced, the drop, and the link
+  const ej = rkRow(page, "Emmett Johnson");
+  await expect(ej.getByTestId("rk-next")).toContainText("a claim adds +6.5 over the coming weeks, nothing this week");
+  await ej.getByTestId("rk-expand").click();
+  await expect(ej.getByTestId("rk-range")).toContainText("best ");
+  await expect(ej.getByTestId("rk-slots")).toContainText("RB");
+  await expect(ej.getByTestId("rk-claim")).toHaveAttribute("data-available", "true");
+  await expect(ej.getByTestId("rk-claim")).toContainText("your lineup goes from 117.0 to 117.0 (0.0)");
+  await expect(ej.getByTestId("rk-claim")).toContainText("Starter displaced: none");
+  await expect(ej.getByTestId("rk-claim")).toContainText("The drop: Jacory Croskey-Merritt (RB)");
+  await expect(ej.getByTestId("rk-opportunity")).toHaveAttribute("data-available", "false"); // not in the engine's free-agent list: unknown, not 0%
+  await expect(ej.getByTestId("rk-waivers")).toHaveAttribute("href", `/waivers?league=${SCRUBS}&team=2&add=13337`);
   await noSidewaysScroll(page);
-  await shot(page, "rookies", info.project.name);
-  // the position filter and "free agents" are on the screen (one answer holds the whole class)
+  await shot(page, "rookies-redraft", info.project.name);
+  // a rookie the engine lists as a free agent: his recent opportunity
+  const gb = rkRow(page, "Germie Bernard");
+  await gb.getByTestId("rk-expand").click();
+  await expect(gb.getByTestId("rk-opportunity")).toContainText("79% of snaps, 22% of targets over his last three games");
+  // the same rookie, this league's next action: a free agent the engine has no listed move for — unknown, said so
+  const ml = rkRow(page, "Makai Lemon");
+  await expect(ml).toHaveAttribute("data-availability", "free");
+  await expect(ml.getByTestId("rk-next")).toHaveText("Free agent · compare in Waivers");
+  await ml.getByTestId("rk-expand").click();
+  await expect(ml.getByTestId("rk-claim")).toHaveAttribute("data-available", "false");
+  await expect(ml.getByTestId("rk-claim")).toContainText("its best 50 of 121 moves");
+  await expect(ml.getByTestId("rk-value")).toHaveCount(0); // no dynasty market value in a redraft league
+  // a redraft manager is never told to move a rookie pick
+  await expect(page.getByTestId("rookies")).not.toContainText(/rookie pick|move it|trade it/i);
+  // the full board is searchable whatever the filter (Jonah Coleman is rostered, so not in Available)
+  await page.getByTestId("rookies-search").fill("jonah coleman");
+  await expect(page.getByTestId("rk-row")).toHaveCount(1);
+  await expect(page.getByTestId("rk-row")).toHaveAttribute("data-availability", "rostered");
+  await expect(page.getByTestId("rookies-showing")).toContainText("a search looks through the full board");
+  await page.getByTestId("rookies-search").fill("");
+  // the position filter
   await page.getByTestId("rookies-pos-TE").click();
   await expect(page).toHaveURL(/position=TE/);
+  await expect(page.getByTestId("rk-row").first()).toContainText("TE");
+  await page.getByTestId("rookies-who-all").click();
   await expect(page.getByTestId("rk-row")).toHaveCount(30);
-  await expect(page.getByTestId("rk-row").first()).toContainText("TE1");
-  await page.getByTestId("rookies-who-free").click();
-  await expect(page).toHaveURL(/who=free/);
-  const rows = page.getByTestId("rk-row");
-  const n = await rows.count();
-  expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < Math.min(n, 5); i++) await expect(rows.nth(i)).not.toContainText(/^(?!.*(free agent|not on Sleeper yet)).*$/);
-  if (!isMobile) await expect(page.getByTestId("rookies-list")).toContainText("Spread");
 });
 
-test("Prospects: our board for the next class — our ranks first, the seed below, the filters, the method", async ({ page, isMobile }, info) => {
-  // ---- DY-7 (Iteration 39): the prospect board (no league is read), from web/fixtures/prospects.json
-  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("prospects-head")).toContainText("The 2027 class: our board");
-  await expect(page.getByTestId("prospects-answer")).toContainText("5 of 79 prospects ranked by us (last change 16 Dec 2026); the rest sit below them in seed order.");
-  await expect(page.getByTestId("prospects-answer")).toContainText("The seed is the 2026 college season's production, from cfbfastR-data on 16 Dec 2026, not a talent grade.");
-  await expect(page.getByTestId("tile-class").getByTestId("stat-value")).toHaveText("2027");
-  await expect(page.getByTestId("tile-board").getByTestId("stat-value")).toHaveText("79");
-  await expect(page.getByTestId("tile-ranked").getByTestId("stat-value")).toHaveText("5");
-  await expect(page.getByTestId("pr-row")).toHaveCount(60); // the first 60, then "Show all"
-  const rows = page.getByTestId("pr-row");
-  await expect(rows.first()).toContainText("Jackson Gutierrez");
-  await expect(rows.first()).toContainText("tier 1");
-  await expect(rows.first()).toContainText("QB1");
-  await expect(rows.first().locator(".text-accent").first()).toHaveText("1"); // our rank, in the accent color
-  await expect(rows.nth(5)).not.toHaveAttribute("data-ranked"); // the sixth row is the seed's first (the hidden row is gone)
-  await expect(page.locator('[data-testid="pr-row"][data-ranked]')).toHaveCount(5);
-  await expect(page.getByTestId("prospects-howto")).toContainText("Seeded from the 2026 college season");
-  await expect(page.getByTestId("prospects-howto")).toContainText("touchdown catch to the passer only");
-  await expect(page.getByTestId("sub-prospects")).toBeVisible();
+test("Rookies, redraft: when the waiver engine does not answer, the lineup change is unavailable with a retry — the board stays", async ({ page }) => {
+  // serveFixtures has no /api/waivers: the engine's answer fails, only that part of the row says so
+  await page.goto(`/rookies?league=${SCRUBS}&team=2`);
+  const ml = rkRow(page, "Makai Lemon");
+  await ml.getByTestId("rk-expand").click();
+  await expect(ml.getByTestId("rk-claim")).toHaveAttribute("data-available", "false");
+  await expect(ml.getByTestId("rk-claim-retry")).toBeVisible();
+  await expect(page.getByTestId("rookies-waiver-state")).toContainText("unavailable");
+  await expect(ml.getByTestId("rk-range")).toBeVisible();
+  await expect(ml.getByTestId("rk-waivers")).toBeVisible();
+});
+
+test("Rookies, dynasty: opens on your rookies and the free stashes; the count is a filter; value today and no invented movement", async ({ page }, info) => {
+  const want = JSON.parse(rookiesFx(`rookies_${DYNASTY}.json`)) as { counts: Record<string, number> };
+  await page.goto(`/rookies?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("rookies-who-stash")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("rookies-more").click();
+  await expect(page.getByTestId("rk-row")).toHaveCount(want.counts.mine + want.counts.free);
+  await expect(page.getByTestId("rk-group")).toHaveCount(2);
+  await expect(page.getByTestId("rk-group").first()).toContainText(`Your rookies (${want.counts.mine})`);
+  await expect(page.locator('[data-testid="rk-row"][data-availability="identity_unresolved"]')).toHaveCount(0);
+  await expect(page.getByTestId("rookies-you")).toHaveCount(0);
+  // the same rookie as in the redraft league, a different next action: he is yours here, on the taxi squad
+  const ml = rkRow(page, "Makai Lemon");
+  await expect(ml).toHaveAttribute("data-you", "true");
+  await expect(ml.getByTestId("rk-next")).toContainText("Yours, on the taxi squad");
+  await ml.getByTestId("rk-expand").click();
+  await expect(ml.getByTestId("rk-value")).toContainText("1,815 (DynastyProcess, superflex, 11 Dec 2026)");
+  await expect(ml.getByTestId("rk-movement")).toHaveAttribute("data-available", "false");
+  await expect(ml.getByTestId("rk-movement")).toContainText("No earlier snapshot yet");
+  await expect(ml.getByTestId("rk-selection")).toHaveAttribute("data-available", "false"); // no draft recorded for this league
+  await expect(ml.getByTestId("rk-stage")).toHaveAttribute("data-available", "false"); // no lineups recorded: no label
+  await expect(ml.getByTestId("rk-waivers")).toHaveCount(0);
+  await expect(page.getByTestId("rookies-labels-state")).toContainText("No Hold, Watch or Explore-trade label is given");
   await noSidewaysScroll(page);
-  await shot(page, "prospects", info.project.name);
-  // the filters are on the screen (one answer holds the whole board)
-  await page.getByTestId("prospects-who-ranked").click();
-  await expect(page).toHaveURL(/who=ranked/);
-  await expect(page.getByTestId("pr-row")).toHaveCount(5);
-  await page.getByTestId("prospects-who-all").click();
+  await shot(page, "rookies-dynasty", info.project.name);
+  // "your rookies" is a working filter, and the only list of them
+  await page.getByTestId("rookies-who-mine").click();
+  await expect(page).toHaveURL(/who=mine/);
+  await expect(page.getByTestId("rk-row")).toHaveCount(want.counts.mine);
+  await expect(page.locator('[data-testid="rk-row"]:not([data-you="true"])')).toHaveCount(0);
+  await expect(page.getByTestId("rk-group")).toHaveCount(0);
+  await shot(page, "rookies-dynasty-mine", info.project.name);
+});
+
+test("Rookies, no league: the same list, no ownership, one invitation", async ({ context, page }, info) => {
+  await context.route(/\/api\/rookies\?league=ref/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: rookiesFx("rookies_ref_half.json") }));
+  await page.goto("/rookies?league=ref:half");
+  await expect(page.getByTestId("rookies-head")).toContainText("2026 NFL rookies");
+  await expect(page.getByTestId("rookies-invite")).toHaveCount(1);
+  await expect(page.getByTestId("rookies-counts")).toHaveCount(0);
+  await expect(page.getByTestId("rk-next")).toHaveCount(0);
+  await expect(page.getByTestId("rookies-format")).toHaveCount(0);
+  await expect(page.getByTestId("rk-row")).toHaveCount(40);
+  await expect(page.getByTestId("rk-row").first()).toContainText("Jeremiyah Love");
+  await page.getByTestId("rk-row").first().getByTestId("rk-expand").click();
+  await expect(page.getByTestId("rk-detail")).toContainText("Experts' range");
+  await expect(page.getByTestId("rk-value")).toHaveCount(0);
+  await noSidewaysScroll(page);
+  await shot(page, "rookies-no-league", info.project.name);
+});
+
+test("Rookies: a class the source no longer carries and nobody kept is unavailable, with the classes that exist", async ({ context, page }) => {
+  await context.route(/\/api\/rookies\?.*class_year=2024/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ available: false, reason: "class_not_available", league_id: SCRUBS, class_year: 2024, classes: { requested: 2024, on_feed: 2026, feed_stage: "post_draft", archived: [2026] }, words: "The 2024 class is not available here.", source: { name: "DynastyProcess", url: "", date_words: null } }),
+    }),
+  );
+  await page.goto(`/rookies?league=${SCRUBS}&team=2&class=2024`);
+  await expect(page.getByTestId("rookies-unavailable")).toContainText("The 2024 class is not available here.");
+  await expect(page.getByTestId("rookies-other-classes")).toContainText("2026 NFL rookies");
+  await expect(page.getByTestId("rk-row")).toHaveCount(0);
+});
+
+// ---- the December 2026 audit, P0 (availability): Available → Show all passes only confirmed free agents; the summary and
+// the filter read ONE label (the API's `availability`); free + rostered + not matched (+ unreadable) = the class; yours ⊂
+// rostered. One recorded answer per league format (web/fixtures/rookies_<league>.json: the redraft League of Scrubs,
+// the superflex dynasty league).
+const rookieCounts = async (page: Page) => {
+  const c = page.getByTestId("rookies-counts");
+  await expect(c).toBeVisible();
+  const n = async (k: string) => Number((await c.getAttribute(`data-${k}`)) ?? "NaN");
+  return { free: await n("free"), rostered: await n("rostered"), unmatched: await n("unmatched"), unread: await n("unread"), mine: await n("mine"), total: await n("total") };
+};
+for (const [name, lg, team] of [
+  ["redraft (League of Scrubs)", SCRUBS, 2],
+  ["dynasty (Forever Unclean)", DYNASTY, 12],
+] as const) {
+  test(`Rookies availability, ${name}: Available → Show all is only confirmed free agents and the counts reconcile`, async ({ page }) => {
+    const want = JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", `rookies_${lg}.json`), "utf8")) as { counts: Record<string, number>; league_name: string };
+    await page.goto(`/rookies?league=${lg}&team=${team}&who=free&all=1`);
+    const c = await rookieCounts(page);
+    expect(c.free + c.rostered + c.unmatched + c.unread).toBe(c.total);
+    expect(c).toEqual({ free: want.counts.free, rostered: want.counts.rostered, unmatched: want.counts.identity_unresolved, unread: want.counts.data_unavailable, mine: want.counts.mine, total: want.counts.total });
+    expect(c.unmatched).toBeGreaterThan(0); // the fixture has unmatched rookies: the case the audit found counted as free
+    expect(c.mine).toBeLessThanOrEqual(c.rostered);
+    await expect(page.getByTestId("rookies-counts")).toContainText(`In ${want.league_name}`);
+    // the filter: every row free, and as many rows as the summary says
+    await expect(page.getByTestId("rk-row")).toHaveCount(c.free);
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="free"])')).toHaveCount(0);
+    // the unmatched have their own filter, and are never in Available
+    await page.getByTestId("rookies-who-unmatched").click();
+    await expect(page.getByTestId("rk-row")).toHaveCount(c.unmatched);
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="identity_unresolved"])')).toHaveCount(0);
+    await expect(page.getByTestId("rk-row").first()).toContainText("ownership not checked");
+    // yours ⊂ rostered
+    await page.getByTestId("rookies-who-mine").click();
+    await expect(page.getByTestId("rk-row")).toHaveCount(c.mine);
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="rostered"])')).toHaveCount(0);
+  });
+}
+
+test("Rookies: a league switch with a filter on, both ways — a slow answer never restores the other league's ownership", async ({ context, page }) => {
+  // the answer for a league can be held back (registered after serveFixtures: Playwright asks the newest route first)
+  const hold: Record<string, number> = {};
+  await context.route(/\/api\/rookies/, async (route) => {
+    const ms = hold[new URL(route.request().url()).searchParams.get("league") ?? ""] ?? 0;
+    if (ms) await new Promise((r) => setTimeout(r, ms));
+    return route.fallback();
+  });
+  const fx = (lg: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", `rookies_${lg}.json`), "utf8")) as { counts: Record<string, number> };
+  const shows = async (lg: string, name: string) => {
+    await expect(page.getByTestId("rookies-counts")).toContainText(`In ${name}`);
+    await expect(page.getByTestId("rookies-counts")).toHaveAttribute("data-free", String(fx(lg).counts.free));
+    await expect(page).toHaveURL(/who=free/); // the filter survives the switch; the ownership does not
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="free"])')).toHaveCount(0);
+  };
+  for (const [from, fromName, to, toName] of [
+    [SCRUBS, "League of Scrubs", DYNASTY, "Forever Unclean Dynasty"],
+    [DYNASTY, "Forever Unclean Dynasty", SCRUBS, "League of Scrubs"],
+  ] as const) {
+    hold[from] = 0;
+    hold[to] = 0;
+    await page.goto(`/rookies?league=${from}&who=free&all=1`);
+    await shows(from, fromName);
+    // 1. the other league answers slowly: while it loads, nothing of the first league's ownership is on screen
+    hold[to] = 1500;
+    await page.getByTestId("pick-league").selectOption(to);
+    await expect(page).toHaveURL(new RegExp(`league=${to}`));
+    await expect(page.getByTestId("rookies-counts")).toHaveCount(0);
+    await expect(page.getByTestId("rk-row")).toHaveCount(0);
+    // 2. back before it lands: the first league again (its own answer), and the late answer changes nothing
+    await page.getByTestId("pick-league").selectOption(from);
+    await shows(from, fromName);
+    await page.waitForTimeout(2000);
+    await shows(from, fromName);
+    // 3. and the switch itself, once the slow answer is allowed to land: the new league's ownership, the same filter
+    await page.getByTestId("pick-league").selectOption(to);
+    await shows(to, toName);
+  }
+});
+
+// ---- the December 2026 audit: the Prospect Explorer (web/fixtures/prospects.json: nothing published, the screen as it
+// is live) and the board once evaluations are published (prospects_published.json, served by a route of the test's own)
+type ProspectFx = { class_year: number; season: number; total: number; n_evaluated: number; td_rule: number; stat_notes: Record<string, string | null>; rows: { athlete_id: string; name: string; position: string; level: string | null; school: string; seed_rank: number; seed_pos_rank: number; evaluated: boolean; games: number; ppg: number; points: number; rec_td: number; youtube_id: string | null; tier: string | null }[] };
+const prospectFx = (name = "prospects.json") => JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", name), "utf8")) as ProspectFx;
+const serveProspects = async (context: import("@playwright/test").BrowserContext, body: unknown) =>
+  context.route(/\/api\/prospects/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }));
+
+test("Prospect Explorer: nothing published — the class and season in the head, a search for the rank tile, no rank-only filter, labelled ranks, a page at a time", async ({ page, isMobile }, info) => {
+  const fx = prospectFx();
+  expect(fx.n_evaluated).toBe(0);
+  // the dynasty league on screen is full PPR and superflex: the basis stays the standardized half-PPR, and says so
+  await page.goto(`/prospects?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("prospects-head")).toContainText("Prospect Explorer");
+  await expect(page.getByTestId("prospects-meta")).toHaveText(`${fx.class_year} prospects · ${fx.season} college production`);
+  await expect(page.getByTestId("prospects-answer")).toHaveText("Sorted by college points. ISAF grades coming soon.");
+  await expect(page.getByTestId("prospects-basis")).toContainText("standardized half-PPR college points");
+  await expect(page.getByTestId("prospects-basis")).toContainText("not your league's scoring");
+  // P1: with nothing published there is no "ranked by us" tile or filter to answer "No prospect matches"
+  await expect(page.getByTestId("prospects-search")).toBeVisible();
+  await expect(page.getByTestId("tile-evaluated")).toHaveCount(0);
+  await expect(page.getByTestId("prospects-who-evaluated")).toHaveCount(0);
+  await expect(page.getByTestId("prospects-evaluated")).toHaveCount(0);
+  await expect(page.getByTestId("prospects-empty")).toHaveCount(0);
+  await expect(page.getByTestId("tile-pool").getByTestId("stat-value")).toHaveText(String(fx.total));
+  // a page at a time, never the whole class: 40 rows, then 40 more; the method is folded, the caveat beside the sort
+  const rows = page.getByTestId("pr-row");
+  await expect(rows).toHaveCount(40);
+  await expect(page.getByTestId("prospects-more")).toContainText(`40 of ${fx.total} shown`);
+  await expect(page.getByTestId("prospects-howto")).not.toHaveAttribute("open", "");
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  if (isMobile) expect(height, "the phone page is one page of rows, not the class").toBeLessThan(7500);
+  const howtoY = await page.getByTestId("prospects-howto-toggle").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const basisY = await page.getByTestId("prospects-basis").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  expect(basisY, "the scoring basis is above the list, not under it").toBeLessThan(howtoY);
+  if (isMobile) expect(basisY).toBeLessThan(1500);
+  // the first row is the class's first by points, and says which rank is which
+  const first = fx.rows[0];
+  await expect(rows.first()).toContainText(first.name);
+  await expect(rows.first().getByTestId("pr-ranks")).toContainText(`${first.position}${first.seed_pos_rank} · #${first.seed_rank} overall`);
+  await expect(rows.first().getByTestId("pr-view-n")).toHaveText("1");
+  await noSidewaysScroll(page);
+  await shot(page, "prospects-explorer-dynasty", info.project.name);
+  await page.getByTestId("prospects-more").click();
+  await expect(rows).toHaveCount(80);
+  await expect(page).toHaveURL(/n=80/);
+  // the hook for "the capital I own": present, unavailable, with its reason (no pick inventory on this screen yet)
+  await expect(page.getByTestId("prospects-capital")).toHaveAttribute("data-available", "false");
+  await expect(page.getByTestId("prospects-capital")).toContainText("needs a pick inventory");
+  await expect(page.getByTestId("prospects-invite")).toHaveCount(0);
+
+  // the audit's case: FBS receivers — the first visible row is far down the class and high in his position, and says both
+  const fbsWr = fx.rows.filter((x) => x.position === "WR" && x.level === "FBS").sort((a, b) => a.seed_rank - b.seed_rank);
+  await page.getByTestId("prospects-pos-WR").click();
   await page.getByTestId("prospects-level-FBS").click();
+  await expect(page).toHaveURL(/position=WR/);
   await expect(page).toHaveURL(/level=FBS/);
-  const n = await page.getByTestId("pr-row").count();
-  expect(n).toBeGreaterThan(5);
-  expect(n).toBeLessThan(60);
-  for (let i = 0; i < Math.min(n, 5); i++) await expect(page.getByTestId("pr-row").nth(i)).toContainText("(FBS)");
-  await page.getByTestId("prospects-pos-RB").click();
-  await expect(page).toHaveURL(/position=RB/);
-  await expect(page.getByTestId("pr-row").first()).toContainText("RB1");
+  await expect(page).not.toHaveURL(/n=80/); // a filter starts the list again
+  await expect(page.getByTestId("prospects-count")).toHaveAttribute("data-matching", String(fbsWr.length));
+  expect(fbsWr[1].seed_rank).toBeGreaterThan(20);
+  expect(fbsWr[1].seed_pos_rank).toBeGreaterThan(2); // an FCS receiver sits between them: the position rank is the class's
+  for (const [i, w] of fbsWr.slice(0, 2).entries()) {
+    await expect(rows.nth(i)).toContainText(w.name);
+    await expect(rows.nth(i).getByTestId("pr-ranks")).toContainText(`WR${w.seed_pos_rank} · #${w.seed_rank} overall`);
+    await expect(rows.nth(i).getByTestId("pr-view-n")).toHaveText(String(i + 1));
+    await expect(rows.nth(i).getByTestId("pr-within")).toContainText("WRs by points");
+  }
+  // FCS stays one tap away
+  await page.getByTestId("prospects-level-FCS").click();
+  const fcsWr = fx.rows.filter((x) => x.position === "WR" && x.level === "FCS");
+  await expect(page.getByTestId("prospects-count")).toHaveAttribute("data-matching", String(fcsWr.length));
+  await expect(rows.first()).toContainText("(FCS)");
+  await page.getByTestId("prospects-clear").click();
+  await expect(page).not.toHaveURL(/position=|level=/);
+
+  // the search: a player or a school
+  const school = fbsWr[0].school;
+  await page.getByTestId("prospects-search").fill(school.toLowerCase());
+  const atSchool = fx.rows.filter((x) => x.school.toLowerCase().includes(school.toLowerCase()) || x.name.toLowerCase().includes(school.toLowerCase()));
+  await expect(page.getByTestId("prospects-count")).toHaveAttribute("data-matching", String(atSchool.length));
+  await expect(rows.first()).toContainText(school);
+  await page.getByTestId("prospects-search").fill("zzzz-nobody");
+  await expect(page.getByTestId("prospects-empty")).toContainText("No prospect matches these filters.");
+  await page.getByTestId("prospects-clear").click();
+
+  // more filters: games played, points per game, school, class; within-position sort
+  await page.getByTestId("prospects-more-filters").locator("summary").click();
+  await page.getByTestId("prospects-games-10").click();
+  await page.getByTestId("prospects-ppg-20").click();
+  const strict = fx.rows.filter((x) => x.games >= 10 && x.ppg >= 20);
+  await expect(page.getByTestId("prospects-count")).toHaveAttribute("data-matching", String(strict.length));
+  await expect(page.getByTestId("prospects-eligibility-note")).toContainText("Nobody's declaration is in the data yet");
+  await expect(page.getByTestId("prospects-declared")).toHaveCount(0); // no declaration data: no declaration filter
+  await page.getByTestId("prospects-school").selectOption(school);
+  await expect(page).toHaveURL(/school=/);
+  await page.getByTestId("prospects-clear").click();
+  await page.getByTestId("prospects-sort-pos").click();
+  await expect(rows.first().getByTestId("pr-within")).toContainText("ahead of 100%");
+  await expect(page.getByTestId("prospects-basis")).toContainText("Within position");
+  if (!isMobile) await expect(page.getByTestId("prospects-list")).toContainText("Per game");
+  await noSidewaysScroll(page);
+});
+
+test("Prospect Explorer: the watchlist is this device's and the class's own; with no league, one invitation and the same research", async ({ page }, info) => {
+  const fx = prospectFx();
+  await page.goto(`/prospects?league=${SCRUBS}&team=2`);
+  const rows = page.getByTestId("pr-row");
+  await expect(rows).toHaveCount(40);
+  // an empty watchlist is a valid zero: it says so and what to do, not "no prospect matches"
+  await page.getByTestId("prospects-watch-filter").click();
+  await expect(page.getByTestId("prospects-empty")).toContainText(`Your ${fx.class_year} watchlist is empty`);
+  await page.getByTestId("prospects-watch-filter").click();
+  const second = fx.rows[1];
+  await rows.nth(1).getByTestId("pr-watch").click();
+  await expect(rows.nth(1).getByTestId("pr-watch")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("prospects-watch-filter")).toContainText(`My ${fx.class_year} watchlist (1)`);
+  expect(await page.evaluate((k) => localStorage.getItem(k), `ll.prospects.watch.${fx.class_year}`)).toBe(JSON.stringify([second.athlete_id]));
+  expect(await page.evaluate((k) => localStorage.getItem(k), `ll.prospects.watch.${fx.class_year + 1}`)).toBeNull();
+  await page.getByTestId("prospects-watch-filter").click();
+  await expect(page).toHaveURL(/watch=1/);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText(second.name);
+  // it is still there after a reload, and the redraft league changed nothing about the research
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByTestId("prospects-meta")).toHaveText(`${fx.class_year} prospects · ${fx.season} college production`);
+  await shot(page, "prospects-watchlist-redraft", info.project.name);
+  // no league connected: the same pool, one invitation, no "your picks"
+  await page.goto("/prospects?league=ref:half");
+  await expect(page.getByTestId("prospects-head")).toContainText("Prospect Explorer");
+  await expect(rows).toHaveCount(40);
+  await expect(page.getByTestId("prospects-invite")).toHaveCount(1);
+  await expect(page.getByTestId("prospects-invite").getByTestId("invite-open")).toHaveAttribute("href", "/leagues");
+  await expect(page.getByTestId("prospects-capital")).toHaveCount(0);
+  await shot(page, "prospects-no-league", info.project.name);
+});
+
+test("Prospect Explorer: a seed written before both sides of a touchdown pass were credited says so beside the numbers", async ({ context, page }) => {
+  const fx = prospectFx();
+  const note = "undercounted on this seed: the source names one scorer per touchdown pass and only he was credited";
+  await serveProspects(context, { ...fx, td_rule: 1, validation: null, stat_notes: { ...fx.stat_notes, rec_td: note, pass_td: note } });
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&position=WR`);
+  await expect(page.getByTestId("prospects-td-note")).toContainText("undercounted on this seed");
+  await page.getByTestId("pr-row").first().getByTestId("pr-open").click();
+  await expect(page.getByTestId("pr-sheet-stats").locator('[data-stat="rec_td"]')).toContainText("at least");
+  await expect(page.getByTestId("pr-sheet-td-note")).toContainText("undercounted");
+  await page.keyboard.press("Escape");
+  // today's seed (the recorded answer): no such note, a plain count
+  await context.unroute(/\/api\/prospects/);
+  await page.goto(`/prospects?league=${DYNASTY}&team=12&position=WR`);
+  await expect(page.getByTestId("pr-row")).toHaveCount(fx.rows.filter((x) => x.position === "WR").length);
+  await expect(page.getByTestId("prospects-td-note")).toHaveCount(0);
+  await page.getByTestId("pr-row").first().getByTestId("pr-open").click();
+  await expect(page.getByTestId("pr-sheet-stats").locator('[data-stat="rec_td"]')).not.toContainText("at least");
+  await expect(page.getByTestId("pr-sheet-td-note")).toHaveCount(0);
+});
+
+test("Prospect Board: once evaluations are published — N evaluated by tier, then the production pool with its own ranks", async ({ context, page, isMobile }, info) => {
+  const fx = prospectFx("prospects_published.json");
+  await serveProspects(context, fx);
+  await page.goto(`/prospects?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("prospects-head")).toContainText("Prospect Board");
+  await expect(page.getByTestId("prospects-meta")).toHaveText(`${fx.class_year} prospects · ${fx.season} college production`);
+  await expect(page.getByTestId("prospects-answer")).toContainText(`${fx.n_evaluated} evaluated (last reviewed 17 Dec 2026).`);
+  await expect(page.getByTestId("prospects-answer")).toContainText(`The other ${fx.total - fx.n_evaluated} are the production pool`);
+  await expect(page.getByTestId("tile-evaluated").getByTestId("stat-value")).toHaveText(String(fx.n_evaluated));
+  // the evaluated, by tier and the order inside it
+  const ev = page.getByTestId("prospects-evaluated");
+  await expect(ev.getByTestId("pr-row")).toHaveCount(fx.n_evaluated);
+  await expect(ev.getByTestId("pr-tier-head")).toHaveText(["Tier 1", "Tier 2", "Watch"]);
+  const want = fx.rows.filter((x) => x.evaluated);
+  for (const [i, w] of want.entries()) await expect(ev.getByTestId("pr-row").nth(i)).toContainText(w.name);
+  await expect(ev.getByTestId("pr-row").first().getByTestId("pr-reason")).toContainText("Risk:");
+  await expect(ev.getByTestId("pr-row").first().getByTestId("pr-view-n")).toHaveText(""); // no made-up overall number for an evaluated row
+  // the pool: its own heading, production ranks; the first is the class's #1 by points, never "rank 6"
+  const pool = page.getByTestId("prospects-pool");
+  await expect(pool).toContainText("not evaluated");
+  const top = fx.rows.find((x) => !x.evaluated)!;
+  expect(top.seed_rank).toBe(1);
+  await expect(pool.getByTestId("pr-row").first()).toContainText(top.name);
+  await expect(pool.getByTestId("pr-row").first().getByTestId("pr-ranks")).toContainText("#1 overall");
+  await expect(pool.locator('[data-testid="pr-row"][data-evaluated]')).toHaveCount(0);
+  // a draft is not on the page as an evaluation
+  const draft = pool.locator('[data-testid="pr-row"][data-overall="11"]');
+  await expect(draft).toHaveCount(1);
+  await expect(draft.getByTestId("pr-reason")).toHaveCount(0);
+  await noSidewaysScroll(page);
+  await shot(page, "prospects-published", info.project.name);
+  // the filter exists now, and holds only the evaluated
+  await page.getByTestId("prospects-who-evaluated").click();
+  await expect(page).toHaveURL(/who=evaluated/);
+  await expect(page.getByTestId("pr-row")).toHaveCount(fx.n_evaluated);
+  await expect(page.getByTestId("prospects-pool")).toHaveCount(0);
+  // a recorded declaration brings its filter
+  await page.getByTestId("prospects-who-evaluated").click();
+  await page.getByTestId("prospects-more-filters").locator("summary").click();
+  await page.getByTestId("prospects-declared-returning").click();
+  await expect(page.getByTestId("prospects-count")).toHaveAttribute("data-matching", "1");
   if (!isMobile) await expect(page.getByTestId("prospects-list")).toContainText("Per game");
 });
 
-test("Prospects: a tap opens the prospect — his numbers, our note, his highlight tape embedded from YouTube when the row has one", async ({ context, page }, info) => {
+test("Prospects: a tap opens the prospect — his numbers, our evaluation, his highlight tape embedded from YouTube when the row has one", async ({ context, page }, info) => {
   // the tape is never fetched in a test: the embed's frame is aborted (youtube-nocookie.com is the CSP's frame-src)
   await context.route(/youtube-nocookie\.com/, (route) => route.abort());
+  const fx = prospectFx("prospects_published.json");
+  await serveProspects(context, fx);
+  const top = fx.rows[0];
   await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
   const rows = page.getByTestId("pr-row");
-  await expect(rows.first()).toContainText("Jackson Gutierrez");
+  await expect(rows.first()).toContainText(top.name);
   await expect(rows.first().getByTestId("pr-tape")).toBeVisible(); // the row says it has a tape
   await expect(page.locator('[data-testid="pr-row"][data-tape]')).toHaveCount(2);
-  await rows.first().click();
+  await rows.first().getByTestId("pr-open").click();
   const sheet = page.getByTestId("pr-sheet");
   await expect(sheet).toBeVisible();
-  await expect(page).toHaveURL(/player=5220473/);
-  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
+  await expect(page).toHaveURL(new RegExp(`player=${top.athlete_id}`));
+  await expect(page.getByTestId("pr-sheet-name")).toContainText(top.name);
+  await expect(page.getByTestId("pr-sheet-name")).toContainText("Tier 1");
+  await expect(page.getByTestId("pr-sheet-status")).toContainText("Evaluated by ISAF on 2026-12-17");
   await expect(page.getByTestId("pr-sheet-notes")).toContainText("The one we want");
+  await expect(page.getByTestId("pr-sheet-notes")).toContainText("Risk.");
   await expect(page.getByTestId("pr-sheet-tape").locator("iframe")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abcdefghijk");
   await expect(page.getByTestId("pr-sheet-stats")).toContainText("Rushing yards");
-  await expect(page.getByTestId("pr-sheet-stats")).toContainText("1,776");
-  await expect(sheet.getByRole("link", { name: "His ESPN page" })).toHaveAttribute("href", "https://www.espn.com/college-football/player/_/id/5220473");
+  await expect(sheet.getByRole("link", { name: "His ESPN page" })).toHaveAttribute("href", `https://www.espn.com/college-football/player/_/id/${top.athlete_id}`);
   await shot(page, "prospect-sheet", info.project.name);
-  // × closes it and the URL forgets him; a row without a tape says so
+  // the watchlist from the sheet; × closes it and the URL forgets him
+  await page.getByTestId("pr-sheet-watch").click();
+  await expect(page.getByTestId("pr-sheet-watch")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("pr-sheet-close").click();
   await expect(sheet).toBeHidden();
   await expect(page).not.toHaveURL(/player=/);
-  await rows.nth(2).click();
+  await expect(page.getByTestId("prospects-watch-filter")).toContainText("(1)");
+  // an unevaluated player: no tape, no evaluation, and the sheet says so
+  const plain = fx.rows.find((x) => !x.evaluated && !x.youtube_id)!;
+  await page.getByTestId("prospects-pool").getByTestId("pr-row").first().getByTestId("pr-open").click();
   await expect(sheet).toBeVisible();
+  await expect(page.getByTestId("pr-sheet-name")).toContainText(plain.name);
+  await expect(page.getByTestId("pr-sheet-status")).toContainText("Not evaluated by ISAF yet");
   await expect(page.getByTestId("pr-sheet-no-tape")).toHaveText("No highlight tape yet.");
   await expect(page.getByTestId("pr-sheet-tape")).toHaveCount(0);
+  await expect(page.getByTestId("pr-sheet-notes")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   // a link straight to a prospect opens him
-  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=5220473`);
-  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=${top.athlete_id}`);
+  await expect(page.getByTestId("pr-sheet-name")).toContainText(top.name);
 });
 
 test("Recap: the standings first, every section says its basis, the rookie drafts said when none, your rows marked", async ({ page }, info) => {

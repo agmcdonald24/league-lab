@@ -4,8 +4,9 @@
 Reads cfbfastR-data's rosters and play-level stats for a college season (downloaded into the cache directory once a
 week, or the files named by LEAGUE_LAB_CFB_ROSTERS / LEAGUE_LAB_CFB_STATS), builds the seed with
 ``league_lab.prospects.build`` and upserts it into ``prospects.board`` (scripts/hosted_prospects.sql) for the class the
-season feeds (2026 → 2027). **Only the seed columns are written**: a row's hand columns (our_rank, tier, notes, hidden,
-fp_id, sleeper_id) are never touched, and a player who left the source keeps his row. One transaction; a row in
+season feeds (2026 → 2027). **Only the seed columns are written**: a row's hand columns (``HAND_COLS``: the review
+status, tier, order, reason, risk, notes, declaration, hidden, the ids, the tape) are never touched — the statement
+names ``SEED_COLS`` and nothing else — and a player who left the source keeps his row. One transaction; a row in
 ``prospects.seed_runs`` records the run.
 
 The writer is the database owner (the one writer rule, HOSTING.md § 5): the sync runs this once a night after the
@@ -40,6 +41,27 @@ SEED_COLS = ["first_name", "last_name", "name", "position", "school", "conferenc
              "seed_rank", "seed_pos_rank"]
 
 
+# the hand columns of prospects.board (scripts/hosted_prospects.sql): never written here. tests/test_prospects_seed.py
+# holds the two lists apart and the statement to SEED_COLS.
+HAND_COLS = ["review_status", "tier", "tier_order", "reason", "risk", "reviewed_on", "our_rank", "notes", "declaration",
+             "hidden", "fp_id", "sleeper_id", "highlight_url", "updated_at", "updated_by"]
+
+
+def upsert_statement() -> sql.Composed:
+    """The one statement that writes the board: insert the key and the seed columns; on a known key replace the seed
+    columns (and ``seeded_at``) only."""
+    cols = ["class_year", "athlete_id", *SEED_COLS]
+    return sql.SQL(
+        "insert into prospects.board ({cols}) values ({vals}) "
+        "on conflict (class_year, athlete_id) do update set {sets}, seeded_at = now() "
+        "returning (xmax = 0) as inserted"
+    ).format(
+        cols=sql.SQL(", ").join(map(sql.Identifier, cols)),
+        vals=sql.SQL(", ").join(sql.Placeholder() * len(cols)),
+        sets=sql.SQL(", ").join(sql.SQL("{c} = excluded.{c}").format(c=sql.Identifier(c)) for c in SEED_COLS),
+    )
+
+
 def dsn_from_env() -> str | None:
     if os.environ.get("LEAGUE_LAB_HOSTED_ADMIN_URL"):
         return os.environ["LEAGUE_LAB_HOSTED_ADMIN_URL"]
@@ -52,16 +74,7 @@ def dsn_from_env() -> str | None:
 
 def upsert(conn: psycopg.Connection, class_year: int, rows: list[P.Prospect], *, source_files: dict) -> dict:
     """Insert new rows, replace the seed columns of known ones; the hand columns are not named anywhere here."""
-    cols = ["class_year", "athlete_id", *SEED_COLS]
-    stmt = sql.SQL(
-        "insert into prospects.board ({cols}) values ({vals}) "
-        "on conflict (class_year, athlete_id) do update set {sets}, seeded_at = now() "
-        "returning (xmax = 0) as inserted"
-    ).format(
-        cols=sql.SQL(", ").join(map(sql.Identifier, cols)),
-        vals=sql.SQL(", ").join(sql.Placeholder() * len(cols)),
-        sets=sql.SQL(", ").join(sql.SQL("{c} = excluded.{c}").format(c=sql.Identifier(c)) for c in SEED_COLS),
-    )
+    stmt = upsert_statement()
     inserted = updated = 0
     with conn.cursor() as cur:
         for p in rows:

@@ -23,7 +23,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -108,6 +108,198 @@ class Board:
     @property
     def unmapped(self) -> int:
         return sum(1 for r in self.rookies if not r.mapped)
+
+
+# ---- availability in a league (the December 2026 audit, P0): ONE predicate, used by the route's counts and by the
+# screen's filter alike. A rookie is **free** only when his Sleeper id is known and no roster holds it; a rookie whose
+# Sleeper id is not known (not in the id table, or in it without one) is **identity_unresolved** — nobody checked a
+# roster for him, so he is never "available"; when the league's rosters could not be read, or hold nobody yet, every
+# row is **data_unavailable**. The four counts always sum to the class.
+AVAILABILITY = ("free", "rostered", "identity_unresolved", "data_unavailable")
+AVAILABILITY_WORDS = {
+    "free": "free agent",
+    "rostered": "rostered",
+    "identity_unresolved": "not matched to a Sleeper player: ownership not checked",
+    "data_unavailable": "this league's rosters are not readable",
+}
+UNRESOLVED_WORDS = {"not_in_id_table": "not in the id table yet", "no_sleeper_id": "in the id table without a Sleeper id"}
+NO_ROSTERS_WORDS = {"no_rosters": "this league has no rosters to read",
+                    "rosters_empty": "no roster in this league holds a player yet"}
+
+
+def owner_map(rosters: Iterable[Mapping] | None) -> tuple[dict[str, int] | None, str | None]:
+    """(Sleeper id → roster id, None) from a league's rosters; (None, why) when ownership cannot be known."""
+    rosters = list(rosters or [])
+    if not rosters:
+        return None, "no_rosters"
+    owner: dict[str, int] = {}
+    for r in rosters:
+        for p in r.get("players") or []:
+            owner.setdefault(str(p), int(r["roster_id"]))
+    if not owner:
+        return None, "rosters_empty"
+    return owner, None
+
+
+def availability(r: Rookie, owner: Mapping[str, int] | None) -> tuple[str, str | None]:
+    """(label, reason) — the one predicate. ``owner`` None: the league's rosters could not be read."""
+    if owner is None:
+        return "data_unavailable", None
+    if not r.sleeper_id:
+        return "identity_unresolved", ("no_sleeper_id" if r.mapped else "not_in_id_table")
+    return ("rostered" if r.sleeper_id in owner else "free"), None
+
+
+def availability_counts(labels: Iterable[str]) -> dict[str, int]:
+    out = {k: 0 for k in AVAILABILITY}
+    n = 0
+    for lab in labels:
+        out[lab] += 1
+        n += 1
+    out["total"] = n
+    return out
+
+
+# ---- a rookie in a league beyond "who has him" (the December 2026 audit, § 3): where he was drafted here, where he
+# sits on the roster that has him, and how much his teams have actually started him. All of it is read from the
+# league's own records (draft picks, rosters, weekly lineups) by Sleeper id; nothing is estimated.
+def original_selections(drafts: Iterable[Mapping], picks: Mapping[str, Iterable[Mapping]], class_year: int | None) -> dict[str, dict]:
+    """Sleeper id → his selection in this league's draft(s) of the class's season: {season, draft_id, round, pick_no,
+    pick_in_round, label ("1.03"), roster_id}. Only completed drafts of ``class_year``; the first selection wins (a
+    player is drafted once per league season). Keepers are selections too (``is_keeper`` kept)."""
+    out: dict[str, dict] = {}
+    for d in drafts:
+        if not isinstance(d, Mapping) or str(d.get("status") or "") != "complete":
+            continue
+        try:
+            season = int(d.get("season"))
+        except (TypeError, ValueError):
+            continue
+        if class_year is None or season != class_year:
+            continue
+        did = str(d.get("draft_id") or "")
+        teams = int((d.get("settings") or {}).get("teams") or 0)
+        for p in picks.get(did, []) or []:
+            sid = str(p.get("player_id") or "")
+            try:
+                rnd, no = int(p.get("round")), int(p.get("pick_no"))
+            except (TypeError, ValueError):
+                continue
+            if not sid or sid in out:
+                continue
+            in_round = ((no - 1) % teams + 1) if teams else None
+            rid = p.get("roster_id")
+            out[sid] = {"season": season, "draft_id": did, "round": rnd, "pick_no": no, "pick_in_round": in_round,
+                        "label": f"{rnd}.{in_round:02d}" if in_round else f"round {rnd}",
+                        "roster_id": int(rid) if rid is not None else None, "is_keeper": bool(p.get("is_keeper"))}
+    return out
+
+
+ROSTER_SLOT_WORDS = {"starter": "in the starting lineup", "bench": "on the bench", "taxi": "on the taxi squad",
+                     "reserve": "on injured reserve"}
+
+
+def roster_slots(rosters: Iterable[Mapping]) -> dict[str, str]:
+    """Sleeper id → where he sits on the roster that has him today: starter | taxi | reserve | bench."""
+    out: dict[str, str] = {}
+    for r in rosters or []:
+        taxi, res = set(map(str, r.get("taxi") or [])), set(map(str, r.get("reserve") or []))
+        starters = set(map(str, r.get("starters") or []))
+        for p in map(str, r.get("players") or []):
+            out.setdefault(p, "taxi" if p in taxi else "reserve" if p in res else "starter" if p in starters else "bench")
+    return out
+
+
+def lineup_usage(weeks: Mapping[int, Iterable[Mapping]], ids: Iterable[str]) -> tuple[dict[str, dict], int]:
+    """(Sleeper id → {starts, started_points, weeks_rostered}, weeks with lineups) over the scored weeks' matchups.
+    A week where no roster has a starter recorded is not a week with lineups (unknown, not "nobody started")."""
+    want = set(ids)
+    out = {i: {"starts": 0, "started_points": 0.0, "weeks_rostered": 0} for i in want}
+    n = 0
+    for _, entries in sorted(weeks.items()):
+        entries = [e for e in entries or [] if isinstance(e, Mapping)]
+        if not any(e.get("starters") for e in entries):
+            continue
+        n += 1
+        for e in entries:
+            starters = set(map(str, e.get("starters") or []))
+            pts = e.get("players_points") or {}
+            for p in set(map(str, e.get("players") or [])) & want:
+                out[p]["weeks_rostered"] += 1
+                if p in starters:
+                    out[p]["starts"] += 1
+                    out[p]["started_points"] = round(out[p]["started_points"] + float(pts.get(p) or 0.0), 2)
+    return out, n
+
+
+MIN_WEEKS_FOR_STAGE = 4
+STAGE_RULE_WORDS = (f"From this league's own lineups: a contributor started in at least half of the scored weeks "
+                    f"(with at least {MIN_WEEKS_FOR_STAGE} weeks of lineups), a spot starter in fewer, a development "
+                    f"player in none.")
+
+
+def development_stage(usage: Mapping | None, weeks: int) -> str | None:
+    """contributor | spot_starter | development — or None when the lineups cannot support a label."""
+    if usage is None or weeks < MIN_WEEKS_FOR_STAGE:
+        return None
+    if usage["starts"] * 2 >= weeks:
+        return "contributor"
+    return "spot_starter" if usage["starts"] else "development"
+
+
+# ---- the class stays put when the feed rolls over: each read of the feed leaves the rookie rows of the class it
+# carries in the cache directory (``rookie_board/<class>.csv``, the feed's own columns), so ``?class_year=`` can still
+# answer for a class the feed has moved on from — labelled with the date it was last seen, never re-ranked.
+ARCHIVE_DIR = "rookie_board"
+
+
+def archive_path(class_year: int) -> Path:
+    return cache_dir() / ARCHIVE_DIR / f"{int(class_year)}.csv"
+
+
+def archived_classes() -> list[int]:
+    d = cache_dir() / ARCHIVE_DIR
+    return sorted(int(f.stem) for f in d.glob("*.csv") if f.stem.isdigit()) if d.is_dir() else []
+
+
+def archive(b: Board) -> Path | None:
+    """Keep the feed's rookie rows for the class ``b`` carries. Returns the file, or None (no class, no file, no disk)."""
+    if b.path is None or b.class_year is None or not b.rookies:
+        return None
+    try:
+        with b.path.open(newline="", encoding="utf-8") as fh:
+            rd = csv.DictReader(fh)
+            rows = [r for r in rd if (_str(r.get("ecr_type")) or "") == ECR_TYPE]
+            cols = rd.fieldnames or []
+        out = archive_path(b.class_year)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(".tmp")
+        with tmp.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        tmp.replace(out)
+        return out
+    except OSError:
+        return None
+
+
+def board_for(class_year: int | None) -> tuple[Board, bool]:
+    """(the board for the class asked, archived?) — the feed's when it carries that class (or none was asked); else the
+    kept copy of that class; else an empty board (the caller says the class is not available)."""
+    feed = table()
+    if class_year is None or feed.class_year == class_year:
+        return feed, False
+    f = archive_path(class_year)
+    if f.exists():
+        try:
+            b = read(f)
+            if b.class_year != class_year:              # the kept rows say another class: never shown under this one
+                b = Board(loaded_at=time.time())
+            return b, True
+        except (OSError, ValueError):
+            pass
+    return Board(loaded_at=time.time()), True
 
 
 def class_of(scrape_date: str | None, fa_share: float | None) -> tuple[int | None, str | None]:
@@ -225,6 +417,7 @@ def table(*, refresh: bool = False) -> Board:
             held.loaded_at = time.time()
             return held
         _board = read(p)
+        archive(_board)
         return _board
 
 

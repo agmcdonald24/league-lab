@@ -8,10 +8,17 @@
 --   * seed columns — the script's. Name, school, class year, position, height and weight, the season's counting stats,
 --     the half-PPR points, the seed rank. The script replaces them on every run (upsert on the key) and touches nothing
 --     else; a player who leaves the source stays (his hand columns may hold work) with the seed he had.
---   * hand columns — Andrew's, in DataGrip as the database owner: our_rank, tier, notes, hidden, fp_id, sleeper_id,
---     highlight_url (a YouTube link to his tape, embedded on the page when a row is opened).
---     The script never writes them. `updated_at` moves by trigger when one of them changes, so the page can say when
---     the board was last ranked. `hidden` takes a row off the page without deleting it.
+--   * hand columns — Andrew's, in DataGrip as the database owner. The script never writes them (tests/test_prospects_seed.py
+--     holds it to that), so a stats refresh cannot overwrite a note:
+--       the evaluation   review_status ('unreviewed' → 'draft' → 'published': only a published row's evaluation is on
+--                        the page), tier, tier_order (the order within the tier, optional), reason (why, one or two
+--                        sentences), risk (what could go wrong), reviewed_on (the day we looked), our_rank (an optional
+--                        overall order among the published), notes (longer words);
+--       about him        declaration ('declared' | 'returning'; null = not known — his eligibility, kept apart from
+--                        whether WE have reviewed him), fp_id, sleeper_id, highlight_url (a YouTube link to his tape);
+--       the page         hidden (true takes the row off the page without deleting it).
+--     The key (class_year, athlete_id) is the class and the stable player id (ESPN's athlete id); position is the
+--     seed's. `updated_at` moves by trigger when a hand column changes, never on the seed's upsert.
 --
 -- The schema `prospects` is NOT one the sync replaces: scripts/sync_to_hosted.sh drops and restores analytics,
 -- analytics_seeds and ops only, then runs this file — so the rows survive every nightly. The read-only app role gets
@@ -89,12 +96,44 @@ alter table prospects.board add column if not exists highlight_url text;
 alter table prospects.board drop constraint if exists board_highlight;
 alter table prospects.board add constraint board_highlight check (highlight_url is null or (length(highlight_url) <= 200 and
   highlight_url ~ '^(https://(www\.|m\.)?(youtube\.com|youtu\.be)/|[A-Za-z0-9_-]{11}$)'));
+-- columns added for the editorial layer (the December 2026 audit): the same shape on an older table. All additive, all
+-- nullable or defaulted; none is a seed column.
+alter table prospects.board add column if not exists tier_order int;
+alter table prospects.board add column if not exists reason text;
+alter table prospects.board add column if not exists risk text;
+alter table prospects.board add column if not exists reviewed_on date;
+alter table prospects.board add column if not exists declaration text;
+do $$
+begin
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'prospects' and table_name = 'board' and column_name = 'review_status') then
+    alter table prospects.board add column review_status text not null default 'unreviewed';
+    -- once, as the column arrives: a row ranked by hand before there was a status was on the page, so it stays there
+    update prospects.board set review_status = 'published' where our_rank is not null;
+  end if;
+end $$;
+alter table prospects.board drop constraint if exists board_tier_order;
+alter table prospects.board add constraint board_tier_order check (tier_order is null or tier_order >= 1);
+alter table prospects.board drop constraint if exists board_reason_len;
+alter table prospects.board add constraint board_reason_len check (reason is null or length(reason) <= 400);
+alter table prospects.board drop constraint if exists board_risk_len;
+alter table prospects.board add constraint board_risk_len check (risk is null or length(risk) <= 400);
+alter table prospects.board drop constraint if exists board_review_status;
+alter table prospects.board add constraint board_review_status check (review_status in ('unreviewed', 'draft', 'published'));
+alter table prospects.board drop constraint if exists board_declaration;
+alter table prospects.board add constraint board_declaration check (declaration is null or declaration in ('declared', 'returning'));
 create index if not exists board_class_order on prospects.board (class_year, hidden, our_rank, seed_rank);
 drop index if exists prospects.board_our_rank_once;   -- ranks may tie: a hand edit that swaps two rows must not fail half way
 
 comment on table prospects.board is
-  'Our board for the next NFL draft class (Iteration 39, DY-7): seed columns from college production (the script''s), hand columns ours (our_rank, tier, notes, hidden, fp_id, sleeper_id, highlight_url). The page reads it; the owner edits it.';
+  'Our board for the next NFL draft class (Iteration 39, DY-7): seed columns from college production (the script''s), hand columns ours (review_status, tier, tier_order, reason, risk, reviewed_on, our_rank, notes, declaration, hidden, fp_id, sleeper_id, highlight_url). The page reads it; the owner edits it.';
 comment on column prospects.board.our_rank is 'Our order; ties allowed (then the seed order). null = not ranked: the page shows him in seed order after the ranked.';
+comment on column prospects.board.review_status is 'unreviewed | draft | published. Only a published row''s tier, order, reason, risk, rank and notes are on the page; the page counts the published as "N evaluated" and lists everyone else in production order.';
+comment on column prospects.board.tier_order is 'The order within the tier, optional (1 first). Rows of a tier without one follow, by our_rank then production.';
+comment on column prospects.board.reason is 'Why he is in this tier, in a sentence or two. At most 400 characters.';
+comment on column prospects.board.risk is 'What could go wrong, in a sentence or two. At most 400 characters.';
+comment on column prospects.board.reviewed_on is 'The day we last looked at him.';
+comment on column prospects.board.declaration is 'declared | returning; null = not known. His eligibility, not our review: a declared player can be unreviewed.';
 comment on column prospects.board.notes is 'Plain words, shown on the page. At most 2000 characters.';
 comment on column prospects.board.hidden is 'true takes the row off the page; the row stays.';
 comment on column prospects.board.highlight_url is 'A YouTube link to his highlight tape (youtube.com/watch?v=…, youtu.be/…, a Short) or the 11-character video id. The page embeds it when his row is opened. Nothing else.';
@@ -105,7 +144,10 @@ begin
   if new.our_rank is distinct from old.our_rank or new.tier is distinct from old.tier
      or new.notes is distinct from old.notes or new.hidden is distinct from old.hidden
      or new.fp_id is distinct from old.fp_id or new.sleeper_id is distinct from old.sleeper_id
-     or new.highlight_url is distinct from old.highlight_url then
+     or new.highlight_url is distinct from old.highlight_url
+     or new.tier_order is distinct from old.tier_order or new.reason is distinct from old.reason
+     or new.risk is distinct from old.risk or new.reviewed_on is distinct from old.reviewed_on
+     or new.review_status is distinct from old.review_status or new.declaration is distinct from old.declaration then
     new.updated_at := now();
     if new.updated_by is not distinct from old.updated_by then
       new.updated_by := current_user;

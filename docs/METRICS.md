@@ -6594,3 +6594,20 @@ shrunk line) — and the record from week 5 is the test that does not favour Sle
 the code before the candidates, one with the candidates' code and the switch unset — gave the same hashes on all seven
 tables (`ops.projections` 19,364 rows `89937d40…`, `projection_lines` 9,234 `08e5cae5…`, `projection_ranges` 46,170
 `7144af5a…`, `kd_lines` 1,088 `58fe5f8a…`; the three live overlays empty).
+
+## Rookies and prospects: the December 2026 corrections (2026-12-17; docs/DYNASTY.md § 4.1, § 4b.1)
+
+* **`rookie_availability` v1.0** (`league_lab.rookie_board.availability`; `/api/rookies` rows). A label, not a rate:
+  `free` (a Sleeper id, and no roster of the open league holds it), `rostered`, `identity_unresolved` (no Sleeper id:
+  no roster was checked), `data_unavailable` (the league's rosters hold no players). Counts are tallies of the label
+  over the class (or the class at one position) and sum to its size. Unknown is never free.
+* **`prospect_college_points` v2.0** (`league_lab.prospects`; was v1.0). Half-PPR points from the play file, one basis
+  for every league. v2.0 changes the touchdown-pass rule only (TD rule 2): on a completed pass whose
+  `touchdown_player_id` is the passer or the receiver, both are credited. v1.0 credited only the named player, which
+  undercounted receiving touchdowns (1,022 against ESPN's 2,828 on the shared 2026 games) and passing touchdowns
+  (1,754 against 2,829). v2.0: 2,759 and 2,770. Yards and catches are unchanged. A seed's version is stored
+  (`seed_runs.source.td_rule`) and the API words the caveat by it.
+* **`prospect_position_percentile` v1.0** (`api/league_lab_api/prospects._percentiles`; `points_pos_pctile`,
+  `ppg_pos_pctile`, `pos_n`). The share of the visible pool at his position with points (or points per game) at or
+  below his, 0–100; denominator the pool at that position in the class (`pos_n`), never the filtered list. NULL when
+  the value is NULL.

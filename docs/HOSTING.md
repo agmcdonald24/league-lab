@@ -1096,6 +1096,9 @@ nothing else on the site writes them:
 | `hidden` | true takes him off the page; the row stays |
 | `fp_id`, `sleeper_id` | his FantasyPros id (when the rookie page has him) and Sleeper id (after the NFL draft): the links to the other boards, by hand, never guessed from a name |
 | `highlight_url` | his highlight tape: a YouTube link pasted as is (`https://www.youtube.com/watch?v=…`, `https://youtu.be/…`, a Short) or the 11-character video id. A tap on his row opens him on the page with the tape embedded (from youtube-nocookie.com, loaded only when opened). Only YouTube is accepted: the table refuses any other link, and the page is given the video id, never the link |
+| `review_status` | `unreviewed` (the default), `draft`, or `published`. **Only a `published` row's rank, tier, note, reason and risk reach the page**; until one row is published the page is the Prospect Explorer and says grades are coming (added 2026-12-17; rows that already had an `our_rank` when the column was added were set to `published`) |
+| `tier_order`, `reason`, `risk`, `reviewed_on` | his place within the tier; why he is there and what could go wrong, in plain words; the day you last looked (added 2026-12-17) |
+| `declaration` | `declared` or `returning`; empty = not known — nothing fills it but you; the page offers a declaration filter only once a row has one (added 2026-12-17) |
 
 `updated_at` and `updated_by` move by trigger. The page reads the table every five minutes (the API's memo), so an
 edit shows within five minutes. The seed columns (name, school, stats, `seed_rank` …) are rewritten each night: a

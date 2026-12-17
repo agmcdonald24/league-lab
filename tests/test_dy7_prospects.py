@@ -42,18 +42,31 @@ def test_eligibility_and_level_words(seed):
 def test_the_play_files_crediting_rules(seed):
     by = {p.name: p for p in seed}
     qb = by["Avery Stone"]
-    # 7 completions + 2 incompletions per game over 3 games, 2 interceptions, a touchdown pass per game
-    assert (qb.pass_cmp, qb.pass_att, qb.pass_yds, qb.pass_td, qb.pass_int, qb.games) == (21, 27, 432, 3, 2, 3)
-    assert qb.points == pytest.approx(432 * 0.04 + 3 * 4 - 2 * 2) and qb.ppg == pytest.approx(qb.points / 3, abs=0.01)
+    # 7 completions + 2 incompletions per game over 3 games (+ the lateral play), 2 interceptions, a touchdown pass per game
+    assert (qb.pass_cmp, qb.pass_att, qb.pass_yds, qb.pass_td, qb.pass_int, qb.games) == (22, 28, 437, 3, 2, 3)
+    assert qb.points == pytest.approx(437 * 0.04 + 3 * 4 - 2 * 2) and qb.ppg == pytest.approx(qb.points / 3, abs=0.01)
     rb = by["Finn Hollis"]
     assert (rb.rush_att, rb.rush_yds, rb.rush_td, rb.rec) == (21, 174, 3, 0)
     assert rb.points == pytest.approx(174 * 0.1 + 3 * 6)
+    # a touchdown pass is one for the passer AND the receiver, whichever of the two the row names as the scorer
     te = by["Ezra Pine"]
-    assert (te.rec, te.rec_yds, te.rec_td) == (6, 87, 3)                      # the receiving touchdown names him
-    # the receiver of the touchdown passes is not named on those rows: Rowan has 5 catches per game and no touchdown
+    assert (te.rec, te.rec_yds, te.rec_td) == (6, 87, 3)                      # the row names him
     rowan = by["Beck Rowan"]
-    assert (rowan.rec, rowan.rec_yds, rowan.rec_td) == (15, 360, 0)
-    assert any("touchdown catch to the passer" in c for c in P.CAVEATS)
+    assert (rowan.rec, rowan.rec_yds, rowan.rec_td) == (18, 387, 3)           # the row names his passer
+    everyone = {p.name: p for p in P.build(ROSTERS, STATS, season=2026, min_points=0)}
+    assert everyone["Gray Ashby"].pass_td == 3                                # ... and Pine's passer has his three
+    # the lateral: a touchdown for the back who scored, for neither the passer nor the receiver (and not a rushing one)
+    assert by["Cole Marsh"].rush_td == 3 and qb.pass_td == 3
+    assert any("we credit both" in c for c in P.CAVEATS) and P.SOURCE["td_rule"] == P.TD_RULE == 2
+    assert any("undercounted" in c for c in P.caveats_for(1)) and P.caveats_for(None) == P.caveats_for(1)
+    assert P.caveats_for(2) == P.CAVEATS and not any("undercounted" in c for c in P.CAVEATS)
+
+
+def test_a_transfer_is_one_row_at_the_school_his_stats_are_for(seed):
+    # Pine is on two rosters (Lakeside first in the file); every stat row of his is Harbor State's
+    pine = [p for p in seed if p.athlete_id == "1005"]
+    assert len(pine) == 1 and pine[0].school == "Harbor State" and pine[0].level == "FCS"
+    assert len({p.athlete_id for p in seed}) == len(seed)
 
 
 def test_the_floor_and_the_order():
