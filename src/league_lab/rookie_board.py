@@ -23,7 +23,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -108,6 +108,56 @@ class Board:
     @property
     def unmapped(self) -> int:
         return sum(1 for r in self.rookies if not r.mapped)
+
+
+# ---- availability in a league (the December 2026 audit, P0): ONE predicate, used by the route's counts and by the
+# screen's filter alike. A rookie is **free** only when his Sleeper id is known and no roster holds it; a rookie whose
+# Sleeper id is not known (not in the id table, or in it without one) is **identity_unresolved** — nobody checked a
+# roster for him, so he is never "available"; when the league's rosters could not be read, or hold nobody yet, every
+# row is **data_unavailable**. The four counts always sum to the class.
+AVAILABILITY = ("free", "rostered", "identity_unresolved", "data_unavailable")
+AVAILABILITY_WORDS = {
+    "free": "free agent",
+    "rostered": "rostered",
+    "identity_unresolved": "not matched to a Sleeper player: ownership not checked",
+    "data_unavailable": "this league's rosters are not readable",
+}
+UNRESOLVED_WORDS = {"not_in_id_table": "not in the id table yet", "no_sleeper_id": "in the id table without a Sleeper id"}
+NO_ROSTERS_WORDS = {"no_rosters": "this league has no rosters to read",
+                    "rosters_empty": "no roster in this league holds a player yet"}
+
+
+def owner_map(rosters: Iterable[Mapping] | None) -> tuple[dict[str, int] | None, str | None]:
+    """(Sleeper id → roster id, None) from a league's rosters; (None, why) when ownership cannot be known."""
+    rosters = list(rosters or [])
+    if not rosters:
+        return None, "no_rosters"
+    owner: dict[str, int] = {}
+    for r in rosters:
+        for p in r.get("players") or []:
+            owner.setdefault(str(p), int(r["roster_id"]))
+    if not owner:
+        return None, "rosters_empty"
+    return owner, None
+
+
+def availability(r: Rookie, owner: Mapping[str, int] | None) -> tuple[str, str | None]:
+    """(label, reason) — the one predicate. ``owner`` None: the league's rosters could not be read."""
+    if owner is None:
+        return "data_unavailable", None
+    if not r.sleeper_id:
+        return "identity_unresolved", ("no_sleeper_id" if r.mapped else "not_in_id_table")
+    return ("rostered" if r.sleeper_id in owner else "free"), None
+
+
+def availability_counts(labels: Iterable[str]) -> dict[str, int]:
+    out = {k: 0 for k in AVAILABILITY}
+    n = 0
+    for lab in labels:
+        out[lab] += 1
+        n += 1
+    out["total"] = n
+    return out
 
 
 def class_of(scrape_date: str | None, fa_share: float | None) -> tuple[int | None, str | None]:

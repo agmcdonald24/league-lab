@@ -20,6 +20,7 @@ from .conftest import SLEEPER_FIXTURES
 ROUTE = "/api/rookies"
 TEST_LEAGUE = "9000000000000000001"
 DYNASTY = "1321941740235550720"
+SCRUBS = "1389709692405551104"
 FF = SLEEPER_FIXTURES.with_name("ff")
 
 
@@ -94,9 +95,95 @@ def test_no_file_says_so(client, monkeypatch, tmp_path):
     assert d["available"] is False and d["reason"] == "no_board" and d["words"] == RK.NO_BOARD_WORDS
 
 
+# ---- the December 2026 audit, P0 (availability): one predicate, labelled on every row; the counts reconcile
+def _by_label(rows: list[dict]) -> dict[str, int]:
+    out = {k: 0 for k in RB.AVAILABILITY}
+    for x in rows:
+        out[x["availability"]] += 1
+    return out
+
+
+@pytest.mark.parametrize(("league", "team", "fmt"), [(SCRUBS, 2, "redraft"), (DYNASTY, 12, "dynasty"), (TEST_LEAGUE, 3, "redraft")])
+def test_availability_is_one_predicate_and_the_counts_reconcile(client, league, team, fmt):
+    d = client.get(ROUTE, params={"league": league, "team": team}).json()
+    c, rows = d["counts"], d["rows"]
+    assert d["ownership_league"] == {"league_id": league, "league_name": d["league_name"]}
+    assert {x["availability"] for x in rows} <= set(RB.AVAILABILITY)
+    # the summary and the filter are the same thing: the counts ARE the labels counted
+    assert {k: c[k] for k in RB.AVAILABILITY} == _by_label(rows)
+    assert c["free"] + c["rostered"] + c["identity_unresolved"] + c["data_unavailable"] == c["total"] == d["n_rookies"] == 146
+    # free = a known Sleeper id on no roster; nobody without a Sleeper id is ever free
+    for x in rows:
+        if x["availability"] == "free":
+            assert x["sleeper_id"] and x["rostered_by_roster_id"] is None and x["availability_words"] == "free agent"
+        elif x["availability"] == "rostered":
+            assert x["sleeper_id"] and x["rostered_by_roster_id"] is not None and x["rostered_by_team"]
+        elif x["availability"] == "identity_unresolved":
+            assert not x["sleeper_id"] and x["rostered_by_roster_id"] is None
+            assert x["availability_reason"] in ("not_in_id_table", "no_sleeper_id") and "not checked" in x["availability_words"]
+    # yours ⊂ rostered
+    mine = [x for x in rows if x["yours"]]
+    assert c["mine"] == d["you"]["n"] == len(mine) <= c["rostered"] and all(x["availability"] == "rostered" for x in mine)
+    # the per-position counts reconcile to the class
+    for k in (*RB.AVAILABILITY, "total", "mine"):
+        assert sum(p[k] for p in d["counts_by_position"].values()) == c[k]
+    assert d["rostered"] == c["rostered"] and c["data_unavailable"] == 0
+
+
+def test_the_audits_snapshot_shape_on_both_leagues(client):
+    """The fixtures' own numbers (the audit's 104/63 free were the screen's, a day earlier, with the four rookies the id
+    table knows without a Sleeper id still counted free): 33 not in the id table + 4 without a Sleeper id = 37 unresolved
+    in both leagues — identity is the board's, not the league's."""
+    los = client.get(ROUTE, params={"league": SCRUBS}).json()["counts"]
+    dyn = client.get(ROUTE, params={"league": DYNASTY}).json()["counts"]
+    assert los["identity_unresolved"] == dyn["identity_unresolved"] == 37
+    assert (los["free"], los["rostered"]) == (103, 6) and (dyn["free"], dyn["rostered"]) == (61, 48)
+    assert los["mine"] is None                                  # no team asked: nobody's "yours"
+    rows = client.get(ROUTE, params={"league": DYNASTY}).json()["rows"]
+    reasons = [x["availability_reason"] for x in rows if x["availability"] == "identity_unresolved"]
+    assert reasons.count("not_in_id_table") == 33 and reasons.count("no_sleeper_id") == 4
+
+
+def test_the_position_filter_keeps_the_class_counts_and_yours(client):
+    whole = client.get(ROUTE, params={"league": DYNASTY, "team": 12}).json()
+    te = client.get(ROUTE, params={"league": DYNASTY, "team": 12, "position": "TE"}).json()
+    assert te["counts"] == whole["counts"] and te["you"] == whole["you"]
+    assert _by_label(te["rows"]) == {k: te["counts_by_position"]["TE"][k] for k in RB.AVAILABILITY}
+
+
+def test_unreadable_rosters_make_every_row_data_unavailable(client, monkeypatch):
+    from league_lab import anyleague as A
+    cl = A.sleeper()
+    real = cl.rosters
+    monkeypatch.setattr(type(cl), "rosters", lambda self, lid: [dict(r, players=None) for r in real(lid)])
+    RK.clear()
+    d = client.get(ROUTE, params={"league": SCRUBS, "team": 2}).json()
+    c = d["counts"]
+    assert c["data_unavailable"] == c["total"] == 146 and c["free"] == c["rostered"] == c["mine"] == 0
+    assert d["ownership_readable"] is False and d["ownership_unreadable_words"] == RB.NO_ROSTERS_WORDS["rosters_empty"]
+    assert d["rostered"] is None and all(x["availability_words"] == RB.NO_ROSTERS_WORDS["rosters_empty"] for x in d["rows"])
+
+
+def test_a_reference_key_has_no_availability(client):
+    d = client.get(ROUTE, params={"league": "ref:half.sf"}).json()
+    assert d["counts"] is None and d["ownership_league"] is None and all(x["availability"] is None for x in d["rows"])
+
+
+def test_the_pure_predicate():
+    r = RB.Rookie("1", "A", "WR", None, 1.0, None, None, None, None, None, None)
+    assert RB.availability(r, {"9": 1}) == ("identity_unresolved", "not_in_id_table")
+    r.gsis_id, r.mapped = "00-1", True
+    assert RB.availability(r, {"9": 1}) == ("identity_unresolved", "no_sleeper_id")
+    r.sleeper_id = "9"
+    assert RB.availability(r, {"9": 1}) == ("rostered", None) and RB.availability(r, {"8": 1}) == ("free", None)
+    assert RB.availability(r, None) == ("data_unavailable", None)
+    assert RB.owner_map([]) == (None, "no_rosters") and RB.owner_map([{"roster_id": 1, "players": None}]) == (None, "rosters_empty")
+    assert RB.owner_map([{"roster_id": 2, "players": ["9"]}]) == ({"9": 2}, None)
+
+
 def test_record_e2e_answers(client):
     """The answers web/e2e replays for the Rookies screen (web/fixtures/rookies_<league>.json)."""
-    for league, team in ((TEST_LEAGUE, 3), (DYNASTY, 12)):
+    for league, team in ((TEST_LEAGUE, 3), (DYNASTY, 12), (SCRUBS, 2)):
         r = client.get(ROUTE, params={"league": league, "team": team})
         assert r.status_code == 200
         f = ROOT / "web" / "fixtures" / f"rookies_{league}.json"

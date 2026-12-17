@@ -45,6 +45,16 @@ def _position(v: str | None) -> str:
     return s if s in POSITIONS else "ALL"
 
 
+def _availability_words(label: str | None, reason: str | None) -> str | None:
+    if label is None:
+        return None
+    if label == "identity_unresolved":
+        return f"{RB.UNRESOLVED_WORDS.get(reason or '', 'not matched')}: ownership not checked"
+    if label == "data_unavailable":
+        return RB.NO_ROSTERS_WORDS.get(reason or "", RB.AVAILABILITY_WORDS[label])
+    return RB.AVAILABILITY_WORDS[label]
+
+
 def _source(b: RB.Board) -> dict:
     return {**RB.SOURCE, "scrape_date": b.scrape_date, "date_words": _date_words(b.scrape_date)}
 
@@ -53,7 +63,8 @@ def build(league: str, position: str | None) -> dict:
     b = RB.table()
     if not b.rookies:
         return {"available": False, "reason": "no_board", "words": NO_BOARD_WORDS, "league_id": league, "source": _source(b)}
-    if refleague.is_reference(league):
+    real = not refleague.is_reference(league)
+    if not real:
         name, rosters, names = refleague.label(league), [], {}
     else:
         cl = A.sleeper()
@@ -63,45 +74,72 @@ def build(league: str, position: str | None) -> dict:
         names = A.team_names(rosters, users)
         name = str(lg.get("name") or f"League {league}")
     pos = _position(position)
-    owner: dict[str, int] = {}
-    for r in rosters:
-        for p in r.get("players") or []:
-            owner.setdefault(str(p), int(r["roster_id"]))
+    owner, why = (None, None) if not real else RB.owner_map(rosters)
+    labels: dict[str, tuple[str, str | None]] = {}
     rows = []
-    for r in b.ranked(None if pos == "ALL" else pos):
-        rid = owner.get(r.sleeper_id or "")
+    for r in b.rookies:
+        lab, reason = RB.availability(r, owner) if real else (None, None)
+        labels[r.fp_id or r.name] = (lab, reason)
+        if pos != "ALL" and r.position != pos:
+            continue
+        rid = owner.get(r.sleeper_id or "") if owner else None
         d = RB.rookie_dict(r)
         d.update(rostered_by_roster_id=rid, rostered_by_team=names.get(rid, {}).get("team_name") if rid else None,
-                 yours=False)
+                 yours=False, availability=lab, availability_reason=reason if lab != "data_unavailable" else why,
+                 availability_words=_availability_words(lab, reason if lab != "data_unavailable" else why))
         rows.append(d)
     by_pos = {p: sum(1 for r in b.rookies if r.position == p) for p in RB.POSITIONS}
-    rostered = sum(1 for r in b.rookies if owner.get(r.sleeper_id or "")) if rosters else None
+    counts = counts_by_pos = None
+    if real:
+        counts = RB.availability_counts(lab for lab, _ in labels.values())
+        counts["mine"] = None                                  # the viewer's, a subset of rostered: set per request
+        counts_by_pos = {p: RB.availability_counts(labels[r.fp_id or r.name][0] for r in b.rookies if r.position == p)
+                         for p in RB.POSITIONS}
     class_words = (f"the {b.class_year} class" if b.class_year else "the class on the page")
     return {"available": True, "league_id": league, "league_name": name, "position": pos,
             "class_year": b.class_year, "stage": b.stage, "stage_words": STAGE_WORDS.get(b.stage or "", ""),
             "class_words": class_words, "fa_share": b.fa_share,
             "rows": rows, "total": len(rows), "n_rookies": len(b.rookies), "by_position": by_pos,
-            "unmapped": b.unmapped, "rostered": rostered, "ownership": bool(rosters),
+            "unmapped": b.unmapped, "rostered": counts["rostered"] if counts and owner is not None else None,
+            "ownership": real,
+            # ownership is this league's and says so: the screen shows it only for the league it asked about
+            "ownership_league": {"league_id": league, "league_name": name} if real else None,
+            "ownership_readable": owner is not None if real else None,
+            "ownership_unreadable_words": RB.NO_ROSTERS_WORDS.get(why or "") if real and owner is None else None,
+            "counts": counts, "counts_by_position": counts_by_pos,
+            "availability_words": dict(RB.AVAILABILITY_WORDS),
             "source": _source(b), "you": None}
 
 
 def answer(league: str, position: str | None = None, team: int | None = None) -> dict:
-    key = (league.strip().lower(), _position(position))
+    """One build per league holds the whole class; the position and the viewer's team are applied to a copy."""
+    key = league.strip().lower()
     out = _cache.get(key)
     if out is None:
         t0 = time.perf_counter()
-        out = build(league, position)
+        out = build(league, None)
         out["on_demand"] = {"seconds": round(time.perf_counter() - t0, 3)}
         _cache.put(key, out)
-    if team is None or not out.get("available"):
+    if not out.get("available"):
         return out
-    if not out.get("ownership"):
+    pos = _position(position)
+    if team is not None and not out.get("ownership"):
         raise NotFound("a reference league has no teams")
+    if team is None and pos == "ALL":
+        return out
     out = copy.deepcopy(out)
-    for r in out["rows"]:
-        r["yours"] = r.get("rostered_by_roster_id") == int(team)
-    mine = [r for r in out["rows"] if r["yours"]]
-    out["you"] = {"roster_id": int(team), "rookies": mine, "n": len(mine)}
+    if team is not None:
+        for r in out["rows"]:
+            r["yours"] = r.get("rostered_by_roster_id") == int(team)
+        mine = [r for r in out["rows"] if r["yours"]]              # the whole class: "yours" never depends on a filter
+        out["you"] = {"roster_id": int(team), "rookies": mine, "n": len(mine)}
+        if out.get("counts"):
+            out["counts"]["mine"] = len(mine)                      # ⊂ rostered: a row is yours only through its owner
+            for p, c in (out.get("counts_by_position") or {}).items():
+                c["mine"] = sum(1 for r in mine if r["position"] == p)
+    if pos != "ALL":
+        out["rows"] = [r for r in out["rows"] if r["position"] == pos]
+        out["position"], out["total"] = pos, len(out["rows"])
     return out
 
 

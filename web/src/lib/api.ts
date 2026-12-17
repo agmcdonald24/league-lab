@@ -3495,7 +3495,13 @@ export interface Rookie {
   rostered_by_roster_id: number | null;
   rostered_by_team: string | null;
   yours: boolean;
+  // the one availability predicate (rookie_board.availability): null on a reference key (no league, no ownership)
+  availability: RookieAvailability | null;
+  availability_reason: string | null; // identity_unresolved: not_in_id_table | no_sleeper_id; data_unavailable: no_rosters | rosters_empty
+  availability_words: string | null;
 }
+export type RookieAvailability = "free" | "rostered" | "identity_unresolved" | "data_unavailable";
+export type RookieCounts = Record<RookieAvailability | "total", number> & { mine: number | null };
 export interface Rookies {
   available: boolean;
   reason?: "no_board";
@@ -3515,6 +3521,11 @@ export interface Rookies {
   unmapped?: number;
   rostered?: number | null;
   ownership?: boolean;
+  ownership_league?: { league_id: string; league_name: string } | null; // whose rosters the labels are from
+  ownership_readable?: boolean | null;
+  ownership_unreadable_words?: string | null;
+  counts?: RookieCounts | null; // free + rostered + identity_unresolved + data_unavailable = total; mine ⊂ rostered
+  counts_by_position?: Record<"QB" | "RB" | "WR" | "TE", RookieCounts> | null;
   source: DynastySource;
   you?: { roster_id: number; rookies: Rookie[]; n: number } | null;
 }

@@ -29,20 +29,34 @@
   const pos = $derived(POSITIONS.some((p) => p.key === route.current.params.get("position")) ? (route.current.params.get("position") as string) : "ALL");
   const showAll = $derived(route.current.params.get("all") === "1");
   // free: nobody in this league has him; mine: on your roster (the redesign's quick filters)
-  const who = $derived(["free", "mine"].includes(route.current.params.get("who") ?? "") ? (route.current.params.get("who") as "free" | "mine") : "all");
+  // unmatched: the rookies nobody could check a roster for (no Sleeper id) — never "available"
+  const who = $derived(["free", "mine", "unmatched"].includes(route.current.params.get("who") ?? "") ? (route.current.params.get("who") as "free" | "mine" | "unmatched") : "all");
 
   const r = new Remote<Rookies>();
   $effect(() => r.load(rookiesPath(league, team), onauth));
-  const d = $derived(r.data);
+  // ownership is one league's: an answer for another league (a slow one, after a switch) is never shown
+  const d = $derived(r.data && r.data.league_id === league ? r.data : null);
   const ready = $derived(d !== null && d.available);
-  const rows = $derived((d?.rows ?? []).filter((x) => (pos === "ALL" || x.position === pos) && (who === "all" || (who === "free" ? x.rostered_by_roster_id === null : x.yours))));
+  // ONE predicate: the label the API put on the row (rookie_board.availability). The filter and the counts both read it.
+  const passes = (x: Rookie) => who === "all" || (who === "free" ? x.availability === "free" : who === "unmatched" ? x.availability === "identity_unresolved" : x.yours);
+  const inPos = $derived((d?.rows ?? []).filter((x) => pos === "ALL" || x.position === pos));
+  const rows = $derived(inPos.filter(passes));
+  const count = (list: Rookie[], k: Rookie["availability"]) => list.filter((x) => x.availability === k).length;
+  const tally = $derived({
+    free: count(inPos, "free"),
+    rostered: count(inPos, "rostered"),
+    unmatched: count(inPos, "identity_unresolved"),
+    unread: count(inPos, "data_unavailable"),
+    mine: inPos.filter((x) => x.yours).length,
+    total: inPos.length,
+  });
   const LIMIT = 60;
   const shown = $derived(showAll ? rows : rows.slice(0, LIMIT));
   const you = $derived(d?.you ?? null);
-  const free = $derived(d?.ownership ? (d?.rows ?? []).filter((x) => x.mapped && x.rostered_by_roster_id === null).length : null);
+  const free = $derived(d?.counts ? d.counts.free : null);
   const fmtEcr = (v: number | null) => (v === null ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(1));
   const spread = (x: Rookie) => (x.best !== null && x.worst !== null ? `${x.best}–${x.worst}` : "—");
-  const ownerWords = (x: Rookie) => (x.yours ? "you" : x.rostered_by_team ? x.rostered_by_team : !d?.ownership ? "" : x.mapped ? "free agent" : "not on Sleeper yet");
+  const ownerWords = (x: Rookie) => (x.yours ? "you" : x.availability === "rostered" ? (x.rostered_by_team ?? "rostered") : (x.availability_words ?? ""));
   const open = (x: Rookie) => {
     if (x.gsis_id) openPane(x.gsis_id);
   };
@@ -88,7 +102,7 @@
       <StatTile label="Class" value={d.class_year ?? "—"} caption={d.stage === "pre_draft" ? "before the NFL draft" : "after the NFL draft"} testid="tile-class" />
       <StatTile label="Rookies ranked" value={d.n_rookies} caption={d.by_position ? `${d.by_position.QB} QB · ${d.by_position.RB} RB · ${d.by_position.WR} WR · ${d.by_position.TE} TE` : ""} testid="tile-ranked" />
       {#if d.ownership}
-        <StatTile label={you ? "Yours" : "Rostered here"} value={you ? you.n : (d.rostered ?? 0)} caption={you ? `${d.rostered ?? 0} rostered in the league` : `${free ?? 0} free agents`} testid="tile-yours" />
+        <StatTile label={you ? "Yours" : "Rostered here"} value={you ? you.n : (d.rostered ?? 0)} caption={d.ownership_readable === false ? "rosters not readable" : you ? `${d.rostered ?? 0} rostered in the league` : `${free ?? 0} free agents`} testid="tile-yours" />
       {:else}
         <StatTile label="Top rookie" value={d.rows?.[0]?.name ?? "—"} size="sm" caption={d.rows?.[0] ? `${d.rows[0].position} · ${teamLabel(d.rows[0].team) ?? "no team yet"}` : ""} testid="tile-top" />
       {/if}
@@ -110,6 +124,7 @@
                   { key: "all", label: "Everyone" },
                   { key: "free", label: "Available" },
                   ...(you ? [{ key: "mine", label: "My rookies" }] : []),
+                  ...(tally.unmatched ? [{ key: "unmatched", label: "Not matched" }] : []),
                 ]}
                 current={who}
                 label="Who"
@@ -119,13 +134,21 @@
             </div>
           {/if}
         </div>
+        {#if d.ownership}
+          <!-- the summary and the filter read the same label; the four parts always sum to the total -->
+          <p class="mb-2 text-sm text-ink-2" data-testid="rookies-counts" data-free={tally.free} data-rostered={tally.rostered} data-unmatched={tally.unmatched} data-unread={tally.unread} data-mine={you ? tally.mine : undefined} data-total={tally.total}>
+            In {d.ownership_league?.league_name ?? d.league_name}: <span class="font-semibold text-ink">{tally.free}</span> free agents · <span class="font-semibold text-ink">{tally.rostered}</span> rostered{you ? ` (${tally.mine} yours)` : ""} · <span class="font-semibold text-ink">{tally.unmatched}</span> not matched to a Sleeper player{tally.unread ? ` · ${tally.unread} unreadable` : ""} = {tally.total}.
+            {#if tally.unmatched}<span class="text-ink-3">Nobody checked a roster for an unmatched rookie, so he is not counted as available.</span>{/if}
+            {#if d.ownership_readable === false}<span class="text-ink-3">{d.ownership_unreadable_words}: ownership is unknown, not empty.</span>{/if}
+          </p>
+        {/if}
         <p class="mb-2 text-sm text-ink-3">{stageLine} Rank is the experts' average; the spread is the best and worst rank any expert gave.</p>
         <div class="divide-y divide-line">
           <div class="hidden grid-cols-[2rem_1fr_4rem_4.5rem_7rem] gap-2 pb-1.5 sm:grid">
             <span class="ll-label">#</span><span class="ll-label">Rookie</span><span class="ll-label text-right">Rank</span><span class="ll-label text-right">Spread</span><span class="ll-label">Who has him</span>
           </div>
           {#each shown as x (x.fp_id)}
-            <div class="grid grid-cols-[2rem_1fr_4rem] gap-x-2 gap-y-0.5 py-1.5 sm:grid-cols-[2rem_1fr_4rem_4.5rem_7rem] sm:items-center" data-testid="rk-row" data-you={x.yours || undefined}>
+            <div class="grid grid-cols-[2rem_1fr_4rem] gap-x-2 gap-y-0.5 py-1.5 sm:grid-cols-[2rem_1fr_4rem_4.5rem_7rem] sm:items-center" data-testid="rk-row" data-you={x.yours || undefined} data-availability={x.availability ?? undefined}>
               <span class="tabnum text-sm font-bold text-ink-3">{x.rank}</span>
               {#if x.gsis_id}
                 <button type="button" class="min-w-0 text-left" onclick={() => open(x)} title="Open his card">
@@ -147,7 +170,7 @@
         {#if rows.length > shown.length}
           <button type="button" class="mt-3 text-sm font-semibold text-accent" data-testid="rookies-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
         {:else if !rows.length}
-          <p class="ll-empty" data-testid="rookies-empty">{who === "mine" ? "None of this class is on your roster." : who === "free" ? "Every rookie here is on a roster." : "No rookie matches."}</p>
+          <p class="ll-empty" data-testid="rookies-empty">{who === "mine" ? "None of this class is on your roster." : who === "free" ? (tally.unread ? "This league's rosters could not be read, so nobody is confirmed free." : "No confirmed free agent here.") : "No rookie matches."}</p>
         {/if}
       </Card>
 

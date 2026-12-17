@@ -3,7 +3,7 @@
 // scroll) → rest of season → our record — at 390 × 844 (phone) and 1300 × 900 (desktop), for a league the database
 // has never seen (the fictional Test League) and for the house leagues. Screenshots: SHOTS_DIR (default e2e/.out).
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DYNASTY, FIXTURE_PASSWORD, SCRUBS, serveFixtures, TEST_LEAGUE } from "./fixtures";
 
@@ -527,8 +527,86 @@ test("Rookies: the class and its stage first, the consensus order, who has each 
   const rows = page.getByTestId("rk-row");
   const n = await rows.count();
   expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < Math.min(n, 5); i++) await expect(rows.nth(i)).not.toContainText(/^(?!.*(free agent|not on Sleeper yet)).*$/);
+  for (let i = 0; i < Math.min(n, 5); i++) await expect(rows.nth(i)).toHaveAttribute("data-availability", "free");
   if (!isMobile) await expect(page.getByTestId("rookies-list")).toContainText("Spread");
+});
+
+// ---- the December 2026 audit, P0 (availability): Available → Show all passes only confirmed free agents; the summary and
+// the filter read ONE label (the API's `availability`); free + rostered + not matched (+ unreadable) = the class; yours ⊂
+// rostered. One recorded answer per league format (web/fixtures/rookies_<league>.json: the redraft League of Scrubs,
+// the superflex dynasty league).
+const rookieCounts = async (page: Page) => {
+  const c = page.getByTestId("rookies-counts");
+  await expect(c).toBeVisible();
+  const n = async (k: string) => Number((await c.getAttribute(`data-${k}`)) ?? "NaN");
+  return { free: await n("free"), rostered: await n("rostered"), unmatched: await n("unmatched"), unread: await n("unread"), mine: await n("mine"), total: await n("total") };
+};
+for (const [name, lg, team] of [
+  ["redraft (League of Scrubs)", SCRUBS, 2],
+  ["dynasty (Forever Unclean)", DYNASTY, 12],
+] as const) {
+  test(`Rookies availability, ${name}: Available → Show all is only confirmed free agents and the counts reconcile`, async ({ page }) => {
+    const want = JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", `rookies_${lg}.json`), "utf8")) as { counts: Record<string, number>; league_name: string };
+    await page.goto(`/rookies?league=${lg}&team=${team}&who=free&all=1`);
+    const c = await rookieCounts(page);
+    expect(c.free + c.rostered + c.unmatched + c.unread).toBe(c.total);
+    expect(c).toEqual({ free: want.counts.free, rostered: want.counts.rostered, unmatched: want.counts.identity_unresolved, unread: want.counts.data_unavailable, mine: want.counts.mine, total: want.counts.total });
+    expect(c.unmatched).toBeGreaterThan(0); // the fixture has unmatched rookies: the case the audit found counted as free
+    expect(c.mine).toBeLessThanOrEqual(c.rostered);
+    await expect(page.getByTestId("rookies-counts")).toContainText(`In ${want.league_name}`);
+    // the filter: every row free, and as many rows as the summary says
+    await expect(page.getByTestId("rk-row")).toHaveCount(c.free);
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="free"])')).toHaveCount(0);
+    // the unmatched have their own filter, and are never in Available
+    await page.getByTestId("rookies-who-unmatched").click();
+    await expect(page.getByTestId("rk-row")).toHaveCount(c.unmatched);
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="identity_unresolved"])')).toHaveCount(0);
+    await expect(page.getByTestId("rk-row").first()).toContainText("ownership not checked");
+    // yours ⊂ rostered
+    await page.getByTestId("rookies-who-mine").click();
+    await expect(page.getByTestId("rk-row")).toHaveCount(c.mine);
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="rostered"])')).toHaveCount(0);
+  });
+}
+
+test("Rookies: a league switch with a filter on, both ways — a slow answer never restores the other league's ownership", async ({ context, page }) => {
+  // the answer for a league can be held back (registered after serveFixtures: Playwright asks the newest route first)
+  const hold: Record<string, number> = {};
+  await context.route(/\/api\/rookies/, async (route) => {
+    const ms = hold[new URL(route.request().url()).searchParams.get("league") ?? ""] ?? 0;
+    if (ms) await new Promise((r) => setTimeout(r, ms));
+    return route.fallback();
+  });
+  const fx = (lg: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", `rookies_${lg}.json`), "utf8")) as { counts: Record<string, number> };
+  const shows = async (lg: string, name: string) => {
+    await expect(page.getByTestId("rookies-counts")).toContainText(`In ${name}`);
+    await expect(page.getByTestId("rookies-counts")).toHaveAttribute("data-free", String(fx(lg).counts.free));
+    await expect(page).toHaveURL(/who=free/); // the filter survives the switch; the ownership does not
+    await expect(page.locator('[data-testid="rk-row"]:not([data-availability="free"])')).toHaveCount(0);
+  };
+  for (const [from, fromName, to, toName] of [
+    [SCRUBS, "League of Scrubs", DYNASTY, "Forever Unclean Dynasty"],
+    [DYNASTY, "Forever Unclean Dynasty", SCRUBS, "League of Scrubs"],
+  ] as const) {
+    hold[from] = 0;
+    hold[to] = 0;
+    await page.goto(`/rookies?league=${from}&who=free&all=1`);
+    await shows(from, fromName);
+    // 1. the other league answers slowly: while it loads, nothing of the first league's ownership is on screen
+    hold[to] = 1500;
+    await page.getByTestId("pick-league").selectOption(to);
+    await expect(page).toHaveURL(new RegExp(`league=${to}`));
+    await expect(page.getByTestId("rookies-counts")).toHaveCount(0);
+    await expect(page.getByTestId("rk-row")).toHaveCount(0);
+    // 2. back before it lands: the first league again (its own answer), and the late answer changes nothing
+    await page.getByTestId("pick-league").selectOption(from);
+    await shows(from, fromName);
+    await page.waitForTimeout(2000);
+    await shows(from, fromName);
+    // 3. and the switch itself, once the slow answer is allowed to land: the new league's ownership, the same filter
+    await page.getByTestId("pick-league").selectOption(to);
+    await shows(to, toName);
+  }
 });
 
 test("Prospects: our board for the next class — our ranks first, the seed below, the filters, the method", async ({ page, isMobile }, info) => {
