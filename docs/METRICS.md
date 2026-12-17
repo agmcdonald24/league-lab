@@ -6626,3 +6626,25 @@ Two rules, not projections; the full text is docs/DYNASTY.md § 6 ("Draft classi
   original roster) with the roster that holds it; the DynastyProcess value of the pick where the file has one
   (exact slot, third of the round, the round's range, the round as a whole), otherwise unpriced — never 0, and a
   range is never collapsed to a midpoint.
+
+## Manager scouting on the Draft screen (di2.0, fo1.0, bp1.0, mc1.0, 2026-12-17)
+
+Counts and rules, not projections; the full text is docs/DYNASTY.md § 6.1–6.4.
+
+* **di2.0 — the observed action** (`src/league_lab/draft_intel.py`): a profile leads with what was seen and how
+  often — "QB by Round 3 in 3 of 3 drafts", "RB with 12 of 15 picks in rounds 1–5" — and the league's rate for the
+  same action over the same unit (manager-drafts, or early picks). Fewer than two drafts is "Limited history"; a
+  manager who repeats nothing is a counted mix. It replaces the DY-1 archetype chips (di1.0 had "Flexible"). The
+  same counts by manager (the Sleeper user, the default) or by franchise (the roster, each manager named with his
+  seasons); a predecessor's picks are never the current manager's. Timing is one value per draft, never per season.
+* **fo1.0 — first-round opportunity** (rookie chains): firsts exercised by position beside the years with a first;
+  a year without a first and a draft with missing picks are counted apart, never as "did not take one".
+* **bp1.0 — between my picks** (`src/league_lab/manager_scout.py`): the selections between two of my picks in the
+  next draft, confirmed (the draft's order and traded picks) or simulated (a scenario the reader chose), with each
+  manager's roster need (short: fewer players than the position's own starting slots; thin: fewer than those plus
+  the flex slots it can fill) and his past picks at comparable cost (the same round ± 1). Competition is a count of
+  managers, never a probability. No order: unsettled, nothing listed. Needs before a redraft draft: unknown.
+* **mc1.0 — the manager comparison**: draft return per pick against comparable pick cost (rookie chains: the
+  recap's value over the slot; redraft chains: points that season minus the mean of the same round), activity per
+  season, trade partners with every deal, and complementary roster needs with their date. A season Sleeper does
+  not serve is named unavailable and left out of the denominators.
