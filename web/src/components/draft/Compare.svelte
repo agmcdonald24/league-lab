@@ -84,7 +84,7 @@
               >{m.draft.available ? num(m.draft.avg_over, true) : "unavailable"}</span
             >
             <span class="tabnum text-right text-ink-2">{m.draft.available ? m.draft.picks : "—"}</span>
-            <span class="tabnum ll-cwide text-right text-ink-2">{m.draft.available ? `${m.draft.above} of ${m.draft.picks}` : "—"}</span>
+            <span class="tabnum ll-cwide text-right text-ink-2">{m.draft.available ? `${m.draft.above} of ${m.draft.measured ?? m.draft.picks}` : "—"}</span>
             <span class="tabnum text-right text-ink-2" data-testid="compare-moves">{moves === null ? "unavailable" : moves}</span>
             <span class="tabnum ll-cwide text-right text-ink-2">{trades === null ? "—" : trades}</span>
           </button>
@@ -110,16 +110,16 @@
               {#if sel.draft.available}
                 <p class="mt-1 text-sm text-ink-2">
                   <strong class="text-ink">{num(sel.draft.avg_over, true)}</strong>
-                  {unitShort} over {sel.draft.picks} pick{sel.draft.picks === 1 ? "" : "s"} ({sel.draft.seasons.join(", ")}); {sel.draft.above} above the cost of the pick; {sel.draft.rank} of {dr.managers_ranked} managers.
+                  {unitShort} over {sel.draft.measured ?? sel.draft.picks} measured pick{(sel.draft.measured ?? sel.draft.picks) === 1 ? "" : "s"} ({sel.draft.seasons.join(", ")}); {sel.draft.above} above the cost of the pick{sel.draft.rank ? `; ${sel.draft.rank} of ${dr.managers_ranked} managers` : ""}.{sel.draft.unmeasured ? ` ${sel.draft.unmeasured} more pick${sel.draft.unmeasured === 1 ? " is" : "s are"} not on the value list: left out, never counted as 0.` : ""}
                 </p>
                 <h4 class="mt-2 text-xs font-semibold text-ink-2">Most over the cost</h4>
                 <ul class="mt-0.5 space-y-0.5 text-sm text-ink-2" data-testid="detail-best">
-                  {#each sel.draft.best ?? [] as p (`${p.season}-${p.pick_no}`)}<li class="tabular-nums">{pickLine(p)} <span class="font-semibold text-ink">{num(p.over, true)}</span> <span class="text-ink-3">({p.value === null ? "not on the value list: counted as 0, as the recap does" : num(p.value)})</span></li>{/each}
+                  {#each sel.draft.best ?? [] as p (`${p.season}-${p.pick_no}`)}<li class="tabular-nums">{pickLine(p)} <span class="font-semibold text-ink">{num(p.over, true)}</span> <span class="text-ink-3">({p.value === null ? "not on the value list" : num(p.value)})</span></li>{/each}
                 </ul>
                 {#if sel.draft.worst?.length}
                   <h4 class="mt-2 text-xs font-semibold text-ink-2">Most under the cost</h4>
                   <ul class="mt-0.5 space-y-0.5 text-sm text-ink-2" data-testid="detail-worst">
-                    {#each sel.draft.worst as p (`${p.season}-${p.pick_no}`)}<li class="tabular-nums">{pickLine(p)} <span class="font-semibold text-ink">{num(p.over, true)}</span> <span class="text-ink-3">({p.value === null ? "not on the value list: counted as 0, as the recap does" : num(p.value)})</span></li>{/each}
+                    {#each sel.draft.worst as p (`${p.season}-${p.pick_no}`)}<li class="tabular-nums">{pickLine(p)} <span class="font-semibold text-ink">{num(p.over, true)}</span> <span class="text-ink-3">({p.value === null ? "not on the value list" : num(p.value)})</span></li>{/each}
                   </ul>
                 {/if}
                 <details class="mt-2 text-xs text-ink-3">

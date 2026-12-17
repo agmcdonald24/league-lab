@@ -3543,7 +3543,7 @@ export interface DraftCompareManager {
   you: boolean;
   in_league_now: boolean;
   tenure: { seasons: number[]; words: string };
-  draft: { available: boolean; reason?: string; picks: number; seasons: number[]; avg_over?: number; total_over?: number; above?: number; rank?: number; best?: DraftReturnRow[]; worst?: DraftReturnRow[] };
+  draft: { available: boolean; reason?: string; picks: number; measured?: number; unmeasured?: number; seasons: number[]; avg_over?: number | null; total_over?: number | null; above?: number; rank?: number; best?: DraftReturnRow[]; worst?: DraftReturnRow[] };
   activity: Record<string, { trades: number; waivers: number; free_agents: number; total: number }>;
   activity_total: number | null;
   partners: { user_id: string; display_name: string; trades: number; recurring: boolean; seasons: number[]; deals: DraftDeal[] }[];

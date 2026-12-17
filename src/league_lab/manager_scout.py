@@ -560,10 +560,14 @@ def compare(seasons: list[dict], ev: Mapping, *, team: int | None = None,
     managers = []
     for uid, u in uids.items():
         mine = per_draft.get(uid, [])
-        ranked = sorted(mine, key=lambda r: -(r["over"] or 0))
-        d_out = ({"available": True, "picks": len(mine), "seasons": sorted({r["season"] for r in mine}),
-                  "avg_over": round(sum(r["over"] or 0 for r in mine) / len(mine), 1), "total_over": round(sum(r["over"] or 0 for r in mine), 1),
-                  "above": sum(1 for r in mine if (r["over"] or 0) > 0), "best": ranked[:3], "worst": ranked[::-1][:3] if len(ranked) > 3 else []}
+        # a pick with no measure (a rookie the value feed does not list) is unmeasured: left out, never counted as 0
+        measured = [r for r in mine if r["over"] is not None]
+        ranked = sorted(measured, key=lambda r: -r["over"])
+        d_out = ({"available": True, "picks": len(mine), "measured": len(measured), "unmeasured": len(mine) - len(measured),
+                  "seasons": sorted({r["season"] for r in mine}),
+                  "avg_over": round(sum(r["over"] for r in measured) / len(measured), 1) if measured else None,
+                  "total_over": round(sum(r["over"] for r in measured), 1) if measured else None,
+                  "above": sum(1 for r in measured if r["over"] > 0), "best": ranked[:3], "worst": ranked[::-1][:3] if len(ranked) > 3 else []}
                  if mine else {"available": False, "reason": dr.get("reason") or "no_picks_counted", "picks": 0, "seasons": []})
         act = {str(s): {"trades": int(c["trades"]), "waivers": int(c["waivers"]), "free_agents": int(c["free_agents"]),
                         "total": int(sum(c.values()))} for s, c in sorted(activity.get(uid, {}).items())}
@@ -585,7 +589,8 @@ def compare(seasons: list[dict], ev: Mapping, *, team: int | None = None,
                          "activity_total": sum(v["total"] for v in act.values()) if act else None,
                          "partners": partners, "need": needs.get(rid) if rid is not None else None,
                          "fits": fits_for(rid) if (fits_ok and rid in needs) else []})
-    ranked_m = sorted((m for m in managers if m["draft"]["available"]), key=lambda m: -m["draft"]["avg_over"])
+    ranked_m = sorted((m for m in managers if m["draft"]["available"] and m["draft"]["avg_over"] is not None),
+                      key=lambda m: -m["draft"]["avg_over"])
     for i, m in enumerate(ranked_m, 1):
         m["draft"]["rank"] = i
     managers.sort(key=lambda m: (not m["in_league_now"], not m["you"], m["draft"].get("rank", 10_000), m["display_name"].lower()))
