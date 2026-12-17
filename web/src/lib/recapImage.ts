@@ -104,9 +104,14 @@ export function recapImageSections(d: Recap): Record<ExportId, ImageSection> {
   const ret = d.draft_returns;
   if (rd?.applies !== false && d.league_type !== "redraft") {
     const byValue = rd?.lens === "value";
-    dr = base("draft", "Rookie-draft grades", byValue ? "Each franchise's rookie picks: hits (top of the class today) and value over the going rate of the slot, per pick" : "Each franchise's rookie picks: hits (top of the class by points) and places gained against the pick number", byValue ? "grade; picks; DynastyProcess value" : "grade; picks; places", byValue);
-    dr.columns = [num("#", 0.6), team(3.8), num("Grade", 1), num("Picks", 1), num("Hits", 1), num(byValue ? "Over slot" : "Slots", 1.5)];
-    if (rd?.available && rd.franchises.length) dr.rows = rd.franchises.map((f, i) => ({ cells: [`${f.rank ?? i + 1}`, f.team_name ?? "", f.grade ?? "—", `${f.picks}`, `${f.hits}`, byValue ? signed0(f.avg_value_over_slot) : signed(f.avg_slots)] }));
+    const cov = byValue ? rd?.coverage : null;
+    const part = cov?.unpriced_picks ? `, over the ${cov.priced_picks} of ${cov.picks} picks the value list prices (an unpriced pick is left out, never counted as 0; under ${cov.grade_min_priced} priced picks or a third priced, no grade)` : "";
+    dr = base("draft", "Rookie-draft grades", byValue ? `Each franchise's rookie picks: hits (top of the class today) and value over the going rate of the slot, per priced pick${part}` : "Each franchise's rookie picks: hits (top of the class by points) and places gained against the pick number", byValue ? "grade; picks; DynastyProcess value" : "grade; picks; places", byValue);
+    dr.columns = [num("#", 0.6), team(3.8), num("Grade", 1), num(cov?.unpriced_picks ? "Priced" : "Picks", 1), num("Hits", 1), num(byValue ? "Over slot" : "Slots", 1.5)];
+    if (rd?.available && rd.franchises.length)
+      dr.rows = rd.franchises.map((f) => ({
+        cells: [f.rank != null ? `${f.rank}` : "–", f.team_name ?? "", f.grade ?? "–", cov?.unpriced_picks ? `${f.priced_picks ?? 0} of ${f.picks}` : `${f.picks}`, `${f.hits}`, byValue ? signed0(f.avg_value_over_slot) : signed(f.avg_slots)],
+      }));
     else dr.empty = rd?.words ?? "no rookie draft of this league could be graded";
   } else {
     dr = base("draft", "Draft returns by manager", "This season's draft: each pick's points against the average of its round, summed per team; and the points those picks scored in the drafting team's lineup", "fantasy points");

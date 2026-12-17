@@ -173,6 +173,8 @@ test("Recap, redraft: the team's story leads, this season's draft replaces the r
   if (info.project.name === "phone") expect(h, "the phone page is shorter than the audit's 7,480 px").toBeLessThan(7480);
 });
 
+const hitsOf = (n: number, of: number, priced: number | null) => ((priced ?? of) ? `${n} of ${priced ?? of}` : `none of ${of} priced`);
+
 test("Recap, dynasty: the trades' four readings, no winner while a deal is open, rookie grades by class and by manager", async ({ page }, info) => {
   await serve(page);
   const d = recorded(DYNASTY);
@@ -204,7 +206,19 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
   await expect(mine.getByTestId("class-row").first()).toContainText("old");
   const f12 = d.rookie_drafts.franchises.find((f: Answer) => f.roster_id === 12);
   const [old, lee] = f12.by_manager;
-  await expect(mine.getByTestId("manager-record").first()).toHaveText(`old (2024–2025): 4 picks, ${old.hits} hit${old.hits === 1 ? "" : "s"} (round 1: ${old.r1_hits} of ${old.r1_picks}; later: ${old.later_hits} of ${old.later_picks})`);
+  await expect(mine.getByTestId("manager-record").first()).toHaveText(`old (2024–2025): 4 picks, ${old.hits} hit${old.hits === 1 ? "" : "s"} (round 1: ${hitsOf(old.r1_hits, old.r1_picks, old.r1_priced)}; later: ${hitsOf(old.later_hits, old.later_picks, old.later_priced)})`);
+  // unpriced is never 0: the coverage is on the screen, a franchise with too few priced picks has no grade and no rank
+  const cov = d.rookie_drafts.coverage;
+  expect(cov.unpriced_picks).toBeGreaterThan(0);
+  await expect(page.getByTestId("rookies-coverage")).toHaveText(`${cov.priced_picks} of ${cov.picks} picks are priced; the rest are left out, never counted as 0.`);
+  const withheld = d.rookie_drafts.franchises.filter((f: Answer) => f.grade_status === "withheld");
+  expect(withheld.length).toBeGreaterThan(0);
+  await expect(page.locator('[data-testid="franchise-row"][data-grade-status="withheld"]')).toHaveCount(withheld.length);
+  await expect(page.locator('[data-testid="franchise-row"][data-grade-status="withheld"]').first().getByTestId("franchise-grade")).toHaveText("–");
+  await expect(page.getByTestId("franchise-row").last()).toHaveAttribute("data-grade-status", "withheld"); // below the graded
+  await expect(mine.getByTestId("franchise-coverage")).toContainText(f12.coverage_words);
+  await expect(page.getByTestId("franchise-number").first()).toBeInViewport({ ratio: 1 }); // the number is on the row, not pushed off it
+  await expect(page.locator("main")).not.toContainText("counts as 0");
   await expect(mine.locator('[data-testid="manager-record"][data-current]')).toContainText(`lee (2026, manager now): 6 picks, ${lee.hits} hits`);
   await page.getByTestId("recap-grade-hits").click();
   await expect(page).toHaveURL(/grade=hits/);
@@ -283,6 +297,7 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
   await expect(page.getByTestId("method-rookies")).toContainText("A first-round hit kept its value; a later-round hit beat its cost");
   await noSidewaysScroll(page);
   await page.getByTestId("trades-all").click();
+  await expect(page.getByTestId("method-rookies")).toContainText("a franchise is graded with at least 3 priced picks and at least 33% of its picks priced; under 67% priced the grade is marked partial");
   await page.getByTestId("recap-grade-over").click();
   // measured as the page opens: nothing expanded
   await page.reload();

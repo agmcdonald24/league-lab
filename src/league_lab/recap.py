@@ -19,7 +19,8 @@ value lookup, and returns the sections the Recap screen draws — each one a pla
   players by points while rostered in this league, split by the roster that had them.
 * **rookie_drafts** (dynasty and keeper leagues) — the chain's rookie drafts graded in hindsight, by dynasty value
   today when a value feed is loaded and by points in this league since the draft beside it: each pick's place in its
-  class by the lens against its pick number (slots: positive is a steal), the steals and the busts, the best
+  class by the lens against its pick number (slots: positive is a steal; by value, among the priced picks only — a
+  player the feed does not list is unpriced, never 0, and coverage is said), the steals and the busts, the best
   rookies, and each franchise's record across the drafts, by class year and by the manager who made the picks (a
   roster that changed hands keeps its history; the predecessor's picks are not the current manager's).
 * **draft_returns** (redraft and keeper leagues) — this season's draft by round: production against the same round,
@@ -523,8 +524,14 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
     """The chain's rookie drafts graded in hindsight, two lenses on every pick:
 
     * **value** (the main lens when a value feed is loaded): the player's dynasty value today (``value_of``: the
-      league's flavour); his place in his class by that value (``value_rank``; a player the market does not list
-      counts as 0, which is what the market says of him); ``value_slots`` = pick number − value rank.
+      league's flavour). A player the feed does not list is **unpriced**, never 0 (``valued`` / ``priced`` False,
+      ``value_status`` "unpriced"): he has no ``value_rank``, no ``value_slots``, no ``value_over_slot`` and no
+      ``hit``, and he is in no value sum, no going rate of a slot and no hit-rate denominator. ``value_rank`` is a
+      priced pick's place among the class's priced picks by value; ``value_slots`` = his place among the class's
+      priced picks by pick number (``pick_order_priced``) − that rank, so both sides of the comparison leave the
+      unpriced out. Coverage is said everywhere a number is: ``priced_picks`` of ``picks`` per draft, class,
+      franchise and manager. A franchise's grade is ``withheld`` (``grade`` None) under ``GRADE_MIN_PRICED`` priced
+      picks or under ``GRADE_MIN_COVERAGE`` of its picks priced, and ``partial`` under ``GRADE_FULL_COVERAGE``.
     * **points**: his points in this league from the draft's season through the newest season with player points
       (``points_since``, ``points_rank``, ``points_slots``).
 
@@ -590,24 +597,29 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
                              "player_name": DI._player_name(p) if p.get("metadata") else player_name(players, sid),
                              "position": DI._position(p) if p.get("metadata") else player_position(players, sid),
                              "points_since": _round(sum(season_pts[s].get(sid, 0.0) for s in later)) if has_points else None,
-                             "dynasty_value": _round(dv, 0) if dv is not None else None, "valued": dv is not None})
+                             "dynasty_value": _round(dv, 0) if dv is not None else None, "valued": dv is not None,
+                             "priced": (dv is not None) if lens == "value" else None,
+                             "value_status": ("priced" if dv is not None else "unpriced") if lens == "value" else None})
             if has_points:
                 for i, r in enumerate(sorted(rows, key=lambda r: (-(r["points_since"] or 0), r["pick_no"] or 0)), 1):
                     r["points_rank"], r["points_slots"] = i, (r["pick_no"] or 0) - i
             else:
                 for r in rows:
                     r["points_rank"] = r["points_slots"] = None
+            for r in rows:
+                r["value_rank"] = r["value_slots"] = r["pick_order_priced"] = None
             if lens == "value":
-                for i, r in enumerate(sorted(rows, key=lambda r: (-(r["dynasty_value"] or 0), r["pick_no"] or 0)), 1):
-                    r["value_rank"], r["value_slots"] = i, (r["pick_no"] or 0) - i
-            else:
-                for r in rows:
-                    r["value_rank"] = r["value_slots"] = None
+                # the priced picks only, on both sides: place by value against place by pick number among them
+                priced_rows = [r for r in rows if r["valued"]]
+                for i, r in enumerate(sorted(priced_rows, key=lambda r: r["pick_no"] or 0), 1):
+                    r["pick_order_priced"] = i
+                for i, r in enumerate(sorted(priced_rows, key=lambda r: (-r["dynasty_value"], r["pick_no"] or 0)), 1):
+                    r["value_rank"], r["value_slots"] = i, r["pick_order_priced"] - i
             rk, sl = (("value_rank", "value_slots") if lens == "value" else ("points_rank", "points_slots"))
             r1 = max(1, sum(1 for r in rows if r["round"] == 1))
             for r in rows:
                 r["rank"], r["slots"] = r[rk], r[sl]
-                r["hit"] = r["rank"] <= r1
+                r["hit"] = (r["rank"] <= r1) if r["rank"] is not None else None       # an unpriced pick is neither a hit nor a miss
                 r["season"] = season
                 r["slot_bucket"] = _slot_bucket(r["round"], r["pick_no"], r1)
                 r["value_over_slot"] = None
@@ -620,8 +632,9 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
                 if r["points_slots"] is not None:
                     f["points_slots"] += r["points_slots"]
                     f["n_points"] += 1
-                f["hits"] += int(r["hit"])
+                f["hits"] += int(bool(r["hit"]))
                 f["valued"] += int(r["valued"])
+                f["n_value"] = f.get("n_value", 0) + int(r["value_slots"] is not None)
                 f["dynasty_value"] += r["dynasty_value"] or 0
                 f["drafts"].add(season)
                 f["pick_sum"] = f.get("pick_sum", 0) + (r["pick_no"] or 0)
@@ -629,40 +642,61 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
                     f["managers"].setdefault(r["manager_name"], set()).add(season)
                 if r["round"] == 1:
                     f["r1_picks"] += 1
-                    f["r1_hits"] += int(r["hit"])
+                    f["r1_hits"] += int(bool(r["hit"]))
+                if r["slots"] is None:
+                    continue                                   # unpriced: not the best pick, not the worst
                 if f["best"] is None or r["slots"] > f["best"]["slots"]:
                     f["best"] = r
                 if f["worst"] is None or r["slots"] < f["worst"]["slots"]:
                     f["worst"] = r
-            order = sorted(rows, key=lambda r: r["rank"])
-            steals = sorted(rows, key=lambda r: -r["slots"])[:5]
-            busts = sorted((r for r in rows if r["round"] == 1), key=lambda r: r["slots"])[:5]
+            ranked = [r for r in rows if r["rank"] is not None]
+            n_priced = sum(1 for r in rows if r["valued"]) if lens == "value" else None
+            if not ranked:                                     # a value lens and a class the feed lists nobody of
+                drafts_out.append({"draft_id": str(d.get("draft_id")), "season": season, "rounds": rounds, "picks": len(rows),
+                                   "available": False, "reason": "no_priced_pick", "seasons_counted": later, "has_points": has_points,
+                                   "rows": rows, "steals": [], "busts": [], "best": [], "priced_picks": 0, "unpriced_picks": len(rows),
+                                   "coverage_words": f"0 of {len(rows)} picks priced",
+                                   "words": f"The {season} rookie draft cannot be graded on value: the value feed lists none of its {len(rows)} picks."})
+                continue
+            order = sorted(ranked, key=lambda r: r["rank"])
+            steals = sorted(ranked, key=lambda r: -r["slots"])[:5]
+            busts = sorted((r for r in ranked if r["round"] == 1), key=lambda r: r["slots"])[:5]
             basis = ("dynasty value today" if lens == "value" else f"points in this league, {_seasons_words(later)}")
             drafts_out.append({"draft_id": str(d.get("draft_id")), "season": season, "rounds": rounds, "picks": len(rows),
                                "available": True, "seasons_counted": later, "has_points": has_points, "rows": rows, "steals": steals,
                                "busts": busts, "best": order[:5],
+                               "priced_picks": n_priced, "unpriced_picks": (len(rows) - n_priced) if n_priced is not None else None,
+                               "coverage_words": f"{n_priced} of {len(rows)} picks priced" if n_priced is not None else None,
                                "words": (f"The {season} rookie draft, graded on {basis}: the steal was {steals[0]['player_name']} "
-                                         f"(pick {steals[0]['pick_no']}, {_ordinal(steals[0]['rank'])} of the class) for {steals[0]['franchise']}; "
+                                         f"(pick {steals[0]['pick_no']}, {_ordinal(steals[0]['rank'])} of the {'priced picks of the ' if lens == 'value' else ''}class) for {steals[0]['franchise']}; "
                                          + (f"the bust {busts[0]['player_name']} (pick {busts[0]['pick_no']}, {_ordinal(busts[0]['rank'])}) for {busts[0]['franchise']}."
-                                            if busts and busts[0]["slots"] < 0 else "no first-round pick sits below its slot."))
+                                            if busts and busts[0]["slots"] < 0 else "no first-round pick sits below its slot.")
+                                         + (f" {n_priced} of {len(rows)} picks are priced; the rest are unpriced and left out, not counted as 0." if lens == "value" and n_priced < len(rows) else ""))
                                if rows else f"The {season} rookie draft has no picks to grade."})
     # the overall grade (value lens): what each pick is worth today against the going rate of its slot in this
-    # league — the average value today of every rookie pick ever made from that part of the draft (top half of
-    # round 1, rest of round 1, round 2, 3, ...). A player the market does not list counts as 0. Per pick, so
-    # fewer picks is not a penalty, and a late pick that became something counts for more than an early one.
+    # league — the average value today of the PRICED rookie picks made from that part of the draft (top half of
+    # round 1, rest of round 1, round 2, 3, ...). A player the feed does not list is unpriced: he is in no rate and
+    # has no value over the slot (a part of the draft with no priced pick has no rate). Per priced pick, so fewer
+    # picks is not a penalty, and a late pick that became something counts for more than an early one.
     slot_rates: list[dict] = []
     if lens == "value" and all_picks:
         by_bucket: dict[str, list[float]] = defaultdict(list)
+        made: dict[str, int] = defaultdict(int)
         for r in all_picks:
-            by_bucket[r["slot_bucket"]].append(float(r["dynasty_value"] or 0))
+            made[r["slot_bucket"]] += 1
+            if r["valued"]:
+                by_bucket[r["slot_bucket"]].append(float(r["dynasty_value"]))
         rate = {b: sum(v) / len(v) for b, v in by_bucket.items()}
         for r in all_picks:
-            r["value_over_slot"] = _round((r["dynasty_value"] or 0) - rate[r["slot_bucket"]], 0)
+            if not r["valued"]:
+                continue
+            r["value_over_slot"] = _round(r["dynasty_value"] - rate[r["slot_bucket"]], 0)
             if r["roster_id"] is not None:
                 f = fr[r["roster_id"]]
                 f["value_over_slot"] = f.get("value_over_slot", 0.0) + r["value_over_slot"]
-        slot_rates = [{"bucket": b, "label": _slot_bucket_label(b), "picks": len(v), "rate": _round(sum(v) / len(v), 0)}
-                      for b, v in sorted(by_bucket.items(), key=lambda x: _slot_bucket_order(x[0]))]
+        slot_rates = [{"bucket": b, "label": _slot_bucket_label(b), "picks": made[b], "priced": len(by_bucket.get(b, [])),
+                       "rate": _round(sum(by_bucket[b]) / len(by_bucket[b]), 0) if by_bucket.get(b) else None}
+                      for b in sorted(made, key=_slot_bucket_order)]
     # who managed each roster, season by season (the chain's rosters): a pick is the manager's who made it, and a
     # franchise that changed hands shows each manager's own record — a predecessor's picks are not the current manager's
     newest_season = _int(newest["league"].get("season")) or 0
@@ -675,21 +709,31 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         d["hit_top_n"] = max(1, sum(1 for r in d["rows"] if r["round"] == 1)) if d.get("rows") else None
         d["class_age_years"] = newest_season - d["season"]
     classes = [{"season": d["season"], "draft_id": d["draft_id"], "class_age_years": d["class_age_years"], "picks": d["picks"],
+                "priced_picks": d.get("priced_picks"), "unpriced_picks": d.get("unpriced_picks"),
                 "hit_top_n": d["hit_top_n"], "graded": bool(d.get("available"))} for d in drafts_out]
     franchises = []
     for rid, f in fr.items():
         n = f["picks"]
+        nv = f["valued"] if lens == "value" else n               # the picks a value measure can be taken over: the priced ones
+        cov = (nv / n) if n else None
+        status = ("full" if lens != "value" else
+                  "withheld" if (nv < GRADE_MIN_PRICED or cov < GRADE_MIN_COVERAGE) else
+                  "partial" if cov < GRADE_FULL_COVERAGE else "full")
         franchises.append({"roster_id": rid, "team_name": now_names.get(rid, {}).get("team_name", f"Team {rid}"),
                            "manager_name": now_names.get(rid, {}).get("manager_name"),
                            "managers": [{"name": m, "seasons": sorted(ss)} for m, ss in sorted(f["managers"].items(), key=lambda x: min(x[1]))],
                            "drafts": len(f["drafts"]), "picks": n,
-                           "avg_value_slots": _round(f["value_slots"] / n) if n and lens == "value" else None,
+                           "priced_picks": nv if lens == "value" else None, "unpriced_picks": (n - nv) if lens == "value" else None,
+                           "coverage": _round(cov, 3) if (lens == "value" and cov is not None) else None,
+                           "coverage_words": f"{nv} of {n} picks priced" if lens == "value" else None,
+                           "grade_status": status,
+                           "avg_value_slots": _round(f["value_slots"] / nv) if nv and lens == "value" else None,
                            "avg_points_slots": _round(f["points_slots"] / f["n_points"]) if f["n_points"] else None,
                            "dynasty_value": _round(f["dynasty_value"], 0) if lens == "value" else None, "valued": f["valued"],
-                           "value_per_pick": _round(f["dynasty_value"] / n, 0) if n and lens == "value" else None,
+                           "value_per_pick": _round(f["dynasty_value"] / nv, 0) if nv and lens == "value" else None,
                            "avg_pick": _round(f.get("pick_sum", 0) / n) if n else None,
-                           "avg_value_over_slot": _round(f.get("value_over_slot", 0.0) / n, 0) if n and lens == "value" else None,
-                           "hits": f["hits"], "hit_rate": _round(f["hits"] / n, 3) if n else None, "r1_picks": f["r1_picks"],
+                           "avg_value_over_slot": _round(f.get("value_over_slot", 0.0) / nv, 0) if nv and lens == "value" else None,
+                           "hits": f["hits"], "hit_rate": _round(f["hits"] / nv, 3) if nv else None, "r1_picks": f["r1_picks"],
                            "r1_hits": f["r1_hits"], "best_pick": f["best"], "worst_pick": f["worst"],
                            **_franchise_breakdown(rid, [r for r in all_picks if r["roster_id"] == rid], tenures.get(rid, []), newest_season)})
     key = "avg_value_slots" if lens == "value" else "avg_points_slots"
@@ -702,34 +746,51 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
     # rate (a top-N place, N the first round's size) and value over the slot (the overall grade when values are loaded)
     for key, rank_key in (("value_per_pick", "rank_by_value_per_pick"), ("hit_rate", "rank_by_hit_rate"),
                           ("avg_value_over_slot", "rank_by_value_over_slot")):
-        order = sorted((x for x in franchises if x[key] is not None), key=lambda x: (-x[key], x["rank_by_slots"]))
+        # ranked among the franchises with enough priced picks to grade: one priced pick is not a rate to rank
+        order = sorted((x for x in franchises if x[key] is not None and x["grade_status"] != "withheld"), key=lambda x: (-x[key], x["rank_by_slots"]))
         for i, x in enumerate(order, 1):
             x[rank_key] = i
         for x in franchises:
             x.setdefault(rank_key, None)
     overall = "rank_by_value_over_slot" if lens == "value" else "rank_by_slots"
-    franchises.sort(key=lambda x: (x[overall] if x[overall] is not None else 1e9, x["rank_by_slots"]))
+    # the graded franchises first, in order; one whose grade is withheld keeps its numbers and its coverage, below them
+    franchises.sort(key=lambda x: (x["grade_status"] == "withheld", x[overall] if x[overall] is not None else 1e9, x["rank_by_slots"]))
+    n_graded_fr = sum(1 for x in franchises if x["grade_status"] != "withheld")
     for i, x in enumerate(franchises, 1):
-        x["rank"] = i
-        x["grade"] = _grade(i, len(franchises))
+        x["rank"] = i if x["grade_status"] != "withheld" else None
+        x["grade"] = _grade(i, n_graded_fr) if x["grade_status"] != "withheld" else None
+        x["grade_words"] = {"full": None,
+                            "partial": f"partial: {x['coverage_words']}; the unpriced picks are left out, not counted as 0",
+                            "withheld": f"not graded: {x['coverage_words']}, too few to mean anything"}[x["grade_status"]]
     graded = [d for d in drafts_out if d.get("available")]
     if lens == "value":
-        best_rookies = sorted(all_picks, key=lambda r: (-(r["dynasty_value"] or 0), -(r["points_since"] or 0)))[:TOP_N]
+        best_rookies = sorted((r for r in all_picks if r["valued"]), key=lambda r: (-r["dynasty_value"], -(r["points_since"] or 0)))[:TOP_N]
     else:
         best_rookies = sorted(all_picks, key=lambda r: -(r["points_since"] or 0))[:TOP_N]
     out = {"available": bool(graded), "lens": lens, "drafts": drafts_out, "franchises": franchises, "best_rookies": best_rookies,
            "seasons_counted": seasons_counted, "n_drafts": len(drafts_out), "n_graded": len(graded), "slot_rates": slot_rates,
            "n_rookie_drafts": sum(1 for c in kinds_by_draft.values() if c["kind"] == "rookie"), "unclassified": unclassified,
            "overall": "value_over_slot" if lens == "value" else "slots", "classes": classes,
+           "metric_version": "rc1.2",
+           "coverage": ({"picks": len(all_picks), "priced_picks": sum(1 for r in all_picks if r["valued"]),
+                         "unpriced_picks": sum(1 for r in all_picks if not r["valued"]),
+                         "words": f"{sum(1 for r in all_picks if r['valued'])} of {len(all_picks)} rookie picks are priced by the value feed; "
+                                  "an unpriced pick is left out of every value measure and every hit rate, never counted as 0",
+                         "grade_min_priced": GRADE_MIN_PRICED, "grade_min_coverage": GRADE_MIN_COVERAGE, "grade_full_coverage": GRADE_FULL_COVERAGE,
+                         "threshold_words": (f"a franchise is graded with at least {GRADE_MIN_PRICED} priced picks and at least "
+                                             f"{GRADE_MIN_COVERAGE:.0%} of its picks priced; under {GRADE_FULL_COVERAGE:.0%} priced the grade is marked partial")}
+                        if lens == "value" else None),
            "hit_words": ("a hit is a pick who is in the top N of his own class today by " + ("dynasty value" if lens == "value" else "points in this league")
-                         + ", N the size of that draft's first round (12 in a 12-team league). A class is only ever ranked against itself: "
+                         + ", N the size of that draft's first round (12 in a 12-team league)"
+                         + ("; the hit rate is hits over the picks the value feed prices (an unpriced pick is neither a hit nor a miss)" if lens == "value" else "")
+                         + ". A class is only ever ranked against itself: "
                            "a one-year-old class and a six-year-old one are shown side by side, never pooled without saying so. "
                            "A first-round hit kept its value; a later-round hit beat its cost — the two are counted apart."),
            "scope_words": "records are per franchise (the roster); where a roster changed hands each manager's own picks are shown, "
                           "and a predecessor's picks are not counted as the current manager's",
-           "lens_words": ("each pick's dynasty value today (DynastyProcess, the league's flavour): his place in his class by that value "
-                          "against his pick number; a player the market does not list counts as 0. Points in this league since the draft "
-                          "are shown beside it." if lens == "value" else
+           "lens_words": ("each pick's dynasty value today (DynastyProcess, the league's flavour): his place among his class's priced picks by "
+                          "that value against his place among them by pick number; a player the feed does not list is unpriced and left out, "
+                          "never counted as 0. Points in this league since the draft are shown beside it." if lens == "value" else
                           "each pick's points in this league from the draft's season through the newest season with player points: "
                           "his place in his class by those points against his pick number (no value feed loaded)"),
            "basis_words": "slots = pick number − place in the class by the lens; positive is a steal; a hit is a top-N place with N the first round's size; "
@@ -743,20 +804,26 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         out["reason"] = "no_points"
         out["words"] = "The rookie drafts cannot be graded: Sleeper carried no player points for their seasons and no value feed is loaded."
     else:
-        top = franchises[0]
-        br = best_rookies[0]
+        top = franchises[0] if n_graded_fr else None
+        br = best_rookies[0] if best_rookies else None
         haul = next((x for x in franchises if x.get("rank_by_value_per_pick") == 1), None)
         hits = next((x for x in franchises if x.get("rank_by_hit_rate") == 1), None)
         n = len(graded)
         out["words"] = (f"{n} rookie draft{'s' if n != 1 else ''}, graded by what each pick is worth today. " if lens == "value" else
                         f"{n} rookie draft{'s' if n != 1 else ''}, graded by points in this league, {_seasons_words(seasons_counted)}. ")
-        if lens == "value" and top.get("avg_value_over_slot") is not None:
+        if top is None:
+            out["words"] += (f"No franchise is graded: none has {GRADE_MIN_PRICED} priced picks and {GRADE_MIN_COVERAGE:.0%} of its picks priced. ")
+        elif lens == "value" and top.get("avg_value_over_slot") is not None:
             out["words"] += f"Best overall: {top['team_name']} ({top['avg_value_over_slot']:+,.0f} of value over the slot per pick). "
         out["words"] += (f"Best value per pick: {haul['team_name']} ({haul['value_per_pick']:,.0f}). " if haul else "")
         out["words"] += (f"Best hit rate: {hits['team_name']} ({hits['hit_rate'] * 100:.0f}%). " if hits else "")
-        slot_top = next((x for x in franchises if x.get("rank_by_slots") == 1), top)
-        out["words"] += f"Best against the slot: {slot_top['team_name']} ({slot_top['avg_slots']:+.1f}). "
-        out["words"] += f"Best rookie drafted: {br['player_name']} ({br['season']}, pick {br['pick_no']})."
+        slot_top = min((x for x in franchises if x["grade_status"] != "withheld"), key=lambda x: x["rank_by_slots"], default=None)
+        if slot_top and slot_top.get("avg_slots") is not None:
+            out["words"] += f"Best against the slot: {slot_top['team_name']} ({slot_top['avg_slots']:+.1f}). "
+        if br:
+            out["words"] += f"Best rookie drafted: {br['player_name']} ({br['season']}, pick {br['pick_no']})."
+        if lens == "value" and out["coverage"]["unpriced_picks"]:
+            out["words"] += f" {out['coverage']['priced_picks']} of {out['coverage']['picks']} picks are priced; the rest are unpriced, not 0."
     return out
 
 
@@ -787,7 +854,12 @@ def _hit_tally(rows: list[dict]) -> dict:
     later = [r for r in rows if r["round"] != 1]
     n = len(rows)
     hits = sum(1 for r in rows if r["hit"])
-    return {"picks": n, "hits": hits, "hit_rate": _round(hits / n, 3) if n else None,
+    judged = [r for r in rows if r["hit"] is not None]            # value lens: the priced picks; points lens: every pick
+    value_lens = any(r.get("value_status") for r in rows)
+    return {"picks": n, "hits": hits, "hit_rate": _round(hits / len(judged), 3) if judged else None,
+            "priced_picks": len(judged) if value_lens else None, "unpriced_picks": (n - len(judged)) if value_lens else None,
+            "r1_priced": sum(1 for r in r1 if r["hit"] is not None) if value_lens else None,
+            "later_priced": sum(1 for r in later if r["hit"] is not None) if value_lens else None,
             "r1_picks": len(r1), "r1_hits": sum(1 for r in r1 if r["hit"]),
             "later_picks": len(later), "later_hits": sum(1 for r in later if r["hit"])}
 
@@ -1090,6 +1162,11 @@ def _pick_chain_view(asset: Mapping, ctx: Mapping, names: Mapping[int, dict], le
     out["steps"] = steps
     return out
 
+
+
+GRADE_MIN_PRICED = 3            # a franchise's rookie-draft grade needs at least this many priced picks …
+GRADE_MIN_COVERAGE = 1 / 3      # … and this share of its picks priced; under either the grade is withheld
+GRADE_FULL_COVERAGE = 2 / 3     # under this share priced the grade is given and marked partial
 
 
 REPLACEMENT_UNAVAILABLE = {"available": False, "reason": "displaced_starter_unknown",
@@ -1622,17 +1699,18 @@ def superlatives(st: Mapping, ch: Mapping, wv: Mapping, tr: Mapping, rd: Mapping
     if tr.get("available") and tr.get("by_team"):
         n = tr["by_team"][0]["trades"]
         add("dealmaker", "Dealmaker", tr["by_team"][0], f"{n} trade{'s' if n != 1 else ''}", "trades made", "trades", ranked(tr["by_team"], "trades"))
-    if rd.get("available") and rd.get("franchises"):
-        m = rd["franchises"][0]
+    rd_graded = [x for x in rd.get("franchises") or [] if x.get("grade_status") != "withheld"]     # no guru on too few priced picks
+    if rd.get("available") and rd_graded:
+        m = rd_graded[0]
         scope = " (franchise record: more than one manager picked for it)" if m.get("changed_hands") else ""
         if rd.get("lens") == "value" and m.get("avg_value_over_slot") is not None:
             add("draft_guru", "Draft Guru", m, f"{m['avg_value_over_slot']:+,.0f} of dynasty value over the slot per rookie pick{scope}",
                 "dynasty value today over the slot's going rate, per rookie pick", "value",
-                ranked(rd["franchises"], "avg_value_over_slot", label=lambda r: f"{r['picks']} picks, {r['hits']} hits"))
+                ranked(rd_graded, "avg_value_over_slot", label=lambda r: f"{r['priced_picks']} of {r['picks']} picks priced, {r['hits']} hits"))
         elif rd.get("lens") != "value":
             add("draft_guru", "Draft Guru", m, f"{m['avg_slots']:+.1f} places above the slot per rookie pick{scope}",
                 "places above the pick's slot, per rookie pick", "places",
-                ranked(rd["franchises"], "avg_slots", label=lambda r: f"{r['picks']} picks"))
+                ranked(rd_graded, "avg_slots", label=lambda r: f"{r['picks']} picks"))
     if dr.get("available") and dr.get("by_manager"):
         m = dr["by_manager"][0]
         add("draft_return", "Draft Day", m, f"{m['over_round']:+.1f} points over the average pick of each round",
@@ -1694,7 +1772,9 @@ def team_story(recap: Mapping, roster_id: int) -> dict | None:
     if out["draft"] is None and rd.get("available"):
         f = next((x for x in rd.get("franchises", []) if x["roster_id"] == roster_id), None)
         if f:
-            out["draft"] = {"kind": "rookie", "rank": f["rank"], "of": len(rd["franchises"]), "grade": f["grade"], "picks": f["picks"], "hits": f["hits"],
+            out["draft"] = {"kind": "rookie", "rank": f["rank"], "of": sum(1 for x in rd["franchises"] if x.get("grade_status") != "withheld"),
+                            "grade": f["grade"], "grade_status": f.get("grade_status"), "grade_words": f.get("grade_words"),
+                            "priced_picks": f.get("priced_picks"), "coverage_words": f.get("coverage_words"), "picks": f["picks"], "hits": f["hits"],
                             "changed_hands": f.get("changed_hands"), "current_manager": f.get("current_manager"), "by_class": f.get("by_class")}
     rec = f"{row['wins']}–{row['losses']}" + (f"–{row['ties']}" if row["ties"] else "")
     ap = f"{row['all_play_wins']}–{row['all_play_losses']}"

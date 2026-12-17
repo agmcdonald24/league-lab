@@ -535,7 +535,7 @@
           {#if d.trades?.available}<li data-testid="method-trades"><span class="font-semibold text-ink">Trades:</span> {d.trades.basis_words}.</li>{/if}
           {#if showDraftReturns && d.draft_returns?.available}<li data-testid="method-draft"><span class="font-semibold text-ink">The draft:</span> {d.draft_returns.baseline_words}</li>{/if}
           {#if showRookies && d.rookie_drafts?.available}
-            <li data-testid="method-rookies"><span class="font-semibold text-ink">Rookie picks</span> are judged by today's dynasty market price ({valuesWord(d.values_source)}). {d.rookie_drafts.hit_words}</li>
+            <li data-testid="method-rookies"><span class="font-semibold text-ink">Rookie picks</span> are judged by today's dynasty market price ({valuesWord(d.values_source)}). {d.rookie_drafts.hit_words}{d.rookie_drafts.coverage?.unpriced_picks ? ` A player the value list does not carry is unpriced: left out of every measure, never counted as 0. So ${d.rookie_drafts.coverage.threshold_words}.` : ""}</li>
             <li><span class="font-semibold text-ink">Franchises</span> follow the roster across seasons; {d.rookie_drafts.scope_words}.</li>
           {/if}
         </ul>

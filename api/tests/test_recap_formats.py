@@ -454,7 +454,14 @@ def test_rookie_grades_are_per_class_and_a_predecessors_picks_are_not_the_curren
     assert [c["class_age_years"] for c in rd["classes"]] == [1, 0] and all(c["hit_top_n"] == 12 for c in rd["classes"])
     assert "top N of his own class" in rd["hit_words"] and "predecessor" in rd["scope_words"]
     for dr in rd["drafts"]:                                           # a hit: top 12 of the class today, the class ranked against itself
-        assert sum(1 for r in dr["rows"] if r["hit"]) == dr["hit_top_n"] == 12 and all(r["hit"] == (r["rank"] <= 12) for r in dr["rows"])
+        priced = [r for r in dr["rows"] if r["priced"]]
+        assert sum(1 for r in dr["rows"] if r["hit"]) == dr["hit_top_n"] == 12 and all(r["hit"] == (r["rank"] <= 12) for r in priced)
+        # a rookie the value list does not carry is unpriced: no rank, no value over the slot, neither a hit nor a miss
+        unpriced = [r for r in dr["rows"] if not r["priced"]]
+        assert unpriced and len(priced) + len(unpriced) == dr["picks"] == 48 and (dr["priced_picks"], dr["unpriced_picks"]) == (len(priced), len(unpriced))
+        assert all(r["dynasty_value"] is None and r["value_rank"] is None and r["rank"] is None and r["slots"] is None
+                   and r["value_over_slot"] is None and r["hit"] is None and r["value_status"] == "unpriced" for r in unpriced)
+        assert sorted(r["value_rank"] for r in priced) == list(range(1, len(priced) + 1)) and dr["coverage_words"] == f"{len(priced)} of 48 picks priced"
     picks = {2025: _picks("9000000000000000212"), 2026: _picks("9000000000000000202")}
     for f in rd["franchises"]:
         rid = f["roster_id"]
@@ -464,6 +471,21 @@ def test_rookie_grades_are_per_class_and_a_predecessors_picks_are_not_the_curren
             assert c["hits"] == c["r1_hits"] + c["later_hits"] and c["picks"] == c["r1_picks"] + c["later_picks"]
         assert sum(c["hits"] for c in f["by_class"]) == f["hits"] and sum(m["picks"] for m in f["by_manager"]) == f["picks"]
         assert f["changed_hands"] == (rid == 12)
+        mine = [r for dr in rd["drafts"] for r in dr["rows"] if r["roster_id"] == rid]
+        n_priced = sum(1 for r in mine if r["priced"])
+        assert (f["picks"], f["priced_picks"], f["unpriced_picks"]) == (len(mine), n_priced, len(mine) - n_priced)
+        assert f["coverage_words"] == f"{n_priced} of {len(mine)} picks priced"
+        assert f["grade_status"] == ("withheld" if n_priced < 3 or n_priced / len(mine) < 1 / 3 else "partial" if n_priced / len(mine) < 2 / 3 else "full")
+        assert (f["grade"] is None) == (f["rank"] is None) == (f["grade_status"] == "withheld")
+        if n_priced:                                                      # every value measure is over the priced picks only
+            assert f["value_per_pick"] == round(sum(r["dynasty_value"] for r in mine if r["priced"]) / n_priced)
+            assert f["hit_rate"] == round(f["hits"] / n_priced, 3)
+    cov = rd["coverage"]
+    assert cov["picks"] == 96 and cov["priced_picks"] + cov["unpriced_picks"] == 96 and rd["metric_version"] == "rc1.2"
+    assert (cov["grade_min_priced"], round(cov["grade_min_coverage"], 3), round(cov["grade_full_coverage"], 3)) == (3, 0.333, 0.667)
+    assert "counts as 0" not in json.dumps(rd) and "counted as 0, " not in rd["lens_words"]
+    graded = [f for f in rd["franchises"] if f["grade_status"] != "withheld"]
+    assert graded and [f["rank"] for f in graded] == list(range(1, len(graded) + 1)) and rd["franchises"][:len(graded)] == graded
     f12 = next(f for f in rd["franchises"] if f["roster_id"] == 12)
     old, new = f12["by_manager"]
     assert (old["name"], old["seasons"], old["current"], old["classes"]) == ("old", [2024, 2025], False, [2025])
