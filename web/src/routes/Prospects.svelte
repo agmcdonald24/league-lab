@@ -4,7 +4,7 @@
   // scripts/prospects_seed.py; docs/DYNASTY.md § 4b). The same board for every visitor: no league is read. Our ranks come
   // first (ties kept, broken by the seed); a player we have not ranked sits below them in seed order, labelled as such.
   // The seed is production, not talent — the screen says so, with the caveats the source carries.
-  import { prospectsPath, type Prospect, type Prospects } from "../lib/api";
+  import { prospectFilmPath, prospectsPath, type FilmItem, type Prospect, type ProspectFilm, type Prospects } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { Remote } from "../lib/remote.svelte";
   import { route, setParams } from "../lib/router.svelte";
@@ -76,6 +76,46 @@
     if (openId) setParams({ player: null });
     opener?.focus();
     opener = null;
+  };
+  // ---- DY-8: the film library. A row with a hand-picked tape or approved film says so; his sheet asks for the list only
+  // when the library has some (no YouTube call, ever: the API reads Postgres). The hand-picked tape leads, then the
+  // approved film without a repeated id, under Highlights and Game film when there is more than one. One player at a
+  // time: picking a video or a jump point swaps the src; closing the sheet unmounts it.
+  const hasFilm = (x: Prospect) => !!x.youtube_id || (x.film ?? 0) > 0;
+  const fr = new Remote<ProspectFilm>();
+  $effect(() => fr.load(open && d?.class_year && (open.film ?? 0) > 0 ? prospectFilmPath(d.class_year, open.athlete_id) : null, onauth));
+  const pinOnly = (x: Prospect): FilmItem[] =>
+    x.youtube_id
+      ? [
+          {
+            video_id: x.youtube_id, kind: "pin", section: "highlights", title: null, channel: null, channel_url: null, published: null,
+            length: null, season: null, phase: null, opponent: null, scope: null, coverage: null, coverage_words: null, verified: false,
+            embed: true, watch_url: `https://www.youtube.com/watch?v=${x.youtube_id}`, markers: [],
+          },
+        ]
+      : [];
+  const films = $derived(
+    open ? (fr.data?.available && fr.data.athlete_id === open.athlete_id && fr.data.items.length ? fr.data.items : pinOnly(open)) : [],
+  );
+  let pick = $state<string | null>(null);
+  let start = $state(0);
+  $effect(() => {
+    void openId;
+    pick = null;
+    start = 0;
+  });
+  const playing = $derived(films.find((f) => f.video_id === pick) ?? films[0] ?? null);
+  const SECTIONS: [FilmItem["section"], string][] = [
+    ["highlights", "Highlights"],
+    ["game", "Game film"],
+  ];
+  const filmWords = (f: FilmItem) =>
+    [f.season, f.phase === "post" ? "postseason" : null, f.opponent ? `vs ${f.opponent}` : null, f.coverage_words, f.length]
+      .filter((v) => v !== null && v !== "")
+      .join(" · ");
+  const choose = (f: FilmItem, at = 0) => {
+    pick = f.video_id;
+    start = at;
   };
   const espn = (x: Prospect) => `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id)}`;
   const STAT_ROWS: { key: keyof Prospect; label: string; when: (x: Prospect) => boolean }[] = [
@@ -165,14 +205,14 @@
               class="grid w-full grid-cols-[2.5rem_1fr_4.5rem] gap-x-2 gap-y-0.5 py-2 text-left hover:bg-sunken/60 focus-visible:bg-sunken/60 focus-visible:outline-none sm:grid-cols-[2.5rem_1fr_minmax(0,1.4fr)_4.5rem_4rem] sm:items-start"
               data-testid="pr-row"
               data-ranked={x.ranked || undefined}
-              data-tape={x.youtube_id ? "1" : undefined}
+              data-tape={hasFilm(x) ? "1" : undefined}
               aria-haspopup="dialog"
               onclick={(e) => show(x, e)}
             >
               <span class="tabnum pt-0.5 text-sm font-bold {x.ranked ? 'text-accent' : 'text-ink-3'}" title={x.ranked ? "our rank" : "seed order"}>{x.ranked ? x.our_rank : x.seed_rank}</span>
               <span class="min-w-0">
                 <span class="block truncate text-sm font-semibold text-ink"
-                  >{x.name}{#if x.tier}<span class="ml-1.5 rounded-sm bg-sunken px-1.5 text-[11px] font-semibold text-ink-2" data-testid="pr-tier">tier {x.tier}</span>{/if}{#if x.youtube_id}<span class="ml-1.5 text-[11px] font-semibold text-accent" data-testid="pr-tape" title="a highlight tape">▶ tape</span>{/if}</span
+                  >{x.name}{#if x.tier}<span class="ml-1.5 rounded-sm bg-sunken px-1.5 text-[11px] font-semibold text-ink-2" data-testid="pr-tier">tier {x.tier}</span>{/if}{#if hasFilm(x)}<span class="ml-1.5 text-[11px] font-semibold text-accent" data-testid="pr-tape" title="film to watch">▶ tape</span>{/if}</span
                 >
                 <span class="block text-xs text-ink-3"
                   ><span class="font-bold" style="color:{positionColor(x.position)}">{x.position}{x.pos_rank}</span> · {x.school}{x.level ? ` (${x.level})` : ""} · {whoWords(x)}{x.height_words ? ` · ${x.height_words}` : ""}{x.weight_lb ? `, ${x.weight_lb} lb` : ""}</span
@@ -193,7 +233,7 @@
         {:else if !rows.length}
           <p class="ll-empty">No prospect matches.</p>
         {/if}
-        <p class="mt-3 text-xs text-ink-3">Tap a prospect for his season's numbers, our note and his highlight tape where we have one.</p>
+        <p class="mt-3 text-xs text-ink-3">Tap a prospect for his season's numbers, our note and his film where we have some (▶ tape).</p>
       </Card>
 
       <div class="space-y-4">
@@ -251,21 +291,75 @@
         <button type="button" class="-mt-1 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-xl leading-none text-ink-2 hover:bg-raised hover:text-ink" aria-label="Close" data-testid="pr-sheet-close" onclick={hide}>×</button>
       </div>
       {#if open.notes}<p class="mt-3 text-sm text-ink-2" data-testid="pr-sheet-notes">{open.notes}</p>{/if}
-      {#if open.youtube_id}
-        <div class="mt-3 aspect-video w-full overflow-hidden rounded-lg bg-black" data-testid="pr-sheet-tape">
-          <iframe
-            class="h-full w-full"
-            src={`https://www.youtube-nocookie.com/embed/${open.youtube_id}`}
-            title={`${open.name}: highlight tape`}
-            loading="lazy"
-            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allowfullscreen
-          ></iframe>
-        </div>
-        <p class="mt-1 text-xs text-ink-3">The tape is a YouTube video someone else made and posted; it plays from YouTube, which sets its own cookies once you press play.</p>
-      {:else}
-        <p class="mt-3 text-sm text-ink-3" data-testid="pr-sheet-no-tape">No highlight tape yet.</p>
+      {#if playing}
+        <section class="mt-3" data-testid="pr-film" aria-label="Film">
+          {#if playing.embed}
+            <div class="aspect-video w-full overflow-hidden rounded-lg bg-black" data-testid="pr-sheet-tape">
+              <iframe
+                class="h-full w-full"
+                src={`https://www.youtube-nocookie.com/embed/${playing.video_id}${start ? `?start=${start}` : ""}`}
+                title={`${open.name}: ${playing.title ?? "highlight tape"}`}
+                loading="lazy"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+              ></iframe>
+            </div>
+          {:else}
+            <p class="rounded-lg border border-line bg-sunken p-3 text-sm text-ink-2" data-testid="pr-film-linkonly">
+              This one plays on YouTube only.
+            </p>
+          {/if}
+          <p class="mt-1 text-xs text-ink-3" data-testid="pr-film-now">
+            {#if playing.title}<span class="text-ink-2">{playing.title}</span>{#if playing.channel}&nbsp;by {#if playing.channel_url}<a class="ll-link" href={playing.channel_url} rel="noopener" target="_blank">{playing.channel}</a>{:else}{playing.channel}{/if}{/if}<span aria-hidden="true">&nbsp;· </span>{/if}<a
+              class="ll-link font-semibold"
+              href={`${playing.watch_url}${start ? `&t=${start}s` : ""}`}
+              rel="noopener"
+              target="_blank"
+              data-testid="pr-film-watch">Watch on YouTube</a
+            >
+          </p>
+          {#if playing.markers.length}
+            <div class="mt-2 flex flex-wrap gap-1.5" data-testid="pr-film-markers">
+              {#each playing.markers as m (m.start_s)}
+                <button
+                  type="button"
+                  class="rounded-md border border-line px-2 py-1 text-xs text-ink-2 hover:bg-raised {start === m.start_s ? 'border-accent text-ink' : ''}"
+                  aria-pressed={start === m.start_s}
+                  onclick={() => choose(playing, m.start_s)}><span class="tabnum">{m.at}</span> {m.label}</button
+                >
+              {/each}
+            </div>
+          {/if}
+          {#if films.length > 1}
+            {#each SECTIONS as [sec, label] (sec)}
+              {@const list = films.filter((f) => f.section === sec)}
+              {#if list.length}
+                <h3 class="ll-label mt-3 mb-1">{label}</h3>
+                <ul class="divide-y divide-line" data-testid={`pr-film-${sec}`}>
+                  {#each list as f (f.video_id)}
+                    <li>
+                      <button
+                        type="button"
+                        class="w-full py-1.5 text-left hover:bg-sunken/60 {f.video_id === playing.video_id ? 'font-semibold' : ''}"
+                        aria-pressed={f.video_id === playing.video_id}
+                        data-testid="pr-film-item"
+                        onclick={() => choose(f)}
+                      >
+                        <span class="block text-sm text-ink">{f.video_id === playing.video_id ? "▶ " : ""}{f.title ?? "Our pick of his tape"}</span>
+                        <span class="block text-xs text-ink-3">{filmWords(f) || (f.kind === "pin" ? "picked by us" : "")}{f.channel ? ` · ${f.channel}` : ""}{f.embed ? "" : " · on YouTube only"}</span>
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            {/each}
+          {/if}
+          <p class="mt-2 text-xs text-ink-3">
+            The film is YouTube videos other people made and posted; they play from YouTube, which sets its own cookies once you press play. Which player
+            and game a video shows is our call; how much of the game it covers is the uploader's word unless it says otherwise.
+          </p>
+        </section>
       {/if}
       <h3 class="ll-label mt-4 mb-1">The {open.season} season</h3>
       <p class="text-sm text-ink-2">{open.line}</p>

@@ -184,7 +184,15 @@ export interface PlayerCard {
   bio?: PlayerBio | null; // ---- IX-2
   roster_line?: { kind: string; words: string } | null; // ---- IZ-3: what he means for this roster (no league: none)
   reasons?: { key: "role" | "matchup" | "form"; words: string }[]; // ---- IZ-3: at most three
-  expected_line?: { kind: "receiver" | "back"; words: string; targets: number; carries: number; expected: number; actual: number; games: number } | null; // ---- JB-4: points over expected, one sentence (Usage)
+  expected_line?: {
+    kind: "receiver" | "back";
+    words: string;
+    targets: number;
+    carries: number;
+    expected: number;
+    actual: number;
+    games: number;
+  } | null; // ---- JB-4: points over expected, one sentence (Usage)
   situations?: Situations | null; // ---- IX-2
   gsis_id: string;
   player_name: string;
@@ -208,7 +216,13 @@ export interface PlayerCard {
   missing?: string[];
 }
 
-export type SectionKey = "usage" | "projection" | "availability" | "value" | "signals" | "role"; // ---- IL-1: + role
+export type SectionKey =
+  | "usage"
+  | "projection"
+  | "availability"
+  | "value"
+  | "signals"
+  | "role"; // ---- IL-1: + role
 
 export interface Ros {
   points: number | null;
@@ -242,7 +256,7 @@ export interface RosPlayer {
 export interface RosList {
   league_id: string;
   from_week: number | null;
-  lines_note?: string | null;   // the betting-line caveat (QA, Wave F)
+  lines_note?: string | null; // the betting-line caveat (QA, Wave F)
   last_week: number | null;
   players: RosPlayer[];
   positions?: string[]; // requested of F3: the positions this league starts (K / DEF only when it has them)
@@ -299,17 +313,44 @@ export interface RecordDecisions {
   season?: number;
   why?: string;
   weeks?: RecordDecisionWeek[];
-  season_totals?: { weeks: number; roster_weeks: number; submitted: number; app: number; optimum: number; regret: number; edge: number; market?: number | null; market_weeks?: number[] } | null; // V-2: market
+  season_totals?: {
+    weeks: number;
+    roster_weeks: number;
+    submitted: number;
+    app: number;
+    optimum: number;
+    regret: number;
+    edge: number;
+    market?: number | null;
+    market_weeks?: number[];
+  } | null; // V-2: market
   calls?: {
     n: number;
     won: number | null;
     expected: number | null;
     brier: number | null;
     coin_flips: { n: number; won: number | null; expected: number | null };
-    table: { bin: number; n: number; p_lo: number; p_hi: number; predicted: number; observed: number }[];
+    table: {
+      bin: number;
+      n: number;
+      p_lo: number;
+      p_hi: number;
+      predicted: number;
+      observed: number;
+    }[];
   };
-  news?: { roster_weeks: number; edge: number | null; regret: number | null; source?: "events" | "report" | "mixed" }; // V-2: source
-  sentences?: { edge: string | null; calls: string | null; news: string | null; market?: string | null }; // V-2: market
+  news?: {
+    roster_weeks: number;
+    edge: number | null;
+    regret: number | null;
+    source?: "events" | "report" | "mixed";
+  }; // V-2: source
+  sentences?: {
+    edge: string | null;
+    calls: string | null;
+    news: string | null;
+    market?: string | null;
+  }; // V-2: market
   reconstructed_weeks?: number[];
   note?: string | null;
 }
@@ -358,10 +399,31 @@ export interface RecordTeam {
   available: boolean;
   why?: string;
   weeks: RecordTeamWeek[];
-  season_totals: { weeks: number; submitted: number; app: number; optimum: number; edge: number; regret: number; market: number | null; market_weeks: number[]; market_edge: number | null } | null;
-  calls: { n: number; won: number | null; expected: number | null; brier: number | null; coin_flips: { n: number; won: number | null; expected: number | null } } | null;
+  season_totals: {
+    weeks: number;
+    submitted: number;
+    app: number;
+    optimum: number;
+    edge: number;
+    regret: number;
+    market: number | null;
+    market_weeks: number[];
+    market_edge: number | null;
+  } | null;
+  calls: {
+    n: number;
+    won: number | null;
+    expected: number | null;
+    brier: number | null;
+    coin_flips: { n: number; won: number | null; expected: number | null };
+  } | null;
   news: { weeks: number[]; edge: number | null } | null;
-  sentences: { season: string | null; market: string | null; calls: string | null; news: string | null };
+  sentences: {
+    season: string | null;
+    market: string | null;
+    calls: string | null;
+    news: string | null;
+  };
 }
 export interface RecordDecisions {
   platform?: "mfl";
@@ -428,7 +490,11 @@ export async function get<T>(path: string): Promise<T> {
   const running = inflight.get(path);
   if (running) return running as Promise<T>;
   const p = (async () => {
-    const res = await (takePrefetch(path) ?? fetch(path, { credentials: "same-origin", headers: { Accept: "application/json" } }));
+    const res = await (takePrefetch(path) ??
+      fetch(path, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      }));
     if (res.status === 401) throw new Unauthorized("sign in");
     if (!res.ok) {
       let detail = res.statusText;
@@ -458,7 +524,10 @@ export function clearCache(): void {
   cache.clear();
 }
 
-export async function session(): Promise<{ gate: boolean; signed_in: boolean }> {
+export async function session(): Promise<{
+  gate: boolean;
+  signed_in: boolean;
+}> {
   const res = await fetch("/api/session", { credentials: "same-origin" });
   return res.json();
 }
@@ -475,16 +544,21 @@ export async function login(password: string): Promise<boolean> {
 
 export const paths = {
   leagues: () => "/api/leagues",
-  rosters: (league: string) => `/api/leagues/${encodeURIComponent(league)}/rosters`,
-  myWeek: (league: string, team: number) => `/api/my-week?league=${encodeURIComponent(league)}&team=${team}`,
+  rosters: (league: string) =>
+    `/api/leagues/${encodeURIComponent(league)}/rosters`,
+  myWeek: (league: string, team: number) =>
+    `/api/my-week?league=${encodeURIComponent(league)}&team=${team}`,
   player: (gsis: string, league: string, team: number | null) =>
     `/api/player/${encodeURIComponent(gsis)}?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`,
-  search: (league: string, q: string) => `/api/search?league=${encodeURIComponent(league)}&q=${encodeURIComponent(q)}`,
+  search: (league: string, q: string) =>
+    `/api/search?league=${encodeURIComponent(league)}&q=${encodeURIComponent(q)}`,
   status: () => "/api/status",
-  userLeagues: (username: string) => `/api/leagues?username=${encodeURIComponent(username)}`,
+  userLeagues: (username: string) =>
+    `/api/leagues?username=${encodeURIComponent(username)}`,
   ros: (league: string, position: string, limit = 50) =>
     `/api/ros?league=${encodeURIComponent(league)}&position=${encodeURIComponent(position)}&limit=${limit}`,
-  record: (league: string) => `/api/record?league=${encodeURIComponent(league)}`,
+  record: (league: string) =>
+    `/api/record?league=${encodeURIComponent(league)}`,
 };
 
 // ---- G3 (Wave G): the research screens' shapes. G1's answers reach them through lib/shapes.ts (the one mapping layer);
@@ -680,7 +754,9 @@ export interface ReceiverRow extends PlayerHead, Owned {
   first_read_share_l3: number | null;
 }
 
-export type Yardstick = Partial<Record<keyof ReceiverRow | "ppg", number | null>>;
+export type Yardstick = Partial<
+  Record<keyof ReceiverRow | "ppg", number | null>
+>;
 
 export interface Receivers {
   league_id: string;
@@ -712,7 +788,13 @@ export interface CompareSide extends PlayerHead, Owned {
     passing_yards_pg: number | null;
     tds_pg: number | null;
   };
-  form: { games_l3: number | null; ppg_l3: number | null; target_share_l3: number | null; carry_share_l3: number | null; snap_pct_l3: number | null };
+  form: {
+    games_l3: number | null;
+    ppg_l3: number | null;
+    target_share_l3: number | null;
+    carry_share_l3: number | null;
+    snap_pct_l3: number | null;
+  };
   usage: {
     target_share: number | null;
     carry_share: number | null;
@@ -721,8 +803,20 @@ export interface CompareSide extends PlayerHead, Owned {
     first_read_target_share: number | null;
     air_yards_share: number | null;
   };
-  ros: { points: number | null; games: number | null; p10: number | null; p90: number | null; pos_rank: number | null; playoff_points: number | null } | null;
-  next4: { week: number; opponent: string | null; is_home: boolean | null; opp_rank: number | null }[];
+  ros: {
+    points: number | null;
+    games: number | null;
+    p10: number | null;
+    p90: number | null;
+    pos_rank: number | null;
+    playoff_points: number | null;
+  } | null;
+  next4: {
+    week: number;
+    opponent: string | null;
+    is_home: boolean | null;
+    opp_rank: number | null;
+  }[];
 }
 
 export interface Compare {
@@ -759,13 +853,19 @@ export interface Games {
 
 const q = encodeURIComponent;
 export const researchPaths = {
-  trends: (league: string) => `/api/trends?league=${q(league)}&view=all&limit=200&metrics=none&min_games=2`,
-  defense: (league: string, team: number | null) => `/api/matchups/defense?league=${q(league)}${team != null ? `&team=${team}` : ""}`,
-  cb: (league: string, team: number) => `/api/matchups/cb?league=${q(league)}&team=${team}`,
-  players: (league: string) => `/api/players?league=${q(league)}&sort=points&dir=desc&limit=500`,
+  trends: (league: string) =>
+    `/api/trends?league=${q(league)}&view=all&limit=200&metrics=none&min_games=2`,
+  defense: (league: string, team: number | null) =>
+    `/api/matchups/defense?league=${q(league)}${team != null ? `&team=${team}` : ""}`,
+  cb: (league: string, team: number) =>
+    `/api/matchups/cb?league=${q(league)}&team=${team}`,
+  players: (league: string) =>
+    `/api/players?league=${q(league)}&sort=points&dir=desc&limit=500`,
   receivers: (league: string) => `/api/receivers?league=${q(league)}&limit=150`,
-  compare: (league: string, a: string, b: string) => `/api/compare?league=${q(league)}&a=${q(a)}&b=${q(b)}`,
-  games: (gsis: string, league: string, season: number) => `/api/player/${q(gsis)}/games?league=${q(league)}&season=${season}`,
+  compare: (league: string, a: string, b: string) =>
+    `/api/compare?league=${q(league)}&a=${q(a)}&b=${q(b)}`,
+  games: (gsis: string, league: string, season: number) =>
+    `/api/player/${q(gsis)}/games?league=${q(league)}&season=${season}`,
 };
 
 /** Wave G: the contract adds the picture to the player card (dim_player.headshot_url; null = a silhouette). */
@@ -832,9 +932,16 @@ export interface WaiverMove {
   lineup_after: number | null;
   add_slot: string | null;
   fills_empty_slot: boolean | null;
-  displaced: (DPlayer & { projection: number | null; slot: string | null }) | null;
+  displaced:
+    | (DPlayer & { projection: number | null; slot: string | null })
+    | null;
   open_roster_spots: number | null;
-  words: { headline: string; lines: string[]; why: string | null; source?: string };
+  words: {
+    headline: string;
+    lines: string[];
+    why: string | null;
+    source?: string;
+  };
 }
 
 export interface FreeAgent extends DPlayer {
@@ -863,11 +970,24 @@ export interface Waivers {
   week: number | null;
   horizon_last_week?: number | null;
   lineup_value?: number | null;
-  weakest: { slot: string; player: DPlayer; value: number | null; margin: number | null; replacement_name: string | null; replacement_value: number | null } | null;
+  weakest: {
+    slot: string;
+    player: DPlayer;
+    value: number | null;
+    margin: number | null;
+    replacement_name: string | null;
+    replacement_value: number | null;
+  } | null;
   roster_context?: RosterContextSummary; // ---- IB-0
   moves: WaiverMove[];
   total_moves: number;
-  cards: { title: string; add_sleeper_id: string; drop_sleeper_id: string | null; move_rank: number | null; move: WaiverMove }[];
+  cards: {
+    title: string;
+    add_sleeper_id: string;
+    drop_sleeper_id: string | null;
+    move_rank: number | null;
+    move: WaiverMove;
+  }[];
   notice: string | null; // markdown: "Nothing beats what you have." …
   free_agents: FreeAgent[];
   as_of?: string | null;
@@ -899,7 +1019,11 @@ export interface TradeSide {
   team_name: string;
   gain_week: number;
   gain_horizon: number;
-  cuts: { player: TradePlayer; horizon_loss: number; season_points: number | null }[];
+  cuts: {
+    player: TradePlayer;
+    horizon_loss: number;
+    season_points: number | null;
+  }[];
   opened: number;
   limit: number;
 }
@@ -917,16 +1041,48 @@ export interface TradeEval {
   get: TradePlayer[];
   before: { mine: LineupState; theirs: LineupState };
   after: { mine: LineupState; theirs: LineupState };
-  fit: { this_week: { mine: number; theirs: number }; next_4: { mine: number; theirs: number }; words: string };
-  market: { give: number | null; get: number | null; unknown: string[]; replacement: Record<string, { season_points: number; player_name: string | null }>; words: string; players: TradePlayer[] };
+  fit: {
+    this_week: { mine: number; theirs: number };
+    next_4: { mine: number; theirs: number };
+    words: string;
+  };
+  market: {
+    give: number | null;
+    get: number | null;
+    unknown: string[];
+    replacement: Record<
+      string,
+      { season_points: number; player_name: string | null }
+    >;
+    words: string;
+    players: TradePlayer[];
+  };
   dynasty?: DynastyTrade | null; // ---- DY-4: the dynasty market's price of each side (DynastyProcess), beside the verdict, never in it
   verdict: string;
   headline: string; // markdown: "**You give …; you get ….** <verdict>"
-  ros: { give: number | null; get: number | null; window: string | null; words: string | null } | null;
+  ros: {
+    give: number | null;
+    get: number | null;
+    window: string | null;
+    words: string | null;
+  } | null;
   ranks?: { words: string | null } | null;
   size_words: string | null;
   sides: { mine: TradeSide; theirs: TradeSide };
-  lineups: Record<"mine" | "theirs", { slots: { slot: string; player_name: string | null; gsis_id: string | null; value: number | null; change: number | null }[]; notes: string[]; closest_call: string | null }>;
+  lineups: Record<
+    "mine" | "theirs",
+    {
+      slots: {
+        slot: string;
+        player_name: string | null;
+        gsis_id: string | null;
+        value: number | null;
+        change: number | null;
+      }[];
+      notes: string[];
+      closest_call: string | null;
+    }
+  >;
 }
 
 export interface PartnerRow {
@@ -976,11 +1132,22 @@ export interface TeamSlot {
   slot_type: string;
   slots: number;
   empty_slots: number | null;
-  top: (DPlayer & { slot: string | null; value: number | null; is_locked: boolean | null }) | null;
+  top:
+    | (DPlayer & {
+        slot: string | null;
+        value: number | null;
+        is_locked: boolean | null;
+      })
+    | null;
   starter_strength: number | null;
   replacement_name: string | null;
   replacement_value: number | null;
-  league?: { avg: number | null; best: number | null; rank: number | null; n: number }; // requested
+  league?: {
+    avg: number | null;
+    best: number | null;
+    rank: number | null;
+    n: number;
+  }; // requested
 }
 
 export interface TeamRank {
@@ -1030,12 +1197,39 @@ export interface Team {
     worst_week: number | null;
     worst_week_value: number | null;
   };
-  ranks: Partial<Record<"lineup_value" | "horizon_value" | "bench_value", TeamRank>>;
-  league: { roster_id: number; team_name: string; is_me: boolean; lineup_value: number; horizon_value: number; bench_value: number; lineup_value_rank: number }[];
+  ranks: Partial<
+    Record<"lineup_value" | "horizon_value" | "bench_value", TeamRank>
+  >;
+  league: {
+    roster_id: number;
+    team_name: string;
+    is_me: boolean;
+    lineup_value: number;
+    horizon_value: number;
+    bench_value: number;
+    lineup_value_rank: number;
+  }[];
   slot_strength: TeamSlot[];
   roster: TeamRosterRow[];
-  weekly: { week: number; lineup_value: number | null; bench_value: number | null; league?: { median: number | null; best: number | null; rank: number | null; n: number } }[];
-  season: { wins: number; losses: number; standing: number | null; all_play_win_pct?: number | null; luck_wins?: number | null; avg_bench_points_left?: number | null } | null;
+  weekly: {
+    week: number;
+    lineup_value: number | null;
+    bench_value: number | null;
+    league?: {
+      median: number | null;
+      best: number | null;
+      rank: number | null;
+      n: number;
+    };
+  }[];
+  season: {
+    wins: number;
+    losses: number;
+    standing: number | null;
+    all_play_win_pct?: number | null;
+    luck_wins?: number | null;
+    avg_bench_points_left?: number | null;
+  } | null;
   words: { lineup: string[]; horizon: string[] } | null;
 }
 
@@ -1104,8 +1298,21 @@ export interface LeagueView {
   weeks_scored: number;
   standings: StandingRow[];
   all_play: AllPlayRow[];
-  all_play_week: { week: number; roster_id: number; team_name: string; points: number; result: string | null; week_points_rank: number }[];
-  profiles: { roster_id: number; team_name: string; total_bench_points_left: number | null }[] | null; // null: not on demand
+  all_play_week: {
+    week: number;
+    roster_id: number;
+    team_name: string;
+    points: number;
+    result: string | null;
+    week_points_rank: number;
+  }[];
+  profiles:
+    | {
+        roster_id: number;
+        team_name: string;
+        total_bench_points_left: number | null;
+      }[]
+    | null; // null: not on demand
   transactions: TransactionRow[];
   transactions_total?: number;
   draft: DraftPick[] | null;
@@ -1115,9 +1322,12 @@ export interface LeagueView {
 
 const encG4 = encodeURIComponent;
 export const decisionPaths = {
-  waivers: (league: string, team: number, position = "ALL") => `/api/waivers?league=${encG4(league)}&team=${team}&position=${encG4(position)}`,
-  team: (league: string, team: number) => `/api/team?league=${encG4(league)}&team=${team}`,
-  league: (league: string, team: number | null) => `/api/league?league=${encG4(league)}${team != null ? `&team=${team}` : ""}`,
+  waivers: (league: string, team: number, position = "ALL") =>
+    `/api/waivers?league=${encG4(league)}&team=${team}&position=${encG4(position)}`,
+  team: (league: string, team: number) =>
+    `/api/team?league=${encG4(league)}&team=${team}`,
+  league: (league: string, team: number | null) =>
+    `/api/league?league=${encG4(league)}${team != null ? `&team=${team}` : ""}`,
   // "any position" is no `want` at all (G2 answers 400 to want=ALL)
   partners: (league: string, team: number, want = "ALL") =>
     `/api/trades/partners?league=${encG4(league)}&team=${team}${want === "ALL" ? "" : `&want=${encG4(want)}`}`,
@@ -1125,7 +1335,13 @@ export const decisionPaths = {
 };
 
 /** POST /api/trades/evaluate (not cached: a package is evaluated once per tap). */
-export async function postEvaluate(body: { league: string; team: number; partner: number; give: string[]; get: string[] }): Promise<TradeEval> {
+export async function postEvaluate(body: {
+  league: string;
+  team: number;
+  partner: number;
+  give: string[];
+  get: string[];
+}): Promise<TradeEval> {
   trackTradeEvaluate(body); // ---- INF-1: GA `trade_evaluate` (the partner's number, the package's size; no names)
   const res = await fetch(decisionPaths.evaluate(), {
     method: "POST",
@@ -1188,7 +1404,13 @@ export interface TradeListRow {
 
 // declaration merging: the H1 fields of GET /api/waivers
 export interface Waivers {
-  upside?: { title: string; stashes: UpsideStash[]; why: string | null; howto: string[]; source?: string };
+  upside?: {
+    title: string;
+    stashes: UpsideStash[];
+    why: string | null;
+    howto: string[];
+    source?: string;
+  };
   trade_lists?: {
     buy_low: TradeListRow[];
     sell_high: TradeListRow[];
@@ -1220,7 +1442,10 @@ export interface AboutAnswer {
   source: "database" | "sleeper";
   why?: string;
   rankings_howto?: string; // ---- IA-3 (PO merge): "How to read the rankings", the same text as /api/ros howto_rankings
-  model: { answer: string; sections: { key: string; title: string; text: string }[] };
+  model: {
+    answer: string;
+    sections: { key: string; title: string; text: string }[];
+  };
   importance: {
     model_version: string | null;
     eval_season: number;
@@ -1228,7 +1453,13 @@ export interface AboutAnswer {
     scored_in: string | null;
     how_measured: string;
     unit: string;
-    positions: { position: string; baseline_mae: number | null; top: string; lead: string; features: ImportanceFeature[] }[];
+    positions: {
+      position: string;
+      baseline_mae: number | null;
+      top: string;
+      lead: string;
+      features: ImportanceFeature[];
+    }[];
   } | null;
   grades: {
     scored_in: string | null;
@@ -1246,7 +1477,8 @@ export interface AboutAnswer {
   } | null;
 }
 
-export const aboutPath = (league: string) => `/api/about?league=${encodeURIComponent(league)}`;
+export const aboutPath = (league: string) =>
+  `/api/about?league=${encodeURIComponent(league)}`;
 // ---- end H1
 
 // ---- IA-2 (Wave I-A): the trade calculator's window and interest dial, the partner finder's sanity bound, buy low /
@@ -1280,24 +1512,59 @@ export interface Partners {
   window_label?: string;
   window_why?: string;
   weeks?: number[];
-  rejected?: { partner_team: string; give: string[]; get: string[]; why: string }[];
+  rejected?: {
+    partner_team: string;
+    give: string[];
+    get: string[];
+    why: string;
+  }[];
   rejected_count?: number;
-  sanity?: { ros_gap_share: number; market_share: number; ros_players: number; market_players: number; market_note: string | null;
-    rule?: "season_value"; value_players?: number; words?: string }; // ---- IG-1: rule (a) on season value, said in words
+  sanity?: {
+    ros_gap_share: number;
+    market_share: number;
+    ros_players: number;
+    market_players: number;
+    market_note: string | null;
+    rule?: "season_value";
+    value_players?: number;
+    words?: string;
+  }; // ---- IG-1: rule (a) on season value, said in words
 }
 
 /** GET /api/trades/lists: buy low / sell high (Wave H's lists, moved from /api/waivers). */
-export type TradeLists = NonNullable<Waivers["trade_lists"]> & { league_id: string; roster_id: number; position: string };
+export type TradeLists = NonNullable<Waivers["trade_lists"]> & {
+  league_id: string;
+  roster_id: number;
+  position: string;
+};
 
 export const tradePaths = {
-  partners: (league: string, team: number, want = "ALL", window: TradeWindow = "next4") =>
-    decisionPaths.partners(league, team, want) + (window === "next4" ? "" : `&window=${window}`),
-  lists: (league: string, team: number) => `/api/trades/lists?league=${encodeURIComponent(league)}&team=${team}`,
+  partners: (
+    league: string,
+    team: number,
+    want = "ALL",
+    window: TradeWindow = "next4",
+  ) =>
+    decisionPaths.partners(league, team, want) +
+    (window === "next4" ? "" : `&window=${window}`),
+  lists: (league: string, team: number) =>
+    `/api/trades/lists?league=${encodeURIComponent(league)}&team=${team}`,
 };
 
 /** POST /api/trades/evaluate over a window (next4, the default, is not sent: the body stays the G4 one). */
-export function evaluateIn(body: { league: string; team: number; partner: number; give: string[]; get: string[] }, window: TradeWindow): Promise<TradeEval> {
-  return postEvaluate(window === "next4" ? body : ({ ...body, window } as typeof body));
+export function evaluateIn(
+  body: {
+    league: string;
+    team: number;
+    partner: number;
+    give: string[];
+    get: string[];
+  },
+  window: TradeWindow,
+): Promise<TradeEval> {
+  return postEvaluate(
+    window === "next4" ? body : ({ ...body, window } as typeof body),
+  );
 }
 // ---- end IA-2
 
@@ -1405,7 +1672,12 @@ export interface RosList {
   view?: "points" | "lineup" | "outlook" | "upgrades" | "projections"; // ---- II-4: the three named Season views
   team?: number;
   who?: string;
-  window?: { first: number | null; last: number | null; weeks: number; span: string | null };
+  window?: {
+    first: number | null;
+    last: number | null;
+    weeks: number;
+    span: string | null;
+  };
   lineup_note?: string;
 }
 // ---- end IB-3
@@ -1430,7 +1702,14 @@ export interface WaiverCard {
 
 export interface WaiverViews {
   help: { label: string; line: string | null; moves: WaiverCard[] };
-  bye: { label: string; line: string | null; week: number | null; on_bye: string[]; empty_slots: string[]; moves: WaiverCard[] };
+  bye: {
+    label: string;
+    line: string | null;
+    week: number | null;
+    on_bye: string[];
+    empty_slots: string[];
+    moves: WaiverCard[];
+  };
   stash: { label: string; count: number };
   all: { label: string; count: number };
 }
@@ -1438,7 +1717,12 @@ export interface WaiverViews {
 export interface WaiverMove {
   drop_starts?: { weeks: number[]; slot: string | null; text: string } | null;
   keep_alternative?: {
-    move: { add: DPlayer; drop: (DPlayer & { player_name: string | null }) | null; weekly_gain: number | null; horizon_gain: number | null } | null;
+    move: {
+      add: DPlayer;
+      drop: (DPlayer & { player_name: string | null }) | null;
+      weekly_gain: number | null;
+      horizon_gain: number | null;
+    } | null;
     line: string;
   } | null;
 }
@@ -1477,7 +1761,12 @@ export interface WeekMatchups {
   week: number;
   played: boolean;
   double_header: boolean;
-  games: { matchup_id: number; a: MatchupSide; b: MatchupSide; mine: boolean }[];
+  games: {
+    matchup_id: number;
+    a: MatchupSide;
+    b: MatchupSide;
+    mine: boolean;
+  }[];
 }
 export interface LeagueView {
   matchups?: WeekMatchups[]; // this week's (not played yet) and the last scored week's
@@ -1531,10 +1820,24 @@ export interface StarterMove {
   why?: "traded" | "cut" | "to the bench";
 }
 export interface TradeLineupX {
-  slots: { slot: string; player_name: string | null; gsis_id: string | null; value: number | null; change: number | null; status?: "new" | "in" | null }[];
+  slots: {
+    slot: string;
+    player_name: string | null;
+    gsis_id: string | null;
+    value: number | null;
+    change: number | null;
+    status?: "new" | "in" | null;
+  }[];
   notes: string[];
   closest_call: string | null;
-  out?: { slot: string; player_name: string; gsis_id: string | null; value: number; change: number; why: string }[];
+  out?: {
+    slot: string;
+    player_name: string;
+    gsis_id: string | null;
+    value: number;
+    change: number;
+    why: string;
+  }[];
   reshuffled?: string[];
   total?: { before: number; after: number; change: number };
 }
@@ -1545,18 +1848,35 @@ export interface TradeEval {
   effect_words?: string;
   lineup_words?: string;
   backup_words?: string | null;
-  their_change?: { gain_week: number; gain_window: number; starters_in: StarterMove[]; starters_out: StarterMove[]; effect_words: string; lineup_words: string };
+  their_change?: {
+    gain_week: number;
+    gain_window: number;
+    starters_in: StarterMove[];
+    starters_out: StarterMove[];
+    effect_words: string;
+    lineup_words: string;
+  };
   window_words?: string;
   hold_words?: string;
   hold?: { hold: string; waiver: string | null; waiver_gain: number | null };
-  how?: { fit: string | null; market: string | null; ros: string | null; size: string | null; ranks: string | null };
+  how?: {
+    fit: string | null;
+    market: string | null;
+    ros: string | null;
+    size: string | null;
+    ranks: string | null;
+  };
 }
 // ---- end IE-2
 
 // ---- IE-1 (Wave I-E, the casual-user review): My Week's actions (at most three, the most urgent first; INTERFACES.md
 // § IE-1), the cards' keys and tiebreaker, Waivers' this-week-first card fields and `home_action`, the dial as the effect
 // on their starters, the Finder's cheaper package. Additive: declaration merging.
-export type EffectLabel = "Makes their lineup weaker" | "About even" | "Improves their lineup" | "Improves it a lot";
+export type EffectLabel =
+  | "Makes their lineup weaker"
+  | "About even"
+  | "Improves their lineup"
+  | "Improves it a lot";
 export type ActionKind = "change" | "close" | "move";
 export interface ActionPlayer {
   key: string | null;
@@ -1610,7 +1930,12 @@ export interface Interest {
   need?: string | null; // "fills their empty RB2"
 }
 export interface PartnerRow {
-  optional?: { sleeper_id: string; player_name: string; season_points: number | null; words: string } | null;
+  optional?: {
+    sleeper_id: string;
+    player_name: string;
+    season_points: number | null;
+    words: string;
+  } | null;
   cheaper_than?: { give: string[]; words: string } | null;
 }
 // ---- end IE-1
@@ -1627,7 +1952,13 @@ export interface DropCost {
   replacement_points: number | null;
   upside: number | null;
   cost: number | null;
-  piece: "lineup_loss" | "season_value" | "future_starts" | "depth_lost" | "upside" | null;
+  piece:
+    | "lineup_loss"
+    | "season_value"
+    | "future_starts"
+    | "depth_lost"
+    | "upside"
+    | null;
   is_incumbent?: boolean | null;
 }
 
@@ -1637,11 +1968,23 @@ export interface WaiverMove {
   net_horizon_gain?: number | null;
   is_worthwhile?: boolean | null;
   drop_why?: string | null;
-  alternative_drop?: { player: DPlayer; cost: number | null; piece: string | null; net_horizon_gain: number | null; words: string | null } | null;
+  alternative_drop?: {
+    player: DPlayer;
+    cost: number | null;
+    piece: string | null;
+    net_horizon_gain: number | null;
+    words: string | null;
+  } | null;
 }
 
 export interface Waivers {
-  no_worthwhile_move?: { words: string; best_net_week: number; best_net_horizon: number; add: string | null; drop: string | null } | null;
+  no_worthwhile_move?: {
+    words: string;
+    best_net_week: number;
+    best_net_horizon: number;
+    add: string | null;
+    drop: string | null;
+  } | null;
 }
 
 export interface UpsideStash {
@@ -1679,12 +2022,21 @@ export interface MatchupEvidence {
     scoring: string;
     adjusted: boolean;
     adjusted_words: string;
-    adjusted_rank: { rank_most: number | null; n: number | null; words: string | null; scoring: string } | null;
+    adjusted_rank: {
+      rank_most: number | null;
+      n: number | null;
+      words: string | null;
+      scoring: string;
+    } | null;
   };
   changed: {
     kind: "changed" | "same" | "unknown" | "not_checked";
     depth_chart_at: string | null;
-    regulars: (EvidencePerson & { share: number; coverage_snaps: number; games: number })[];
+    regulars: (EvidencePerson & {
+      share: number;
+      coverage_snaps: number;
+      games: number;
+    })[];
     listed: (EvidencePerson & { slot: string })[];
     missing: (EvidencePerson & {
       status: string | null;
@@ -1695,11 +2047,25 @@ export interface MatchupEvidence {
       note: string | null;
       reason: "status" | "depth chart";
     })[];
-    expected: (EvidencePerson & { slot: string; replaces: string | null; is_new: boolean; rank: number | null; rank_words?: string })[];
+    expected: (EvidencePerson & {
+      slot: string;
+      replaces: string | null;
+      is_new: boolean;
+      rank: number | null;
+      rank_words?: string;
+    })[];
     words: string | null;
   };
-  implication: { kind: "less_representative" | "stands" | "unknown" | "unchecked"; words: string };
-  forecast_treatment: { kind: "contextual"; words: string; detail: string; features: string[] };
+  implication: {
+    kind: "less_representative" | "stands" | "unknown" | "unchecked";
+    words: string;
+  };
+  forecast_treatment: {
+    kind: "contextual";
+    words: string;
+    detail: string;
+    features: string[];
+  };
   matchup_uncertain: boolean;
   caveat: string | null;
   sentences: string[];
@@ -1723,8 +2089,18 @@ export interface CbMatchup {
 // the best alternative; the week strip for both sides; the value concepts named and kept apart. Additive.
 export interface TradeAlternative {
   kind: "waiver" | "stand_pat";
-  player: { sleeper_id: string; gsis_id: string | null; player_name: string; position: string | null } | null;
-  drop: { sleeper_id: string; gsis_id: string | null; player_name: string; position: string | null } | null;
+  player: {
+    sleeper_id: string;
+    gsis_id: string | null;
+    player_name: string;
+    position: string | null;
+  } | null;
+  drop: {
+    sleeper_id: string;
+    gsis_id: string | null;
+    player_name: string;
+    position: string | null;
+  } | null;
   open_spot: boolean;
   gain_week: number;
   gain_window: number; // net of the drop's cost when IF-1's move is the source
@@ -1743,7 +2119,10 @@ export interface VersusAlternative {
   beyond_alternative?: number; // your starter points over the window minus the best alternative's
   beats_alternative?: boolean;
   alternative_words?: string;
-  other_objective?: { kind: "this_week" | "season_value" | "depth"; words: string } | null;
+  other_objective?: {
+    kind: "this_week" | "season_value" | "depth";
+    words: string;
+  } | null;
   strip?: WeekStrip;
 }
 export interface ValueConcept {
@@ -1765,9 +2144,20 @@ export interface TradeEval extends VersusAlternative {
   values?: {
     projected_points: ValueConcept;
     starter_points: ValueConcept & { mine: number; theirs: number };
-    depth: ValueConcept & { mine: { before: number | null; after: number | null }; theirs: { before: number | null; after: number | null } };
-    season_value: ValueConcept & { give: number | null; get: number | null; unknown: string[] };
-    ros_points: ValueConcept & { give: number | null; get: number | null; window: string | null };
+    depth: ValueConcept & {
+      mine: { before: number | null; after: number | null };
+      theirs: { before: number | null; after: number | null };
+    };
+    season_value: ValueConcept & {
+      give: number | null;
+      get: number | null;
+      unknown: string[];
+    };
+    ros_points: ValueConcept & {
+      give: number | null;
+      get: number | null;
+      window: string | null;
+    };
   };
 }
 // ---- end IF-2
@@ -1972,7 +2362,8 @@ export interface WeekOdds {
   assumptions: string;
   note: string | null;
 }
-export const weekOddsPath = (league: string) => `/api/league/week-odds?league=${encodeURIComponent(league)}`;
+export const weekOddsPath = (league: string) =>
+  `/api/league/week-odds?league=${encodeURIComponent(league)}`;
 // ---- end IH-3
 
 // ---- II-0 (Wave I-I): strength by slot, one metric over one population (GET /api/team `strength_by_slot`; INTERFACES.md
@@ -2003,15 +2394,30 @@ export interface StrengthBySlot {
   n_rosters: number;
   population: string;
   slots: StrengthSlot[];
-  groups: { slot_type: string; slots: number; total: number | null; n_unvalued: number; league: SlotLeague }[];
-  depth: { usable: number | null; raw_bench: number; league: SlotLeague; words: string | null };
+  groups: {
+    slot_type: string;
+    slots: number;
+    total: number | null;
+    n_unvalued: number;
+    league: SlotLeague;
+  }[];
+  depth: {
+    usable: number | null;
+    raw_bench: number;
+    league: SlotLeague;
+    words: string | null;
+  };
   words: string;
 }
 export interface Team {
   strength_by_slot?: StrengthBySlot | null;
 }
 export interface WeekStory {
-  this_week: { week: number | null; change: number | null; kind: "gain" | "loss" | "none" | "unknown" };
+  this_week: {
+    week: number | null;
+    change: number | null;
+    kind: "gain" | "loss" | "none" | "unknown";
+  };
   window: { change: number | null; kind: "gain" | "loss" | "none" | "unknown" };
   by_week: { week: number; change: number | null }[];
   words: string;
@@ -2042,15 +2448,32 @@ export interface TradeCard {
   give: TradePlayer[];
   get: TradePlayer[];
   partner: number;
-  drops: { mine: { player: TradePlayer; words: string }[]; theirs: { player: TradePlayer; words: string }[] };
+  drops: {
+    mine: { player: TradePlayer; words: string }[];
+    theirs: { player: TradePlayer; words: string }[];
+  };
   your_effect: CardEffect;
   their_effect: CardEffect;
-  depth_cost: { mine: string | null; theirs: string | null; roster_spots: number; season_value: { give: number | null; get: number | null }; horizon: string | null };
-  waiver_alternative: { mine: CardAlternative; theirs: CardAlternative; words: string };
+  depth_cost: {
+    mine: string | null;
+    theirs: string | null;
+    roster_spots: number;
+    season_value: { give: number | null; get: number | null };
+    horizon: string | null;
+  };
+  waiver_alternative: {
+    mine: CardAlternative;
+    theirs: CardAlternative;
+    words: string;
+  };
   beyond: { mine: number; theirs: number; margin: number };
   why_consider: string[];
   why_refuse: string[];
-  plausibility: { key: "plausible" | "roster_fit" | "implausible"; label: string; reasons: string[] };
+  plausibility: {
+    key: "plausible" | "roster_fit" | "implausible";
+    label: string;
+    reasons: string[];
+  };
   guardrails: { rule: string; words: string }[];
   legal: { ok: boolean; notes: string[]; checks: string[] };
   credible: boolean;
@@ -2061,7 +2484,11 @@ export interface PartnerRow {
   tier?: "credible" | "explore";
 }
 export interface Partners {
-  verdict?: { kind: "compelling" | "none"; headline: string | null; reason: string | null };
+  verdict?: {
+    kind: "compelling" | "none";
+    headline: string | null;
+    reason: string | null;
+  };
   credible_count?: number;
   explore_count?: number;
   margin?: number;
@@ -2129,8 +2556,22 @@ export interface StatsFrame {
   presets: StatsPreset[];
   howto: string;
 }
-export const statsPath = (league: string, o: { position: string; window: string; basis?: string; weeks?: string; season?: number | null }) => {
-  const qs = new URLSearchParams({ league, limit: "1000", position: o.position, window: o.window });
+export const statsPath = (
+  league: string,
+  o: {
+    position: string;
+    window: string;
+    basis?: string;
+    weeks?: string;
+    season?: number | null;
+  },
+) => {
+  const qs = new URLSearchParams({
+    league,
+    limit: "1000",
+    position: o.position,
+    window: o.window,
+  });
   if (o.basis) qs.set("basis", o.basis);
   if (o.weeks) qs.set("weeks", o.weeks);
   if (o.season) qs.set("season", String(o.season));
@@ -2140,9 +2581,32 @@ export const statsPath = (league: string, o: { position: string; window: string;
 // filters, sort and columns (catalogue ids; `mode` says per game or totals). A 404 → the screen builds the file itself.
 export const statsCsvPath = (
   league: string,
-  o: { position: string; window: string; basis?: string; weeks?: string; season?: number | null; sort: string; dir: string; cols: string[]; mode: string; who?: string; team?: number | null; nfl?: string; q?: string; min?: number },
+  o: {
+    position: string;
+    window: string;
+    basis?: string;
+    weeks?: string;
+    season?: number | null;
+    sort: string;
+    dir: string;
+    cols: string[];
+    mode: string;
+    who?: string;
+    team?: number | null;
+    nfl?: string;
+    q?: string;
+    min?: number;
+  },
 ) => {
-  const qs = new URLSearchParams({ league, limit: "1000", position: o.position, window: o.window, sort: o.sort, dir: o.dir, cols: o.cols.join(",") });
+  const qs = new URLSearchParams({
+    league,
+    limit: "1000",
+    position: o.position,
+    window: o.window,
+    sort: o.sort,
+    dir: o.dir,
+    cols: o.cols.join(","),
+  });
   if (o.mode === "game") qs.set("per_game", "1"); // PO (the merge): IM-1's route says per_game=1
   if (o.basis) qs.set("basis", o.basis);
   if (o.weeks) qs.set("weeks", o.weeks);
@@ -2177,13 +2641,23 @@ export interface RosPlayer {
 export type DecisionStatus = "changed" | "watch" | "none";
 export type ForecastStatus = "included" | "contextual" | "pending";
 export interface ChangedLine {
-  what_changed?: { text: string; source: string | null; event_at: string | null; published_at: string | null; checked_at: string | null };
+  what_changed?: {
+    text: string;
+    source: string | null;
+    event_at: string | null;
+    published_at: string | null;
+    checked_at: string | null;
+  };
   why_here?: string;
   decision_status?: DecisionStatus;
   decision_words?: string;
   forecast_status?: ForecastStatus;
   forecast_words?: string;
-  next_step?: { kind: "player" | "compare" | "matchup"; label: string; gsis_id: string | null };
+  next_step?: {
+    kind: "player" | "compare" | "matchup";
+    label: string;
+    gsis_id: string | null;
+  };
   item_kind?: "development" | "recap";
   priority?: number;
 }
@@ -2237,7 +2711,12 @@ export type MatchupTone = "favorable" | "neutral" | "difficult";
 export interface MatchupContext {
   opponent: string;
   home: boolean | null;
-  defense: { tone: MatchupTone | null; tough_rank: number | null; n_ranked: number | null; words: string | null };
+  defense: {
+    tone: MatchupTone | null;
+    tough_rank: number | null;
+    n_ranked: number | null;
+    words: string | null;
+  };
   cb: {
     tone: MatchupTone | null;
     certainty: "likely" | "unclear" | "no call";
@@ -2276,7 +2755,12 @@ export interface BoardRow {
   rostered_by_roster_id?: number | null; // absent without a league (`ref:` keys)
   rostered_by_team?: string | null;
   context: MatchupContext;
-  cb_detail: { n_ranked: number | null; certainty_words: string | null; history: string | null; named: BoardCorner[] } | null;
+  cb_detail: {
+    n_ranked: number | null;
+    certainty_words: string | null;
+    history: string | null;
+    named: BoardCorner[];
+  } | null;
   matchup_evidence: MatchupEvidence | null;
 }
 export interface BoardGame {
@@ -2317,7 +2801,12 @@ export interface BoardQuery {
   limit: number;
 }
 export const boardPath = (league: string, b: BoardQuery) => {
-  const p = new URLSearchParams({ league, position: b.position, limit: String(b.limit), offset: String(b.offset) });
+  const p = new URLSearchParams({
+    league,
+    position: b.position,
+    limit: String(b.limit),
+    offset: String(b.offset),
+  });
   if (b.q.trim().length >= 2) p.set("q", b.q.trim());
   if (b.game) p.set("game", b.game);
   if (b.tone) p.set("tone", b.tone);
@@ -2405,17 +2894,33 @@ export interface FreeTrade {
     gap: number | null;
     low: number | null;
     high: number | null;
-    one_player: { gsis_id: string; player_name: string; value: number; share: number; words: string } | null;
+    one_player: {
+      gsis_id: string;
+      player_name: string;
+      value: number;
+      share: number;
+      words: string;
+    } | null;
     words: string;
   };
-  roster_spots: { you_get_back: number; replacement_points: number | null; replacement_position: string | null; replacement_name: string | null; words: string } | null;
+  roster_spots: {
+    you_get_back: number;
+    replacement_points: number | null;
+    replacement_position: string | null;
+    replacement_name: string | null;
+    words: string;
+  } | null;
   league_words: string;
   max_side: number;
 }
 export interface CompareSide {
   ros_value?: number | null; // a reference key only: the value without a league (refleague.compare_values)
 }
-export const freeTradePath = (league: string, give: string[], getIds: string[]) =>
+export const freeTradePath = (
+  league: string,
+  give: string[],
+  getIds: string[],
+) =>
   `/api/trade-calc/free?league=${encodeURIComponent(league)}&give=${encodeURIComponent(give.join(","))}&get=${encodeURIComponent(getIds.join(","))}`;
 // ---- end IN-2
 
@@ -2440,9 +2945,15 @@ export const blogPaths = {
 };
 // the home reads IN-3's matchup board (MatchupBoard / BoardRow above) and hides its module when the route fails
 export const homePaths = {
-  board: (league: string, position: string, sort: string | null, limit: number) =>
+  board: (
+    league: string,
+    position: string,
+    sort: string | null,
+    limit: number,
+  ) =>
     `/api/matchups/board?league=${encodeURIComponent(league)}&position=${position}${sort ? `&sort=${sort}` : ""}&limit=${limit}`,
-  ros: (league: string, position: string, limit: number) => `/api/ros?league=${encodeURIComponent(league)}&position=${position}&limit=${limit}`,
+  ros: (league: string, position: string, limit: number) =>
+    `/api/ros?league=${encodeURIComponent(league)}&position=${position}&limit=${limit}`,
 };
 // ---- end IN-1
 
@@ -2506,7 +3017,15 @@ export interface LeagueOutlook {
   version: string;
   played_weeks: number;
   roster_id: number | null;
-  power: { rows: PowerRow[]; weeks: number[]; span: string; words: string; note: string | null; movement: null; movement_note: string };
+  power: {
+    rows: PowerRow[];
+    weeks: number[];
+    span: string;
+    words: string;
+    note: string | null;
+    movement: null;
+    movement_note: string;
+  };
   outlook: {
     available: boolean;
     reason: string | null;
@@ -2543,17 +3062,28 @@ export interface MatchupBoard {
   started_players?: number;
   defense_source?: "league" | "reference";
 }
-export const boardShowPath = (path: string, show: string) => (show === "all" || show === "to_play" ? `${path}&show=${show}` : path);
+export const boardShowPath = (path: string, show: string) =>
+  show === "all" || show === "to_play" ? `${path}&show=${show}` : path;
 // ---- end IO-4
 // ---- IO-2 (Wave I-O): the outlook kept each week (movement from last week's stored ranking), the power part first, the
 // League link (api/league_lab_api/outlook.py § IO-2, outlook_store.py)
 export type PowerRowMoved = PowerRow & { moved?: number | null }; // places up (+) / down (−) since last week's kept ranking
-export type OutlookRowMoved = OutlookRow & { playoff_change?: number | null; title?: number | null }; // points of percentage since then; title odds
-export interface LeagueOutlookMoved extends Omit<LeagueOutlook, "power" | "outlook"> {
+export type OutlookRowMoved = OutlookRow & {
+  playoff_change?: number | null;
+  title?: number | null;
+}; // points of percentage since then; title odds
+export interface LeagueOutlookMoved extends Omit<
+  LeagueOutlook,
+  "power" | "outlook"
+> {
   league_name?: string | null;
   week?: number; // the week the ranking looks ahead from (the one it is kept for)
   shareable?: boolean; // anyone can read this league (Sleeper, MyFantasyLeague): a share link
-  power: Omit<LeagueOutlook["power"], "rows" | "movement"> & { rows: PowerRowMoved[]; movement: { week: number; built_at: string } | null; kept?: string | null };
+  power: Omit<LeagueOutlook["power"], "rows" | "movement"> & {
+    rows: PowerRowMoved[];
+    movement: { week: number; built_at: string } | null;
+    kept?: string | null;
+  };
   outlook: Omit<LeagueOutlook["outlook"], "rows"> & {
     rows: OutlookRowMoved[];
     pending?: boolean;
@@ -2562,7 +3092,8 @@ export interface LeagueOutlookMoved extends Omit<LeagueOutlook, "power" | "outlo
     bracket?: { rounds: number[][]; reseed: boolean } | null;
   };
 }
-export const outlookPowerPath = (league: string, team: number | null) => `${outlookPath(league, team)}&part=power`;
+export const outlookPowerPath = (league: string, team: number | null) =>
+  `${outlookPath(league, team)}&part=power`;
 // ---- end IO-2
 // ---- IP-3 (Wave I-P): what Trends' "below / above expectation" and the role chips have meant for the next game
 // (api/league_lab_api/context_record.py `summary()`: `trend` and `role`; GET /api/trends carries `record` = `trend`)
@@ -2588,7 +3119,11 @@ export type TrendsGraded = Trends & { record?: TrendRecord | null };
 export interface StatsColumn {
   graded?: string | null; // the record's sentence on what "role up / down" has meant (Role change columns; absent without it)
 }
-export type TradeListsGraded = TradeLists & { titles?: { below: string; above: string }; gap_line?: string | null; gap_graded?: boolean };
+export type TradeListsGraded = TradeLists & {
+  titles?: { below: string; above: string };
+  gap_line?: string | null;
+  gap_graded?: boolean;
+};
 // ---- end IP-3 fix round
 // ---- IP-2 (Wave I-P): rankings for everyone — GET /api/rankings?league=&position=&view=week|season&limit=&offset=&q= and
 // "Who should I start?" — GET /api/rankings/start?league=&ids=a,b[,c,d] (api/league_lab_api/rankings_api.py)
@@ -2704,11 +3239,18 @@ export interface RankQuery {
   limit: number;
 }
 export const rankingsPath = (league: string, r: RankQuery) => {
-  const p = new URLSearchParams({ league, position: r.position, view: r.view, limit: String(r.limit), offset: String(r.offset) });
+  const p = new URLSearchParams({
+    league,
+    position: r.position,
+    view: r.view,
+    limit: String(r.limit),
+    offset: String(r.offset),
+  });
   if (r.q.trim().length >= 2) p.set("q", r.q.trim());
   return `/api/rankings?${p.toString()}`;
 };
-export const startPath = (league: string, ids: string[]) => `/api/rankings/start?league=${encodeURIComponent(league)}&ids=${ids.map(encodeURIComponent).join(",")}`;
+export const startPath = (league: string, ids: string[]) =>
+  `/api/rankings/start?league=${encodeURIComponent(league)}&ids=${ids.map(encodeURIComponent).join(",")}`;
 // ---- end IP-2
 
 // ---- IP-4 (Wave I-P): the player card's ratings (GET /api/player/{gsis}/ratings: percentiles of the Stats frame's
@@ -2772,7 +3314,8 @@ export interface GameRow {
 export const cardPaths = {
   // fix round: no `league` (NFL-wide; a league in the query would only mark it "seen" for the rate limiter)
   ratings: (gsis: string) => `/api/player/${q(gsis)}/ratings`,
-  projections: (gsis: string, league: string) => `/api/player/${q(gsis)}/projections?league=${q(league)}`,
+  projections: (gsis: string, league: string) =>
+    `/api/player/${q(gsis)}/projections?league=${q(league)}`,
 };
 // ---- end IP-4
 // ---- IQ-4 (Wave I-Q): what we know about the rest of season (api ros_grade.py, the one place for the numbers) and the
@@ -2864,7 +3407,13 @@ export interface StartAnswer {
   out?: (NotPlaying & { words: string })[];
 }
 export interface FreeTradePlayer {
-  out?: { status: string | null; code: string | null; why: string | null; source: string | null; as_of: string | null };
+  out?: {
+    status: string | null;
+    code: string | null;
+    why: string | null;
+    source: string | null;
+    as_of: string | null;
+  };
 }
 export interface FreeTradeOutlook {
   out?: string | null;
@@ -2903,14 +3452,25 @@ export interface DecisionChange {
   in_from: string | null;
   out_to: string | null;
   in_how: "trade" | "bench" | "free agent" | "slot" | null;
-  out_why: "traded" | "cut" | "bench" | "free agent no longer needed" | "slot" | null;
+  out_why:
+    | "traded"
+    | "cut"
+    | "bench"
+    | "free agent no longer needed"
+    | "slot"
+    | null;
   in_value: number | null;
   out_value: number | null;
   words: string;
 }
 export interface DecisionDepth {
   words: string | null;
-  lost: { position: string; usable: string[]; cannot_play: { player_name: string; why: string }[]; words: string }[];
+  lost: {
+    position: string;
+    usable: string[];
+    cannot_play: { player_name: string; why: string }[];
+    words: string;
+  }[];
   joins: string[];
 }
 export interface TradeRecommendation {
@@ -2937,7 +3497,15 @@ export interface TradeDecision {
   this_week: number | null;
   mine: DecisionSide;
   theirs: DecisionSide;
-  dial: { score: number; label: string; their_gain: number; you: number | null; caption: string; title: string; need: string | null };
+  dial: {
+    score: number;
+    label: string;
+    their_gain: number;
+    you: number | null;
+    caption: string;
+    title: string;
+    need: string | null;
+  };
   verdict: string;
   headline: string;
   effect_words: string;
@@ -2945,12 +3513,26 @@ export interface TradeDecision {
   fit_words: string;
   strip: { weeks: number[]; mine: number[]; theirs: number[] };
   story: { words: string };
-  alternative: { words: string; beats: boolean; beyond: { mine: number; theirs: number | null }; other_objective: { kind: string; words: string } | null };
+  alternative: {
+    words: string;
+    beats: boolean;
+    beyond: { mine: number; theirs: number | null };
+    other_objective: { kind: string; words: string } | null;
+  };
   recommendation: TradeRecommendation;
-  changes: { mine: DecisionChange[]; theirs: DecisionChange[]; words: { mine: string[]; theirs: string[] } };
+  changes: {
+    mine: DecisionChange[];
+    theirs: DecisionChange[];
+    words: { mine: string[]; theirs: string[] };
+  };
   depth: { mine: DecisionDepth; theirs: DecisionDepth };
   fills: { mine: { words: string | null }; theirs: { words: string | null } };
-  unfilled: { label: string; words: string; mine: UnfilledSide; theirs: UnfilledSide };
+  unfilled: {
+    label: string;
+    words: string;
+    mine: UnfilledSide;
+    theirs: UnfilledSide;
+  };
   out_indefinitely: { players: TradePlayer[]; words: string } | null;
 }
 export interface TradeEval {
@@ -2962,7 +3544,11 @@ export interface TradeCard {
 // ---- end IR-2
 // ---- IR-4 (Wave I-R): what is verified, with every analysis (api provenance.py), and the starter caveats as data;
 // interfaces merged with the ones above
-export type ProvenanceStatus = "graded" | "graded_weak" | "chance" | "not_graded";
+export type ProvenanceStatus =
+  | "graded"
+  | "graded_weak"
+  | "chance"
+  | "not_graded";
 export interface ProvenanceCheck {
   span: "next" | "later" | "season_range" | "trade_gap";
   position: string | null;
@@ -2976,14 +3562,19 @@ export interface Provenance {
   model_version: string; // the stored board's version for these weeks
   kd_model_version: string | null;
   published_at: string | null; // the board's newest fit
-  horizon: { first: number | null; last: number | null; market_week: number | null; words: string | null };
+  horizon: {
+    first: number | null;
+    last: number | null;
+    market_week: number | null;
+    words: string | null;
+  };
   checks: ProvenanceCheck[];
   status: ProvenanceStatus; // the weakest of the checks
   beta: boolean;
   words: string; // the one quiet line, printed as it is
 }
 export interface DecisionCaveat {
-  kind: "starter_unclear" | "starter_projected";   // ---- IW-1: the data rule's pick (was a hand-set row)
+  kind: "starter_unclear" | "starter_projected"; // ---- IW-1: the data rule's pick (was a hand-set row)
   effect: "withhold" | "soften";
   team: string;
   players: string[];
@@ -3033,8 +3624,18 @@ export interface AboutWindowGrade {
 }
 export interface AboutCheckedRow {
   position: string;
-  next: { status: ProvenanceStatus; words: string; mae: number; order: number } | null;
-  later: { status: ProvenanceStatus; words: string; mae: number; order: number } | null;
+  next: {
+    status: ProvenanceStatus;
+    words: string;
+    mae: number;
+    order: number;
+  } | null;
+  later: {
+    status: ProvenanceStatus;
+    words: string;
+    mae: number;
+    order: number;
+  } | null;
   next4: AboutWindowGrade | null;
   ros: AboutWindowGrade | null;
 }
@@ -3044,7 +3645,12 @@ export interface AboutAnswer {
     kd: string | null;
     published_at: string | null;
     published_words: string | null;
-    list: { version: string; date: string; date_words: string; words: string }[];
+    list: {
+      version: string;
+      date: string;
+      date_words: string;
+      words: string;
+    }[];
     by_week: string | null; // "weeks 1–3: v2.0; week 4: v3.0; weeks 5–18: v3.6"
     words: string;
   };
@@ -3055,7 +3661,19 @@ export interface AboutAnswer {
     not_graded: string[];
     windows_words: string;
     rule: string;
-    useful?: { words: string; by_position: Record<string, { pairs: number; rate: number; base: number; seasons: number; useful: boolean }> };
+    useful?: {
+      words: string;
+      by_position: Record<
+        string,
+        {
+          pairs: number;
+          rate: number;
+          base: number;
+          seasons: number;
+          useful: boolean;
+        }
+      >;
+    };
   };
 }
 // ---- end IR-4
@@ -3256,13 +3874,33 @@ export interface CompareWeeks {
   season: number;
   window: StatsWindow;
   vs: StatsWindow | null;
-  players: Record<string, { name: string | null; position: string | null; games: number; games_vs: number | null }>;
-  rows: { id: string; label: string; format: "int" | "dec1" | "pct"; a: CompareWeeksCell; b: CompareWeeksCell }[];
+  players: Record<
+    string,
+    {
+      name: string | null;
+      position: string | null;
+      games: number;
+      games_vs: number | null;
+    }
+  >;
+  rows: {
+    id: string;
+    label: string;
+    format: "int" | "dec1" | "pct";
+    a: CompareWeeksCell;
+    b: CompareWeeksCell;
+  }[];
   note: string;
 }
-export const compareWeeksPath = (league: string, a: string, b: string, keys: URLSearchParams) => {
+export const compareWeeksPath = (
+  league: string,
+  a: string,
+  b: string,
+  keys: URLSearchParams,
+) => {
   const qs = new URLSearchParams({ league, a, b });
-  for (const k of ["window", "weeks", "vs"]) if (keys.get(k)) qs.set(k, keys.get(k)!);
+  for (const k of ["window", "weeks", "vs"])
+    if (keys.get(k)) qs.set(k, keys.get(k)!);
   return `/api/compare/weeks?${qs.toString()}`;
 };
 // ---- end JA-2
@@ -3287,8 +3925,15 @@ export interface DefenseStretch {
   cells: DefenseStretchCell[];
   note: string;
 }
-export const defenseWeeksPath = (league: string, team: number | null, keys: URLSearchParams) => {
-  const qs = new URLSearchParams({ league, window: keys.get("window") ?? "season" });
+export const defenseWeeksPath = (
+  league: string,
+  team: number | null,
+  keys: URLSearchParams,
+) => {
+  const qs = new URLSearchParams({
+    league,
+    window: keys.get("window") ?? "season",
+  });
   if (team != null) qs.set("team", String(team));
   for (const k of ["weeks", "vs"]) if (keys.get(k)) qs.set(k, keys.get(k)!);
   return `/api/matchups/defense?${qs.toString()}`;
@@ -3310,7 +3955,15 @@ export interface RecordRow {
 // ---- DY-1 (Iteration 39): the draft history and each manager's tendencies — GET /api/draft-intel?league=&team=
 // (api/league_lab_api/draft_intel.py; the rules in src/league_lab/draft_intel.py)
 export type DraftPosition = "RB" | "WR" | "QB" | "TE" | "other";
-export type DraftArchetype = "early_qb" | "early_te" | "rb" | "wr" | "late_qb" | "late_te" | "depth" | "flexible";
+export type DraftArchetype =
+  | "early_qb"
+  | "early_te"
+  | "rb"
+  | "wr"
+  | "late_qb"
+  | "late_te"
+  | "depth"
+  | "flexible";
 export interface DraftRecord {
   season: number;
   draft_id: string;
@@ -3374,7 +4027,12 @@ export interface DraftIntel {
   league_early_total?: number;
   league_mix?: Record<DraftPosition, number | null>;
   managers?: DraftManager[];
-  timing?: { user_id: string; season: number; first_qb_round: number | null; first_te_round: number | null }[];
+  timing?: {
+    user_id: string;
+    season: number;
+    first_qb_round: number | null;
+    first_te_round: number | null;
+  }[];
   you?: DraftManager | null;
   roster_id?: number | null;
   takeaways?: DraftTakeaway[];
@@ -3393,7 +4051,16 @@ export interface DynastyTrade {
   get: number | null;
   lean: "even" | "give" | "get" | null;
   words: string;
-  players: Record<string, { name: string; position: string; value: number; ecr_pos: number | null; age: number | null }>;
+  players: Record<
+    string,
+    {
+      name: string;
+      position: string;
+      value: number;
+      ecr_pos: number | null;
+      age: number | null;
+    }
+  >;
   unknown: string[]; // ids with no dynasty value (picks, defenses, the unvalued)
   source: DynastySource;
 }
@@ -3464,9 +4131,20 @@ export interface Dynasty {
   you?: (DynastyRoster & { of: number; players: DynastyRow[] }) | null;
 }
 export interface PlayerCard {
-  dynasty?: (DynastyRow & { league_flavour: DynastyFlavour; flavour: DynastyFlavour; words: string; source: DynastySource }) | null;
+  dynasty?:
+    | (DynastyRow & {
+        league_flavour: DynastyFlavour;
+        flavour: DynastyFlavour;
+        words: string;
+        source: DynastySource;
+      })
+    | null;
 }
-export function dynastyPath(league: string, flavour: DynastyFlavour | null, team: number | null): string {
+export function dynastyPath(
+  league: string,
+  flavour: DynastyFlavour | null,
+  team: number | null,
+): string {
   const q = new URLSearchParams({ league });
   if (flavour) q.set("flavour", flavour);
   if (team !== null) q.set("team", String(team));
@@ -3518,7 +4196,8 @@ export interface Rookies {
   source: DynastySource;
   you?: { roster_id: number; rookies: Rookie[]; n: number } | null;
 }
-export const rookiesPath = (league: string, team: number | null) => `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
+export const rookiesPath = (league: string, team: number | null) =>
+  `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
 // ---- end DY-5
 // ---- DY-7 (Iteration 39): our prospect board — the next draft class seeded from college production, ranked by hand
 // (GET /api/prospects; api/league_lab_api/prospects.py; the table scripts/hosted_prospects.sql; docs/DYNASTY.md § 4b)
@@ -3559,6 +4238,7 @@ export interface Prospect {
   fp_id: string | null;
   sleeper_id: string | null;
   youtube_id: string | null; // his highlight tape on YouTube (the 11-character id; the page embeds it when his row is opened)
+  film?: number; // DY-8: approved videos of him in the film library (0: none; the list comes from prospectFilmPath)
   updated: string | null; // the day a hand column last changed
   rank: number; // the board's order: our ranks first, then the seed
   pos_rank: number;
@@ -3594,8 +4274,50 @@ export interface Prospects {
   caveats?: string[];
   source: ProspectSource;
 }
-export const prospectsPath = (classYear: number | null) => `/api/prospects${classYear != null ? `?class_year=${classYear}` : ""}`;
+export const prospectsPath = (classYear: number | null) =>
+  `/api/prospects${classYear != null ? `?class_year=${classYear}` : ""}`;
 // ---- end DY-7
+
+// ---- DY-8 (Iteration 39): the film library — approved YouTube film of a prospect, read on demand when his sheet opens
+// (GET /api/prospects/{class_year}/{athlete_id}/film; api/league_lab_api/prospects.py; scripts/hosted_film.sql)
+export interface FilmMarker {
+  start_s: number;
+  label: string;
+  at: string; // "3:51"
+}
+export interface FilmItem {
+  video_id: string;
+  kind: "pin" | "film"; // pin: the board's hand-picked tape, always first
+  section: "highlights" | "game";
+  title: string | null; // the uploader's title (null for a pin the library has not seen)
+  channel: string | null;
+  channel_url: string | null;
+  published: string | null;
+  length: string | null;
+  season: number | null;
+  phase: "regular" | "post" | "pre" | null;
+  opponent: string | null;
+  scope: "game" | "season" | "multi_game" | null;
+  coverage: string | null;
+  coverage_words: string | null; // "Every target, as the uploader describes it" until the editor verified it
+  verified: boolean;
+  embed: boolean; // false: a link to YouTube only, never an iframe
+  watch_url: string;
+  markers: FilmMarker[];
+}
+export interface ProspectFilm {
+  available: boolean;
+  reason?: "no_table" | "no_player";
+  words: string | null;
+  class_year: number;
+  athlete_id: string;
+  items: FilmItem[];
+  highlights?: number;
+  game?: number;
+}
+export const prospectFilmPath = (classYear: number, athleteId: string) =>
+  `/api/prospects/${classYear}/${encodeURIComponent(athleteId)}/film`;
+// ---- end DY-8
 
 // ---- DY-2 (Iteration 39): the season recap, built on demand from Sleeper — GET /api/recap?league=&team=
 // (api/league_lab_api/recap.py; the rules in src/league_lab/recap.py; docs/DYNASTY.md § 5). Every section carries
@@ -3673,12 +4395,19 @@ export interface RecapWaiverRow extends RecapTeam {
   free_agent_adds: number;
   drops: number;
   faab_spent: number;
-  biggest_bid: { bid: number; sleeper_player_id: string; player_name: string; week: number } | null;
+  biggest_bid: {
+    bid: number;
+    sleeper_player_id: string;
+    player_name: string;
+    week: number;
+  } | null;
 }
 export interface RecapWaivers extends RecapSection {
   rows: RecapWaiverRow[];
   moves?: number;
-  biggest_bid?: (RecapWaiverRow["biggest_bid"] & { roster_id: number; team_name: string }) | null;
+  biggest_bid?:
+    | (RecapWaiverRow["biggest_bid"] & { roster_id: number; team_name: string })
+    | null;
   best_pickups?: RecapPickup[];
   pickups_basis?: "players_points" | "none";
   most_active?: RecapWaiverRow | null;
@@ -3697,7 +4426,12 @@ export interface RecapPositionRow extends RecapTeam {
 }
 export interface RecapPositions extends RecapSection {
   rows: RecapPositionRow[];
-  leaders?: Partial<Record<RecapPosition, { roster_id: number; team_name: string; points: number | null }>>;
+  leaders?: Partial<
+    Record<
+      RecapPosition,
+      { roster_id: number; team_name: string; points: number | null }
+    >
+  >;
 }
 export interface RecapPlayer {
   sleeper_player_id: string;
@@ -3801,8 +4535,16 @@ export interface RecapSlotRate {
 export interface RecapTradeSide {
   roster_id: number;
   team_name: string;
-  players: { sleeper_player_id: string; player_name: string; position: string }[];
-  picks: { season: string; round: number | null; original_roster_id: number | null }[];
+  players: {
+    sleeper_player_id: string;
+    player_name: string;
+    position: string;
+  }[];
+  picks: {
+    season: string;
+    round: number | null;
+    original_roster_id: number | null;
+  }[];
   points_since: number | null;
   dynasty_value?: number | null;
   unvalued?: number;
@@ -3825,7 +4567,13 @@ export interface RecapShame extends RecapSection {
   heaviest_loss?: RecapGame | null;
   robbed?: RecapGame | null;
   luckiest_win?: RecapGame | null;
-  bench?: RecapSection & { rows?: { roster_id: number; team_name: string | null; left_on_bench: number }[] };
+  bench?: RecapSection & {
+    rows?: {
+      roster_id: number;
+      team_name: string | null;
+      left_on_bench: number;
+    }[];
+  };
 }
 export interface RecapSeasonRow extends RecapTeam {
   wins: number;
@@ -3895,8 +4643,20 @@ export interface Recap {
   shame?: RecapShame;
   history?: RecapHistory;
   superlatives?: RecapSuperlative[];
-  values_source?: { name: string; url: string; scrape_date: string | null; flavour: string } | null;
-  on_demand?: { weeks_fetched: number[]; transaction_rounds: number; seasons_in_chain: number; prior_seasons_with_weeks: number; seconds: number };
+  values_source?: {
+    name: string;
+    url: string;
+    scrape_date: string | null;
+    flavour: string;
+  } | null;
+  on_demand?: {
+    weeks_fetched: number[];
+    transaction_rounds: number;
+    seasons_in_chain: number;
+    prior_seasons_with_weeks: number;
+    seconds: number;
+  };
 }
-export const recapPath = (league: string, team: number | null) => `/api/recap?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
+export const recapPath = (league: string, team: number | null) =>
+  `/api/recap?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
 // ---- end DY-2

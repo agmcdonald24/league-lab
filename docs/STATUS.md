@@ -23870,6 +23870,36 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-8 — the film library, first slice: college prospects (2026-12-17; one developer, cloud sandbox)
+
+* **Task**: DY-8 (PROJECT_PLAN § Iteration 39, new row). Source: Andrew's handoff "ISAF | Automating college and NFL
+  film discovery" (an upload, not in the repository). **Scoped down on purpose**: pass 1 to 3 for the prospect board
+  only. The NFL cards (PlayerPane, GameLog, gsis_id, weekly game verification) are DY-8b. The `film.review` table already
+  has the NFL key and its unique index.
+* **Files**: `scripts/hosted_film.sql` (new), `scripts/film_scan.py` (new), `src/league_lab/film.py` (new; `youtube_id`
+  moved here, and `league_lab_api.prospects.youtube_id` is now an alias), `api/league_lab_api/prospects.py` (`film` count
+  on each row, the film route), `scripts/sync_to_hosted.sh` (the DY-8 step after DY-7),
+  `.github/workflows/nightly.yml` (the key's env line), `web/src/lib/api.ts`, `web/src/routes/Prospects.svelte` (the
+  film section; "No highlight tape yet." is gone), `web/e2e/fixtures.{ts,spec.ts}`, `web/fixtures/prospects.json`
+  (re-recorded), `web/fixtures/prospect_film.json` (new), `api/tests/test_dy7.py` (FakeDB answers the film SQL),
+  `api/tests/test_dy8.py` (new), `tests/test_dy8_film.py` (new), HOSTING § "The film library", PROJECT_PLAN, HANDOFF.
+* **Evidence**: `make pytest` 1861 passed, 34 skipped. `api` pytest: 202 passed, 1 failed:
+  `test_ic3.py::test_user_leagues_carry_cards` answers 503 "busy", and it fails the same way with these changes
+  stashed, so it is not this change. `tests/test_dy8_film.py` with `LEAGUE_LAB_FILM_TEST_DSN` set ran against a local
+  PostgreSQL 16 (initdb in the sandbox). It applied both SQL files twice and checked: two scans → 5 proposals, no
+  duplicates; same-name targets both proposed and flagged; a board pin no longer on YouTube listed in `broken_pins`;
+  `prospects.board`'s hand columns and `updated_at` unchanged; approve through `film.inbox` with hints → season 2026,
+  game, every_target, unverified; approval without a season → CheckViolation; `league_lab_app` reads
+  `film.published_prospect`, and `film.review`, `video_cache`, `inbox` and `source` are refused; a rejection survives a
+  rescan; hiding the prospect or expiring the cache unpublishes; expiry deletes 4 cache rows and 4 stale reviews and
+  keeps the approved one as "not checked". Fixture e2e "Prospects" passed 4 of 4 (phone and desktop). `npm run lint`
+  and `make lint` are clean.
+* **Not verified**: no YouTube call was made. The sandbox has no key, and youtube.com is not reachable from here. The
+  five example videos in the handoff were not opened. Nothing ran on Neon. DataGrip's editing of the `film.inbox` view
+  (an INSTEAD OF trigger) was tested through SQL `update`, not in DataGrip.
+* **Next**: Andrew adds the key, sources and short list (HOSTING § "The film library") → a `--dry-run` → the first
+  nightly → review in DataGrip → check playback on isuckatfantasy.io. Then DY-8b.
+
 ## DY-7b — a prospect opens; his highlight tape from YouTube (2026-12-16, night; one developer, cloud sandbox)
 
 * **Why**: Andrew: "In our prospect pool, I would like to be able to click and open these players. I don't know if

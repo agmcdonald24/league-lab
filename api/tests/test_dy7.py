@@ -48,13 +48,35 @@ def _rows() -> list[dict]:
     return out
 
 
+# DY-8: approved film of the board's top row (Jackson Gutierrez, 5220473): one repeats his hand-picked tape, one is a
+# game cutup with jump points whose coverage nobody verified, one is link-only (the owner turned embedding off)
+FILM = [
+    {"class_year": 2027, "athlete_id": "5220473", "video_id": "abcdefghijk", "season": 2026, "phase": "regular",
+     "opponent": None, "scope": "season", "coverage": "highlights", "coverage_verified": False, "featured_priority": None,
+     "title": "Jackson Gutierrez 2026 Highlights", "channel_title": "Some Cutups", "channel_id": "UC" + "a" * 22,
+     "published_at": datetime(2026, 12, 1, tzinfo=UTC), "duration_s": 512, "embed": True, "markers": "[]"},
+    {"class_year": 2027, "athlete_id": "5220473", "video_id": "gamefilm001", "season": 2026, "phase": "regular",
+     "opponent": "Army", "scope": "game", "coverage": "every_dropback", "coverage_verified": False, "featured_priority": 1,
+     "title": "Jackson Gutierrez vs Army 2026 | Every Dropback", "channel_title": "Some Cutups", "channel_id": "UC" + "a" * 22,
+     "published_at": datetime(2026, 12, 14, tzinfo=UTC), "duration_s": 3727, "embed": True,
+     "markers": '[{"start_s": 0, "label": "First drive"}, {"start_s": 231, "label": "Rushing TD"}]'},
+    {"class_year": 2027, "athlete_id": "5220473", "video_id": "linkonly001", "season": 2026, "phase": "post",
+     "opponent": "Memphis", "scope": "game", "coverage": "every_touch", "coverage_verified": True, "featured_priority": None,
+     "title": "Jackson Gutierrez bowl game: every touch", "channel_title": "Other Tape", "channel_id": None,
+     "published_at": datetime(2026, 12, 10, tzinfo=UTC), "duration_s": 900, "embed": False, "markers": []},
+]
+
+
 class FakeDB:
     """``db.query`` / ``db.scalar`` on the fixture rows: the three statements the module runs."""
 
-    def __init__(self, rows: list[dict] | None = None, fail: Exception | None = None, no_tapes: bool = False):
+    def __init__(self, rows: list[dict] | None = None, fail: Exception | None = None, no_tapes: bool = False,
+                 film: list[dict] | None = None, no_film: bool = False):
         self.rows = _rows() if rows is None else rows
         self.fail = fail
         self.no_tapes = no_tapes       # the table as it shipped: no highlight_url column yet
+        self.film = FILM if film is None else film   # DY-8: film.published_prospect's rows
+        self.no_film = no_film         # DY-8: the film schema is not there yet
         self.calls: list[str] = []
 
     def query(self, sql: str, params: tuple = (), *, ttl=None) -> pd.DataFrame:
@@ -69,6 +91,25 @@ class FakeDB:
                 rows = [{k: v for k, v in r.items() if k != "highlight_url"} for r in rows]
             rows.sort(key=lambda r: (r["our_rank"] is None, r["our_rank"] or 0, r["seed_rank"]))
             return pd.DataFrame(rows)
+        if sql in (PR.FILM_COUNT_SQL, PR.FILM_SQL):          # ---- DY-8
+            if self.no_film:
+                raise psycopg.errors.UndefinedTable('relation "film.published_prospect" does not exist')
+            hidden = {(r["class_year"], r["athlete_id"]) for r in self.rows if r["hidden"]}
+            film = [f for f in self.film if f["class_year"] == params[0] and (f["class_year"], f["athlete_id"]) not in hidden]
+            if sql == PR.FILM_COUNT_SQL:
+                n: dict[str, int] = {}
+                for f in film:
+                    n[f["athlete_id"]] = n.get(f["athlete_id"], 0) + 1
+                return pd.DataFrame({"athlete_id": list(n), "n": list(n.values())})
+            film = [f for f in film if f["athlete_id"] == params[1]]
+            film.sort(key=lambda f: (f["featured_priority"] is None, f["featured_priority"] or 0, -f["published_at"].timestamp()))
+            return pd.DataFrame(film, columns=["video_id", "season", "phase", "opponent", "scope", "coverage",
+                                               "coverage_verified", "featured_priority", "title", "channel_title",
+                                               "channel_id", "published_at", "duration_s", "embed", "markers"])
+        if sql == PR.PIN_SQL:
+            rows = [r for r in self.rows if r["class_year"] == params[0] and r["athlete_id"] == params[1] and not r["hidden"]]
+            return pd.DataFrame([{"name": r["name"], "highlight_url": r.get("highlight_url")} for r in rows],
+                                columns=["name", "highlight_url"])
         if sql == PR.CLASS_SQL:
             return pd.DataFrame({"class_year": [max((r["class_year"] for r in self.rows), default=None)]})
         if sql == PR.RUN_SQL:

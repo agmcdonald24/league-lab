@@ -605,6 +605,26 @@ else
 fi
 # ---- end DY-7
 
+# ---- DY-8 (Iteration 39): the film library — docs/HOSTING.md § "The film library". The `film` schema is never dropped
+# above; scripts/hosted_film.sql creates its tables and views if missing and grants the app role SELECT on the published
+# view only. Then the scan (scripts/film_scan.py): the approved channels' newest uploads, matched to the short list,
+# proposed as pending rows for the editor — only when the YouTube key is set (LEAGUE_LAB_YOUTUBE_API_KEY; never printed).
+# It runs after the board (it reads prospects.board, never writes it). A YouTube outage, a spent quota or a failed SQL
+# file is a warning: football data and the board are already published.
+if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_film.sql; then
+  if [ -n "${LEAGUE_LAB_YOUTUBE_API_KEY:-}" ] && [ "${LEAGUE_LAB_FILM_SCAN:-1}" = 1 ]; then
+    if ! LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" timeout 600 uv run python scripts/film_scan.py; then
+      echo "WARNING: scripts/film_scan.py failed: the film library keeps what it had (the publish itself is fine)" >&2
+    fi
+  else
+    echo "film: the scan is off (no LEAGUE_LAB_YOUTUBE_API_KEY, or LEAGUE_LAB_FILM_SCAN=0)"
+  fi
+  echo "film: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select (select count(*) from film.source where enabled) || ' sources, ' || (select count(*) from film.review where decision = 'pending') || ' pending, ' || (select count(*) from film.review where decision = 'approved') || ' approved, ' || (select count(*) from film.published_prospect) || ' playing, ' || (select count(*) from film.pin_check where not ok) || ' broken pins'" 2>/dev/null || echo '?')"
+else
+  echo "WARNING: scripts/hosted_film.sql failed: no film is shown until a sync applies it (the publish itself is fine)" >&2
+fi
+# ---- end DY-8
+
 echo "verifying ..."
 psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -At -c "
   select 'analytics tables: ' || count(*) from information_schema.tables where table_schema = 'analytics';" \

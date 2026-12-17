@@ -1105,6 +1105,55 @@ value typed into one of them is lost at the next sync. A player who leaves the s
 `--dry-run` builds the seed into `data/prospects_<class>.csv` and writes nothing. **Local**: the pipeline DSN from
 `.env` is the default; `psql … -f scripts/hosted_prospects.sql` first.
 
+## The film library (Iteration 39, DY-8, 2026-12-17)
+
+YouTube film of the prospects on the board: the nightly finds uploads on a few channels you approve, proposes the ones
+whose **title** names a player on a short list, and nothing plays until you approve it. The tables are
+`scripts/hosted_film.sql` (schema `film`, never dropped by the sync); the scan is `scripts/film_scan.py` (the rules in
+`src/league_lab/film.py`). It runs in the sync after the prospect board. A failure anywhere in it is a warning: the
+football data and the board are already published. **First slice: college prospects only.** The NFL player cards
+(PlayerPane, GameLog) are the next slice.
+
+**Turning it on (Andrew, once).**
+1. Google Cloud console → a project → enable **YouTube Data API v3** → Credentials → *Create API key* → restrict it to
+   the YouTube Data API v3. It is an API key, not OAuth: it only reads public data.
+2. GitHub → Settings → Secrets and variables → Actions → **`LEAGUE_LAB_YOUTUBE_API_KEY`**. Only the nightly's pipeline
+   step receives it. It is sent to googleapis.com only and never printed. With no key the scan is skipped and the log
+   says so.
+3. In DataGrip as the owner: add the sources and the short list, e.g.
+   `insert into film.source (ref, label, level) values ('@SomeHandle', 'DF Cutups', 'college');` (a handle, a `UC…`
+   channel id or a `PL…` playlist id; check the handle against one of its uploads first and put that id in
+   `verified_video`) and
+   `insert into film.target (class_year, athlete_id) values (2027, '5079720');`. The first 50 of `our_rank` become
+   targets on their own once ranks exist.
+4. Optional, before the first nightly: a private dry run that writes nothing,
+   `LEAGUE_LAB_YOUTUBE_API_KEY=… uv run python scripts/film_scan.py --dry-run --source @SomeHandle --name "Jeremiah Smith"`.
+
+**Reviewing (DataGrip).** Open the view **`film.inbox`**. It shows what waits, with the player (name, school, our rank)
+beside the upload (title, channel, upload date, length, the `watch` link, whether it plays: ok / link only / no embed /
+unavailable) and the uploader's own words as hints (`hint_season`, `hint_scope`, `hint_coverage`). Set `decision` to
+`approved` or `rejected`. An approval with `season`, `scope` or `coverage` left empty takes the hint. An approval with
+no hint for one of them is refused, so type it. If DataGrip will not edit the view, edit `film.review` the same way.
+Other columns: `athlete_id` (correct the identity), `opponent`, `phase` (regular / post / pre), `coverage_verified`
+(true only once you watched it: the page then stops saying "as the uploader describes it"), `featured_priority` (1 leads),
+`reason`. Jump points: `insert into film.marker (review_id, start_s, label) values (…, 231, 'TD catch');`.
+`film.broken_pins` lists board `highlight_url`s that no longer play. The board itself is never changed.
+
+**What the scan does, nightly.** About a dozen API units of the 10,000 a day: channels.list once per source,
+playlistItems.list (newest 50 a page, back to the last good run minus three days, at most 3 pages), videos.list in
+batches of 50. It uses no search.list. A failed page moves nothing forward. Decisions survive every rescan, and a rescan
+never proposes the same upload for the same player twice. The cached YouTube fields expire after 30 days (YouTube's
+developer policies); uploads a review points at are re-checked after 20, featured ones every night. An expired
+upload's pending and rejected rows are deleted. An approved one stays, hidden from the page, listed in the inbox as
+"not checked". `--backfill --since YYYY-MM-DD --pages N` reads older uploads and resumes where it stopped.
+`LEAGUE_LAB_FILM_SCAN=0` skips the scan. `update film.source set enabled = false …` shuts one source off.
+
+**What the page shows.** A prospect with a hand-picked tape or approved film has "▶ tape" on his row. His sheet asks
+`GET /api/prospects/{class}/{athlete}/film` (Postgres only, never YouTube). The hand-picked tape comes first, then the
+approved film under Highlights and Game film, one player at a time, plus jump points and "Watch on YouTube". Film whose
+owner turned embedding off, and unlisted film, is a link only. The app role reads `film.published_prospect` (approved,
+playable, in date, the prospect not hidden) and nothing else in `film`.
+
 ## Licences to keep in mind when sharing
 
 * nflverse data: free to use with attribution (kept on Home → Data & attribution).

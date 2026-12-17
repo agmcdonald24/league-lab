@@ -11,17 +11,25 @@ seed's caveats in words. No class given: the newest class in the table. No table
 
 Nothing here is read from Sleeper or any league: the board is the same for every visitor. Cached five minutes per
 class in ``memo`` region ``prospects``; an unavailable answer one minute.
+
+**DY-8, the film library** (scripts/hosted_film.sql, scripts/film_scan.py, ``league_lab.film``): each row carries
+``film``, how many approved videos play for him (``film.published_prospect``, the one film relation the app role may
+read; no film schema yet → 0 and the board is unchanged). ``GET /api/prospects/{class_year}/{athlete_id}/film`` gives
+the list on demand: his hand-picked tape first (the board's ``highlight_url``), then the approved film without a
+repeated id, each with the uploader's title and channel, the coverage in words (the uploader's claim until the editor
+verified it), whether it may be embedded, the YouTube link and the jump points. Nothing calls YouTube here.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import time
-from urllib.parse import parse_qs, urlparse
 
 import psycopg
 from fastapi import APIRouter, Response
+from league_lab import film as F
 from league_lab import memo
 from league_lab import prospects as P
 
@@ -58,7 +66,25 @@ CLASS_SQL = "select max(class_year) as class_year from prospects.board"
 RUN_SQL = """
 select season, rows, seeded_at from prospects.seed_runs where class_year = %s order by seeded_at desc limit 1
 """
-db.not_kept(ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
+# ---- DY-8: the film library (the published view only; the app role reads nothing else in `film`)
+FILM_COUNT_SQL = """
+select athlete_id, count(*) as n from film.published_prospect where class_year = %s group by athlete_id
+"""
+PIN_SQL = """
+select name, highlight_url from prospects.board where class_year = %s and athlete_id = %s and not hidden
+"""
+FILM_SQL = """
+select video_id, season, phase, opponent, scope, coverage, coverage_verified, featured_priority, title, channel_title,
+       channel_id, published_at, duration_s, embed, markers
+  from film.published_prospect
+ where class_year = %s and athlete_id = %s
+ order by featured_priority nulls last, published_at desc nulls last, video_id
+"""
+_film_cache = memo.region("prospect_film", ttl=300, max_entries=256)
+_ATHLETE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
+NO_FILM_WORDS = "No film of him yet."
+# ---- end DY-8
+db.not_kept(ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
 
 def _position(v: str | None) -> str:
@@ -112,32 +138,10 @@ def _line(r: dict) -> str:
     return f"{s} in {g} games"
 
 
-_YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
-_YT_URL = re.compile(r"^https://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/")
+youtube_id = F.youtube_id      # the 11-character id out of a link; only the id reaches the page (moved to league_lab.film, DY-8)
 
 
-def youtube_id(url: str | None) -> str | None:
-    """The 11-character video id out of a YouTube link (watch?v=, youtu.be/, /shorts/, /embed/, /live/) or a bare id;
-    None for anything else. Only the id reaches the page: the embed is built there, on youtube-nocookie.com."""
-    if not url:
-        return None
-    url = url.strip()
-    if _YT_ID.match(url):
-        return url
-    if not _YT_URL.match(url):
-        return None
-    u = urlparse(url)
-    cand = parse_qs(u.query).get("v", [None])[0]
-    if not cand:
-        parts = [x for x in u.path.split("/") if x]
-        if u.netloc.endswith("youtu.be"):
-            cand = parts[0] if parts else None
-        elif len(parts) >= 2 and parts[0] in ("shorts", "embed", "live", "v"):
-            cand = parts[1]
-    return cand if cand and _YT_ID.match(cand) else None
-
-
-def _row(d: dict, rank: int, pos_rank: int) -> dict:
+def _row(d: dict, rank: int, pos_rank: int, film: int = 0) -> dict:
     counts = {k: _int(d.get(k)) or 0 for k in ("games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int",
                                                  "rush_att", "rush_yds", "rush_td", "rec", "rec_yds", "rec_td")}
     r = {"athlete_id": _str(d["athlete_id"]), "name": _str(d["name"]), "position": _str(d["position"]),
@@ -151,6 +155,7 @@ def _row(d: dict, rank: int, pos_rank: int) -> dict:
          "our_rank": _int(d.get("our_rank")), "tier": _str(d.get("tier")), "notes": _str(d.get("notes")),
          "fp_id": _str(d.get("fp_id")), "sleeper_id": _str(d.get("sleeper_id")),
          "youtube_id": youtube_id(_str(d.get("highlight_url"))),
+         "film": film,
          "updated": _ts(d.get("updated_at")), "rank": rank, "pos_rank": pos_rank}
     r["ranked"] = r["our_rank"] is not None
     r["line"] = _line(r)
@@ -177,11 +182,12 @@ def build(class_year: int | None) -> dict:
     if df.empty:
         return {"available": False, "reason": "empty", "class_year": class_year, "words": EMPTY_WORDS.format(year=class_year),
                 "source": P.SOURCE}
+    films = _film_counts(class_year)
     rows: list[dict] = []
     pos_n: dict[str, int] = {}
     for i, d in enumerate(df.to_dict("records"), 1):
         pos_n[d["position"]] = pos_n.get(d["position"], 0) + 1
-        rows.append(_row(d, i, pos_n[d["position"]]))
+        rows.append(_row(d, i, pos_n[d["position"]], films.get(str(d["athlete_id"]), 0)))
     seeded = _ts(run.iloc[0]["seeded_at"]) if not run.empty else _ts(df["seeded_at"].max())
     season = _int(run.iloc[0]["season"]) if not run.empty else _int(df["season"].max())
     ranked_at = _ts(df["updated_at"].dropna().max()) if df["updated_at"].notna().any() else None
@@ -195,6 +201,98 @@ def build(class_year: int | None) -> dict:
             "method_words": METHOD_WORDS.format(season=season or "last", floor=P.MIN_POINTS),
             "scoring_words": P.SCORING_WORDS, "caveats": list(P.CAVEATS),
             "source": {**P.SOURCE, "season": season}}
+
+
+def _film_counts(class_year: int) -> dict[str, int]:
+    """Approved, playable videos per prospect; {} when the film schema is not there yet (the board is right without)."""
+    try:
+        df = db.query(FILM_COUNT_SQL, (class_year,))
+    except (psycopg.Error, db.DataNotReady) as exc:
+        log.info("prospects: no film counts (%s)", type(exc).__name__)
+        return {}
+    return {str(r["athlete_id"]): int(r["n"]) for r in df.to_dict("records")}
+
+
+def _seconds_words(s: int | None) -> str | None:
+    if s is None:
+        return None
+    h, rest = divmod(int(s), 3600)
+    m, sec = divmod(rest, 60)
+    return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
+
+
+def _coverage_words(coverage: str | None, verified: bool) -> str | None:
+    if not coverage:
+        return None
+    w = F.COVERAGE_WORDS.get(coverage, "Film")
+    if coverage in ("highlights", "other") or verified:
+        return w
+    return f"{w}, as the uploader describes it"
+
+
+def _film_item(d: dict) -> dict:
+    vid = str(d["video_id"])
+    cov = _str(d.get("coverage"))
+    verified = bool(d.get("coverage_verified"))
+    markers = d.get("markers") or []
+    if isinstance(markers, str):
+        markers = json.loads(markers)
+    channel_id = _str(d.get("channel_id"))
+    return {"video_id": vid, "kind": "film", "section": "highlights" if cov == "highlights" else "game",
+            "title": _str(d.get("title")), "channel": _str(d.get("channel_title")),
+            "channel_url": f"https://www.youtube.com/channel/{channel_id}" if channel_id else None,
+            "published": _ts(d.get("published_at")), "length": _seconds_words(_int(d.get("duration_s"))),
+            "season": _int(d.get("season")), "phase": _str(d.get("phase")), "opponent": _str(d.get("opponent")),
+            "scope": _str(d.get("scope")), "coverage": cov, "coverage_words": _coverage_words(cov, verified),
+            "verified": verified, "embed": bool(d.get("embed")),
+            "watch_url": f"https://www.youtube.com/watch?v={vid}",
+            "markers": [{"start_s": int(m["start_s"]), "label": str(m["label"]), "at": _seconds_words(int(m["start_s"]))}
+                        for m in markers if isinstance(m, dict) and m.get("start_s") is not None]}
+
+
+def film_build(class_year: int, athlete_id: str) -> dict:
+    base = {"class_year": class_year, "athlete_id": athlete_id}
+    try:
+        pin = db.query(PIN_SQL, (class_year, athlete_id))
+    except psycopg.errors.UndefinedColumn:
+        pin = None
+    except (psycopg.Error, db.DataNotReady):
+        return {**base, "available": False, "reason": "no_table", "words": NO_TABLE_WORDS, "items": []}
+    if pin is not None and pin.empty:
+        return {**base, "available": False, "reason": "no_player", "words": "No such prospect on our board.", "items": []}
+    try:
+        df = db.query(FILM_SQL, (class_year, athlete_id))
+        film = [_film_item(d) for d in df.to_dict("records")]
+    except (psycopg.Error, db.DataNotReady) as exc:
+        log.info("prospects: no film for %s/%s (%s)", class_year, athlete_id, type(exc).__name__)
+        film = []
+    items: list[dict] = []
+    pin_id = youtube_id(_str(pin.iloc[0]["highlight_url"])) if pin is not None and not pin.empty else None
+    if pin_id:
+        same = next((x for x in film if x["video_id"] == pin_id), None)
+        lead = {**(same or {"video_id": pin_id, "title": None, "channel": None, "channel_url": None, "published": None,
+                            "length": None, "season": None, "phase": None, "opponent": None, "scope": None,
+                            "coverage": None, "coverage_words": None, "verified": False, "embed": True,
+                            "watch_url": f"https://www.youtube.com/watch?v={pin_id}", "markers": []}),
+                "kind": "pin", "section": "highlights"}
+        items.append(lead)
+    items += [x for x in film if x["video_id"] != pin_id]
+    return {**base, "available": True, "items": items,
+            "highlights": sum(1 for x in items if x["section"] == "highlights"),
+            "game": sum(1 for x in items if x["section"] == "game"),
+            "words": None if items else NO_FILM_WORDS}
+
+
+def film_answer(class_year: int, athlete_id: str) -> dict:
+    if not (2020 <= class_year <= 2100) or not _ATHLETE.match(athlete_id or ""):
+        return {"class_year": class_year, "athlete_id": athlete_id, "available": False, "reason": "no_player",
+                "words": "No such prospect on our board.", "items": []}
+    key = (class_year, athlete_id)
+    out = _film_cache.get(key)
+    if out is None:
+        out = film_build(class_year, athlete_id)
+        _film_cache.put(key, out, ttl=None if out.get("available") else RETRY_S)
+    return out
 
 
 def answer(class_year: int | None = None, position: str | None = None) -> dict:
@@ -214,8 +312,14 @@ def answer(class_year: int | None = None, position: str | None = None) -> dict:
 
 def clear() -> None:
     _cache.clear()
+    _film_cache.clear()
 
 
 @router.get(PATH)
 def prospects(response: Response, class_year: int | None = None, position: str | None = None):
     return _json(answer(class_year, position), response)
+
+
+@router.get(PATH + "/{class_year}/{athlete_id}/film")
+def prospect_film(response: Response, class_year: int, athlete_id: str):
+    return _json(film_answer(class_year, athlete_id), response)
