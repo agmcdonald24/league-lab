@@ -2,6 +2,16 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-17 — the ISAF redesign, sixth slice: league setup and the phone's context control
+
+- **League setup** (`/leagues`): the context line and "Open your league" head; the step strip as pills; the platform
+  cards; the Find buttons as the primary control; **Try again** when a lookup failed because the platform did not
+  answer, was busy or could not be reached; an amber line before the team choice when custom scoring is partly
+  estimated or not priced; 44-px team rows with the pre-selected one ringed. The flows, ids, saved leagues, guest
+  strip and private-league box are unchanged. **The phone's context control**: under 768 px the league and team
+  selects are one button in the bar and a sheet under it (a team pick, a tap outside or Escape closes it); the
+  wordmark's mark shows on phones. Specs that pick a league or team open the control first on the phone.
+
 ## 2026-12-16 (night) — DY-7b: a prospect opens; his highlight tape from YouTube
 
 - **A tap on a prospect opens him** (Andrew: "I would like to be able to click and open these players … pull like

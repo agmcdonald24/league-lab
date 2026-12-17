@@ -152,6 +152,7 @@ test("the league and team pick is remembered on this phone; picking does not add
   await page.goto(`/?league=${DYNASTY}&team=12`);
   await expect(page.getByTestId("team-name")).toHaveText("Shake & Bake");
   const h0 = await page.evaluate(() => history.length);
+  if (await page.getByTestId("context-open").isVisible()) await page.getByTestId("context-open").click(); // ISAF: one control under 768 px
   await page.getByTestId("pick-league").selectOption(SCRUBS);
   await expect(page.getByTestId("pick-prompt")).toBeVisible(); // no team remembered for Scrubs yet in this browser
   await page.getByTestId("pick-team").selectOption("2");
@@ -162,6 +163,7 @@ test("the league and team pick is remembered on this phone; picking does not add
   await page.goto("/"); // a bare visit (the home-screen icon's start URL)
   await expect(page.getByTestId("team-name")).toHaveText(scrubsTeam!);
   await expect(page).toHaveURL(new RegExp(`\\?league=${SCRUBS}&team=2$`));
+  if (await page.getByTestId("context-open").isVisible()) await page.getByTestId("context-open").click();
   await page.getByTestId("pick-league").selectOption(DYNASTY); // back to the dynasty: its team is remembered too
   await expect(page.getByTestId("team-name")).toHaveText("Shake & Bake");
 });

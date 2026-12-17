@@ -501,6 +501,32 @@ both stay in the document. The league's share line sits under the chart; "Who to
 league's donut, the manager profiles (a name picks the profile too) and "How to use this" follow. `MixBars` and
 `TimingDots` are deleted (DraftRows replaces both). Nothing new is counted: every figure is the answer's.
 
+## Setup and the phone's context control (the redesign's sixth slice)
+
+**League setup** (`routes/Leagues.svelte`): the head is the back link, the context line "isuckatfantasy / Setup"
+with the mark, the title "Open your league" and the one introduction. The step strip (`setup-steps`) is small
+spaced caps: the current step a solid green pill (`aria-current="step"`), the done steps a green tick, the rest
+muted. The platform choice is four cards (selected: accent border on the soft green; the rest: strong border, page
+background). Each flow keeps its one field; its Find button is the primary control (`username-go`, `mfl-go`,
+`espn-go`; Yahoo's link lookup is secondary next to the primary Connect). A lookup that failed because the platform
+did not answer, was busy or could not be reached gets a **Try again** (`setup-retry`) under the fix line; a wrong
+name, link or id keeps the fix line alone. Once a league is found, the card says the format, then — before the
+team choice — one amber line (`card-estimate-note`) when the scoring is custom and part of it is estimated or not
+priced ("Custom MFL scoring: 4 pieces of it are estimated in the projections. The read-back under the teams says
+which."); the full read-back (`scoring-status`, collapsed) stays under the teams as before. The team options are
+44-px rows with the strong border; the pre-selected one (a team link, a saved pick) carries the accent border, the
+soft green, bold and a 2-px ring. The no-match card for an MFL name search is a raised card. Nothing else moved:
+the saved leagues, the "Not you?" link, the guest strip, the private-league box, the four flows and their ids.
+
+**The context control** (`components/Picker.svelte`): from 768 px the league and team selects sit in the bar as they
+always have. Under 768 px they are one button (`context-open`: the league bold, " · " the team, a caret;
+`aria-haspopup="dialog"`, `aria-expanded`) and a sheet under the bar (`context-sheet`, positioned by the bar's own
+relative row, like the search results) with the two labelled selects. A team pick, a tap outside or Escape closes
+it. The selects keep their ids and test ids in both layouts, so a spec opens the control first when it is visible
+(`openContext` in `e2e/fixtures.spec.ts`). The wordmark now shows on phones (the mark; the name from 1280 px), so
+the phone bar is mark · context control · search · menu, the brief's p. 2. The `md:hidden` is on a wrapper: the
+`.ll-control` rule is unlayered and would beat the utility on the button itself.
+
 ## About, the blog, Account and Watchlist (the redesign's fifth slice)
 
 **About** (`routes/About.svelte`): the context line "About / {league}"; under the model sentence one line says the

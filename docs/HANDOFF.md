@@ -6,6 +6,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **The ISAF redesign's sixth slice is in** (2026-12-17): league setup (the head, the step pills, the platform
+  cards, Try again on a platform failure, the scoring-estimate line before the team choice) and the phone's
+  one-control league + team picker — `docs/STATUS.md` § "sixth slice", `docs/DESIGN.md`. Still open from the brief:
+  the fields the API does not send (Compare's kickoff, Dynasty's league type, the watchlist's changed status and
+  next kickoff). DFS is dropped.
 * **The ISAF redesign's fifth slice is in** (2026-12-16): About (the model line, the grades table, graded first),
   the blog and its articles (the reading position survives the drawer), Account (returning sign-in apart from
   creating, what syncs) and Watchlist (why sign in, one passkey CTA that comes back) — `docs/STATUS.md` § "fifth

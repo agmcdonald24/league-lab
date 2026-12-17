@@ -33,3 +33,9 @@ section, from `web/fixtures/ir4`), `after-blog_*` and `after-post_*` (the record
 and email on, opened from the watchlist so the back link reads "Watchlist") and `after-watchlist-out_*` (signed out,
 League of Scrubs); `after-watchlist_*` is the signed-in list from `e2e/il5`'s own capture. Captured with
 `web/e2e-scratch/shots5.spec.ts`. DFS is dropped from the redesign, so `after-dfs_*` is the last DFS capture.
+
+**Sixth slice (2026-12-17)**: `after-leagues_*` (Sleeper, nothing typed), `after-leagues-found_*` (fixture_user's
+three leagues), `after-leagues-mfl_*` (the MFL card from `web/fixtures/mfl`'s IE-2 recording, with the estimate
+line and a pre-selected team), `after-context_*` (My Week; on the phone the bar's one league · team control) and
+`after-context-open_phone` (the sheet open); `after-context_320.png` is My Week at 320 px. Captured with
+`web/e2e-scratch/shots6.spec.ts`; no horizontal overflow at 320, 390 or 1280.

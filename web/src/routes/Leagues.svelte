@@ -163,6 +163,8 @@
   let provErrorFix = $state<string | null>(null);
   const FEATURES: FeatureKey[] = ["scoring", "roster_slots", "matchups", "players", "waivers", "transactions", "team_assets", "news"];
   const STATUS_WORDS = { yes: "Yes", partial: "Partly", no: "Not yet" } as const;
+  // ISAF (setup slice): an error that is the platform's or the network's, not the manager's, offers Try again
+  const RETRYABLE = /did not answer|Cannot reach|is busy/;
   const STEPS = [
     { key: "platform", label: "Platform" },
     { key: "league", label: "League" },
@@ -360,6 +362,14 @@
 </script>
 
 <!-- ---- IC-3: the card's read-backs and the scoring check -->
+{#snippet estimateNote(card: LeagueCard, id: string)}
+  {@const n = card.scoring.approximated.length}
+  {#if n || card.scoring.not_priced_text}
+    <p class="ll-warning py-2 text-sm" data-testid="card-estimate-note">
+      Custom {providerShort(id)} scoring: {n ? `${n} piece${n === 1 ? "" : "s"} of it ${n === 1 ? "is" : "are"} estimated in the projections` : "part of it is not priced"}. The read-back under the teams says which.
+    </p>
+  {/if}
+{/snippet}
 {#snippet readback(card: LeagueCard, id: string)}
   {@const ck = checks[id]}
   <!-- ---- IE-2 (Wave I-E): the read-back collapsed to one status line (the review: league and team first, the scoring
@@ -412,7 +422,7 @@
      focus to them. The front door (browse without a league) moved to Home (routes/Home.svelte). -->
 <main class="mx-auto max-w-xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10 wide:grid wide:max-w-6xl wide:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] wide:items-start wide:gap-x-10" data-testid="leagues">
   <div class="space-y-5 wide:col-start-1 wide:row-start-1" data-testid="setup-form-col">
-    <header class="space-y-1">
+    <header class="space-y-1.5">
       {#if current}
         <a href={withContext("/", { league: current, team: prefs.team(current) })} class="ll-link inline-block py-1 text-base" data-testid="to-week"
           >‹ My week</a
@@ -420,9 +430,12 @@
       {:else}
         <a href="/home" class="ll-link inline-block py-1 text-base" data-testid="to-home">‹ Home</a><!-- IN-1: the front door moved to Home -->
       {/if}
-      <h1 class="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
-        <span class="grid h-9 w-9 place-items-center rounded-sm bg-accent text-sm font-black text-on-accent">{APP_MARK}</span>{APP_NAME}
-      </h1>
+      <!-- ISAF (setup slice): the context line with the mark, the title in the display face -->
+      <p class="ll-context flex items-center gap-2">
+        <span class="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-accent text-[10px] font-black text-on-accent normal-case" aria-hidden="true">{APP_MARK}</span>
+        <span>{APP_NAME} / Setup</span>
+      </p>
+      <h1 class="ll-display text-3xl text-ink">Open your league</h1>
       <p class="text-base leading-snug text-ink-2">
         <!-- IE-0 (Wave I-E): both platforms, not Sleeper only (the review's P0 #3) -->
         Who to start this week and what each player is worth, in your league's own scoring — on Sleeper, MyFantasyLeague, ESPN or Yahoo.
@@ -430,10 +443,10 @@
     </header>
 
     <!-- ---- II-5 (Wave I-I): the steps, the one platform choice, then that platform's box -->
-    <ol id="open-league" class="flex scroll-mt-4 flex-wrap items-center gap-x-1 gap-y-1 text-xs sm:text-sm" aria-label="Setup" data-testid="setup-steps">
+    <ol id="open-league" class="flex scroll-mt-4 flex-wrap items-center gap-x-1 gap-y-1 text-xs font-bold tracking-wide uppercase sm:text-sm" aria-label="Setup" data-testid="setup-steps">
       {#each STEPS as s, i (s.key)}
         <li
-          class="rounded-full px-2 py-0.5 whitespace-nowrap {i === stepIndex ? 'bg-accent font-bold text-on-accent' : i < stepIndex ? 'text-ink-2' : 'text-ink-3'}"
+          class="rounded-full px-2 py-0.5 whitespace-nowrap {i === stepIndex ? 'bg-accent text-on-accent' : i < stepIndex ? 'text-accent' : 'text-ink-3'}"
           aria-current={i === stepIndex ? "step" : undefined}
           data-step={s.key}
         >
@@ -448,7 +461,7 @@
       <div class="grid grid-cols-2 gap-2"><!-- IK-3: four platforms, two by two (MyFantasyLeague does not fit a quarter of the column) -->
         {#each PLATFORMS.map((x) => [x.key, x.name]) as [key, name] (key)}
           <label
-            class="flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-center text-base font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent {platform === key ? 'border-accent bg-accent-soft text-ink ring-1 ring-accent' : 'border-line bg-surface text-ink-2'}"
+            class="flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-center text-base font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent has-[:focus-visible]:ring-offset-2 {platform === key ? 'border-accent bg-accent-soft text-ink' : 'border-line-strong bg-page text-ink-2 hover:border-accent'}"
             data-testid="platform-{key}"
           >
             <input class="sr-only" type="radio" name="ll-platform" value={key} checked={platform === key} onchange={() => choose(key as Platform)} />
@@ -483,7 +496,7 @@
           data-testid="username"
         />
         <button
-          class="shrink-0 rounded-md bg-accent px-4 py-2.5 font-bold text-on-accent disabled:opacity-60"
+          class="ll-control primary shrink-0 px-4"
           disabled={busy || !username.trim()}
           aria-busy={busy}
           data-testid="username-go">{busy ? "Looking…" : "Find my leagues"}</button
@@ -506,6 +519,7 @@
       </details>
       {#if error}<p class="text-base text-bad" role="alert" data-testid="username-error" data-code={errorCode}>{error}</p>{/if}
       {#if error && errorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{errorFix}</p>{/if}
+      {#if error && RETRYABLE.test(error)}<button type="submit" class="ll-control px-4" disabled={busy} data-testid="setup-retry">Try again</button>{/if}
     </form>
     {:else if platform === "mfl"}<!-- IK-3: was {:else} -->
     <!-- I0-B: MyFantasyLeague -->
@@ -525,7 +539,7 @@
           data-testid="mfl-link"
         />
         <button
-          class="shrink-0 rounded-md bg-accent px-4 py-2.5 font-bold text-on-accent disabled:opacity-60"
+          class="ll-control primary shrink-0 px-4"
           disabled={mflBusy || !mflText.trim()}
           data-testid="mfl-go">{mflBusy ? "Looking…" : "Find my league"}</button
         >
@@ -544,6 +558,7 @@
       </details>
       {#if mflError}<p class="text-base text-bad" role="alert" data-testid="mfl-error" data-code={mflErrorCode}>{mflError}</p>{/if}
       {#if mflError && mflErrorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{mflErrorFix}</p>{/if}
+      {#if mflError && RETRYABLE.test(mflError)}<button type="submit" class="ll-control px-4" disabled={mflBusy} data-testid="setup-retry">Try again</button>{/if}
     </form>
     <!-- ---- IL-5: ESPN switched off on this server (LEAGUE_LAB_ESPN_LEAGUES=off): said, no form -->
     {:else if platform === "espn" && espnOff}
@@ -567,7 +582,7 @@
           data-testid="espn-link"
         />
         <button
-          class="shrink-0 rounded-md bg-accent px-4 py-2.5 font-bold text-on-accent disabled:opacity-60"
+          class="ll-control primary shrink-0 px-4"
           disabled={provBusy || !espnText.trim()}
           data-testid="espn-go">{provBusy ? "Looking…" : "Find my league"}</button
         >
@@ -586,6 +601,7 @@
       </details>
       {#if provError}<p class="text-base text-bad" role="alert" data-testid="espn-error" data-code={provErrorCode}>{provError}</p>{/if}
       {#if provError && provErrorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{provErrorFix}</p>{/if}
+      {#if provError && RETRYABLE.test(provError)}<button type="submit" class="ll-control px-4" disabled={provBusy} data-testid="setup-retry">Try again</button>{/if}
     </form>
     {#if privateForm && caps?.espn_private}
       <details class="rounded-lg border border-line bg-surface p-3 text-sm leading-snug" data-testid="espn-private" open>
@@ -649,7 +665,7 @@
           {/each}
         </ul>
       {:else}
-        <a href={yahooConnectPath} class="block w-full rounded-md bg-accent px-4 py-2.5 text-center font-bold text-on-accent" data-testid="yahoo-connect"
+        <a href={yahooConnectPath} class="ll-control primary w-full px-4" data-testid="yahoo-connect"
           >Connect with Yahoo</a
         >
         <p class="text-sm leading-snug text-ink-3" data-testid="yahoo-note">
@@ -677,7 +693,7 @@
               data-testid="yahoo-link"
             />
             <button
-              class="shrink-0 rounded-md border border-accent px-4 py-2.5 font-bold text-accent disabled:opacity-60"
+              class="ll-control shrink-0 px-4"
               disabled={provBusy || !yahooText.trim()}
               data-testid="yahoo-go">{provBusy ? "Looking…" : "Open"}</button
             >
@@ -691,6 +707,7 @@
           </details>
           {#if provError}<p class="text-base text-bad" role="alert" data-testid="yahoo-error" data-code={provErrorCode}>{provError}</p>{/if}
           {#if provError && provErrorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{provErrorFix}</p>{/if}
+          {#if provError && RETRYABLE.test(provError)}<button type="submit" class="ll-control px-4" disabled={provBusy} data-testid="setup-retry">Try again</button>{/if}
         </form>
       {/if}
     </section>
@@ -715,6 +732,7 @@
           <div class="text-lg leading-snug font-bold break-words">{v.league.name} <span class="text-sm font-semibold text-ink-3">Sleeper</span></div>
           {#if leagueLine(v.league)}<div class="text-sm leading-snug text-ink-3">{leagueLine(v.league)}</div>{/if}
         </div>
+        {#if v.card}{@render estimateNote(v.card, v.league.league_id)}{/if}
         <h2 class="ll-label pt-1">Which team is yours?</h2>
         <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2" data-testid="team-pick">
           {#each v.teams as t (t.roster_id)}
@@ -722,7 +740,7 @@
               <a
                 href={href(v.league.league_id, t.roster_id)}
                 onclick={() => pickSleeper(v, t.roster_id)}
-                class="block rounded-md border border-line px-3 py-2.5 text-base"
+                class="block min-h-11 rounded-md border border-line-strong bg-page px-3 py-2.5 text-base hover:border-accent"
                 data-testid="team-option"
                 data-roster={t.roster_id}
                 >{t.team_name}{#if t.manager_name && t.manager_name !== t.team_name}<span class="block text-sm text-ink-3">{t.manager_name}</span>{/if}</a
@@ -747,6 +765,7 @@
             <div class="text-sm leading-snug text-ink-3" data-testid="yahoo-attribution">Fantasy data provided by <a class="ll-link" href="https://football.fantasysports.yahoo.com/" target="_blank" rel="noopener noreferrer">Yahoo Fantasy</a></div>
           {/if}
         </div>
+        {#if v.card}{@render estimateNote(v.card, v.league.league_id)}{/if}
         <h2 class="ll-label pt-1">Which team is yours?</h2>
         <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2" data-testid="team-pick">
           {#each v.teams as t (t.roster_id)}
@@ -754,7 +773,7 @@
               <a
                 href={href(v.league.league_id, t.roster_id)}
                 onclick={() => pickProvider(v, t.roster_id)}
-                class="block rounded-md border px-3 py-2.5 text-base {t.roster_id === v.roster_id ? 'border-accent font-bold ring-1 ring-accent' : 'border-line'}"
+                class="block min-h-11 rounded-md border bg-page px-3 py-2.5 text-base hover:border-accent {t.roster_id === v.roster_id ? 'border-accent bg-accent-soft font-bold ring-2 ring-accent' : 'border-line-strong'}"
                 data-testid="team-option"
                 data-roster={t.roster_id}
                 >{t.team_name}{#if t.manager_name && t.manager_name !== t.team_name}<span class="block text-sm font-normal text-ink-3">{t.manager_name}</span>{/if}</a
@@ -786,6 +805,7 @@
           <div class="text-lg leading-snug font-bold">{v.league.name} <span class="text-sm font-semibold text-ink-3">MFL</span></div>
           {#if leagueLine(v.league)}<div class="text-sm leading-snug text-ink-3">{leagueLine(v.league)}</div>{/if}
         </div>
+        {#if v.card}{@render estimateNote(v.card, v.league.league_id)}{/if}
         <!-- ---- IE-2: the team picker first (it was below the scoring read-back, under the first desktop screen) -->
         <h2 class="ll-label pt-1">Which team is yours?</h2>
         <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -794,7 +814,7 @@
               <a
                 href={href(v.league.league_id, t.roster_id)}
                 onclick={() => pickMfl(v, t.roster_id)}
-                class="block rounded-md border px-3 py-2.5 text-base {t.roster_id === v.roster_id ? 'border-accent font-bold ring-1 ring-accent' : 'border-line'}"
+                class="block min-h-11 rounded-md border bg-page px-3 py-2.5 text-base hover:border-accent {t.roster_id === v.roster_id ? 'border-accent bg-accent-soft font-bold ring-2 ring-accent' : 'border-line-strong'}"
                 data-testid="mfl-team"
                 data-roster={t.roster_id}>{t.team_name}</a
               >
@@ -814,7 +834,7 @@
     {:else if mflFound}
       <!-- I0-C: the leagues the name matched; tapping one loads its card and the team picker -->
       <section class="space-y-2" data-testid="mfl-matches">
-        <p class="text-sm leading-snug text-ink-2" data-testid="mfl-search-note">{mflFound.note}</p>
+        <p class="rounded-lg bg-raised p-4 text-base leading-snug {mflFound.matches.length ? 'text-ink-2' : 'text-ink'}" data-testid="mfl-search-note">{mflFound.note}</p>
         {#if mflFound.matches.length}
           <ul class="space-y-2">
             {#each mflFound.matches as m (m.league_id)}
@@ -945,7 +965,7 @@
                   <ul class="grid grid-cols-1 gap-1.5 pb-1 sm:grid-cols-2" data-testid="team-pick">
                     {#each tl as t (t.roster_id)}
                       <li>
-                        <a href={href(l.league_id, t.roster_id)} class="block rounded-md border border-line px-3 py-2.5" data-testid="team-option" data-roster={t.roster_id}
+                        <a href={href(l.league_id, t.roster_id)} class="block min-h-11 rounded-md border border-line-strong bg-page px-3 py-2.5 text-base hover:border-accent" data-testid="team-option" data-roster={t.roster_id}
                           >{t.team_name}</a
                         >
                       </li>

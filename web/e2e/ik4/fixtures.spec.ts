@@ -221,6 +221,8 @@ test("sign in on a fresh browser restores the saved leagues, the teams, the defa
   await b.page.screenshot({ path: join(SHOTS, `ik4-fresh-week-${info.project.name}.png`), fullPage: false });
   // a team picked on B in a saved league goes to the account (A sees it on its next read)
   await expect.poll(meCalls).toBeGreaterThan(before); // this page load's account read (the picks go to the server after it)
+  const ctl = b.page.getByTestId("context-open"); // ISAF: one league + team control under 768 px
+  if (await ctl.isVisible()) await ctl.click();
   await b.page.getByTestId("pick-team").selectOption("5");
   await expect(b.page).toHaveURL(new RegExp(`league=${TEST_LEAGUE}&team=5`));
   await expect.poll(() => server.users.get(EMAIL)?.leagues.find((l) => l.league === TEST_LEAGUE)?.team_id).toBe(5);

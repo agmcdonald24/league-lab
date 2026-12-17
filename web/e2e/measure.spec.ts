@@ -242,6 +242,7 @@ async function webTaps(browser: import("@playwright/test").Browser, p: Profile, 
   for (let i = 0; i < n; i++) {
     const to = i % 2 === 0 ? OTHER_TEAM : TEAM;
     const t0 = performance.now();
+    if (await page.getByTestId("context-open").isVisible()) await page.getByTestId("context-open").click(); // ISAF: one control under 768 px
     await page.getByTestId("pick-team").selectOption(String(to));
     await page.getByTestId("team-name").filter({ hasText: MEMBERS[to] }).waitFor({ timeout: 60_000 });
     await web.cards(page);

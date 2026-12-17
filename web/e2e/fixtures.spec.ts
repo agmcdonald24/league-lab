@@ -17,6 +17,12 @@ async function openFilters(page: import("@playwright/test").Page) {
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, ".out");
 mkdirSync(SHOTS, { recursive: true });
 
+// ISAF (setup slice): under 768 px league and team are one control in the bar; a tap opens the two selects in a sheet
+async function openContext(page: Page) {
+  const ctl = page.getByTestId("context-open");
+  if (await ctl.isVisible()) await ctl.click();
+}
+
 async function noSidewaysScroll(page: Page) {
   const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   expect(sw, "page wider than the screen").toBeLessThanOrEqual(iw);
@@ -231,6 +237,7 @@ test("a shared link wins (no username needed); Scrubs: K and DEF in rest of seas
   await expect(page.getByTestId("record-empty")).toContainText("No week on the record yet.");
   await shot(page, "record_scrubs_empty", project, false);
   // the league select's last option opens the sign-in / picker; "‹ My week" comes back to the same team
+  await openContext(page);
   await page.getByTestId("pick-league").selectOption("__leagues");
   await expect(page).toHaveURL(/\/leagues$/);
   await expect(page.getByTestId("username-form")).toBeVisible();
@@ -248,6 +255,7 @@ test("no team in a league (commissioner only): said in plain words, pick a team,
   await tap(page, row, isMobile);
   await expect(page.getByTestId("no-team")).toContainText("You have no team in Test League");
   await shot(page, "noteam", info.project.name, false);
+  await openContext(page);
   await page.getByTestId("pick-team").selectOption("3");
   await expect(page.getByTestId("team-name")).toHaveText("Fixture Falcons");
   await expect(page).toHaveURL(new RegExp(`\\?league=${TEST_LEAGUE}&team=3$`));

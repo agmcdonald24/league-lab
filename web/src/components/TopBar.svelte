@@ -239,8 +239,9 @@
 
 <header class="border-b border-line bg-surface pt-[env(safe-area-inset-top)]" data-testid="top-bar">
   <div class="relative mx-auto flex max-w-content items-center gap-2 px-gutter py-2 wide:gap-4 wide:py-2.5">
-    <!-- the wordmark: from 640 px (on a phone My Team is the way home, and the picker needs the room) -->
-    <a href={href("/")} class="order-1 hidden shrink-0 items-center gap-1.5 text-sm font-extrabold tracking-tight uppercase sm:flex" aria-label="{APP_NAME}, my team">
+    <!-- the wordmark: the mark at every width (ISAF: the logo link stays on a phone, where league and team are now one
+         control), the name from 1280 px -->
+    <a href={href("/")} class="order-1 flex shrink-0 items-center gap-1.5 text-sm font-extrabold tracking-tight uppercase" aria-label="{APP_NAME}, my team">
       <span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-[11px] font-black text-on-accent">{APP_MARK}</span>
       <span class="ll-display hidden text-base xl:inline normal-case">{APP_NAME}</span>
     </a>

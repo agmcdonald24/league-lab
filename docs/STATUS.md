@@ -24061,6 +24061,39 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   lacks (606 of 609 rows map; the rest are rare); (3) a traded pick's maker is Sleeper's `picked_by`, which we
   cannot verify from the sandbox (api.sleeper.app is not reachable) — Andrew's Zach Wilson doubt stays open.
 
+## The ISAF redesign, sixth slice (2026-12-17; one developer, cloud sandbox)
+
+* **What**: league setup on the brief's row and the phone's one-control league + team picker —
+  `docs/DESIGN.md` § "Setup and the phone's context control" and the changelog. `/leagues`: the context line and
+  "Open your league" head, the step strip as pills, the platform cards, the Find buttons as the primary control,
+  **Try again** (`setup-retry`) when a lookup failed because the platform did not answer, was busy or could not be
+  reached (a wrong name, link or id keeps the fix line alone), an amber line (`card-estimate-note`) before the team
+  choice when custom scoring is partly estimated or not priced (from the card's own `scoring.approximated` and
+  `not_priced_text`; the collapsed read-back stays under the teams), 44-px team rows with the pre-selected one
+  ringed. The flows, their ids, the saved leagues, the guest strip and the private-league box are unchanged. The
+  bar: under 768 px the league and team selects are one button (`context-open`) and a sheet (`context-sheet`); the
+  selects keep their ids, so a spec opens the control first when it is visible (`openContext` in
+  `e2e/fixtures.spec.ts`; the same guard in `e2e/ik4`, `e2e/app.spec.ts`, `e2e/measure.spec.ts`). The wordmark's
+  mark shows on phones. Files: `web/src/routes/Leagues.svelte`, `web/src/components/Picker.svelte`,
+  `web/src/components/TopBar.svelte`, the four specs. No API change, no new number.
+* **Two things the captures caught**: the phone button showed on the desktop beside the selects (the `.ll-control`
+  rule is unlayered, so it beat Tailwind's `md:hidden`; the class is on a wrapper now), and the sheet ran off the
+  left edge of a 390-px phone (it was positioned by the picker's own narrow box; it is positioned by the bar's
+  relative row now, like the search results).
+* **Commands**: `cd web && npm run lint && npm run build`; `npx playwright test --config e2e-scratch/fixtures.config.ts`.
+* **Evidence**: `cd web && npm run lint` clean (eslint, svelte-check with warnings as errors, tsc; 224 files);
+  `npm run build` OK; the 17 specs that open `/leagues` or pick a league or team: first run 179 passed, 5 skipped,
+  4 failed (`ik3`'s pre-selected team lost its `ring-accent`; the ring is back on the selected row), then `ik3`
+  18/18 and the eight picker-touching specs 119 passed, 5 skipped, 0 failed on the final build; the full fixtures
+  suite (phone 390 × 844 + desktop 1300 × 900) against the built `dist`: **706 passed, 64 skipped, 0 failed**
+  (11.3 min; 706 since Andrew's DY-7b merge added two). Captures in `docs/handbacks/isaf/after-{leagues,leagues-found,
+  leagues-mfl,context}_*.png`, `after-context-open_phone.png` and `after-context_320.png`; scrollWidth equals the
+  viewport at 320, 390 and 1280 on `/leagues`, My Week and Waivers.
+* **Left out, with the reason**: Sleeper's lookup already accepts a username or a league link, and the found
+  league's format, teams and the saved leagues are on one screen, so nothing moved there; the "retry" is only for a
+  platform failure (a wrong name cannot be retried into a match); Compare's kickoff, Dynasty's league type and the
+  watchlist's changed status / next kickoff still need fields the API does not send. DFS: dropped.
+
 ## The ISAF redesign, fifth slice (2026-12-16; one developer, cloud sandbox)
 
 * **What**: the support and editorial pages on the brief's rows — About (the model line, the grades as one compact
