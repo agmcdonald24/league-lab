@@ -2,10 +2,21 @@
  "available": true,
  "league_id": "1321941740235550720",
  "league_name": "Forever Unclean Dynasty",
+ "league_type": "dynasty",
+ "market_reference": false,
+ "reference_words": null,
  "flavour": "sf",
  "flavour_words": "superflex",
  "league_flavour": "sf",
  "flavour_reason": "this league starts two quarterback slots",
+ "flavour_override": false,
+ "scale": {
+  "name": "DynastyProcess value",
+  "max_shown": 10136,
+  "min_shown": 24,
+  "upper_bound": null,
+  "words": "DynastyProcess value: the source's own number, shown as published. No upper bound is assumed."
+ },
  "position": "ALL",
  "rows": [
   {
@@ -5896,7 +5907,586 @@
     "rostered_by_team": "Team 11",
     "yours": true
    }
-  ]
+  ],
+  "sheet": {
+   "roster_id": 12,
+   "team_name": "Team 11",
+   "players": {
+    "value": 26617,
+    "n_valued": 13,
+    "n_players": 25,
+    "n_unpriced": 12,
+    "unpriced_ids": [
+     "11559",
+     "11610",
+     "11643",
+     "12492",
+     "12495",
+     "12497",
+     "13302",
+     "13533",
+     "7528",
+     "7567",
+     "8161",
+     "96"
+    ],
+    "coverage": 0.52,
+    "by_position": [
+     {
+      "position": "QB",
+      "value": 3521,
+      "n": 1,
+      "share": 0.1323
+     },
+     {
+      "position": "RB",
+      "value": 2025,
+      "n": 3,
+      "share": 0.0761
+     },
+     {
+      "position": "WR",
+      "value": 17690,
+      "n": 7,
+      "share": 0.6646
+     },
+     {
+      "position": "TE",
+      "value": 3381,
+      "n": 2,
+      "share": 0.127
+     }
+    ],
+    "starters": {
+     "value": 23186,
+     "n": 8,
+     "slots": [
+      {
+       "slot": "QB",
+       "sleeper_id": "11563",
+       "name": "Bo Nix",
+       "position": "QB",
+       "value": 3521
+      },
+      {
+       "slot": "RB1",
+       "sleeper_id": "13345",
+       "name": "Jonah Coleman",
+       "position": "RB",
+       "value": 1731
+      },
+      {
+       "slot": "RB2",
+       "sleeper_id": "12533",
+       "name": "Jacory Croskey-Merritt",
+       "position": "RB",
+       "value": 270
+      },
+      {
+       "slot": "WR1",
+       "sleeper_id": "7547",
+       "name": "Amon-Ra St. Brown",
+       "position": "WR",
+       "value": 8301
+      },
+      {
+       "slot": "WR2",
+       "sleeper_id": "9487",
+       "name": "Parker Washington",
+       "position": "WR",
+       "value": 4035
+      },
+      {
+       "slot": "TE",
+       "sleeper_id": "8131",
+       "name": "Isaiah Likely",
+       "position": "TE",
+       "value": 2090
+      },
+      {
+       "slot": "FLEX",
+       "sleeper_id": "13346",
+       "name": "Denzel Boston",
+       "position": "WR",
+       "value": 1947
+      },
+      {
+       "slot": "SUPER_FLEX",
+       "sleeper_id": "4217",
+       "name": "George Kittle",
+       "position": "TE",
+       "value": 1291
+      }
+     ],
+     "empty_slots": [],
+     "unmodelled_slots": []
+    },
+    "bench": {
+     "value": 949,
+     "n": 3,
+     "n_ir": 0
+    },
+    "taxi": {
+     "value": 2482,
+     "n": 2
+    },
+    "rank": 10,
+    "of": 12,
+    "top": {
+     "name": "Amon-Ra St. Brown",
+     "position": "WR",
+     "value": 8301
+    }
+   },
+   "picks": {
+    "available": true,
+    "n": 4,
+    "priced": 4,
+    "unpriced": 0,
+    "value_min": 1447,
+    "value_max": 6177,
+    "complete": true,
+    "exact": false
+   },
+   "total": {
+    "value_min": 28064,
+    "value_max": 32794,
+    "exact": false,
+    "includes_picks": true,
+    "unpriced_players": 12,
+    "unpriced_picks": 0
+   },
+   "combined_rank": {
+    "min": 8,
+    "max": 11
+   },
+   "age": {
+    "overall": {
+     "weighted_age": 25.9,
+     "n_used": 13,
+     "n_priced": 13,
+     "value_used": 26617,
+     "value_priced": 26617,
+     "bands": [
+      {
+       "key": "u24",
+       "label": "23 and under",
+       "n": 4,
+       "value": 6160,
+       "share": 0.2314
+      },
+      {
+       "key": "24_26",
+       "label": "24 to 26",
+       "n": 5,
+       "value": 10668,
+       "share": 0.4008
+      },
+      {
+       "key": "27_29",
+       "label": "27 to 29",
+       "n": 2,
+       "value": 8325,
+       "share": 0.3128
+      },
+      {
+       "key": "30p",
+       "label": "30 and over",
+       "n": 2,
+       "value": 1464,
+       "share": 0.055
+      }
+     ]
+    },
+    "by_position": [
+     {
+      "position": "QB",
+      "weighted_age": 26.8,
+      "n_used": 1,
+      "n_priced": 1,
+      "value_used": 3521,
+      "value_priced": 3521,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 1,
+        "value": 3521,
+        "share": 1.0
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       }
+      ]
+     },
+     {
+      "position": "RB",
+      "weighted_age": 23.7,
+      "n_used": 3,
+      "n_priced": 3,
+      "value_used": 2025,
+      "value_priced": 2025,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 1,
+        "value": 1731,
+        "share": 0.8548
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 1,
+        "value": 270,
+        "share": 0.1333
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 1,
+        "value": 24,
+        "share": 0.0119
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       }
+      ]
+     },
+     {
+      "position": "WR",
+      "weighted_age": 25.4,
+      "n_used": 7,
+      "n_priced": 7,
+      "value_used": 17690,
+      "value_priced": 17690,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 3,
+        "value": 4429,
+        "share": 0.2504
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 2,
+        "value": 4787,
+        "share": 0.2706
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 1,
+        "value": 8301,
+        "share": 0.4692
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 1,
+        "value": 173,
+        "share": 0.0098
+       }
+      ]
+     },
+     {
+      "position": "TE",
+      "weighted_age": 29.1,
+      "n_used": 2,
+      "n_priced": 2,
+      "value_used": 3381,
+      "value_priced": 3381,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 1,
+        "value": 2090,
+        "share": 0.6182
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 1,
+        "value": 1291,
+        "share": 0.3818
+       }
+      ]
+     }
+    ]
+   },
+   "assets": [
+    {
+     "sleeper_id": "7547",
+     "gsis_id": "00-0036963",
+     "name": "Amon-Ra St. Brown",
+     "position": "WR",
+     "team": "DET",
+     "age": 27.1,
+     "value": 8301,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "WR1"
+    },
+    {
+     "sleeper_id": "9487",
+     "gsis_id": "00-0038606",
+     "name": "Parker Washington",
+     "position": "WR",
+     "team": "JAC",
+     "age": 24.7,
+     "value": 4035,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "WR2"
+    },
+    {
+     "sleeper_id": "11563",
+     "gsis_id": "00-0039732",
+     "name": "Bo Nix",
+     "position": "QB",
+     "team": "DEN",
+     "age": 26.8,
+     "value": 3521,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "QB"
+    },
+    {
+     "sleeper_id": "8131",
+     "gsis_id": "00-0037838",
+     "name": "Isaiah Likely",
+     "position": "TE",
+     "team": "NYG",
+     "age": 26.6,
+     "value": 2090,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "TE"
+    },
+    {
+     "sleeper_id": "13346",
+     "gsis_id": "00-0041037",
+     "name": "Denzel Boston",
+     "position": "WR",
+     "team": "CLE",
+     "age": 23.0,
+     "value": 1947,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "FLEX"
+    },
+    {
+     "sleeper_id": "13294",
+     "gsis_id": "00-0040867",
+     "name": "Makai Lemon",
+     "position": "WR",
+     "team": "PHI",
+     "age": 22.5,
+     "value": 1815,
+     "taxi": true,
+     "ir": false,
+     "group": "taxi",
+     "slot": null
+    },
+    {
+     "sleeper_id": "13345",
+     "gsis_id": "00-0041496",
+     "name": "Jonah Coleman",
+     "position": "RB",
+     "team": "DEN",
+     "age": 23.3,
+     "value": 1731,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "RB1"
+    },
+    {
+     "sleeper_id": "4217",
+     "gsis_id": "00-0033288",
+     "name": "George Kittle",
+     "position": "TE",
+     "team": "SF",
+     "age": 33.2,
+     "value": 1291,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "SUPER_FLEX"
+    },
+    {
+     "sleeper_id": "9756",
+     "gsis_id": "00-0038994",
+     "name": "Jordan Addison",
+     "position": "WR",
+     "team": "MIN",
+     "age": 24.9,
+     "value": 752,
+     "taxi": false,
+     "ir": false,
+     "group": "bench",
+     "slot": null
+    },
+    {
+     "sleeper_id": "13296",
+     "gsis_id": "00-0041523",
+     "name": "Caleb Douglas",
+     "position": "WR",
+     "team": "MIA",
+     "age": 23.3,
+     "value": 667,
+     "taxi": true,
+     "ir": false,
+     "group": "taxi",
+     "slot": null
+    },
+    {
+     "sleeper_id": "12533",
+     "gsis_id": "00-0040242",
+     "name": "Jacory Croskey-Merritt",
+     "position": "RB",
+     "team": "WAS",
+     "age": 25.7,
+     "value": 270,
+     "taxi": false,
+     "ir": false,
+     "group": "starter",
+     "slot": "RB2"
+    },
+    {
+     "sleeper_id": "4037",
+     "gsis_id": "00-0033921",
+     "name": "Chris Godwin Jr.",
+     "position": "WR",
+     "team": "TB",
+     "age": 30.8,
+     "value": 173,
+     "taxi": false,
+     "ir": false,
+     "group": "bench",
+     "slot": null
+    },
+    {
+     "sleeper_id": "11435",
+     "gsis_id": "00-0038797",
+     "name": "Emanuel Wilson",
+     "position": "RB",
+     "team": "SEA",
+     "age": 27.6,
+     "value": 24,
+     "taxi": false,
+     "ir": false,
+     "group": "bench",
+     "slot": null
+    }
+   ],
+   "unpriced": [
+    {
+     "sleeper_id": "11559",
+     "name": "Michael Penix",
+     "position": "QB"
+    },
+    {
+     "sleeper_id": "11610",
+     "name": "Malik Washington",
+     "position": "WR"
+    },
+    {
+     "sleeper_id": "11643",
+     "name": "Jaylen Wright",
+     "position": "RB"
+    },
+    {
+     "sleeper_id": "12492",
+     "name": "Pat Bryant",
+     "position": "WR"
+    },
+    {
+     "sleeper_id": "12495",
+     "name": "Ollie Gordon",
+     "position": "RB"
+    },
+    {
+     "sleeper_id": "12497",
+     "name": "Tory Horton",
+     "position": "WR"
+    },
+    {
+     "sleeper_id": "13302",
+     "name": "Adam Randall",
+     "position": "RB"
+    },
+    {
+     "sleeper_id": "13533",
+     "name": "Barion Brown",
+     "position": "WR"
+    },
+    {
+     "sleeper_id": "7528",
+     "name": "Najee Harris",
+     "position": "RB"
+    },
+    {
+     "sleeper_id": "7567",
+     "name": "Kenny Gainwell",
+     "position": "RB"
+    },
+    {
+     "sleeper_id": "8161",
+     "name": "Malik Willis",
+     "position": "QB"
+    },
+    {
+     "sleeper_id": "96",
+     "name": "Aaron Rodgers",
+     "position": "QB"
+    }
+   ]
+  }
  },
  "pick_inventory": {
   "available": true,
@@ -5908,6 +6498,11 @@
   "rounds": 4,
   "rounds_source": "league_settings",
   "first_unspent_season": 2027,
+  "next_draft": {
+   "season": 2027,
+   "order": "unresolved",
+   "prospects_class": 2027
+  },
   "flavour": "sf",
   "picks": [
    {
@@ -7838,9 +8433,4029 @@
    "range": "the lowest and highest value the source gives this round: the slot is not confirmed",
    "round": "the source's value for the round as a whole",
    "unpriced": "the source lists no value for this pick"
-  }
+  },
+  "ownership_words": "Ownership follows Sleeper's traded-pick records: a pick is with its original team unless Sleeper lists a trade. A slot is shown only when the draft's order is set on Sleeper; until then the pick is priced as the range the source gives its round."
+ },
+ "sheet": {
+  "available": true,
+  "flavour": "sf",
+  "valuation_date": "2026-12-11",
+  "starter_words": "Starter value is the best legal lineup by market value: this league's starting slots (a flex or superflex slot takes anyone it admits) filled from the priced players who are not on the taxi squad. It is not this week's lineup.",
+  "age_words": "Value-weighted age: each priced player's age counts in proportion to his market value, so the age of the players who hold the value shows, not the roster's plain average. Only priced players whose age the source gives are used.",
+  "age_note": "Consensus prices already include age. Nothing here discounts a price for age a second time, and no future price is modelled.",
+  "age_bands": [
+   {
+    "key": "u24",
+    "label": "23 and under"
+   },
+   {
+    "key": "24_26",
+    "label": "24 to 26"
+   },
+   {
+    "key": "27_29",
+    "label": "27 to 29"
+   },
+   {
+    "key": "30p",
+    "label": "30 and over"
+   }
+  ],
+  "positions": [
+   "QB",
+   "RB",
+   "WR",
+   "TE"
+  ],
+  "combined_rank": {
+   "available": true,
+   "reason": null,
+   "exact": false,
+   "words": "Ranked on players plus picks. Picks without a confirmed slot are a range, so a rank can be a range too: the best and worst place the overlapping totals allow."
+  },
+  "rosters": [
+   {
+    "roster_id": 2,
+    "team_name": "Team 3",
+    "players": {
+     "value": 51312,
+     "n_valued": 17,
+     "n_players": 25,
+     "n_unpriced": 8,
+     "coverage": 0.68,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 20271,
+       "n": 4,
+       "share": 0.3951
+      },
+      {
+       "position": "RB",
+       "value": 422,
+       "n": 1,
+       "share": 0.0082
+      },
+      {
+       "position": "WR",
+       "value": 26789,
+       "n": 9,
+       "share": 0.5221
+      },
+      {
+       "position": "TE",
+       "value": 3830,
+       "n": 3,
+       "share": 0.0746
+      }
+     ],
+     "starters": {
+      "value": 36951,
+      "n": 7,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "6770",
+        "name": "Joe Burrow",
+        "position": "QB",
+        "value": 8680
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "7611",
+        "name": "Rhamondre Stevenson",
+        "position": "RB",
+        "value": 422
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "9493",
+        "name": "Puka Nacua",
+        "position": "WR",
+        "value": 7192
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "8112",
+        "name": "Drake London",
+        "position": "WR",
+        "value": 6016
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "10859",
+        "name": "Sam LaPorta",
+        "position": "TE",
+        "value": 3058
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "9997",
+        "name": "Zay Flowers",
+        "position": "WR",
+        "value": 5128
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "9758",
+        "name": "C.J. Stroud",
+        "position": "QB",
+        "value": 6455
+       }
+      ],
+      "empty_slots": [
+       "RB2"
+      ],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 11927,
+      "n": 9,
+      "n_ir": 1
+     },
+     "taxi": {
+      "value": 2434,
+      "n": 1
+     },
+     "rank": 1,
+     "of": 12,
+     "top": {
+      "name": "Joe Burrow",
+      "position": "QB",
+      "value": 8680
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 52759,
+     "value_max": 57489,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 8,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 1,
+     "max": 1
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 26.8,
+      "n_used": 16,
+      "n_priced": 17,
+      "value_used": 50746,
+      "value_priced": 51312,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 2,
+        "value": 6469,
+        "share": 0.1275
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 8,
+        "value": 29491,
+        "share": 0.5811
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 3,
+        "value": 798,
+        "share": 0.0157
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 3,
+        "value": 13988,
+        "share": 0.2756
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 29.2,
+       "n_used": 3,
+       "n_priced": 4,
+       "value_used": 19705,
+       "value_priced": 20271,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 6455,
+         "share": 0.3276
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 2,
+         "value": 13250,
+         "share": 0.6724
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 28.8,
+       "n_used": 1,
+       "n_priced": 1,
+       "value_used": 422,
+       "value_priced": 422,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 422,
+         "share": 1.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 25.1,
+       "n_used": 9,
+       "n_priced": 9,
+       "value_used": 26789,
+       "value_priced": 26789,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 2,
+         "value": 6469,
+         "share": 0.2415
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 5,
+         "value": 19317,
+         "share": 0.7211
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 265,
+         "share": 0.0099
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 738,
+         "share": 0.0275
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 26.0,
+       "n_used": 3,
+       "n_priced": 3,
+       "value_used": 3830,
+       "value_priced": 3830,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 3719,
+         "share": 0.971
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 111,
+         "share": 0.029
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 4,
+    "team_name": "Team 5",
+    "players": {
+     "value": 42475,
+     "n_valued": 12,
+     "n_players": 25,
+     "n_unpriced": 13,
+     "coverage": 0.48,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 21245,
+       "n": 4,
+       "share": 0.5002
+      },
+      {
+       "position": "RB",
+       "value": 14072,
+       "n": 4,
+       "share": 0.3313
+      },
+      {
+       "position": "WR",
+       "value": 2480,
+       "n": 3,
+       "share": 0.0584
+      },
+      {
+       "position": "TE",
+       "value": 4678,
+       "n": 1,
+       "share": 0.1101
+      }
+     ],
+     "starters": {
+      "value": 33598,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "4881",
+        "name": "Lamar Jackson",
+        "position": "QB",
+        "value": 7574
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "8151",
+        "name": "Kenneth Walker III",
+        "position": "RB",
+        "value": 7092
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "12527",
+        "name": "Ashton Jeanty",
+        "position": "RB",
+        "value": 6335
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "9500",
+        "name": "Josh Downs",
+        "position": "WR",
+        "value": 1095
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "11834",
+        "name": "Devaughn Vele",
+        "position": "WR",
+        "value": 64
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "8130",
+        "name": "Trey McBride",
+        "position": "TE",
+        "value": 4678
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "11576",
+        "name": "Braelon Allen",
+        "position": "RB",
+        "value": 513
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "11564",
+        "name": "Drake Maye",
+        "position": "QB",
+        "value": 6247
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 7556,
+      "n": 3,
+      "n_ir": 1
+     },
+     "taxi": {
+      "value": 1321,
+      "n": 1
+     },
+     "rank": 2,
+     "of": 12,
+     "top": {
+      "name": "Lamar Jackson",
+      "position": "QB",
+      "value": 7574
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 43922,
+     "value_max": 48652,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 13,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 2,
+     "max": 6
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 25.6,
+      "n_used": 11,
+      "n_priced": 12,
+      "value_used": 41380,
+      "value_priced": 42475,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 5,
+        "value": 15593,
+        "share": 0.3768
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 2,
+        "value": 13339,
+        "share": 0.3224
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 3,
+        "value": 12316,
+        "share": 0.2976
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 1,
+        "value": 132,
+        "share": 0.0032
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 26.0,
+       "n_used": 4,
+       "n_priced": 4,
+       "value_used": 21245,
+       "value_priced": 21245,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 2,
+         "value": 7424,
+         "share": 0.3494
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 6247,
+         "share": 0.294
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 7574,
+         "share": 0.3565
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 24.6,
+       "n_used": 4,
+       "n_priced": 4,
+       "value_used": 14072,
+       "value_priced": 14072,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 2,
+         "value": 6848,
+         "share": 0.4866
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 7092,
+         "share": 0.504
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 132,
+         "share": 0.0094
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 23.3,
+       "n_used": 2,
+       "n_priced": 3,
+       "value_used": 1385,
+       "value_priced": 2480,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 1321,
+         "share": 0.9538
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 64,
+         "share": 0.0462
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 27.1,
+       "n_used": 1,
+       "n_priced": 1,
+       "value_used": 4678,
+       "value_priced": 4678,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 4678,
+         "share": 1.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 8,
+    "team_name": "Team 7",
+    "players": {
+     "value": 41502,
+     "n_valued": 13,
+     "n_players": 20,
+     "n_unpriced": 7,
+     "coverage": 0.65,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 12274,
+       "n": 2,
+       "share": 0.2957
+      },
+      {
+       "position": "RB",
+       "value": 11754,
+       "n": 4,
+       "share": 0.2832
+      },
+      {
+       "position": "WR",
+       "value": 13877,
+       "n": 5,
+       "share": 0.3344
+      },
+      {
+       "position": "TE",
+       "value": 3597,
+       "n": 2,
+       "share": 0.0867
+      }
+     ],
+     "starters": {
+      "value": 39477,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "11560",
+        "name": "Caleb Williams",
+        "position": "QB",
+        "value": 8379
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "9221",
+        "name": "Jahmyr Gibbs",
+        "position": "RB",
+        "value": 8051
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "8150",
+        "name": "Kyren Williams",
+        "position": "RB",
+        "value": 1925
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "7564",
+        "name": "Ja'Marr Chase",
+        "position": "WR",
+        "value": 9141
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "11620",
+        "name": "Rome Odunze",
+        "position": "WR",
+        "value": 2924
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "12517",
+        "name": "Colston Loveland",
+        "position": "TE",
+        "value": 3455
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "6790",
+        "name": "D'Andre Swift",
+        "position": "RB",
+        "value": 1707
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "3163",
+        "name": "Jared Goff",
+        "position": "QB",
+        "value": 3895
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 2025,
+      "n": 5,
+      "n_ir": 1
+     },
+     "taxi": {
+      "value": 0,
+      "n": 0
+     },
+     "rank": 3,
+     "of": 12,
+     "top": {
+      "name": "Ja'Marr Chase",
+      "position": "WR",
+      "value": 9141
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 42949,
+     "value_max": 47679,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 7,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 2,
+     "max": 6
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 26.2,
+      "n_used": 12,
+      "n_priced": 13,
+      "value_used": 41431,
+      "value_priced": 41502,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 1,
+        "value": 3455,
+        "share": 0.0834
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 6,
+        "value": 31202,
+        "share": 0.7531
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 2,
+        "value": 2475,
+        "share": 0.0597
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 3,
+        "value": 4299,
+        "share": 0.1038
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 27.4,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 12274,
+       "value_priced": 12274,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 8379,
+         "share": 0.6827
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 3895,
+         "share": 0.3173
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 25.4,
+       "n_used": 3,
+       "n_priced": 4,
+       "value_used": 11683,
+       "value_priced": 11754,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 9976,
+         "share": 0.8539
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 1707,
+         "share": 0.1461
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 26.5,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 13877,
+       "value_priced": 13877,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 3,
+         "value": 12847,
+         "share": 0.9258
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 768,
+         "share": 0.0553
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 262,
+         "share": 0.0189
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 23.0,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 3597,
+       "value_priced": 3597,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 3455,
+         "share": 0.9605
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 142,
+         "share": 0.0395
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 6,
+    "team_name": "Team 12",
+    "players": {
+     "value": 40209,
+     "n_valued": 14,
+     "n_players": 24,
+     "n_unpriced": 10,
+     "coverage": 0.5833,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 7967,
+       "n": 2,
+       "share": 0.1981
+      },
+      {
+       "position": "RB",
+       "value": 11684,
+       "n": 5,
+       "share": 0.2906
+      },
+      {
+       "position": "WR",
+       "value": 15352,
+       "n": 5,
+       "share": 0.3818
+      },
+      {
+       "position": "TE",
+       "value": 5206,
+       "n": 2,
+       "share": 0.1295
+      }
+     ],
+     "starters": {
+      "value": 36754,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "7523",
+        "name": "Trevor Lawrence",
+        "position": "QB",
+        "value": 6532
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "6813",
+        "name": "Jonathan Taylor",
+        "position": "RB",
+        "value": 4239
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "4034",
+        "name": "Christian McCaffrey",
+        "position": "RB",
+        "value": 3504
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "6786",
+        "name": "CeeDee Lamb",
+        "position": "WR",
+        "value": 8204
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "6801",
+        "name": "Tee Higgins",
+        "position": "WR",
+        "value": 3496
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "11604",
+        "name": "Brock Bowers",
+        "position": "TE",
+        "value": 4962
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "12490",
+        "name": "Bhayshul Tuten",
+        "position": "RB",
+        "value": 3383
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "8148",
+        "name": "Jameson Williams",
+        "position": "WR",
+        "value": 2434
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 2569,
+      "n": 5,
+      "n_ir": 0
+     },
+     "taxi": {
+      "value": 886,
+      "n": 1
+     },
+     "rank": 4,
+     "of": 12,
+     "top": {
+      "name": "CeeDee Lamb",
+      "position": "WR",
+      "value": 8204
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 41656,
+     "value_max": 46386,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 10,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 2,
+     "max": 6
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 26.9,
+      "n_used": 14,
+      "n_priced": 14,
+      "value_used": 40209,
+      "value_priced": 40209,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 3,
+        "value": 4601,
+        "share": 0.1144
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 3,
+        "value": 7589,
+        "share": 0.1887
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 6,
+        "value": 24271,
+        "share": 0.6036
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 2,
+        "value": 3748,
+        "share": 0.0932
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 27.6,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 7967,
+       "value_priced": 7967,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 7967,
+         "share": 1.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 27.5,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 11684,
+       "value_priced": 11684,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 3383,
+         "share": 0.2895
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 193,
+         "share": 0.0165
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 4604,
+         "share": 0.394
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 3504,
+         "share": 0.2999
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 27.0,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 15352,
+       "value_priced": 15352,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 2,
+         "value": 1218,
+         "share": 0.0793
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 2434,
+         "share": 0.1585
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 11700,
+         "share": 0.7621
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 24.3,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 5206,
+       "value_priced": 5206,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 4962,
+         "share": 0.9531
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 244,
+         "share": 0.0469
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 5,
+    "team_name": "Team 10",
+    "players": {
+     "value": 39561,
+     "n_valued": 13,
+     "n_players": 24,
+     "n_unpriced": 11,
+     "coverage": 0.5417,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 6719,
+       "n": 1,
+       "share": 0.1698
+      },
+      {
+       "position": "RB",
+       "value": 15138,
+       "n": 5,
+       "share": 0.3826
+      },
+      {
+       "position": "WR",
+       "value": 13574,
+       "n": 5,
+       "share": 0.3431
+      },
+      {
+       "position": "TE",
+       "value": 4130,
+       "n": 2,
+       "share": 0.1044
+      }
+     ],
+     "starters": {
+      "value": 35128,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "8183",
+        "name": "Brock Purdy",
+        "position": "QB",
+        "value": 6719
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "9509",
+        "name": "Bijan Robinson",
+        "position": "RB",
+        "value": 8498
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "8155",
+        "name": "Breece Hall",
+        "position": "RB",
+        "value": 4319
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "8137",
+        "name": "George Pickens",
+        "position": "WR",
+        "value": 4025
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "12501",
+        "name": "Matthew Golden",
+        "position": "WR",
+        "value": 4006
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "12506",
+        "name": "Harold Fannin Jr.",
+        "position": "TE",
+        "value": 2263
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "7525",
+        "name": "DeVonta Smith",
+        "position": "WR",
+        "value": 3431
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "10236",
+        "name": "Dalton Kincaid",
+        "position": "TE",
+        "value": 1867
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 4433,
+      "n": 5,
+      "n_ir": 0
+     },
+     "taxi": {
+      "value": 0,
+      "n": 0
+     },
+     "rank": 5,
+     "of": 12,
+     "top": {
+      "name": "Bijan Robinson",
+      "position": "RB",
+      "value": 8498
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 41008,
+     "value_max": 45738,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 11,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 2,
+     "max": 6
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 25.6,
+      "n_used": 13,
+      "n_priced": 13,
+      "value_used": 39561,
+      "value_priced": 39561,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 4,
+        "value": 8355,
+        "share": 0.2112
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 4,
+        "value": 17737,
+        "share": 0.4483
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 5,
+        "value": 13469,
+        "share": 0.3405
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 27.0,
+       "n_used": 1,
+       "n_priced": 1,
+       "value_used": 6719,
+       "value_priced": 6719,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 6719,
+         "share": 1.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 24.9,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 15138,
+       "value_priced": 15138,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 2,
+         "value": 2086,
+         "share": 0.1378
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 12817,
+         "share": 0.8467
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 235,
+         "share": 0.0155
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 25.9,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 13574,
+       "value_priced": 13574,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 4006,
+         "share": 0.2951
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 4920,
+         "share": 0.3625
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 4648,
+         "share": 0.3424
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 24.5,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 4130,
+       "value_priced": 4130,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 2263,
+         "share": 0.5479
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 1867,
+         "share": 0.4521
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 1,
+    "team_name": "Team 4",
+    "players": {
+     "value": 38066,
+     "n_valued": 12,
+     "n_players": 26,
+     "n_unpriced": 14,
+     "coverage": 0.4615,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 16353,
+       "n": 2,
+       "share": 0.4296
+      },
+      {
+       "position": "RB",
+       "value": 7564,
+       "n": 3,
+       "share": 0.1987
+      },
+      {
+       "position": "WR",
+       "value": 12837,
+       "n": 6,
+       "share": 0.3372
+      },
+      {
+       "position": "TE",
+       "value": 1312,
+       "n": 1,
+       "share": 0.0345
+      }
+     ],
+     "starters": {
+      "value": 34981,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "4984",
+        "name": "Josh Allen",
+        "position": "QB",
+        "value": 10136
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "8138",
+        "name": "James Cook III",
+        "position": "RB",
+        "value": 6116
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "12529",
+        "name": "TreVeyon Henderson",
+        "position": "RB",
+        "value": 795
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "7569",
+        "name": "Nico Collins",
+        "position": "WR",
+        "value": 4160
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "8167",
+        "name": "Christian Watson",
+        "position": "WR",
+        "value": 3545
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "7553",
+        "name": "Kyle Pitts Sr.",
+        "position": "TE",
+        "value": 1312
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "13281",
+        "name": "Jordyn Tyson",
+        "position": "WR",
+        "value": 2700
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "6904",
+        "name": "Jalen Hurts",
+        "position": "QB",
+        "value": 6217
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 3085,
+      "n": 4,
+      "n_ir": 1
+     },
+     "taxi": {
+      "value": 0,
+      "n": 0
+     },
+     "rank": 6,
+     "of": 12,
+     "top": {
+      "name": "Josh Allen",
+      "position": "QB",
+      "value": 10136
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 39513,
+     "value_max": 44243,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 14,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 2,
+     "max": 6
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 28.0,
+      "n_used": 12,
+      "n_priced": 12,
+      "value_used": 38066,
+      "value_priced": 38066,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 1,
+        "value": 2700,
+        "share": 0.0709
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 5,
+        "value": 3038,
+        "share": 0.0798
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 5,
+        "value": 22192,
+        "share": 0.583
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 1,
+        "value": 10136,
+        "share": 0.2663
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 29.7,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 16353,
+       "value_priced": 16353,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 6217,
+         "share": 0.3802
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 10136,
+         "share": 0.6198
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 26.6,
+       "n_used": 3,
+       "n_priced": 3,
+       "value_used": 7564,
+       "value_priced": 7564,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 1448,
+         "share": 0.1914
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 6116,
+         "share": 0.8086
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 26.8,
+       "n_used": 6,
+       "n_priced": 6,
+       "value_used": 12837,
+       "value_priced": 12837,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 2700,
+         "share": 0.2103
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 278,
+         "share": 0.0217
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 3,
+         "value": 9859,
+         "share": 0.768
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 26.2,
+       "n_used": 1,
+       "n_priced": 1,
+       "value_used": 1312,
+       "value_priced": 1312,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 1312,
+         "share": 1.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 3,
+    "team_name": "Team 1",
+    "players": {
+     "value": 32059,
+     "n_valued": 15,
+     "n_players": 24,
+     "n_unpriced": 9,
+     "coverage": 0.625,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 11598,
+       "n": 2,
+       "share": 0.3618
+      },
+      {
+       "position": "RB",
+       "value": 4654,
+       "n": 4,
+       "share": 0.1452
+      },
+      {
+       "position": "WR",
+       "value": 14130,
+       "n": 7,
+       "share": 0.4407
+      },
+      {
+       "position": "TE",
+       "value": 1677,
+       "n": 2,
+       "share": 0.0523
+      }
+     ],
+     "starters": {
+      "value": 26774,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "11566",
+        "name": "Jayden Daniels",
+        "position": "QB",
+        "value": 6671
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "12507",
+        "name": "Omarion Hampton",
+        "position": "RB",
+        "value": 2306
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "8228",
+        "name": "Jaylen Warren",
+        "position": "RB",
+        "value": 1175
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "8146",
+        "name": "Garrett Wilson",
+        "position": "WR",
+        "value": 4527
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "13279",
+        "name": "Carnell Tate",
+        "position": "WR",
+        "value": 4329
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "12487",
+        "name": "Terrance Ferguson",
+        "position": "TE",
+        "value": 516
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "7526",
+        "name": "Jaylen Waddle",
+        "position": "WR",
+        "value": 2323
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "6797",
+        "name": "Justin Herbert",
+        "position": "QB",
+        "value": 4927
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 4124,
+      "n": 6,
+      "n_ir": 0
+     },
+     "taxi": {
+      "value": 1161,
+      "n": 1
+     },
+     "rank": 7,
+     "of": 12,
+     "top": {
+      "name": "Jayden Daniels",
+      "position": "QB",
+      "value": 6671
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 33506,
+     "value_max": 38236,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 9,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 7,
+     "max": 9
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 26.1,
+      "n_used": 14,
+      "n_priced": 15,
+      "value_used": 31169,
+      "value_priced": 32059,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 4,
+        "value": 8312,
+        "share": 0.2667
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 3,
+        "value": 12583,
+        "share": 0.4037
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 4,
+        "value": 8649,
+        "share": 0.2775
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 3,
+        "value": 1625,
+        "share": 0.0521
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 27.2,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 11598,
+       "value_priced": 11598,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 6671,
+         "share": 0.5752
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 4927,
+         "share": 0.4248
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 26.9,
+       "n_used": 4,
+       "n_priced": 4,
+       "value_used": 4654,
+       "value_priced": 4654,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 2306,
+         "share": 0.4955
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 1399,
+         "share": 0.3006
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 949,
+         "share": 0.2039
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 25.3,
+       "n_used": 6,
+       "n_priced": 7,
+       "value_used": 13240,
+       "value_priced": 14130,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 4329,
+         "share": 0.327
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 5912,
+         "share": 0.4465
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 2323,
+         "share": 0.1755
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 2,
+         "value": 676,
+         "share": 0.0511
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 22.4,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 1677,
+       "value_priced": 1677,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 2,
+         "value": 1677,
+         "share": 1.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 7,
+    "team_name": "Team 2",
+    "players": {
+     "value": 29129,
+     "n_valued": 15,
+     "n_players": 25,
+     "n_unpriced": 10,
+     "coverage": 0.6,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 11775,
+       "n": 3,
+       "share": 0.4042
+      },
+      {
+       "position": "RB",
+       "value": 5234,
+       "n": 5,
+       "share": 0.1797
+      },
+      {
+       "position": "WR",
+       "value": 9603,
+       "n": 5,
+       "share": 0.3297
+      },
+      {
+       "position": "TE",
+       "value": 2517,
+       "n": 2,
+       "share": 0.0864
+      }
+     ],
+     "starters": {
+      "value": 25007,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "4046",
+        "name": "Patrick Mahomes II",
+        "position": "QB",
+        "value": 8108
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "7588",
+        "name": "Javonte Williams",
+        "position": "RB",
+        "value": 2263
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "7543",
+        "name": "Travis Etienne Jr.",
+        "position": "RB",
+        "value": 1343
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "12526",
+        "name": "Tetairoa McMillan",
+        "position": "WR",
+        "value": 4613
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "11635",
+        "name": "Ladd McConkey",
+        "position": "WR",
+        "value": 1970
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "12518",
+        "name": "Tyler Warren",
+        "position": "TE",
+        "value": 2279
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "10229",
+        "name": "Rashee Rice",
+        "position": "WR",
+        "value": 1794
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "9228",
+        "name": "Bryce Young",
+        "position": "QB",
+        "value": 2637
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 4122,
+      "n": 7,
+      "n_ir": 1
+     },
+     "taxi": {
+      "value": 0,
+      "n": 0
+     },
+     "rank": 8,
+     "of": 12,
+     "top": {
+      "name": "Patrick Mahomes II",
+      "position": "QB",
+      "value": 8108
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 30576,
+     "value_max": 35306,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 10,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 7,
+     "max": 11
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 27.6,
+      "n_used": 15,
+      "n_priced": 15,
+      "value_used": 29129,
+      "value_priced": 29129,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 1,
+        "value": 4613,
+        "share": 0.1584
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 8,
+        "value": 12921,
+        "share": 0.4436
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 2,
+        "value": 1859,
+        "share": 0.0638
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 4,
+        "value": 9736,
+        "share": 0.3342
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 30.6,
+       "n_used": 3,
+       "n_priced": 3,
+       "value_used": 11775,
+       "value_priced": 11775,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 2637,
+         "share": 0.2239
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 2,
+         "value": 9138,
+         "share": 0.7761
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 26.8,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 5234,
+       "value_priced": 5234,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 3,
+         "value": 3375,
+         "share": 0.6448
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 1859,
+         "share": 0.3552
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 24.9,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 9603,
+       "value_priced": 9603,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 4613,
+         "share": 0.4804
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 3,
+         "value": 4630,
+         "share": 0.4821
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 360,
+         "share": 0.0375
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 25.8,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 2517,
+       "value_priced": 2517,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 2279,
+         "share": 0.9054
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 238,
+         "share": 0.0946
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 9,
+    "team_name": "Team 6",
+    "players": {
+     "value": 27527,
+     "n_valued": 12,
+     "n_players": 24,
+     "n_unpriced": 12,
+     "coverage": 0.5,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 1234,
+       "n": 1,
+       "share": 0.0448
+      },
+      {
+       "position": "RB",
+       "value": 2347,
+       "n": 4,
+       "share": 0.0853
+      },
+      {
+       "position": "WR",
+       "value": 21243,
+       "n": 5,
+       "share": 0.7717
+      },
+      {
+       "position": "TE",
+       "value": 2703,
+       "n": 2,
+       "share": 0.0982
+      }
+     ],
+     "starters": {
+      "value": 26278,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "5849",
+        "name": "Kyler Murray",
+        "position": "QB",
+        "value": 1234
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "13286",
+        "name": "Jadarian Price",
+        "position": "RB",
+        "value": 1132
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "9753",
+        "name": "Zach Charbonnet",
+        "position": "RB",
+        "value": 734
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "9488",
+        "name": "Jaxon Smith-Njigba",
+        "position": "WR",
+        "value": 9558
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "6794",
+        "name": "Justin Jefferson",
+        "position": "WR",
+        "value": 7610
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "9484",
+        "name": "Tucker Kraft",
+        "position": "TE",
+        "value": 2099
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "12514",
+        "name": "Emeka Egbuka",
+        "position": "WR",
+        "value": 2829
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "10232",
+        "name": "Michael Wilson",
+        "position": "WR",
+        "value": 1082
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 1249,
+      "n": 4,
+      "n_ir": 1
+     },
+     "taxi": {
+      "value": 0,
+      "n": 0
+     },
+     "rank": 9,
+     "of": 12,
+     "top": {
+      "name": "Jaxon Smith-Njigba",
+      "position": "WR",
+      "value": 9558
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 28974,
+     "value_max": 33704,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 12,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 7,
+     "max": 11
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 26.0,
+      "n_used": 12,
+      "n_priced": 12,
+      "value_used": 27527,
+      "value_priced": 27527,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 1,
+        "value": 1132,
+        "share": 0.0411
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 6,
+        "value": 16606,
+        "share": 0.6033
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 5,
+        "value": 9789,
+        "share": 0.3556
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 29.3,
+       "n_used": 1,
+       "n_priced": 1,
+       "value_used": 1234,
+       "value_priced": 1234,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 1234,
+         "share": 1.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 24.7,
+       "n_used": 4,
+       "n_priced": 4,
+       "value_used": 2347,
+       "value_priced": 2347,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 1132,
+         "share": 0.4823
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 1038,
+         "share": 0.4423
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 177,
+         "share": 0.0754
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 25.8,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 21243,
+       "value_priced": 21243,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 3,
+         "value": 13469,
+         "share": 0.634
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 7774,
+         "share": 0.366
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 26.8,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 2703,
+       "value_priced": 2703,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 2099,
+         "share": 0.7765
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 604,
+         "share": 0.2235
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 12,
+    "team_name": "Team 11",
+    "players": {
+     "value": 26617,
+     "n_valued": 13,
+     "n_players": 25,
+     "n_unpriced": 12,
+     "coverage": 0.52,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 3521,
+       "n": 1,
+       "share": 0.1323
+      },
+      {
+       "position": "RB",
+       "value": 2025,
+       "n": 3,
+       "share": 0.0761
+      },
+      {
+       "position": "WR",
+       "value": 17690,
+       "n": 7,
+       "share": 0.6646
+      },
+      {
+       "position": "TE",
+       "value": 3381,
+       "n": 2,
+       "share": 0.127
+      }
+     ],
+     "starters": {
+      "value": 23186,
+      "n": 8,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "11563",
+        "name": "Bo Nix",
+        "position": "QB",
+        "value": 3521
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "13345",
+        "name": "Jonah Coleman",
+        "position": "RB",
+        "value": 1731
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "12533",
+        "name": "Jacory Croskey-Merritt",
+        "position": "RB",
+        "value": 270
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "7547",
+        "name": "Amon-Ra St. Brown",
+        "position": "WR",
+        "value": 8301
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "9487",
+        "name": "Parker Washington",
+        "position": "WR",
+        "value": 4035
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "8131",
+        "name": "Isaiah Likely",
+        "position": "TE",
+        "value": 2090
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "13346",
+        "name": "Denzel Boston",
+        "position": "WR",
+        "value": 1947
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "4217",
+        "name": "George Kittle",
+        "position": "TE",
+        "value": 1291
+       }
+      ],
+      "empty_slots": [],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 949,
+      "n": 3,
+      "n_ir": 0
+     },
+     "taxi": {
+      "value": 2482,
+      "n": 2
+     },
+     "rank": 10,
+     "of": 12,
+     "top": {
+      "name": "Amon-Ra St. Brown",
+      "position": "WR",
+      "value": 8301
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 28064,
+     "value_max": 32794,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 12,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 8,
+     "max": 11
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 25.9,
+      "n_used": 13,
+      "n_priced": 13,
+      "value_used": 26617,
+      "value_priced": 26617,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 4,
+        "value": 6160,
+        "share": 0.2314
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 5,
+        "value": 10668,
+        "share": 0.4008
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 2,
+        "value": 8325,
+        "share": 0.3128
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 2,
+        "value": 1464,
+        "share": 0.055
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 26.8,
+       "n_used": 1,
+       "n_priced": 1,
+       "value_used": 3521,
+       "value_priced": 3521,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 3521,
+         "share": 1.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 23.7,
+       "n_used": 3,
+       "n_priced": 3,
+       "value_used": 2025,
+       "value_priced": 2025,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 1731,
+         "share": 0.8548
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 270,
+         "share": 0.1333
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 24,
+         "share": 0.0119
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 25.4,
+       "n_used": 7,
+       "n_priced": 7,
+       "value_used": 17690,
+       "value_priced": 17690,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 3,
+         "value": 4429,
+         "share": 0.2504
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 4787,
+         "share": 0.2706
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 8301,
+         "share": 0.4692
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 173,
+         "share": 0.0098
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 29.1,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 3381,
+       "value_priced": 3381,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 2090,
+         "share": 0.6182
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 1291,
+         "share": 0.3818
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 10,
+    "team_name": "Team 13",
+    "players": {
+     "value": 26275,
+     "n_valued": 10,
+     "n_players": 23,
+     "n_unpriced": 13,
+     "coverage": 0.4348,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 0,
+       "n": 0,
+       "share": 0.0
+      },
+      {
+       "position": "RB",
+       "value": 13496,
+       "n": 5,
+       "share": 0.5136
+      },
+      {
+       "position": "WR",
+       "value": 12518,
+       "n": 3,
+       "share": 0.4764
+      },
+      {
+       "position": "TE",
+       "value": 261,
+       "n": 2,
+       "share": 0.0099
+      }
+     ],
+     "starters": {
+      "value": 25317,
+      "n": 7,
+      "slots": [
+       {
+        "slot": "RB1",
+        "sleeper_id": "13287",
+        "name": "Jeremiyah Love",
+        "position": "RB",
+        "value": 6440
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "11584",
+        "name": "Bucky Irving",
+        "position": "RB",
+        "value": 3439
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "11632",
+        "name": "Malik Nabers",
+        "position": "WR",
+        "value": 6656
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "8144",
+        "name": "Chris Olave",
+        "position": "WR",
+        "value": 5116
+       },
+       {
+        "slot": "TE",
+        "sleeper_id": "8110",
+        "name": "Jake Ferguson",
+        "position": "TE",
+        "value": 169
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "9224",
+        "name": "Chase Brown",
+        "position": "RB",
+        "value": 2099
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "7594",
+        "name": "Chuba Hubbard",
+        "position": "RB",
+        "value": 1398
+       }
+      ],
+      "empty_slots": [
+       "QB"
+      ],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 958,
+      "n": 3,
+      "n_ir": 0
+     },
+     "taxi": {
+      "value": 0,
+      "n": 0
+     },
+     "rank": 11,
+     "of": 12,
+     "top": {
+      "name": "Malik Nabers",
+      "position": "WR",
+      "value": 6656
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 27722,
+     "value_max": 32452,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 13,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 8,
+     "max": 11
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 24.5,
+      "n_used": 10,
+      "n_priced": 10,
+      "value_used": 26275,
+      "value_priced": 26275,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 2,
+        "value": 13096,
+        "share": 0.4984
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 3,
+        "value": 10654,
+        "share": 0.4055
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 3,
+        "value": 1687,
+        "share": 0.0642
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 2,
+        "value": 838,
+        "share": 0.0319
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": null,
+       "n_used": 0,
+       "n_priced": 0,
+       "value_used": 0,
+       "value_priced": 0,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": null
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": null
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": null
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": null
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 23.7,
+       "n_used": 5,
+       "n_priced": 5,
+       "value_used": 13496,
+       "value_priced": 13496,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 6440,
+         "share": 0.4772
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 5538,
+         "share": 0.4103
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 1518,
+         "share": 0.1125
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 25.3,
+       "n_used": 3,
+       "n_priced": 3,
+       "value_used": 12518,
+       "value_priced": 12518,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 1,
+         "value": 6656,
+         "share": 0.5317
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 1,
+         "value": 5116,
+         "share": 0.4087
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 746,
+         "share": 0.0596
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": 28.8,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 261,
+       "value_priced": 261,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 169,
+         "share": 0.6475
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 1,
+         "value": 92,
+         "share": 0.3525
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "roster_id": 11,
+    "team_name": "Team 8",
+    "players": {
+     "value": 17029,
+     "n_valued": 9,
+     "n_players": 26,
+     "n_unpriced": 17,
+     "coverage": 0.3462,
+     "by_position": [
+      {
+       "position": "QB",
+       "value": 9728,
+       "n": 2,
+       "share": 0.5713
+      },
+      {
+       "position": "RB",
+       "value": 6570,
+       "n": 4,
+       "share": 0.3858
+      },
+      {
+       "position": "WR",
+       "value": 731,
+       "n": 3,
+       "share": 0.0429
+      },
+      {
+       "position": "TE",
+       "value": 0,
+       "n": 0,
+       "share": 0.0
+      }
+     ],
+     "starters": {
+      "value": 16909,
+      "n": 7,
+      "slots": [
+       {
+        "slot": "QB",
+        "sleeper_id": "6804",
+        "name": "Jordan Love",
+        "position": "QB",
+        "value": 6501
+       },
+       {
+        "slot": "RB1",
+        "sleeper_id": "9226",
+        "name": "De'Von Achane",
+        "position": "RB",
+        "value": 3960
+       },
+       {
+        "slot": "RB2",
+        "sleeper_id": "11586",
+        "name": "Blake Corum",
+        "position": "RB",
+        "value": 1337
+       },
+       {
+        "slot": "WR1",
+        "sleeper_id": "8134",
+        "name": "Khalil Shakir",
+        "position": "WR",
+        "value": 333
+       },
+       {
+        "slot": "WR2",
+        "sleeper_id": "8121",
+        "name": "Romeo Doubs",
+        "position": "WR",
+        "value": 314
+       },
+       {
+        "slot": "FLEX",
+        "sleeper_id": "4866",
+        "name": "Saquon Barkley",
+        "position": "RB",
+        "value": 1237
+       },
+       {
+        "slot": "SUPER_FLEX",
+        "sleeper_id": "12545",
+        "name": "Tyler Shough",
+        "position": "QB",
+        "value": 3227
+       }
+      ],
+      "empty_slots": [
+       "TE"
+      ],
+      "unmodelled_slots": []
+     },
+     "bench": {
+      "value": 120,
+      "n": 2,
+      "n_ir": 0
+     },
+     "taxi": {
+      "value": 0,
+      "n": 0
+     },
+     "rank": 12,
+     "of": 12,
+     "top": {
+      "name": "Jordan Love",
+      "position": "QB",
+      "value": 6501
+     }
+    },
+    "picks": {
+     "available": true,
+     "n": 4,
+     "priced": 4,
+     "unpriced": 0,
+     "value_min": 1447,
+     "value_max": 6177,
+     "complete": true,
+     "exact": false
+    },
+    "total": {
+     "value_min": 18476,
+     "value_max": 23206,
+     "exact": false,
+     "includes_picks": true,
+     "unpriced_players": 17,
+     "unpriced_picks": 0
+    },
+    "combined_rank": {
+     "min": 12,
+     "max": 12
+    },
+    "age": {
+     "overall": {
+      "weighted_age": 27.2,
+      "n_used": 9,
+      "n_priced": 9,
+      "value_used": 17029,
+      "value_priced": 17029,
+      "bands": [
+       {
+        "key": "u24",
+        "label": "23 and under",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       },
+       {
+        "key": "24_26",
+        "label": "24 to 26",
+        "n": 5,
+        "value": 5980,
+        "share": 0.3512
+       },
+       {
+        "key": "27_29",
+        "label": "27 to 29",
+        "n": 4,
+        "value": 11049,
+        "share": 0.6488
+       },
+       {
+        "key": "30p",
+        "label": "30 and over",
+        "n": 0,
+        "value": 0,
+        "share": 0.0
+       }
+      ]
+     },
+     "by_position": [
+      {
+       "position": "QB",
+       "weighted_age": 27.8,
+       "n_used": 2,
+       "n_priced": 2,
+       "value_used": 9728,
+       "value_priced": 9728,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 2,
+         "value": 9728,
+         "share": 1.0
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "RB",
+       "weighted_age": 26.2,
+       "n_used": 4,
+       "n_priced": 4,
+       "value_used": 6570,
+       "value_priced": 6570,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 3,
+         "value": 5333,
+         "share": 0.8117
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 1237,
+         "share": 0.1883
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "WR",
+       "weighted_age": 26.8,
+       "n_used": 3,
+       "n_priced": 3,
+       "value_used": 731,
+       "value_priced": 731,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 2,
+         "value": 647,
+         "share": 0.8851
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 1,
+         "value": 84,
+         "share": 0.1149
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": 0.0
+        }
+       ]
+      },
+      {
+       "position": "TE",
+       "weighted_age": null,
+       "n_used": 0,
+       "n_priced": 0,
+       "value_used": 0,
+       "value_priced": 0,
+       "bands": [
+        {
+         "key": "u24",
+         "label": "23 and under",
+         "n": 0,
+         "value": 0,
+         "share": null
+        },
+        {
+         "key": "24_26",
+         "label": "24 to 26",
+         "n": 0,
+         "value": 0,
+         "share": null
+        },
+        {
+         "key": "27_29",
+         "label": "27 to 29",
+         "n": 0,
+         "value": 0,
+         "share": null
+        },
+        {
+         "key": "30p",
+         "label": "30 and over",
+         "n": 0,
+         "value": 0,
+         "share": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "history": {
+  "available": false,
+  "reason": "no_store",
+  "state": "none",
+  "recording_started": null,
+  "snapshots": [],
+  "dates": [],
+  "words": "Value history is not being recorded here yet, so there is nothing to compare.",
+  "never_words": "Past prices are never rebuilt from today's values: only recorded snapshots are compared."
  },
  "on_demand": {
-  "seconds": 0.003
+  "seconds": 0.009
  }
 }

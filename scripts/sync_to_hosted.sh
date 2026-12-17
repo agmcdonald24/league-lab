@@ -605,6 +605,24 @@ else
 fi
 # ---- end DY-7
 
+# ---- the franchise snapshots — docs/DYNASTY.md § 10. The `franchise` schema is never dropped above;
+# scripts/hosted_franchise.sql creates franchise.snapshots if missing and grants the app role SELECT only. Then the
+# recorder (the one writer, as the owner): tonight's balance sheet and asset prices of each dynasty or keeper league in
+# LEAGUE_LAB_FRANCHISE_LEAGUES (comma-separated Sleeper ids; default: the pipeline's own leagues), read from Sleeper
+# (read-only) and today's DynastyProcess value file. An unchanged night moves `last_seen_on` only. Nothing is ever
+# backfilled. LEAGUE_LAB_FRANCHISE_SNAPSHOT=0 skips the recorder. A failure never fails the publish.
+if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_franchise.sql; then
+  if [ "${LEAGUE_LAB_FRANCHISE_SNAPSHOT:-1}" = 1 ]; then
+    if ! LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" uv run python scripts/franchise_snapshot.py; then
+      echo "WARNING: scripts/franchise_snapshot.py failed: no franchise snapshot tonight (the publish itself is fine)" >&2
+    fi
+  fi
+  echo "franchise: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select count(*) || ' snapshots of ' || count(distinct league_key) || ' leagues, newest ' || coalesce(max(last_seen_on)::text, 'none') || ', ' || pg_size_pretty(pg_total_relation_size('franchise.snapshots')) from franchise.snapshots" 2>/dev/null || echo '?')"
+else
+  echo "WARNING: scripts/hosted_franchise.sql failed: value history stays off until a sync applies it (the publish itself is fine)" >&2
+fi
+# ---- end the franchise snapshots
+
 echo "verifying ..."
 psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -At -c "
   select 'analytics tables: ' || count(*) from information_schema.tables where table_schema = 'analytics';" \

@@ -24,6 +24,8 @@ export interface PaneContext {
   sleeper_id?: string | null;
   side?: "give" | "get";
   partner?: number | null;
+  // opened from a long-term ranking (the Dynasty screen): the market card leads, the weekly view follows
+  market?: { value: number | null; flavour_words: string; rank: string | null; source: string; date_words: string | null; owner: string | null } | null;
 }
 
 export interface PaneOptions {

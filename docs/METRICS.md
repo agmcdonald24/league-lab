@@ -6642,3 +6642,21 @@ starter number NULL ("not known"), never 0.
 | **Trade — market value** (`…sides[].market`; dynasty and keeper only) | DynastyProcess value today of the players received (the league's flavour; `values_as_of` carries the date and source) | none | A player the feed does not list is *unpriced*. An unspent pick carries the feed's late-to-early range for its round, or is unpriced; an exercised pick is unresolved until linked to its selection. **No overall winner while anything on either side is unresolved**; with everything settled a winner is named only when the points lead and the value lead agree. A redraft league's trades carry no dynasty price. |
 | **Draft return against the round** (`draft_returns`; redraft and keeper) | a pick's production (points while on any roster in the league) | the average production of the same round of the same draft (`round_sample` picks) | No ADP dated to the draft is archived (`adp.available: false`). What the drafting team **used** (`team_starter_points`, `team_starts`) is reported apart from production. |
 | **Rookie hit rate** (`rookie_drafts.franchises[]`) | picks in the top N of their own class today (N = the first round's size) | picks made | Per class year with the class's age, first-round hits apart from later ones (`by_class`), and per manager (`by_manager`, `current_manager`): records are the franchise's; a predecessor's picks are not the current manager's. |
+
+## The franchise balance sheet, the age view and dated snapshots (fv1.0, fa1.0, fs1.0, 2026-12-17)
+
+Sums of the source's numbers, not projections; the full text is docs/DYNASTY.md § 9–10.
+
+* **fv1.0 — franchise value** (`src/league_lab/franchise_value.py`): player value (each unique owned player's
+  DynastyProcess value, one valuation format, one value-file date) + draft capital (each unspent pick's price, a
+  min–max range while its slot is not confirmed) = franchise value, a range. Starter value is the best legal lineup
+  by market value from the priced non-taxi players; starters + bench + taxi = the player subtotal = the sum of the
+  positional subtotals. Unpriced players and picks are counted and never added as 0. The player-only rank is always
+  given; the combined rank only when every roster's picks are priced.
+* **fa1.0 — value-weighted age**: Σ(value × age) / Σ(value) over the priced players whose age the value file gives,
+  by position and overall, with each age band's share of that value and the coverage (N of M priced players).
+  Nobody with an age: NULL. Age is not discounted a second time and no future price is modelled.
+* **fs1.0 — dated changes** (`src/league_lab/value_snapshots.py`; status *experimental* until two nightly snapshots
+  exist): the change in a roster's player value between two recorded snapshots of the same league, format and scale
+  = retained players' price change + incoming − outgoing + pick conversions + coverage gained − coverage lost. A
+  past price is never rebuilt from a current one.

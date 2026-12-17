@@ -1003,52 +1003,335 @@ test("Prospects: a tap opens the prospect — his numbers, our evaluation, his h
 
 // ---- DY-2: the Recap screen's checks live in e2e/recap/fixtures.spec.ts (both league formats, phone and desktop)
 
-test("Dynasty: the answer first, the list in the league's flavour, your rows marked, the roster totals, the picks", async ({ page, isMobile }, info) => {
+// ---- the December 2026 audit: the franchise dashboard. Three recorded leagues, kept apart: the redraft Test League
+// (a market reference), the synthetic Test Dynasty (traded picks, a recorded value history) and the house dynasty
+// league (taxi squads). The numbers asserted are read from the recorded answers, never typed in.
+type DynFx = {
+  league_name: string;
+  flavour: string;
+  flavour_words: string;
+  rows: { name: string; value: number }[];
+  picks: unknown[];
+  source: { date_words: string };
+  you: { team_name: string; total: number; sheet: { players: { value: number; rank: number; of: number; n_valued: number; n_players: number; n_unpriced: number; starters: { value: number; n: number }; bench: { value: number }; taxi: { value: number; n: number }; by_position: { position: string; value: number }[] }; picks: { n: number; value_min: number | null; value_max: number | null }; total: { value_min: number; value_max: number }; combined_rank: { min: number; max: number } | null; age: { overall: { weighted_age: number; n_used: number; n_priced: number } } } };
+  pick_inventory: { picks: { season: number; yours: boolean; traded: boolean; key: string }[] };
+};
+const dynFx = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", `dynasty_${name}.json`), "utf8")) as DynFx;
+const n = (v: number) => v.toLocaleString("en-US");
+const rng = (lo: number, hi: number) => (lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`);
+const TEST_DYN = "9000000000000000031";
+
+test("Dynasty, redraft: a market reference with the real scale, the price list, and a shortcut that never switches by itself", async ({ page, isMobile }, info) => {
+  const fx = dynFx(TEST_LEAGUE);
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText("Values in one quarterback (this league starts one quarterback)");
-  await expect(page.getByTestId("dynasty-answer")).toContainText("from DynastyProcess on 11 Dec 2026: 155 players and 85 picks");
-  await expect(page.getByTestId("dynasty-answer")).toContainText("Your roster's total ranks");
-  await expect(page.getByTestId("tile-valued").getByTestId("stat-value")).toHaveText("155");
-  await expect(page.getByTestId("dyn-row")).toHaveCount(60); // the first 60, then "Show all"
-  await expect(page.getByTestId("dyn-row").first()).toContainText("Jaxon Smith-Njigba");
-  await expect(page.getByTestId("dyn-row").first()).toContainText("10,256");
+  await expect(page.getByTestId("dynasty-reference")).toContainText("Market reference");
+  await expect(page.getByTestId("dynasty-reference")).toContainText("Test League is a redraft league, so this is a market reference");
+  await expect(page.getByTestId("dynasty-head")).toContainText("Test League: dynasty market reference");
+  // a market reference opens on the player values; no balance sheet, age or changes view is offered for a redraft league
+  await expect(page.getByTestId("dyn-row")).toHaveCount(60);
+  for (const v of ["balance", "age", "changes"]) await expect(page.getByTestId(`dynasty-views-${v}`)).toHaveCount(0);
+  // the audit's label finding: the top value is above 10,000, the words name no ceiling, and the bar still fits
+  expect(fx.rows[0].value).toBeGreaterThan(10000);
+  await expect(page.getByTestId("dyn-row").first()).toContainText(fx.rows[0].name);
+  await expect(page.getByTestId("dyn-row").first()).toContainText(n(fx.rows[0].value));
+  await expect(page.getByTestId("dynasty-scale")).toContainText("DynastyProcess value");
+  await expect(page.getByTestId("dynasty-scale")).toContainText("No upper bound is assumed");
+  await expect(page.getByTestId("dynasty")).not.toContainText("0–10,000");
+  const widths = await page.getByTestId("dyn-bar").evaluateAll((els) => els.map((e) => parseFloat((e as HTMLElement).style.width)));
+  expect(Math.max(...widths)).toBe(100);
+  expect(Math.min(...widths)).toBeGreaterThanOrEqual(0);
   await expect(page.locator('[data-testid="dyn-row"][data-you]').first()).toContainText("you");
-  await expect(page.getByTestId("dynasty-flavour-1qb")).toHaveAttribute("aria-pressed", "true");
-  // the redesign: roster totals and pick prices are views of their own (?view=)
+  // the valuation format and the date are on every view; the league's own format carries no override mark
+  await expect(page.getByTestId("dynasty-format-1qb")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("dynasty-format-bar")).toContainText("Valuation format");
+  await expect(page.getByTestId("dynasty")).not.toContainText("Flavour");
+  await expect(page.getByTestId("dynasty-override")).toHaveCount(0);
+  for (const v of ["rosters", "picks", "players"]) {
+    await page.getByTestId(`dynasty-views-${v}`).click();
+    await expect(page.getByTestId("dynasty-format-date")).toContainText(`values of ${fx.source.date_words}`);
+  }
   await page.getByTestId("dynasty-views-rosters").click();
   await expect(page.getByTestId("dyn-roster")).toHaveCount(10);
   await expect(page.locator('[data-testid="dyn-roster"][data-you]')).toContainText("(you)");
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-players")).toHaveText(n(fx.you.total));
+  // a redraft league holds no future picks: the inventory is inapplicable and says so; the price list takes its place
   await page.getByTestId("dynasty-views-picks").click();
+  await expect(page.getByTestId("picks-none")).toContainText("A redraft league holds no future picks");
+  await expect(page.getByTestId("inv-pick")).toHaveCount(0);
   await expect(page.getByTestId("dyn-pick")).toHaveCount(12);
-  await expect(page.getByTestId("dyn-pick").first()).toContainText("2026 Pick 1.01");
-  await page.getByTestId("dynasty-views-players").click();
-  await expect(page.getByTestId("dyn-row")).toHaveCount(60);
-  await expect(page.getByTestId("sub-dynasty")).toBeVisible();
+  await page.getByTestId("prices-all").click();
+  await expect(page.getByTestId("dyn-pick")).toHaveCount(fx.picks.length); // every entry of the source's list is kept
   await noSidewaysScroll(page);
-  await shot(page, "dynasty", info.project.name);
+  await page.getByTestId("dynasty-views-players").click();
+  await expect(page.getByTestId("sub-dynasty")).toBeVisible();
+  await shot(page, "dynasty-redraft", info.project.name);
   // the position filter is on the screen (one answer holds every position); "Show all" lists the rest
   await page.getByTestId("dynasty-pos-QB").click();
   await expect(page).toHaveURL(/position=QB/);
-  const qb = page.getByTestId("dyn-row");
-  await expect(qb.first()).toContainText("QB");
-  const n = await qb.count();
-  expect(n).toBeGreaterThan(5);
-  expect(n).toBeLessThan(60);
+  const count = await page.getByTestId("dyn-row").count();
+  expect(count).toBeGreaterThan(5);
+  expect(count).toBeLessThan(60);
+  const qbWidths = await page.getByTestId("dyn-bar").evaluateAll((els) => els.map((e) => parseFloat((e as HTMLElement).style.width)));
+  expect(Math.max(...qbWidths)).toBe(100); // the bars fit the maximum of the rows on screen
   await page.getByTestId("dynasty-pos-ALL").click();
   await page.getByTestId("dynasty-more").click();
-  await expect(page.getByTestId("dyn-row")).toHaveCount(155);
-  // the house dynasty league opens in superflex, with its twelve rosters
-  await page.goto(`/dynasty?league=${DYNASTY}&team=12`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText("Values in superflex (this league starts two quarterback slots)");
-  await expect(page.getByTestId("dynasty-flavour-sf")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("dyn-row").first()).toContainText("Josh Allen");
-  await page.getByTestId("dynasty-views-rosters").click(); // the redesign: the rosters are a view
-  await expect(page.getByTestId("dyn-roster")).toHaveCount(12);
+  await expect(page.getByTestId("dyn-row")).toHaveCount(fx.rows.length);
+  // the shortcut to a saved dynasty league is offered, and the league changes only when it is tapped
+  await expect(page.getByTestId("dynasty-shortcut")).toHaveCount(1);
+  await expect(page.getByTestId("dynasty-shortcut")).toHaveText("Open Forever Unclean Dynasty");
+  await expect(page).toHaveURL(new RegExp(`league=${TEST_LEAGUE}`));
+  await page.getByTestId("dynasty-shortcut").click();
+  await expect(page).toHaveURL(new RegExp(`league=${DYNASTY}`));
+  await expect(page.getByTestId("dynasty-balance")).toBeVisible();
+  await expect(page.getByTestId("dynasty-reference")).toHaveCount(0);
   if (isMobile) await noSidewaysScroll(page);
   // a league with no recorded answer: the head and an error card, never a blank page
-  await page.goto(`/dynasty?league=${SCRUBS}&team=2`);
+  await page.goto(`/dynasty?league=9000000000000000099&team=2`);
   await expect(page.getByTestId("dynasty-head")).toBeVisible();
   await expect(page.getByTestId("error-card")).toBeVisible();
+});
+
+test("Dynasty, Test Dynasty: the balance sheet reconciles; the next draft's picks with their owners; age; dated changes", async ({ page }, info) => {
+  const fx = dynFx(TEST_DYN);
+  const y = fx.you.sheet;
+  await page.goto(`/dynasty?league=${TEST_DYN}&team=1`);
+  // the balance sheet is the default view of a dynasty league: players, capital and the total at one date and format
+  await expect(page.getByTestId("dynasty-views-balance")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("dynasty-head")).toContainText("Test Dynasty: franchise value");
+  await expect(page.getByTestId("tile-players").getByTestId("stat-value")).toHaveText(n(y.players.value));
+  await expect(page.getByTestId("tile-players")).toContainText(`${y.players.n_valued} of ${y.players.n_players} players priced · rank ${y.players.rank} of ${y.players.of}`);
+  expect(y.picks.value_min).not.toBe(y.picks.value_max); // no slot is confirmed: capital is a range, never a midpoint
+  await expect(page.getByTestId("tile-capital").getByTestId("stat-value")).toHaveText(rng(y.picks.value_min!, y.picks.value_max!));
+  await expect(page.getByTestId("tile-capital")).toContainText(`${y.picks.n} unspent picks`);
+  await expect(page.getByTestId("tile-total").getByTestId("stat-value")).toHaveText(rng(y.total.value_min, y.total.value_max));
+  expect(y.total.value_min).toBe(y.players.value + y.picks.value_min!);
+  expect(y.total.value_max).toBe(y.players.value + y.picks.value_max!);
+  await expect(page.getByTestId("tile-total")).toContainText(`rank ${y.combined_rank!.min}–${y.combined_rank!.max} of ${y.players.of}`);
+  await expect(page.getByTestId("balance-basis")).toContainText(`${n(y.players.value)} in players + ${rng(y.picks.value_min!, y.picks.value_max!)} in picks = ${rng(y.total.value_min, y.total.value_max)}`);
+  await expect(page.getByTestId("balance-basis")).toContainText(`in ${fx.flavour_words} on the values of ${fx.source.date_words}`);
+  // the splits reconcile on the screen, and the unpriced player is said, not zeroed
+  expect(y.players.starters.value + y.players.bench.value + y.players.taxi.value).toBe(y.players.value);
+  await expect(page.getByTestId("split-starters")).toContainText(n(y.players.starters.value));
+  await expect(page.getByTestId("split-bench")).toContainText(n(y.players.bench.value));
+  await expect(page.getByTestId("split-sum")).toContainText(n(y.players.value));
+  await expect(page.getByTestId("pos-sum")).toContainText(n(y.players.value));
+  for (const b of y.players.by_position) await expect(page.getByTestId(`pos-${b.position}`)).toContainText(n(b.value));
+  await expect(page.getByTestId("starter-words")).toContainText("best legal lineup by market value");
+  await expect(page.getByTestId("balance-unpriced-note")).toContainText(`${y.players.n_unpriced} player without a market price is listed below and not added as zero`);
+  await expect(page.getByTestId("coverage-players")).toContainText(`${y.players.n_valued} of ${y.players.n_players} players`);
+  await page.getByTestId("balance-unpriced").click();
+  await expect(page.getByTestId("unpriced-row")).toHaveCount(y.players.n_unpriced);
+  await page.getByTestId("balance-lineup").click();
+  await expect(page.getByTestId("lineup-slot")).toHaveCount(y.players.starters.n);
+  await expect(page.getByTestId("lineup-slot").last()).toContainText("SUPERFLEX");
+  await noSidewaysScroll(page);
+  await shot(page, "dynasty-balance", info.project.name);
+
+  // pick inventory: the next open draft first; original team, current owner, slot unresolved, a range; the class link
+  await page.getByTestId("dynasty-views-picks").click();
+  await expect(page.getByTestId("dynasty-format-date")).toContainText(fx.source.date_words);
+  const next = fx.pick_inventory.picks.filter((p) => p.season === 2027);
+  await expect(page.getByTestId("dynasty-picks")).toContainText("Pick inventory: the 2027 draft");
+  await expect(page.getByTestId("picks-season-2027")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("picks-season-2027")).toContainText("2027 (next)");
+  await expect(page.getByTestId("inv-pick")).toHaveCount(next.length);
+  await expect(page.getByTestId("picks-order")).toContainText("not set on Sleeper yet");
+  await expect(page.getByTestId("picks-order")).toContainText("unresolved");
+  await expect(page.getByTestId("picks-prospects")).toHaveAttribute("href", /\/prospects\?league=9000000000000000031&team=1&class=2027/);
+  await expect(page.getByTestId("picks-ownership")).toContainText("Ownership follows Sleeper's traded-pick records");
+  // two firsts from one trade: two rows, each named by the team it came from, both held by you
+  const comets = page.locator('[data-testid="inv-pick"][data-key="2027-1-3"]');
+  await expect(comets).toContainText("1st · Comets' pick");
+  await expect(comets).toContainText("Held by you (traded) · slot unresolved");
+  await expect(comets.getByTestId("inv-price")).toContainText("–"); // a range, not one invented number
+  await expect(page.locator('[data-testid="inv-pick"][data-key="2027-1-4"]')).toContainText("Dynamo's pick");
+  await expect(page.locator('[data-testid="inv-pick"][data-key="2027-2-6"]')).toContainText("Held by Eagles (traded)"); // traded twice: its holder now
+  await page.getByTestId("picks-mode-mine").click();
+  await expect(page.getByTestId("inv-pick")).toHaveCount(next.filter((p) => p.yours).length);
+  await page.getByTestId("picks-season-2028").click();
+  await expect(page.getByTestId("dynasty-picks")).toContainText("Pick inventory: the 2028 draft");
+  await noSidewaysScroll(page);
+  await shot(page, "dynasty-picks", info.project.name);
+  // the source's whole price list, past slots included, is the second view
+  await page.getByTestId("picks-mode-prices").click();
+  await expect(page.getByTestId("dyn-pick").first()).toContainText("2026 Pick 1.01");
+  await page.getByTestId("prices-all").click();
+  await expect(page.getByTestId("dyn-pick")).toHaveCount(fx.picks.length);
+  await expect(page.getByTestId("prices-words")).toContainText("says nothing about who holds a pick");
+
+  // age: weighted by value, with its coverage and the note that age is not discounted twice
+  await page.getByTestId("dynasty-views-age").click();
+  await expect(page.getByTestId("dynasty-format-date")).toContainText(fx.source.date_words);
+  await expect(page.getByTestId("age-row")).toHaveCount(5);
+  await expect(page.locator('[data-testid="age-row"][data-position="All"]').getByTestId("age-value")).toHaveText(y.age.overall.weighted_age.toFixed(1));
+  await expect(page.locator('[data-testid="age-row"][data-position="All"]').getByTestId("age-coverage")).toContainText(`${y.age.overall.n_used} of ${y.age.overall.n_priced} priced players have an age`);
+  await expect(page.getByTestId("age-words")).toContainText("in proportion to his market value");
+  await expect(page.getByTestId("age-note")).toContainText("Consensus prices already include age");
+  await expect(page.getByTestId("age-note")).toContainText("no future price is modelled");
+  await noSidewaysScroll(page);
+  await shot(page, "dynasty-age", info.project.name);
+
+  // dated changes between two recorded snapshots: every kind of change on its own line, and the lines add up
+  type Chg = { from: string; player_value: { from: number; to: number; change: number }; retained: { change: number }; outgoing: { n: number; value: number; rows: { name: string }[] }; rank: { from: number; to: number } };
+  const chg = JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", `dynasty_changes_${TEST_DYN}.json`), "utf8")) as Chg;
+  await page.getByTestId("dynasty-views-changes").click();
+  await expect(page.getByTestId("dynasty-changes")).toHaveAttribute("data-state", "ready");
+  await expect(page.getByTestId("changes-basis")).toContainText("Past prices are never rebuilt from today's values");
+  await expect(page.getByTestId("changes-from")).toHaveValue(chg.from);
+  const sign = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${n(Math.abs(v))}`;
+  await expect(page.getByTestId("chg-players").getByTestId("stat-value")).toHaveText(sign(chg.player_value.change));
+  await expect(page.getByTestId("chg-rank").getByTestId("stat-value")).toHaveText(`${chg.rank.from} → ${chg.rank.to}`);
+  await expect(page.getByTestId("line-retained")).toContainText(sign(chg.retained.change));
+  await expect(page.getByTestId("line-outgoing")).toContainText(sign(-chg.outgoing.value));
+  await expect(page.getByTestId("line-sum")).toContainText(sign(chg.player_value.change));
+  expect(chg.player_value.change).toBe(chg.retained.change - chg.outgoing.value);
+  await expect(page.getByTestId("changes-reconcile")).toContainText("The lines add up to the change.");
+  await expect(page.getByTestId("chg-outgoing")).toHaveCount(chg.outgoing.n);
+  await expect(page.getByTestId("chg-outgoing").first()).toContainText(chg.outgoing.rows[0].name);
+  await expect(page.getByTestId("line-coverage")).toContainText("not a gain or a loss");
+  await noSidewaysScroll(page);
+  await shot(page, "dynasty-changes", info.project.name);
+  // a manual format has no snapshots of its own: nothing is borrowed from the league's format
+  await page.getByTestId("dynasty-format-1qb").click();
+  await expect(page.getByTestId("dynasty-override")).toHaveText("Manual format");
+  await expect(page.getByTestId("changes-waiting")).toContainText("No snapshot has been recorded for this league yet");
+  await expect(page.getByTestId("changes-waiting")).toContainText("Snapshots are recorded in the league's own format only");
+  await expect(page.getByTestId("changes-tiles")).toHaveCount(0);
+  await page.getByTestId("dynasty-use-league").click();
+  await expect(page.getByTestId("changes-tiles")).toBeVisible();
+});
+
+test("Dynasty, the house league: taxi and bench apart, the league table with ranges, history not recorded yet, the market card first", async ({ page, isMobile }, info) => {
+  const fx = dynFx(DYNASTY);
+  const y = fx.you.sheet;
+  await page.goto(`/dynasty?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("dynasty-format-sf")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("dynasty-answer")).toContainText(`${fx.you.team_name} holds ${n(y.players.value)} in players`);
+  await expect(page.getByTestId("tile-players").getByTestId("stat-value")).toHaveText(n(y.players.value));
+  expect(y.players.taxi.n).toBeGreaterThan(0); // this league has a taxi squad
+  await expect(page.getByTestId("split-taxi")).toContainText(n(y.players.taxi.value));
+  await expect(page.getByTestId("split-taxi")).toContainText("cannot start until promoted");
+  await expect(page.getByTestId("split-sum")).toContainText(n(y.players.value));
+  await expect(page.getByTestId("coverage-players")).toContainText(`${y.players.n_valued} of ${y.players.n_players} players`);
+  await shot(page, "dynasty-house", info.project.name);
+  // the league: player-only rank for every roster, the range with picks beside it
+  await page.getByTestId("dynasty-views-rosters").click();
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(12);
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-players")).toHaveText(n(y.players.value));
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-total")).toContainText(rng(y.total.value_min, y.total.value_max));
+  await expect(page.getByTestId("dynasty-rank-words")).toContainText("Ranked on players plus picks");
+  if (isMobile) await noSidewaysScroll(page);
+  // no snapshot store answers in this recording: the screen says recording has not started, and compares nothing
+  await page.getByTestId("dynasty-views-changes").click();
+  await expect(page.getByTestId("changes-off")).toContainText("Value history is not being recorded here yet");
+  await expect(page.getByTestId("changes-tiles")).toHaveCount(0);
+  // a player opened from the long-term ranking: the market card leads, the weekly view follows
+  await page.getByTestId("dynasty-views-players").click();
+  await expect(page.getByTestId("dyn-row").first()).toContainText("Josh Allen");
+  const row = page.getByTestId("dyn-row").filter({ hasText: "Amon-Ra St. Brown" });
+  const value = fx.rows.find((r) => r.name === "Amon-Ra St. Brown")!.value;
+  await row.getByRole("button").click();
+  await expect(page.getByTestId("pane-market")).toBeVisible();
+  await expect(page.getByTestId("pane-market")).toContainText("Market value · Superflex");
+  await expect(page.getByTestId("pane-market-value")).toHaveText(n(value));
+  await expect(page.getByTestId("pane-market")).toContainText("not a weekly projection");
+  await expect(page.getByTestId("pane-weekly-label")).toBeVisible();
+  const order = await page.getByTestId("drawer-overview").first().evaluate((el) => {
+    const ids = [...el.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid"));
+    return [ids.indexOf("pane-market"), ids.indexOf("pane-card")];
+  });
+  expect(order[0]).toBeGreaterThanOrEqual(0);
+  expect(order[0]).toBeLessThan(order[1]); // the market card is first, his weekly card is still there
+  await shot(page, "dynasty-player", info.project.name, false);
+});
+
+test("Prospects: the picks you own in the class on screen, from the league's pick inventory (Test Dynasty)", async ({ page }) => {
+  const cap = JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", `dynasty_capital_${TEST_DYN}.json`), "utf8")) as { picks: { season: number; label: string }[] };
+  const cls = prospectFx().class_year;
+  const mine = cap.picks.filter((p) => p.season === cls);
+  expect(mine.length).toBeGreaterThan(1);
+  await page.goto(`/prospects?league=${TEST_DYN}&team=1`);
+  const box = page.getByTestId("prospects-capital");
+  await expect(box).toHaveAttribute("data-available", "true");
+  await expect(box).toContainText(`Your ${cls} picks: ${mine.length}.`);
+  for (const p of mine) await expect(box).toContainText(p.label); // two firsts from one trade read apart, by the team each came from
+  await expect(box).toContainText("Ownership follows Sleeper's traded-pick records");
+  await expect(box).toContainText("no slot is shown");
+  await expect(page.getByTestId("prospects-capital-link")).toHaveAttribute("href", /\/dynasty\?league=9000000000000000031&team=1&view=picks/);
+});
+
+test("Dynasty: switching leagues both ways with a team, a view and a format override active never carries the old league over", async ({ page, context }) => {
+  const hold: Record<string, number> = {};
+  await context.route(/\/api\/dynasty\?/, async (route) => {
+    const ms = hold[new URL(route.request().url()).searchParams.get("league") ?? ""] ?? 0;
+    if (ms) await new Promise((r) => setTimeout(r, ms));
+    return route.fallback();
+  });
+  const scrubs = dynFx(SCRUBS);
+  const house = dynFx(DYNASTY);
+  const houseOver = dynFx(`${DYNASTY}_1qb`);
+  const scrubsOver = dynFx(`${SCRUBS}_sf`);
+  const main = page.getByTestId("dynasty");
+  await page.goto(`/dynasty?league=${SCRUBS}&team=2`); // the team picked in each league is remembered on this device
+  await expect(main).toHaveAttribute("data-league", SCRUBS);
+  // 1. the dynasty league, the League view, a manual One QB override: every number is the override's, and it is marked
+  await page.goto(`/dynasty?league=${DYNASTY}&team=12&view=rosters&flavour=1qb`);
+  await expect(main).toHaveAttribute("data-league", DYNASTY);
+  await expect(main).toHaveAttribute("data-format", "1qb");
+  await expect(page.getByTestId("dynasty-override")).toHaveText("Manual format");
+  await expect(page.getByTestId("dynasty-format-line")).toContainText("not this league's own format (Superflex");
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-players")).toHaveText(n(houseOver.you.total));
+  expect(houseOver.you.total).not.toBe(house.you.total);
+  // 2. to the redraft league, which answers slowly: nothing of the dynasty league stays on screen while it loads
+  hold[SCRUBS] = 1500;
+  await page.getByTestId("pick-league").selectOption(SCRUBS);
+  await expect(page).toHaveURL(new RegExp(`league=${SCRUBS}`));
+  await expect(page).not.toHaveURL(/flavour=/); // the override belonged to the league it was picked in
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(0);
+  await expect(page.getByTestId("dynasty-override")).toHaveCount(0);
+  await expect(page.getByTestId("loading")).toBeVisible();
+  // 3. it lands: the redraft league's own format, date, rosters and units; the view kept; marked a market reference
+  await expect(main).toHaveAttribute("data-league", SCRUBS);
+  await expect(main).toHaveAttribute("data-format", scrubs.flavour);
+  await expect(page.getByTestId("dynasty-reference")).toContainText(`${scrubs.league_name} is a redraft league`);
+  await expect(page.getByTestId("dynasty-format-1qb")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("dynasty-override")).toHaveCount(0);
+  await expect(page.getByTestId("dynasty-format-date")).toContainText(`values of ${scrubs.source.date_words}`);
+  await expect(page).toHaveURL(/view=rosters/);
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(10);
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]')).toContainText(scrubs.you.team_name);
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-players")).toHaveText(n(scrubs.you.total));
+  // 4. a superflex override here, then back to the dynasty league (slow): superflex there is the league's own, unmarked
+  await page.getByTestId("dynasty-format-sf").click();
+  await expect(page.getByTestId("dynasty-override")).toHaveText("Manual format");
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-players")).toHaveText(n(scrubsOver.you.total));
+  await page.getByTestId("dynasty-use-league").click(); // "Use league settings" is the way back
+  await expect(page.getByTestId("dynasty-override")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/flavour=/);
+  await page.getByTestId("dynasty-format-sf").click();
+  await expect(page.getByTestId("dynasty-override")).toHaveText("Manual format");
+  hold[DYNASTY] = 1500;
+  hold[SCRUBS] = 0;
+  await page.getByTestId("pick-league").selectOption(DYNASTY);
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(0);
+  await expect(page.getByTestId("dynasty-reference")).toHaveCount(0);
+  // 5. back and forth before the slow answer lands: the late answer changes nothing
+  await page.getByTestId("pick-league").selectOption(SCRUBS);
+  await expect(main).toHaveAttribute("data-league", SCRUBS);
+  await expect(page.getByTestId("dynasty-override")).toHaveCount(0);
+  await page.waitForTimeout(2000);
+  await expect(main).toHaveAttribute("data-league", SCRUBS);
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-players")).toHaveText(n(scrubs.you.total));
+  // 6. and the switch itself: the dynasty league in its own superflex, its twelve rosters, no reference mark
+  await page.getByTestId("pick-league").selectOption(DYNASTY);
+  await expect(main).toHaveAttribute("data-league", DYNASTY);
+  await expect(main).toHaveAttribute("data-format", "sf");
+  await expect(page).not.toHaveURL(/flavour=/);
+  await expect(page.getByTestId("dynasty-override")).toHaveCount(0);
+  await expect(page.getByTestId("dynasty-reference")).toHaveCount(0);
+  await expect(page.getByTestId("dyn-roster")).toHaveCount(12);
+  await expect(page.locator('[data-testid="dyn-roster"][data-you]').getByTestId("dyn-roster-players")).toHaveText(n(house.you.total));
+  await expect(page.getByTestId("dynasty-views-balance")).toBeVisible(); // the dynasty views are back
 });
 // ---- end DY-3
 

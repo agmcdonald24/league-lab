@@ -12,7 +12,7 @@
   // * The scoring basis (standardized half-PPR, whatever the league on screen scores) and the caveats that matter sit
   //   beside the sort; the formula and the sources are folded. The list grows a page at a time.
   // * The watchlist is this device's, one per class (localStorage): the account watchlist holds NFL players only.
-  import { prospectsPath, type Prospect, type Prospects } from "../lib/api";
+  import { dynastyCapitalPath, prospectsPath, type DynastyCapital, type Prospect, type Prospects } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { isRef } from "../lib/refleague";
   import { Remote } from "../lib/remote.svelte";
@@ -25,7 +25,13 @@
   import ScreenHead from "../components/ScreenHead.svelte";
   import StatTile from "../components/StatTile.svelte";
 
-  let { league, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
+  let { league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
+  // ---- the capital I own (GET /api/dynasty/capital: the viewer's unspent picks from the league's pick inventory). The
+  // prospect list itself stays the same for every league; an answer is used only when it is for the league on screen.
+  const cap = new Remote<DynastyCapital & { league_id?: string }>();
+  const capPath = $derived(!isRef(league) && team !== null ? dynastyCapitalPath(league, team) : null);
+  $effect(() => cap.load(capPath, onauth));
+  const capital = $derived(capPath !== null && cap.data?.available ? cap.data : null);
 
   const param = (k: string) => route.current.params.get(k);
   const oneOf = <T extends string>(k: string, keys: readonly T[], fallback: T): T => (keys.includes(param(k) as T) ? (param(k) as T) : fallback);
@@ -289,6 +295,19 @@
       <!-- no league open: the research is the same; one invitation, nothing else changes -->
       <p class="rounded-lg border border-line bg-surface p-inset text-sm text-ink-2" data-testid="prospects-invite">
         This is the same for every league. <a class="ll-link" href="/leagues" data-testid="invite-open">Open your league</a> to see the rookie picks you own beside it.
+      </p>
+    {:else if capital}
+      {@const mine = capital.picks.filter((p) => p.season === d.class_year)}
+      <p class="rounded-lg border border-line bg-surface p-inset text-sm text-ink-2" data-testid="prospects-capital" data-available="true">
+        <span class="font-semibold text-ink">Your {d.class_year} picks: {mine.length ? mine.length : "none"}.</span>
+        {#if mine.length}
+          {mine.map((p) => (p.slot !== null ? p.label : `${p.label}${p.traded ? "" : ", your own"}`)).join(" · ")}.
+          {capital.next_draft?.season === d.class_year && capital.next_draft.order !== "confirmed" ? "The draft order is not set yet, so no slot is shown." : ""}
+        {:else}
+          You hold no unspent pick in the {d.class_year} draft{capital.league_type === "redraft" ? " (a redraft league holds no future picks)" : ""}.
+        {/if}
+        {capital.ownership_words}
+        <a class="ll-link" href={`/dynasty?league=${encodeURIComponent(league)}&team=${team}&view=picks`} data-testid="prospects-capital-link">Pick inventory</a>
       </p>
     {:else if d.capital && !d.capital.available}
       <!-- the hook for "prospects for the capital I own": unavailable, with the reason, until a pick inventory exists -->

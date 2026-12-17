@@ -3526,13 +3526,160 @@ export interface PickInventory {
   rosters: PickRoster[];
   coverage?: { traded_rows: number; traded_rows_spent: number; traded_rows_unknown_roster: number; slots: Record<string, "confirmed" | "unresolved">; priced?: number; unpriced?: number; exercised_read?: number };
   price_words?: Record<PickPrice["status"], string>;
+  next_draft?: { season: number; order: "confirmed" | "unresolved"; prospects_class: number } | null; // the next open draft
+  ownership_words?: string; // "Ownership follows Sleeper's traded-pick records …"
 }
+// ---- the franchise dashboard (api dynasty.py `sheet` / `history` / changes / capital; the rules in
+// src/league_lab/franchise_value.py and value_snapshots.py; docs/DYNASTY.md § 9–10). One valuation date and format per
+// answer. A range (value_min–value_max) is never collapsed to one number; an unpriced asset is counted, never 0.
+export interface SheetPart {
+  value: number;
+  n: number;
+}
+export interface SheetAsset {
+  sleeper_id: string;
+  gsis_id: string | null;
+  name: string;
+  position: "QB" | "RB" | "WR" | "TE";
+  team: string | null;
+  age: number | null;
+  value: number;
+  taxi: boolean;
+  ir: boolean;
+  group: "starter" | "bench" | "taxi";
+  slot: string | null; // the starting slot of the best legal lineup by value
+}
+export interface AgeGroup {
+  weighted_age: number | null; // Σ(value × age) / Σ(value) over priced players with a known age; null: nobody
+  n_used: number; // priced players with a known age
+  n_priced: number;
+  value_used: number;
+  value_priced: number;
+  bands: { key: string; label: string; n: number; value: number; share: number | null }[];
+}
+export interface SheetRoster {
+  roster_id: number;
+  team_name: string | null;
+  players: {
+    value: number;
+    n_valued: number;
+    n_players: number;
+    n_unpriced: number;
+    coverage: number | null;
+    by_position: { position: string; value: number; n: number; share: number | null }[];
+    starters: SheetPart & { slots: { slot: string; sleeper_id: string; name: string; position: string; value: number }[]; empty_slots: string[]; unmodelled_slots: string[] };
+    bench: SheetPart & { n_ir: number };
+    taxi: SheetPart;
+    rank: number; // player-only: always given
+    of: number;
+    top: { name: string; position: string; value: number | null } | null;
+  };
+  picks: { available: boolean; n: number | null; priced: number | null; unpriced: number | null; value_min: number | null; value_max: number | null; complete: boolean; exact: boolean };
+  total: { value_min: number; value_max: number; exact: boolean; includes_picks: boolean; unpriced_players: number; unpriced_picks: number | null };
+  combined_rank: { min: number; max: number } | null; // null: pick coverage is not complete for every roster
+  age: { overall: AgeGroup; by_position: (AgeGroup & { position: string })[] };
+  assets?: SheetAsset[]; // the viewer's row only (you.sheet)
+  unpriced?: { sleeper_id: string; name: string | null; position: string | null }[]; // the viewer's row only
+}
+export interface FranchiseSheet {
+  available: boolean;
+  reason?: string;
+  flavour?: DynastyFlavour;
+  valuation_date?: string | null;
+  starter_words?: string;
+  age_words?: string;
+  age_note?: string;
+  age_bands?: { key: string; label: string }[];
+  positions?: string[];
+  combined_rank?: { available: boolean; reason: string | null; exact?: boolean; unpriced_picks?: number; rosters?: number; words: string };
+  rosters: SheetRoster[];
+}
+export interface DynastyHistory {
+  available: boolean;
+  reason: string | null; // "no_store": nothing is being recorded here yet
+  state: "none" | "first" | "ready";
+  recording_started?: string | null;
+  snapshots: { date: string; last_seen: string | null; flavour: DynastyFlavour; scale: string; scrape_date: string | null; comparable: boolean }[];
+  dates?: string[]; // the snapshot days comparable in the format on screen
+  words: string;
+  never_words?: string;
+}
+export interface ValueRange {
+  min: number | null;
+  max: number | null;
+}
+export interface DynastyChanges {
+  available: boolean;
+  reason: string | null;
+  words?: string;
+  league_id?: string;
+  flavour?: DynastyFlavour;
+  flavour_words?: string;
+  dates?: string[];
+  state?: "none" | "first" | "ready";
+  recording_started?: string | null;
+  never_words?: string;
+  roster_id?: number;
+  team_name?: string | null;
+  from?: string;
+  to?: string;
+  scrape_from?: string | null;
+  scrape_to?: string | null;
+  player_value?: { from: number; to: number; change: number };
+  capital?: { from: ValueRange; to: ValueRange } | null;
+  rank?: { from: number | null; to: number | null };
+  combined_rank?: { from: ValueRange; to: ValueRange };
+  retained?: { n: number; change: number; rows: { id: string; name: string | null; position: string | null; from: number; to: number; change: number }[] };
+  incoming?: { n: number; value: number; unpriced: number; rows: { id: string; name: string | null; position: string | null; value: number | null }[] };
+  outgoing?: { n: number; value: number; unpriced: number; rows: { id: string; name: string | null; position: string | null; value: number | null; now_roster_id: number | null }[] };
+  conversions?: { n: number; value: number; rows: { key: string; label: string | null; pick: ValueRange; pick_status: string | null; id: string; name: string | null; position: string | null; value: number | null }[] };
+  picks_retained?: { n: number; rows: { key: string; label: string | null; from: ValueRange; to: ValueRange; change: number | null }[] };
+  picks_incoming?: { n: number; rows: { key: string; label: string | null; price: ValueRange; status: string | null }[] };
+  picks_outgoing?: { n: number; rows: { key: string; label: string | null; price: ValueRange; status: string | null; exercised: boolean }[] };
+  coverage?: {
+    gained: { kind: "player" | "pick"; id?: string; key?: string; name?: string | null; label?: string | null; value?: number; price?: ValueRange }[];
+    lost: { kind: "player" | "pick"; id?: string; key?: string; name?: string | null; label?: string | null; value?: number; price?: ValueRange }[];
+    player_value_gained: number;
+    player_value_lost: number;
+    valued_from: number;
+    valued_to: number;
+    players_from: number;
+    players_to: number;
+  };
+  reconciles?: boolean;
+}
+export interface DynastyCapital {
+  available: boolean;
+  reason: string | null;
+  words: string | null;
+  league_type?: "redraft" | "keeper" | "dynasty" | null;
+  next_draft?: { season: number; order: "confirmed" | "unresolved"; prospects_class: number } | null;
+  picks: OwnedPick[];
+  ownership_words?: string;
+  flavour_words?: string;
+  source?: DynastySource;
+}
+export const dynastyChangesPath = (league: string, team: number, flavour: DynastyFlavour | null, from: string | null, to: string | null) => {
+  const q = new URLSearchParams({ league, team: String(team) });
+  if (flavour) q.set("flavour", flavour);
+  if (from) q.set("from", from);
+  if (to) q.set("to", to);
+  return `/api/dynasty/changes?${q.toString()}`;
+};
+export const dynastyCapitalPath = (league: string, team: number) => `/api/dynasty/capital?league=${encodeURIComponent(league)}&team=${team}`;
 export interface Dynasty {
   available: boolean;
   reason?: "no_values";
   words?: string;
   league_id: string;
   league_name?: string;
+  league_type?: "redraft" | "keeper" | "dynasty" | null; // null: not known (a reference key)
+  market_reference?: boolean; // a redraft league: the values are a market reference, not advice for this league
+  reference_words?: string | null;
+  flavour_override?: boolean; // the format asked for is not the league's own
+  scale?: { name: string; max_shown: number | null; min_shown: number | null; upper_bound: null; words: string };
+  sheet?: FranchiseSheet;
+  history?: DynastyHistory;
   flavour?: DynastyFlavour;
   flavour_words?: string;
   league_flavour?: DynastyFlavour;
@@ -3545,7 +3692,7 @@ export interface Dynasty {
   picks?: DynastyPick[];
   unmapped?: number;
   source: DynastySource;
-  you?: (DynastyRoster & { of: number; players: DynastyRow[] }) | null;
+  you?: (DynastyRoster & { of: number; players: DynastyRow[]; sheet?: SheetRoster | null }) | null;
   pick_inventory?: PickInventory; // who holds which unspent pick (Sleeper leagues); `picks` above is the price list
 }
 export interface PlayerCard {

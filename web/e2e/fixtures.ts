@@ -103,7 +103,14 @@ export async function serveFixtures(context: BrowserContext, opts: { gate?: bool
     else if (p === "/api/record") body = file(`record_${q.get("league")}.json`);
     else if (p === "/api/about") body = file(`about_${q.get("league")}.json`); // H1 (Wave H)
     else if (p === "/api/draft-intel") body = file(`draft-intel_${q.get("league")}.json`); // ---- DY-1: the draft history
-    else if (p === "/api/dynasty") body = file(`dynasty_${q.get("league")}.json`); // ---- DY-3: the values (one flavour recorded)
+    else if (p === "/api/dynasty") {
+      // ---- DY-3: the values in the league's own format; `dynasty_<league>_<format>.json` when an override is recorded,
+      // and `dynasty_history_<league>.json` (the snapshots recorded so far) merged in as `history` when there is one
+      body = (q.get("flavour") ? file(`dynasty_${q.get("league")}_${q.get("flavour")}.json`) : null) ?? file(`dynasty_${q.get("league")}.json`);
+      const hist = q.get("flavour") ? null : file(`dynasty_history_${q.get("league")}.json`);
+      if (body !== null && hist !== null) body = JSON.stringify({ ...(JSON.parse(body) as object), history: JSON.parse(hist) as object });
+    } else if (p === "/api/dynasty/changes") body = file(`dynasty_changes_${q.get("league")}.json`);
+    else if (p === "/api/dynasty/capital") body = file(`dynasty_capital_${q.get("league")}.json`);
     else if (p === "/api/rookies") body = file(`rookies_${q.get("league")}.json`); // ---- DY-5: the rookie board
     else if (p === "/api/prospects") body = file("prospects.json"); // ---- DY-7: our prospect board (one class recorded)
     else if (p === "/api/recap") body = file(`recap_${q.get("league")}.json`); // ---- DY-2: the season recap

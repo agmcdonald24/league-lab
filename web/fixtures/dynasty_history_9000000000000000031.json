@@ -1,0 +1,30 @@
+{
+ "available": true,
+ "reason": null,
+ "state": "ready",
+ "recording_started": "2026-12-10",
+ "snapshots": [
+  {
+   "date": "2026-12-10",
+   "last_seen": "2026-12-10",
+   "flavour": "sf",
+   "scale": "dynastyprocess-values-1",
+   "scrape_date": "2026-12-11",
+   "comparable": true
+  },
+  {
+   "date": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "flavour": "sf",
+   "scale": "dynastyprocess-values-1",
+   "scrape_date": "2026-12-18",
+   "comparable": true
+  }
+ ],
+ "dates": [
+  "2026-12-10",
+  "2026-12-17"
+ ],
+ "words": "2 snapshots in this format, the first on 10 Dec 2026.",
+ "never_words": "Past prices are never rebuilt from today's values: only recorded snapshots are compared."
+}
