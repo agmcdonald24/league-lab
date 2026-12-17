@@ -1,0 +1,267 @@
+{
+ "available": true,
+ "reason": null,
+ "words": null,
+ "league_type": "dynasty",
+ "next_draft": {
+  "season": 2027,
+  "order": "unresolved",
+  "prospects_class": 2027
+ },
+ "picks": [
+  {
+   "key": "2027-1-1",
+   "season": 2027,
+   "round": 1,
+   "original_roster_id": 1,
+   "owner_roster_id": 1,
+   "previous_owner_roster_id": null,
+   "traded": false,
+   "slot": null,
+   "slot_status": "unresolved",
+   "pick_no": null,
+   "draft_id": null,
+   "draft_status": null,
+   "status": "unspent",
+   "provider": {
+    "provider": "sleeper",
+    "league_id": "9000000000000000031",
+    "draft_id": null
+   },
+   "label": "2027 1st (Aces's)",
+   "original_team": "Aces",
+   "owner_team": "Aces",
+   "price": {
+    "status": "range",
+    "value": null,
+    "min": 1210,
+    "max": 5428,
+    "labels": [
+     "2027 Late 1st",
+     "2027 Early 1st"
+    ],
+    "flavour": "sf"
+   },
+   "yours": true
+  },
+  {
+   "key": "2027-1-3",
+   "season": 2027,
+   "round": 1,
+   "original_roster_id": 3,
+   "owner_roster_id": 1,
+   "previous_owner_roster_id": 3,
+   "traded": true,
+   "slot": null,
+   "slot_status": "unresolved",
+   "pick_no": null,
+   "draft_id": null,
+   "draft_status": null,
+   "status": "unspent",
+   "provider": {
+    "provider": "sleeper",
+    "league_id": "9000000000000000031",
+    "draft_id": null
+   },
+   "label": "2027 1st (Comets's)",
+   "original_team": "Comets",
+   "owner_team": "Aces",
+   "price": {
+    "status": "range",
+    "value": null,
+    "min": 1210,
+    "max": 5428,
+    "labels": [
+     "2027 Late 1st",
+     "2027 Early 1st"
+    ],
+    "flavour": "sf"
+   },
+   "yours": true
+  },
+  {
+   "key": "2027-1-4",
+   "season": 2027,
+   "round": 1,
+   "original_roster_id": 4,
+   "owner_roster_id": 1,
+   "previous_owner_roster_id": 4,
+   "traded": true,
+   "slot": null,
+   "slot_status": "unresolved",
+   "pick_no": null,
+   "draft_id": null,
+   "draft_status": null,
+   "status": "unspent",
+   "provider": {
+    "provider": "sleeper",
+    "league_id": "9000000000000000031",
+    "draft_id": null
+   },
+   "label": "2027 1st (Dynamo's)",
+   "original_team": "Dynamo",
+   "owner_team": "Aces",
+   "price": {
+    "status": "range",
+    "value": null,
+    "min": 1210,
+    "max": 5428,
+    "labels": [
+     "2027 Late 1st",
+     "2027 Early 1st"
+    ],
+    "flavour": "sf"
+   },
+   "yours": true
+  },
+  {
+   "key": "2027-2-1",
+   "season": 2027,
+   "round": 2,
+   "original_roster_id": 1,
+   "owner_roster_id": 1,
+   "previous_owner_roster_id": null,
+   "traded": false,
+   "slot": null,
+   "slot_status": "unresolved",
+   "pick_no": null,
+   "draft_id": null,
+   "draft_status": null,
+   "status": "unspent",
+   "provider": {
+    "provider": "sleeper",
+    "league_id": "9000000000000000031",
+    "draft_id": null
+   },
+   "label": "2027 2nd (Aces's)",
+   "original_team": "Aces",
+   "owner_team": "Aces",
+   "price": {
+    "status": "range",
+    "value": null,
+    "min": 182,
+    "max": 615,
+    "labels": [
+     "2027 Late 2nd",
+     "2027 Early 2nd"
+    ],
+    "flavour": "sf"
+   },
+   "yours": true
+  },
+  {
+   "key": "2027-3-1",
+   "season": 2027,
+   "round": 3,
+   "original_roster_id": 1,
+   "owner_roster_id": 1,
+   "previous_owner_roster_id": null,
+   "traded": false,
+   "slot": null,
+   "slot_status": "unresolved",
+   "pick_no": null,
+   "draft_id": null,
+   "draft_status": null,
+   "status": "unspent",
+   "provider": {
+    "provider": "sleeper",
+    "league_id": "9000000000000000031",
+    "draft_id": null
+   },
+   "label": "2027 3rd (Aces's)",
+   "original_team": "Aces",
+   "owner_team": "Aces",
+   "price": {
+    "status": "range",
+    "value": null,
+    "min": 41,
+    "max": 106,
+    "labels": [
+     "2027 Late 3rd",
+     "2027 Early 3rd"
+    ],
+    "flavour": "sf"
+   },
+   "yours": true
+  },
+  {
+   "key": "2028-2-1",
+   "season": 2028,
+   "round": 2,
+   "original_roster_id": 1,
+   "owner_roster_id": 1,
+   "previous_owner_roster_id": null,
+   "traded": false,
+   "slot": null,
+   "slot_status": "unresolved",
+   "pick_no": null,
+   "draft_id": null,
+   "draft_status": null,
+   "status": "unspent",
+   "provider": {
+    "provider": "sleeper",
+    "league_id": "9000000000000000031",
+    "draft_id": null
+   },
+   "label": "2028 2nd (Aces's)",
+   "original_team": "Aces",
+   "owner_team": "Aces",
+   "price": {
+    "status": "round",
+    "value": 266,
+    "min": 266,
+    "max": 266,
+    "labels": [
+     "2028 2nd"
+    ],
+    "flavour": "sf"
+   },
+   "yours": true
+  },
+  {
+   "key": "2028-3-1",
+   "season": 2028,
+   "round": 3,
+   "original_roster_id": 1,
+   "owner_roster_id": 1,
+   "previous_owner_roster_id": null,
+   "traded": false,
+   "slot": null,
+   "slot_status": "unresolved",
+   "pick_no": null,
+   "draft_id": null,
+   "draft_status": null,
+   "status": "unspent",
+   "provider": {
+    "provider": "sleeper",
+    "league_id": "9000000000000000031",
+    "draft_id": null
+   },
+   "label": "2028 3rd (Aces's)",
+   "original_team": "Aces",
+   "owner_team": "Aces",
+   "price": {
+    "status": "round",
+    "value": 53,
+    "min": 53,
+    "max": 53,
+    "labels": [
+     "2028 3rd"
+    ],
+    "flavour": "sf"
+   },
+   "yours": true
+  }
+ ],
+ "ownership_words": "Ownership follows Sleeper's traded-pick records: a pick is with its original team unless Sleeper lists a trade. A slot is shown only when the draft's order is set on Sleeper; until then the pick is priced as the range the source gives its round.",
+ "flavour": "sf",
+ "flavour_words": "superflex",
+ "source": {
+  "name": "DynastyProcess",
+  "url": "https://github.com/DynastyProcess/data",
+  "derived_from": "FantasyPros dynasty expert consensus ranks",
+  "licence": "GPL-3.0 (the repository's LICENSE)",
+  "scrape_date": "2026-12-11",
+  "date_words": "11 Dec 2026"
+ }
+}

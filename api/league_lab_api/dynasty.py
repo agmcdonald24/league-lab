@@ -8,6 +8,16 @@ a Sleeper id through FantasyPros's id in the id table — never a name), the ros
 source's numbers, not ours), the draft picks' values, and the source with its scrape date. A reference key
 (``ref:half.sf``) answers the list in its shape with no owners. No value file: ``available: false``.
 
+The franchise dashboard (docs/DYNASTY.md § 7–8) rides on the same answer, all of it in the ONE format and on the ONE
+date the answer names: ``league_type`` (a redraft league's answer is a ``market_reference``), ``flavour_override``
+(the reader asked for another format than the league's), ``scale`` (the source's value, no ceiling assumed),
+``pick_inventory`` (who holds which unspent pick; ``next_draft``), ``sheet`` (every roster's balance sheet:
+``league_lab.franchise_value``; the viewer's whole row with its assets on ``you.sheet``) and ``history`` (the
+snapshots recorded so far). ``GET /api/dynasty/changes?league=&team=&from=&to=`` compares two recorded snapshots for
+one roster; ``GET /api/dynasty/capital?league=&team=`` is the viewer's unspent picks alone (the Prospects screen).
+The wire keeps the word ``flavour`` (the trade calculators, the recap and the rookie board read it); the screens say
+"valuation format".
+
 The card (``/api/player/{gsis}``) carries ``dynasty``: both flavours' numbers and one sentence, or None.
 
 Nothing here is a projection of ours: every number is the source's, named on every answer. Cached ten minutes per
@@ -17,21 +27,24 @@ Nothing here is a projection of ours: every number is the source's, named on eve
 from __future__ import annotations
 
 import copy
+import json
+import logging
 import time
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Query, Response
 from league_lab import anyleague as A
-from league_lab import draft_class as DC
 from league_lab import dynasty_values as DV
+from league_lab import franchise_value as FV
 from league_lab import memo, platforms
-from league_lab import pick_inventory as PKI
+from league_lab import value_snapshots as VS
 
+from . import db, refleague
 from . import decisions as D
-from . import refleague
 from .main import _json
 from .myweek import NotFound
 
 router = APIRouter()
+log = logging.getLogger("league_lab_api.dynasty")
 PATH = "/api/dynasty"
 _cache = memo.region("dynasty", ttl=600, max_entries=256)
 POSITIONS = ("ALL",) + DV.POSITIONS
@@ -80,75 +93,119 @@ def _source(t: DV.ValueTable) -> dict:
 PICKS_PROVIDER_WORDS = "Pick ownership is read from Sleeper leagues only for now."
 PICKS_REFERENCE_WORDS = "A reference league has no teams, so no picks to own."
 PICKS_UNREAD_WORDS = "Sleeper did not answer for this league's traded picks, so pick ownership is not shown."
-PRICE_WORDS = {"exact": "the source's value for this slot", "tier": "the source's value for this third of the round",
-               "range": "the lowest and highest value the source gives this round: the slot is not confirmed",
-               "round": "the source's value for the round as a whole", "unpriced": "the source lists no value for this pick"}
+PRICE_WORDS = FV.PRICE_WORDS
+OWNERSHIP_WORDS = ("Ownership follows Sleeper's traded-pick records: a pick is with its original team unless Sleeper lists "
+                   "a trade. A slot is shown only when the draft's order is set on Sleeper; until then the pick is priced "
+                   "as the range the source gives its round.")
+LEAGUE_TYPES = {0: "redraft", 1: "keeper", 2: "dynasty"}
+REFERENCE_WORDS = ("{name} is a {kind} league, so this is a market reference: what the dynasty market pays for each "
+                   "player, not advice for this league.")
 
 
-def pick_inventory(league: str, lg: dict, rosters: list[dict], names: dict[int, dict], fl: str, t: DV.ValueTable) -> dict:
-    """``{available, reason, words, seasons, rounds, rounds_source, first_unspent_season, flavour, picks, rosters,
-    coverage, price_words}``. A pick: ``pick_inventory.inventory``'s row plus ``label``, ``original_team``,
-    ``owner_team``, ``price`` (``pick_inventory.price``: exact | tier | range | round | unpriced — never 0) and
-    ``yours`` (False here; ``answer`` marks the viewer's). A roster: what it holds, with the priced subtotal as a
-    ``value_min``–``value_max`` range over the picks the source prices and the count it does not (``complete``:
-    none unpriced)."""
+def league_type(lg: dict | None) -> str | None:
+    """redraft | keeper | dynasty from the league's own ``settings.type`` (Sleeper's 0 / 1 / 2); None when not known
+    (a reference key, a provider that does not say)."""
+    if not lg:
+        return None
+    try:
+        return LEAGUE_TYPES.get(int((lg.get("settings") or {}).get("type")))
+    except (TypeError, ValueError):
+        return None
+
+
+def pick_inventory(league: str, lg: dict, rosters: list[dict], names: dict[int, dict], fl: str, t: DV.ValueTable,
+                   *, raw: dict | None = None) -> dict:
+    """``{available, reason, words, seasons, rounds, rounds_source, first_unspent_season, next_draft, flavour, picks,
+    rosters, coverage, price_words, ownership_words}``. A pick: ``pick_inventory.inventory``'s row plus ``label``,
+    ``original_team``, ``owner_team``, ``price`` (``pick_inventory.price``: exact | tier | range | round | unpriced —
+    never 0) and ``yours`` (False here; ``answer`` marks the viewer's). A roster: what it holds, with the priced
+    subtotal as a ``value_min``–``value_max`` range over the picks the source prices and the count it does not
+    (``complete``: none unpriced). ``next_draft``: the first season with an unspent pick — the next open draft."""
     if platforms.provider_of(league) != "sleeper":
         return {"available": False, "reason": "provider", "words": PICKS_PROVIDER_WORDS, "picks": [], "rosters": []}
     try:
-        cl = A.sleeper().serving(league)
-        lid = A.check_id(league)
-        traded = cl.traded_picks(lid)
-        drafts, picks_by = [], {}
-        for d in cl.drafts(lid):
-            did = str(d.get("draft_id") or "")
-            if not did:
-                continue
-            drafts.append({**d, **(cl.draft(did) or {})})          # the single-draft call adds the order by roster
-            picks_by[did] = cl.draft_picks(did)
+        inv = raw if raw is not None else FV.raw_inventory(A.sleeper().serving(league), A.check_id(league), lg, rosters)
     except (A.SleeperUnavailable, A.SleeperBusy, A.LeagueNotFound, AttributeError, ValueError):
         return {"available": False, "reason": "unread", "words": PICKS_UNREAD_WORDS, "picks": [], "rosters": []}
-    classes = DC.classify_chain([{"league": lg, "drafts": drafts, "picks": picks_by}])
-    rookie = [d for d in drafts if classes.get(str(d.get("draft_id")), {}).get("kind") == "rookie"]
-    rookie_rounds = max((int((d.get("settings") or {}).get("rounds") or 0) for d in rookie), default=0) or None
-    inv = PKI.inventory(lg, rosters, traded, drafts, picks_by, rookie_rounds=rookie_rounds)
     if not inv["available"]:
         return {"available": False, "reason": inv["reason"], "words": inv["words"], "picks": [], "rosters": [],
                 "coverage": inv["coverage"]}
     team = {rid: (n.get("team_name") or f"Team {rid}") for rid, n in names.items()}
-    out_picks = []
-    per: dict[int, dict] = {int(r["roster_id"]): {"roster_id": int(r["roster_id"]), "team_name": team.get(int(r["roster_id"])),
-                                                   "n": 0, "own": 0, "acquired": 0, "traded_away": 0, "priced": 0,
-                                                   "unpriced": 0, "value_min": None, "value_max": None, "keys": []}
-                            for r in rosters}
-    for p in inv["picks"]:
-        pr = PKI.price(p, t.picks, fl, teams=len(rosters))
-        out_picks.append({**p, "label": PKI.label(p, team), "original_team": team.get(p["original_roster_id"]),
-                          "owner_team": team.get(p["owner_roster_id"]), "price": pr, "yours": False})
-        x = per.get(p["owner_roster_id"])
-        if x is None:
-            continue
-        x["n"] += 1
-        x["keys"].append(p["key"])
-        x["acquired" if p["traded"] else "own"] += 1
-        if pr["status"] == "unpriced":
-            x["unpriced"] += 1
-        else:
-            x["priced"] += 1
-            x["value_min"] = (x["value_min"] or 0) + pr["min"]
-            x["value_max"] = (x["value_max"] or 0) + pr["max"]
-    for rid, keys in inv["traded_away"].items():
-        if rid in per:
-            per[rid]["traded_away"] = len(keys)
-    for x in per.values():
-        x["complete"] = x["unpriced"] == 0
+    priced = FV.priced_inventory(inv, t.picks, fl, team, [int(r["roster_id"]) for r in rosters])
+    seasons = sorted({p["season"] for p in priced["picks"]})
+    nxt = seasons[0] if seasons else None
     return {"available": True, "reason": None, "words": inv["words"], "seasons": inv["seasons"], "rounds": inv["rounds"],
-            "rounds_source": inv["rounds_source"], "first_unspent_season": inv["first_unspent_season"], "flavour": fl,
-            "picks": out_picks, "rosters": sorted(per.values(), key=lambda x: x["roster_id"]),
-            "coverage": {**inv["coverage"], "priced": sum(1 for p in out_picks if p["price"]["status"] != "unpriced"),
-                         "unpriced": sum(1 for p in out_picks if p["price"]["status"] == "unpriced"),
-                         "exercised_read": len(inv["exercised"])},
-            "price_words": PRICE_WORDS}
+            "rounds_source": inv["rounds_source"], "first_unspent_season": inv["first_unspent_season"],
+            "next_draft": ({"season": nxt, "order": inv["coverage"]["slots"].get(str(nxt), "unresolved"),
+                            "prospects_class": nxt} if nxt is not None else None),
+            "flavour": fl, "picks": priced["picks"], "rosters": priced["rosters"], "coverage": priced["coverage"],
+            "price_words": PRICE_WORDS, "ownership_words": OWNERSHIP_WORDS}
 # ---- end the pick inventory
+
+
+# ---- the franchise balance sheet (league_lab.franchise_value; docs/DYNASTY.md § 7): players + unspent picks at one
+# date and format. ``sheet`` on the answer carries every roster without its asset list; ``you`` carries the viewer's
+# row whole (``you.sheet``).
+def _slim(row: dict) -> dict:
+    return {**{k: v for k, v in row.items() if k != "assets"},
+            "players": {k: v for k, v in row["players"].items() if k != "unpriced_ids"}}
+
+
+def assemble(league: str, lg: dict | None, rosters: list[dict], names: dict[int, dict], league_flavour: str, name: str,
+             reason: str, flavour: str | None, position: str | None, t: DV.ValueTable, *, raw_inv: dict | None = None) -> dict:
+    """The whole answer from what was read (``build`` reads for the API; the nightly recorder hands in its own reads).
+    ``_full``: the sheet with every roster's assets and the inventory's selections — kept off the wire."""
+    fl = _flavour(flavour, league_flavour)
+    pos = _position(position)
+    owner: dict[str, int] = {}
+    for r in rosters:
+        for p in r.get("players") or []:
+            owner.setdefault(str(p), int(r["roster_id"]))
+    rows = []
+    for i, p in enumerate(t.ranked(fl, None if pos == "ALL" else pos), 1):
+        rid = owner.get(p.sleeper_id or "")
+        d = DV.player_dict(p, fl)
+        d.update(rank=i, rostered_by_roster_id=rid, rostered_by_team=names.get(rid, {}).get("team_name") if rid else None,
+                 yours=False)
+        rows.append(d)
+    raw = None
+    if lg is not None and raw_inv is None and platforms.provider_of(league) == "sleeper":
+        try:
+            raw = FV.raw_inventory(A.sleeper().serving(league), A.check_id(league), lg, rosters)
+        except (A.SleeperUnavailable, A.SleeperBusy, A.LeagueNotFound, AttributeError, ValueError):
+            raw = None
+    else:
+        raw = raw_inv
+    if lg is None:
+        inv = {"available": False, "reason": "reference", "words": PICKS_REFERENCE_WORDS, "picks": [], "rosters": []}
+    elif raw is None and platforms.provider_of(league) == "sleeper":
+        inv = {"available": False, "reason": "unread", "words": PICKS_UNREAD_WORDS, "picks": [], "rosters": []}
+    else:
+        inv = pick_inventory(league, lg, rosters, names, fl, t, raw=raw)
+    team = {rid: n.get("team_name") for rid, n in names.items()}
+    full = FV.sheet(lg, rosters, team, t.for_sleeper, fl, inv, valuation_date=t.scrape_date) if rosters else None
+    # the roster totals the screen has always shown: the player subtotal of the sheet (each player once)
+    ranked_rosters = [{"roster_id": x["roster_id"], "team_name": x["team_name"], "total": x["players"]["value"],
+                       "n_valued": x["players"]["n_valued"], "n_players": x["players"]["n_players"],
+                       "top": x["players"]["top"], "rank": x["players"]["rank"]} for x in (full or {}).get("rosters", [])]
+    picks = [dict(DV.pick_dict(p, fl), rank=i) for i, p in enumerate(t.picks_ranked(fl), 1)]
+    kind = league_type(lg)
+    values = [r["value"] for r in rows if r["value"] is not None]
+    return {"available": True, "league_id": league, "league_name": name, "league_type": kind,
+            "market_reference": kind == "redraft",
+            "reference_words": REFERENCE_WORDS.format(name=name, kind=kind) if kind == "redraft" else None,
+            "flavour": fl, "flavour_words": DV.FLAVOUR_WORDS[fl], "league_flavour": league_flavour, "flavour_reason": reason,
+            "flavour_override": fl != league_flavour,
+            "scale": {"name": f"{DV.SOURCE['name']} value", "max_shown": max(values, default=None),
+                      "min_shown": min(values, default=None), "upper_bound": None,
+                      "words": f"{DV.SOURCE['name']} value: the source's own number, shown as published. No upper bound is assumed."},
+            "position": pos, "rows": rows, "total": len(rows), "rosters": ranked_rosters, "ownership": bool(rosters),
+            "picks": picks, "unmapped": len(t.unmapped), "source": _source(t), "you": None,
+            "pick_inventory": inv,
+            "sheet": ({**full, "rosters": [_slim(x) for x in full["rosters"]]} if full else
+                      {"available": False, "reason": "reference", "rosters": []}),
+            "_full": {"sheet": full, "exercised": (raw or {}).get("exercised") or [],
+                      "season": int(lg["season"]) if lg and str(lg.get("season") or "").isdigit() else None}}
 
 
 def build(league: str, flavour: str | None, position: str | None) -> dict:
@@ -166,51 +223,46 @@ def build(league: str, flavour: str | None, position: str | None) -> dict:
         lg, rosters, names, league_flavour = _league(league)
         name = str(lg.get("name") or f"League {league}")
         reason = FLAVOUR_REASON[league_flavour]
-    fl = _flavour(flavour, league_flavour)
-    pos = _position(position)
-    owner: dict[str, int] = {}
-    for r in rosters:
-        for p in r.get("players") or []:
-            owner.setdefault(str(p), int(r["roster_id"]))
-    rows = []
-    for i, p in enumerate(t.ranked(fl, None if pos == "ALL" else pos), 1):
-        rid = owner.get(p.sleeper_id or "")
-        d = DV.player_dict(p, fl)
-        d.update(rank=i, rostered_by_roster_id=rid, rostered_by_team=names.get(rid, {}).get("team_name") if rid else None,
-                 yours=False)
-        rows.append(d)
-    totals: dict[int, dict] = {int(r["roster_id"]): {"roster_id": int(r["roster_id"]),
-                                                      "team_name": names.get(int(r["roster_id"]), {}).get("team_name"),
-                                                      "total": 0, "n_valued": 0, "n_players": len(r.get("players") or []),
-                                                      "top": None} for r in rosters}
-    for p in t.ranked(fl):                                  # every position counts toward a roster's total
-        rid = owner.get(p.sleeper_id or "")
-        if rid in totals:
-            tt = totals[rid]
-            tt["total"] += int(p.value(fl) or 0)
-            tt["n_valued"] += 1
-            if tt["top"] is None:
-                tt["top"] = {"name": p.name, "position": p.position, "value": p.value(fl)}
-    ranked_rosters = sorted(totals.values(), key=lambda x: (-x["total"], x["roster_id"]))
-    for i, x in enumerate(ranked_rosters, 1):
-        x["rank"] = i
-    picks = [dict(DV.pick_dict(p, fl), rank=i) for i, p in enumerate(t.picks_ranked(fl), 1)]
-    return {"available": True, "league_id": league, "league_name": name, "flavour": fl,
-            "flavour_words": DV.FLAVOUR_WORDS[fl], "league_flavour": league_flavour, "flavour_reason": reason,
-            "position": pos, "rows": rows, "total": len(rows), "rosters": ranked_rosters, "ownership": bool(rosters),
-            "picks": picks, "unmapped": len(t.unmapped), "source": _source(t), "you": None,
-            "pick_inventory": (pick_inventory(league, lg, rosters, names, fl, t) if lg is not None else
-                               {"available": False, "reason": "reference", "words": PICKS_REFERENCE_WORDS, "picks": [], "rosters": []})}
+    out = assemble(league, lg, rosters, names, league_flavour, name, reason, flavour, position, t)
+    out["history"] = history(league, out["flavour"]) if lg is not None else \
+        {"available": False, "reason": "reference", "state": "none", "snapshots": [], "words": "A reference league has no teams to record."}
+    return out
 
 
-def answer(league: str, flavour: str | None = None, position: str | None = None, team: int | None = None) -> dict:
+_full: dict[tuple, dict] = {}
+
+
+def _unpriced(league: str, ids: list[str]) -> list[dict]:
+    """The viewer's unpriced players with a label from the provider's directory (a label, never a key): ``{sleeper_id,
+    name, position}`` — name and position None when the directory does not answer."""
+    try:
+        directory = A.sleeper().players() or {}
+    except Exception:  # noqa: BLE001 - a label only: the ids and the count stand without it
+        directory = {}
+    out = []
+    for pid in ids:
+        row = directory.get(str(pid)) or {}
+        name = row.get("full_name") or " ".join(x for x in (row.get("first_name"), row.get("last_name")) if x) or None
+        out.append({"sleeper_id": str(pid), "name": name, "position": row.get("position")})
+    return out
+
+
+def _get(league: str, flavour: str | None, position: str | None) -> tuple[dict, dict | None]:
     key = (league.strip().lower(), _flavour(flavour, "league"), _position(position))
     out = _cache.get(key)
     if out is None:
         t0 = time.perf_counter()
         out = build(league, flavour, position)
+        if len(_full) > 256:
+            _full.clear()
+        _full[key] = out.pop("_full", None)
         out["on_demand"] = {"seconds": round(time.perf_counter() - t0, 3)}
         _cache.put(key, out)
+    return out, _full.get(key)
+
+
+def answer(league: str, flavour: str | None = None, position: str | None = None, team: int | None = None) -> dict:
+    out, full = _get(league, flavour, position)
     if team is None or not out.get("available") or not out.get("ownership"):
         if team is not None and out.get("available") and not out.get("ownership"):
             raise NotFound("a reference league has no teams")
@@ -222,7 +274,11 @@ def answer(league: str, flavour: str | None = None, position: str | None = None,
     for r in out["rows"]:
         r["yours"] = r.get("rostered_by_roster_id") == int(team)
     mine = [r for r in out["rows"] if r["yours"]]
-    out["you"] = {**rs[0], "of": len(out["rosters"]), "players": mine[:12]}
+    whole = next((x for x in ((full or {}).get("sheet") or {}).get("rosters", []) if x["roster_id"] == int(team)), None)
+    whole = copy.deepcopy(whole)
+    if whole is not None:
+        whole["unpriced"] = _unpriced(league, whole["players"].get("unpriced_ids") or [])
+    out["you"] = {**rs[0], "of": len(out["rosters"]), "players": mine[:12], "sheet": whole}
     for p in (out.get("pick_inventory") or {}).get("picks") or []:
         p["yours"] = p.get("owner_roster_id") == int(team)
     return out
@@ -303,11 +359,132 @@ def trade_block(league: str, give: list[str], get: list[str], *, by: str = "slee
             "lean": lean, "words": words, "players": players, "unknown": unknown, "source": _source(t)}
 
 
+# ---- dated changes (league_lab.value_snapshots; docs/DYNASTY.md § 8): the snapshots the nightly recorder wrote
+# (scripts/franchise_snapshot.py into franchise.snapshots, scripts/hosted_franchise.sql — the API only reads, with the
+# read-only role). No table, no database: the history says so and every other number still answers. A past price is
+# never rebuilt from today's file: a comparison reads two stored snapshots and nothing else.
+DATES_SQL = """
+select taken_on::text as taken_on, last_seen_on::text as last_seen_on, flavour, scale, scrape_date::text as scrape_date
+  from franchise.snapshots
+ where league_key = %s
+ order by taken_on
+"""
+SNAP_SQL = "select snapshot::text as snapshot from franchise.snapshots where league_key = %s and flavour = %s and taken_on = %s::date"
+STORE_RETRY_S = 600.0
+_store = {"until": 0.0}                 # a failed read is not tried again for ten minutes (no table yet: quiet, quick)
+NO_STORE_WORDS = "Value history is not being recorded here yet, so there is nothing to compare."
+
+
+def _read(sql: str, params: tuple):
+    if time.monotonic() < _store["until"]:
+        return None
+    try:
+        return db.query(sql, params, ttl=300)
+    except Exception as exc:  # noqa: BLE001 - no table, no database, a pool timeout: the history is simply not there
+        _store["until"] = time.monotonic() + STORE_RETRY_S
+        log.info("dynasty: franchise.snapshots is not readable (%s)", str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
+        return None
+
+
+def history(league: str, fl: str) -> dict:
+    """``{available, reason, state: "none" | "first" | "ready", recording_started, snapshots: [{date, last_seen,
+    flavour, scale, scrape_date, comparable}], dates, words, never_words}`` — ``dates``: the snapshot days that can be
+    compared with each other in the format on screen (same format, the current scale)."""
+    df = _read(DATES_SQL, (league.strip().lower(),))
+    if df is None:
+        return {"available": False, "reason": "no_store", "state": "none", "recording_started": None, "snapshots": [],
+                "dates": [], "words": NO_STORE_WORDS, "never_words": VS.NEVER_WORDS}
+    snaps = [{"date": str(r["taken_on"]), "last_seen": str(r["last_seen_on"]) if r.get("last_seen_on") else None,
+              "flavour": r["flavour"], "scale": r["scale"], "scrape_date": str(r["scrape_date"]) if r.get("scrape_date") else None,
+              "comparable": r["flavour"] == fl and r["scale"] == VS.SCALE} for r in df.to_dict("records")]
+    dates = [x["date"] for x in snaps if x["comparable"]]
+    state = "ready" if len(dates) >= 2 else "first" if dates else "none"
+    words = {"ready": f"{len(dates)} snapshots in this format, the first on {_date_words(dates[0])}." if dates else "",
+             "first": VS.FIRST_WORDS.format(date=_date_words(dates[0])) if dates else "",
+             "none": VS.NONE_WORDS}[state]
+    return {"available": True, "reason": None, "state": state, "recording_started": dates[0] if dates else None,
+            "snapshots": snaps, "dates": dates, "words": words, "never_words": VS.NEVER_WORDS}
+
+
+def _snapshot(league: str, fl: str, day: str) -> dict | None:
+    df = _read(SNAP_SQL, (league.strip().lower(), fl, day))
+    if df is None or df.empty:
+        return None
+    return json.loads(df.iloc[0]["snapshot"])
+
+
+def changes(league: str, team: int, date_from: str | None = None, date_to: str | None = None, flavour: str | None = None) -> dict:
+    """The two-date comparison for one roster (``value_snapshots.compare``) between two recorded snapshots in the
+    format on screen: the earliest and the latest by default. Fewer than two: ``available: False`` with the words."""
+    out, _ = _get(league, flavour, None)
+    if not out.get("available"):
+        return {"available": False, "reason": "no_values", "words": out.get("words")}
+    h, fl = out.get("history") or {}, out["flavour"]
+    base = {"league_id": league, "flavour": fl, "flavour_words": out["flavour_words"], "dates": h.get("dates") or [],
+            "state": h.get("state", "none"), "recording_started": h.get("recording_started"), "never_words": VS.NEVER_WORDS}
+    if h.get("state") != "ready":
+        return {**base, "available": False, "reason": h.get("reason") or ("one_snapshot" if h.get("state") == "first" else "no_snapshot"),
+                "words": h.get("words")}
+    dates = base["dates"]
+    a_day = date_from if date_from in dates else dates[0]
+    b_day = date_to if date_to in dates else dates[-1]
+    if a_day >= b_day:
+        return {**base, "available": False, "reason": "order", "words": VS.NOT_COMPARABLE["order"], "from": a_day, "to": b_day}
+    a, b = _snapshot(league, fl, a_day), _snapshot(league, fl, b_day)
+    if a is None or b is None:
+        return {**base, "available": False, "reason": "no_store", "words": NO_STORE_WORDS}
+    return {**base, **VS.compare(a, b, int(team))}
+
+
+def movement(league: str, flavour: str | None = None) -> dict:
+    """Each owned player's price change since the last snapshot taken on an earlier value file, in the league's format
+    (the Rookies screen's ``market.movement``): ``{available, reason, since, by_sleeper}``. Never a rebuilt price."""
+    out, _ = _get(league, flavour, None)
+    h = (out.get("history") or {}) if out.get("available") else {}
+    if not h.get("available"):
+        return {"available": False, "reason": "no_snapshot", "since": None, "by_sleeper": {}}
+    today = (out.get("source") or {}).get("scrape_date") or ""
+    older = [x for x in h["snapshots"] if x["comparable"] and (x["scrape_date"] or "") < today]
+    snap = _snapshot(league, out["flavour"], older[-1]["date"]) if older else None
+    if snap is None:
+        return {"available": False, "reason": "no_snapshot", "since": None, "by_sleeper": {}}
+    now = {r["sleeper_id"]: r["value"] for r in out["rows"] if r.get("sleeper_id")}
+    return {"available": True, "reason": None, "since": snap["taken_on"], "by_sleeper": VS.movement(snap, now)}
+
+
+# ---- the capital a team holds, for the Prospects screen: the viewer's unspent picks, the next open draft first
+def capital(league: str, team: int | None) -> dict:
+    """``{available, reason, words, next_draft, picks: [owned pick], ownership_words}`` from the kept answer."""
+    if refleague.is_reference(league) or team is None:
+        return {"available": False, "reason": "no_team", "words": "Open your league and pick your team to see the picks you own.", "picks": []}
+    out = answer(league, None, None, team)
+    inv = out.get("pick_inventory") or {} if out.get("available") else {}
+    if not inv.get("available"):
+        return {"available": False, "reason": inv.get("reason") or "no_values",
+                "words": inv.get("words") or out.get("words") or PICKS_UNREAD_WORDS, "picks": []}
+    mine = [p for p in inv["picks"] if p["yours"]]
+    return {"available": True, "reason": None, "words": None, "league_type": out.get("league_type"),
+            "next_draft": inv.get("next_draft"), "picks": mine, "ownership_words": inv.get("ownership_words"),
+            "flavour": out["flavour"], "flavour_words": out["flavour_words"], "source": out["source"]}
+
+
 def clear() -> None:
     _cache.clear()
+    _full.clear()
 
 
 @router.get(PATH)
 def dynasty(league: str, response: Response, flavour: str | None = None, position: str | None = None,
             team: int | None = None):
     return _json(answer(league, flavour, position, team), response)
+
+
+@router.get(PATH + "/changes")
+def dynasty_changes(league: str, team: int, response: Response, date_from: str | None = Query(None, alias="from"),
+                    date_to: str | None = Query(None, alias="to"), flavour: str | None = None):
+    return _json(changes(league, team, date_from, date_to, flavour), response)
+
+
+@router.get(PATH + "/capital")
+def dynasty_capital(league: str, response: Response, team: int | None = None):
+    return _json(capital(league, team), response)

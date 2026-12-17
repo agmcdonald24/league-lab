@@ -3,7 +3,8 @@
 Source: ``values.csv`` in the DynastyProcess data repository on GitHub raw (``CSV_URL``), rebuilt weekly from
 FantasyPros' dynasty expert consensus ranks: one row per player (609 in December 2026) and one per draft pick (85),
 columns ``player, pos, team, age, draft_year, ecr_1qb, ecr_2qb, ecr_pos, value_1qb, value_2qb, scrape_date, fp_id``.
-A value is a number on a 0 … 10,000 scale that falls off steeply with the consensus rank (the site's own calculator);
+A value is the source's own number, falling off steeply with the consensus rank (the site's own calculator). It has
+no ceiling we may assume: the December 2026 file's top values are 10,136 and 10,256, so nothing here says "0–10,000";
 ``ecr`` is the consensus rank itself. ``_1qb`` is the one-quarterback flavour, ``_2qb`` the superflex / two-QB one.
 
 * **Identity never goes through a name** (AGENTS.md rule 3): a player row carries FantasyPros's ``fp_id``, and the id
