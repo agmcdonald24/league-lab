@@ -1,7 +1,8 @@
 """DY-7 (Iteration 39): a small, fictional cfbfastR-shaped pair of files for the prospect seed's tests —
 ``rosters_2026.parquet`` (the roster columns the seed reads) and ``player_stats_2026.csv`` (play-level stat rows in the
 real file's shape: the passer and the receiver on a completion row, the rusher on a rush row, the scorer in
-``touchdown_player_id``; a touchdown catch names the passer only, as the real file does). Nothing here is a real
+``touchdown_player_id`` — ONE scorer per play: on a touchdown pass the real file names the passer on some rows and
+the receiver on others, with both ids on the row either way). Nothing here is a real
 player. Run from the repository root: ``uv run python tests/fixtures/cfb/make_cfb_fixtures.py``."""
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 
 # athlete_id, first, last, team, year, position, height, weight
 ROSTER = [
+    ("1005", "Ezra", "Pine", "Lakeside", 3, "TE", 77, 248),          # a transfer, listed on his old roster first
     ("1001", "Avery", "Stone", "Cedar Tech", 4, "QB", 75, 218),
     ("1002", "Beck", "Rowan", "Cedar Tech", 3, "WR", 73, 196),
     ("1003", "Cole", "Marsh", "Cedar Tech", 2, "RB", 70, 205),
@@ -51,9 +53,9 @@ def rows() -> list[dict]:
              reception_yds="15")
         play(g, "Cedar Tech", incompletion_player_id="1001", incompletion_stat="1")
         play(g, "Cedar Tech", incompletion_player_id="1001", incompletion_stat="1")
-        # a touchdown catch: the passer is the scorer on the row, the receiver is not named (the real file's shape)
-        play(g, "Cedar Tech", completion_player_id="1001", completion_yds="9", touchdown_player_id="1001",
-             touchdown_stat="1")
+        # a touchdown pass whose named scorer is the passer: the receiver is on the row all the same
+        play(g, "Cedar Tech", completion_player_id="1001", completion_yds="9", reception_player_id="1002",
+             reception_yds="9", touchdown_player_id="1001", touchdown_stat="1")
         for yds in (6, 4, 31, -2):
             play(g, "Cedar Tech", rush_player_id="1003", rush_yds=str(yds))
         play(g, "Cedar Tech", rush_player_id="1003", rush_yds="3", touchdown_player_id="1003", touchdown_stat="1")
@@ -65,6 +67,9 @@ def rows() -> list[dict]:
         play(g, "Harbor State", rush_player_id="1006", rush_yds="1", touchdown_player_id="1006", touchdown_stat="1")
         play(g, "Harbor State", completion_player_id="1007", completion_yds="22", reception_player_id="1005",
              reception_yds="22", touchdown_player_id="1005", touchdown_stat="1")   # a receiving TD credited to the receiver
+    # a catch lateraled to a back who scores: a touchdown for neither the passer nor the receiver
+    play(3, "Cedar Tech", completion_player_id="1001", completion_yds="5", reception_player_id="1004",
+         reception_yds="5", touchdown_player_id="1003", touchdown_stat="1")
     play(1, "Cedar Tech", interception_thrown_player_id="1001", interception_thrown_stat="1")
     play(2, "Cedar Tech", interception_thrown_player_id="1001", interception_thrown_stat="1")
     return out
