@@ -3665,23 +3665,39 @@ export interface RecapPickup {
   position: string;
   kind: "waiver" | "free_agent";
   bid: number | null;
-  week: number;
-  points_after: number | null;
+  week: number; // the week of his first add by this roster
+  times_added: number;
+  rostered_points_after: number | null; // every point while on the adding roster, bench included
+  weeks_rostered_after: number | null;
+  starts_after: number | null; // null: Sleeper did not carry who started
+  starter_points_after: number | null; // the points that counted in the adding team's lineup
 }
 export interface RecapWaiverRow extends RecapTeam {
   claims: number;
   free_agent_adds: number;
+  adds: number;
   drops: number;
   faab_spent: number;
   biggest_bid: { bid: number; sleeper_player_id: string; player_name: string; week: number } | null;
+  pickups: number;
+  pickups_started: number | null;
+  pickup_starts: number | null;
+  pickup_starter_points: number | null;
+}
+export interface RecapUnavailable {
+  available: false;
+  reason: string;
+  words: string;
 }
 export interface RecapWaivers extends RecapSection {
   rows: RecapWaiverRow[];
   moves?: number;
   biggest_bid?: (RecapWaiverRow["biggest_bid"] & { roster_id: number; team_name: string }) | null;
+  pickups?: RecapPickup[]; // one line per (roster, player), the best return first
   best_pickups?: RecapPickup[];
-  pickups_basis?: "players_points" | "none";
+  pickups_basis?: "starters" | "rostered" | "none";
   most_active?: RecapWaiverRow | null;
+  best_return?: RecapWaiverRow | null;
 }
 export type RecapPosition = "QB" | "RB" | "WR" | "TE" | "K" | "DEF";
 export interface RecapPositionRow extends RecapTeam {
@@ -3695,22 +3711,48 @@ export interface RecapPositionRow extends RecapTeam {
   other: number | null;
   shares: Record<RecapPosition, number | null>;
 }
-export interface RecapPositions extends RecapSection {
-  rows: RecapPositionRow[];
+export interface RecapStarterPoints extends RecapSection {
+  rows: (RecapPositionRow & { points_for: number | null; matches_points_for: boolean | null })[];
   leaders?: Partial<Record<RecapPosition, { roster_id: number; team_name: string; points: number | null }>>;
+  metric?: "starter_points_by_position" | "rostered_points_by_position";
+  unit?: "points";
+  window_words?: string;
 }
-export interface RecapPlayer {
+// a team's MVP: his points in THIS team's starting lineup over the weeks the standings count, and that as a share of
+// the team's points for over the same weeks (null when Sleeper did not carry who started)
+export interface RecapMvpPlayer {
   sleeper_player_id: string;
   player_name: string;
   position: string;
-  points: number | null;
-  share?: number | null;
-  roster_id?: number;
-  team_name?: string | null;
+  starter_points: number | null;
+  starts: number | null;
+  bench_points: number | null;
+  bench_weeks: number | null;
+  rostered_points: number | null;
+  weeks_rostered: number;
+  first_week: number | null;
+  last_week: number | null;
+  league_points: number | null; // while on any roster in this league (not his NFL season total)
+  other_rosters: number;
+  team_points_for: number | null;
+  share: number | null;
+}
+export interface RecapTopPlayer {
+  sleeper_player_id: string;
+  player_name: string;
+  position: string;
+  league_points: number | null;
+  roster_id: number;
+  team_name: string | null;
+  by_roster: { roster_id: number; team_name: string | null; rostered_points: number | null; starter_points: number | null; starts: number | null; weeks_rostered: number }[];
 }
 export interface RecapMvp extends RecapSection {
-  rows: (RecapTeam & { player: RecapPlayer | null })[];
-  top: RecapPlayer[];
+  rows: (RecapTeam & { player: RecapMvpPlayer | null; weeks: number[] })[];
+  top: RecapTopPlayer[];
+  numerator_words?: string;
+  denominator_words?: string;
+  window_words?: string;
+  top_words?: string;
 }
 export interface RecapPick {
   pick_no: number | null;
@@ -3734,6 +3776,7 @@ export interface RecapPick {
   slots: number;
   hit: boolean;
   season: number;
+  by_current_manager?: boolean | null; // false: the roster's current manager did not make this pick
   slot_bucket?: string; // which part of the draft the pick came from (r1a, r1b, r2, ...)
   value_over_slot?: number | null; // value today − the going rate of that bucket in this league (value lens)
 }
@@ -3751,6 +3794,30 @@ export interface RecapDraft {
   steals?: RecapPick[];
   busts?: RecapPick[];
   best?: RecapPick[];
+  hit_top_n?: number | null; // a hit: a top-N place in the class today, N this draft's first-round size
+  class_age_years?: number;
+}
+export interface RecapHitTally {
+  picks: number;
+  hits: number;
+  hit_rate: number | null;
+  r1_picks: number;
+  r1_hits: number;
+  later_picks: number;
+  later_hits: number;
+}
+export interface RecapManagerRecord extends RecapHitTally {
+  user_id: string | null;
+  name: string;
+  seasons: number[]; // the seasons he held the roster
+  current: boolean;
+  classes: number[];
+}
+export interface RecapClassRecord extends RecapHitTally {
+  season: number;
+  class_age_years: number;
+  managers: string[];
+  hit_players: { player_name: string; round: number | null; pick_no: number | null; rank: number }[];
 }
 export interface RecapFranchise {
   roster_id: number;
@@ -3779,8 +3846,19 @@ export interface RecapFranchise {
   worst_pick: RecapPick | null;
   rank: number;
   grade: "A" | "B" | "C" | "D" | "F";
+  by_class?: RecapClassRecord[];
+  by_manager?: RecapManagerRecord[];
+  current_manager?: RecapManagerRecord | null;
+  changed_hands?: boolean;
+  tenures?: { name: string; user_id: string; seasons: number[] }[];
+  later_picks?: number;
+  later_hits?: number;
 }
 export interface RecapRookieDrafts extends RecapSection {
+  applies?: boolean; // false in a redraft league: the section is left out
+  classes?: { season: number; draft_id: string; class_age_years: number; picks: number; hit_top_n: number | null; graded: boolean }[];
+  hit_words?: string;
+  scope_words?: string;
   lens?: "value" | "points";
   lens_words?: string;
   drafts: RecapDraft[];
@@ -3798,32 +3876,183 @@ export interface RecapSlotRate {
   picks: number;
   rate: number;
 }
+export interface RecapTradePlayer {
+  sleeper_player_id: string;
+  player_name: string;
+  position: string;
+  from_roster_id: number | null;
+  starts_since: number | null;
+  starter_points_since: number | null;
+  rostered_points_since: number | null;
+  weeks_rostered_since: number | null;
+  last_week_on_roster: number | null;
+  still_on_roster: boolean | null;
+  dynasty_value?: number | null; // dynasty / keeper leagues only; null = unpriced
+  priced?: boolean;
+}
+// a pick as Sleeper's transaction carries it; `resolution` (the selection it became) is linked by the pick chains
+export interface RecapTradePick {
+  season: string;
+  round: number | null;
+  original_roster_id: number | null;
+  original_team_name: string | null;
+  previous_owner_roster_id: number | null;
+  owner_roster_id: number;
+  label: string;
+  status: "unspent" | "exercised" | "unknown";
+  status_words: string;
+  priced: boolean;
+  market_estimate: { low: number; high: number; basis: string } | null;
+  resolution: unknown | null;
+}
 export interface RecapTradeSide {
   roster_id: number;
   team_name: string;
-  players: { sleeper_player_id: string; player_name: string; position: string }[];
-  picks: { season: string; round: number | null; original_roster_id: number | null }[];
-  points_since: number | null;
-  dynasty_value?: number | null;
-  unvalued?: number;
+  players: RecapTradePlayer[];
+  picks: RecapTradePick[];
+  immediate: { available: boolean; players: number; starts: number | null; starter_points: number | null; rostered_points: number | null; reason: string | null };
+  market:
+    | { available: true; players_value: number | null; priced_players: number; pick_estimate_low: number | null; pick_estimate_high: number | null; unpriced: string[]; complete: boolean }
+    | RecapUnavailable;
+  unspent_picks: RecapTradePick[];
+  unresolved: { kind: string; label: string; words: string }[];
 }
 export interface RecapTrade {
   transaction_id: string;
   week: number;
   created: number | null;
   sides: RecapTradeSide[];
-  hindsight_winner_roster_id: number | null;
-  hindsight_winner_team_name: string | null;
+  complete: boolean; // nothing unresolved on either side
+  unresolved: { kind: string; label: string; words: string; roster_id: number; team_name: string }[];
+  points_basis: "starter_points" | "rostered_points" | null;
+  points_leader_roster_id: number | null;
+  points_leader_team_name: string | null;
+  value_leader_roster_id: number | null;
+  value_leader_team_name: string | null;
+  overall_winner_roster_id: number | null; // never set while anything is unresolved
+  overall_winner_team_name: string | null;
+  verdict_words: string | null;
+  through_week: number | null;
+}
+export interface RecapValuesSource {
+  name: string;
+  url: string;
+  scrape_date: string | null;
+  flavour: string;
 }
 export interface RecapTrades extends RecapSection {
   rows: RecapTrade[];
   n?: number;
+  n_complete?: number;
+  n_open?: number;
   by_team?: { roster_id: number; team_name: string | null; trades: number }[];
+  league_type?: RecapLeagueType;
+  priced?: boolean;
+  values_as_of?: RecapValuesSource | null;
+  replacement_impact?: RecapUnavailable;
+}
+export type RecapLeagueType = "redraft" | "keeper" | "dynasty";
+// a redraft / keeper league's draft this season in hindsight: production apart from what the drafting team used
+export interface RecapDraftReturnPick {
+  pick_no: number | null;
+  round: number | null;
+  roster_id: number | null;
+  team_name: string | null;
+  sleeper_player_id: string;
+  player_name: string;
+  position: string;
+  player_points: number | null; // while on any roster in the league
+  rostered_anywhere: boolean;
+  team_starter_points: number | null; // in the drafting team's lineup
+  team_starts: number | null;
+  team_rostered_points: number | null;
+  team_weeks_rostered: number;
+  last_week_on_team: number | null;
+  round_avg_player_points?: number | null;
+  round_sample?: number;
+  over_round?: number | null;
+}
+export interface RecapDraftReturnManager extends RecapTeam {
+  picks: number;
+  player_points: number | null;
+  team_starter_points: number | null;
+  team_starts: number | null;
+  over_round: number | null;
+  avg_over_round: number | null;
+  best_pick: RecapDraftReturnPick;
+  worst_pick: RecapDraftReturnPick;
+  rank: number;
+}
+export interface RecapDraftReturns extends RecapSection {
+  applies?: boolean; // false in a dynasty league
+  adp?: RecapUnavailable;
+  season?: number | null;
+  rounds?: number;
+  picks?: number;
+  weeks?: number;
+  rows?: RecapDraftReturnPick[];
+  by_round?: { round: number; picks: number; avg_player_points: number | null; avg_team_starter_points: number | null; avg_team_starts: number | null; best: string }[];
+  steals?: RecapDraftReturnPick[];
+  disappointments?: RecapDraftReturnPick[];
+  late_round_starters?: RecapDraftReturnPick[] | null; // null: who started is not known
+  late_round_from?: number;
+  regular_starter_weeks?: number;
+  by_manager?: RecapDraftReturnManager[];
+  baseline_words?: string;
+  production_words?: string;
+  used_words?: string;
+  late_words?: string;
+}
+// the selected team's season, from the league's sections (`team` given)
+export interface RecapStory {
+  roster_id: number;
+  team_name: string;
+  manager_name: string | null;
+  league_type: RecapLeagueType;
+  finish: number;
+  teams: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  points_for: number | null;
+  all_play_wins: number;
+  all_play_losses: number;
+  all_play_ties: number;
+  luck_wins: number | null;
+  adds: {
+    adds: number;
+    claims: number;
+    free_agent_adds: number;
+    faab_spent: number;
+    basis: "starters" | "rostered" | "none";
+    pickups: number;
+    pickups_started: number | null;
+    pickup_starts: number | null;
+    pickup_starter_points: number | null;
+    rows: RecapPickup[];
+    replacement_impact: RecapUnavailable;
+  };
+  trades: {
+    involved: number;
+    league: number;
+    transaction_ids: string[];
+    picks_acquired: (RecapTradePick & { week: number; transaction_id: string })[];
+    picks_sent: (RecapTradePick & { week: number; transaction_id: string; to_team_name: string })[];
+    players_acquired: number;
+  };
+  points_used: ({ available: true; basis: string; total: number | null; points_for: number | null } & Record<RecapPosition, number | null>) | { available: false; reason: string };
+  mvp: RecapMvpPlayer | null;
+  draft:
+    | { kind: "redraft"; rank: number; of: number; picks: number; over_round: number | null; team_starter_points: number | null; best_pick: RecapDraftReturnPick; worst_pick: RecapDraftReturnPick }
+    | { kind: "rookie"; rank: number; of: number; grade: string; picks: number; hits: number; changed_hands?: boolean; current_manager?: RecapManagerRecord | null; by_class?: RecapClassRecord[] }
+    | null;
+  words: string;
 }
 export interface RecapShame extends RecapSection {
   worst_week?: RecapGame;
   heaviest_loss?: RecapGame | null;
   robbed?: RecapGame | null;
+  robbed_rows?: RecapGame[];
   luckiest_win?: RecapGame | null;
   bench?: RecapSection & { rows?: { roster_id: number; team_name: string | null; left_on_bench: number }[] };
 }
@@ -3866,10 +4095,14 @@ export interface RecapHistory extends RecapSection {
   n_seasons?: number;
 }
 export interface RecapSuperlative {
+  key: string;
   title: string;
   roster_id: number | null;
   team_name: string | null;
   why: string;
+  metric: string; // what the award measures
+  unit: string;
+  rows: { roster_id: number | null; team_name: string | null; value: number; label: string | null }[]; // the rows it was decided on, the winner first
 }
 export interface Recap {
   available: boolean;
@@ -3878,6 +4111,7 @@ export interface Recap {
   league_id: string;
   league_name?: string | null;
   season?: number | null;
+  league_type?: RecapLeagueType;
   status?: string | null;
   weeks_scored?: number[];
   playoff_week_start?: number | null;
@@ -3888,14 +4122,16 @@ export interface Recap {
   standings?: RecapStandings;
   chaos?: RecapChaos;
   waivers?: RecapWaivers;
-  positions?: RecapPositions;
+  starter_points?: RecapStarterPoints;
   mvp?: RecapMvp;
   rookie_drafts?: RecapRookieDrafts;
+  draft_returns?: RecapDraftReturns;
+  story?: RecapStory | null;
   trades?: RecapTrades;
   shame?: RecapShame;
   history?: RecapHistory;
   superlatives?: RecapSuperlative[];
-  values_source?: { name: string; url: string; scrape_date: string | null; flavour: string } | null;
+  values_source?: RecapValuesSource | null;
   on_demand?: { weeks_fetched: number[]; transaction_rounds: number; seasons_in_chain: number; prior_seasons_with_weeks: number; seconds: number };
 }
 export const recapPath = (league: string, team: number | null) => `/api/recap?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
