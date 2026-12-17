@@ -62,6 +62,10 @@ def by_uid(out: dict) -> dict[str, dict]:
     return {m["user_id"]: m for m in out["managers"]}
 
 
+def _firsts(m: dict, pos: str) -> dict[int, int | None]:
+    return {f["season"]: f[f"{pos}_round"] for f in m["firsts_by_draft"]}
+
+
 # ------------------------------------------------------------------------------------------- the archetype order
 def test_archetype_rules_in_order():
     early = {"RB": 3, "WR": 2}
@@ -80,8 +84,12 @@ def test_archetype_rules_in_order():
     assert DI.archetype({}, [], [], 0) == "flexible"                            # no draft at all
 
 
-def test_the_label_for_every_key():
-    assert set(DI.ARCHETYPES) == {"early_qb", "early_te", "rb", "wr", "late_qb", "late_te", "depth", "flexible"}
+def test_the_keys_a_profile_can_carry():
+    """No personality labels: the label is the observed action with its sample (``headline``). "flexible" is the
+    rule functions' own word for "no rule fits": a profile then leads with the position taken most ("mix"), or says
+    "Limited history" under two drafts."""
+    assert set(DI.ARCHETYPE_KEYS) == {"early_qb", "early_te", "rb", "wr", "late_qb", "late_te", "depth", "mix", "limited"}
+    assert not hasattr(DI, "ARCHETYPES") and not hasattr(DI, "ROOKIE_ARCHETYPES")
 
 
 # ------------------------------------------------------------------------------------------- counting
@@ -90,8 +98,8 @@ def test_early_rounds_are_one_to_five_and_keepers_are_left_out():
     m = by_uid(out)
     assert m[U[1]]["early"] == {"RB": 3, "WR": 1, "QB": 0, "TE": 0, "other": 0}     # the R1 keeper is not a pick
     assert m[U[1]]["early_total"] == 4 and out["kept"] == 1
-    assert m[U[2]]["early"]["QB"] == 1 and m[U[2]]["first_qb_round"] == {"2026": 2}
-    assert m[U[3]]["first_qb_round"] == {"2026": 9} and m[U[3]]["first_te_round"] == {"2026": 5}
+    assert m[U[2]]["early"]["QB"] == 1 and _firsts(m[U[2]], "qb") == {2026: 2}
+    assert _firsts(m[U[3]], "qb") == {2026: 9} and _firsts(m[U[3]], "te") == {2026: 5}
     assert out["total_picks"] == 39 and out["league_early_total"] == 19
     assert out["drafts"][0]["early_rounds"] == 5 and out["early_rounds"] == 5
     assert abs(sum(v for v in out["league_mix"].values() if v is not None) - 1.0) < 1e-9
@@ -125,10 +133,10 @@ def test_opener_repeat_picks_and_returning_across_seasons():
     m = by_uid(out)
     assert out["seasons"] == [2024, 2025, 2026] and out["returning"] == {"n": 3, "of": 4}
     assert m[U[1]]["you"] and out["you"]["user_id"] == U[1]
-    assert m[U[1]]["opener"] == "RB-RB" and m[U[1]]["archetype"]["key"] == "rb"
+    assert m[U[1]]["opener"] == "RB-RB" and m[U[1]]["archetype"] == {"key": "rb", "label": "RB · 12 of 15 early"}
     assert m[U[1]]["returning"] and not m[U[4]]["returning"] and m[U[4]]["seasons"] == [2025, 2026]
     assert m[U[2]]["repeat_picks"] == [{"player_name": "WR WRx", "seasons": [2024, 2025, 2026]}]
-    assert m[U[2]]["first_qb_round"] == {"2024": 2, "2025": 2, "2026": 2} and m[U[2]]["first_qb_median"] == 2.0
+    assert _firsts(m[U[2]], "qb") == {2024: 2, 2025: 2, 2026: 2} and m[U[2]]["first_qb_median"] == 2.0
     assert m[U[3]]["archetype"]["key"] == "late_qb" and m[U[4]]["archetype"]["key"] == "late_te"
     assert out["drafts"][0]["kind"] == "redraft" and out["total_picks"] == 120
     assert sorted(t["season"] for t in out["timing"]) == [2024] * 4 + [2025] * 4 + [2026] * 4
@@ -168,11 +176,17 @@ def test_tendency_words():
 def test_takeaways_name_their_numbers():
     out = _one({U[1]: RB_HEAVY, U[2]: EARLY_QB, U[3]: LATE_QB, U[4]: BALANCED_LATE_TE})
     keys = [t["key"] for t in out["takeaways"]]
-    assert keys[:3] == ["patterns", "build", "leverage"]
-    assert out["takeaways"][0]["words"].startswith("4 of 4 managers")
+    assert keys == ["patterns", "build"]
+    # one draft each: the counts are shown, and nobody is said to have a tendency (limited history)
+    assert out["takeaways"][0]["words"] == ("0 of 4 managers repeat one action in most of their drafts (QB or TE timing, or a "
+                                            "position they lean on); 4 have limited history.")
     assert "% of rounds 1–5 picks are backs and receivers" in out["takeaways"][1]["words"]
-    assert "Name u2 targets an elite QB or TE early" in out["takeaways"][2]["words"]
-    assert "Name u3 and Name u4 wait" in out["takeaways"][2]["words"]
+    s25 = _season(2025, {U[1]: RB_HEAVY, U[2]: EARLY_QB, U[3]: LATE_QB, U[4]: BALANCED_LATE_TE})
+    s26 = _season(2026, {U[1]: RB_HEAVY, U[2]: EARLY_QB, U[3]: LATE_QB, U[4]: BALANCED_LATE_TE}, prev="L2025")
+    two = DI.build([s26, s25])
+    assert two["takeaways"][0]["words"].startswith("4 of 4 managers repeat one action")
+    assert "Name u2 takes a QB by Round 3 or a TE by Round 4 in most drafts" in two["takeaways"][2]["words"]
+    assert "Name u3 and Name u4 wait until Round 9 or later" in two["takeaways"][2]["words"]
     assert DI.takeaways({"managers": [], "league_early_total": 0, "league_mix": {}, "early_rounds": 5})[0]["key"] == "none"
 
 

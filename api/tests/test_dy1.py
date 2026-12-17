@@ -42,12 +42,14 @@ def test_the_answer_on_the_test_league(client):
     by = {m["display_name"]: m for m in d["managers"]}
     assert by["Manager 1"]["you"] and d["you"]["display_name"] == "Manager 1" and d["roster_id"] == 1
     want = {"Manager 1": "rb", "Manager 2": "early_qb", "Manager 3": "early_te", "Manager 4": "wr", "Manager 5": "late_qb",
-            "Manager 6": "late_te", "Manager 7": "depth", "Manager 8": "flexible", "Manager 9": "early_te", "Manager 10": "late_qb"}
+            "Manager 6": "late_te", "Manager 7": "depth", "Manager 8": "mix", "Manager 9": "early_te", "Manager 10": "late_qb"}
     assert {k: by[k]["archetype"]["key"] for k in want} == want
     assert by["Manager 1"]["opener"] == "RB-RB" and by["Manager 1"]["early"]["RB"] == 12
     assert by["Manager 9"]["repeat_picks"][0]["seasons"] == [2024, 2025, 2026]
     assert not by["Manager 10"]["returning"] and by["Manager 10"]["seasons"] == [2025, 2026]
     assert by["Old Manager"]["in_league_now"] is False
+    assert by["Manager 2"]["headline"]["words"] == "QB by Round 3 in 3 of 3 drafts"
+    assert len(d["franchises"]) == 10 and d["between"]["order"] == "unsettled"
     assert len(d["timing"]) == 30 and {t["season"] for t in d["timing"]} == {2024, 2025, 2026}
     assert [t["key"] for t in d["takeaways"]] == ["patterns", "build", "leverage", "loyalty"]
     assert abs(sum(d["league_mix"][p] for p in ("RB", "WR", "QB", "TE", "other")) - 1) < 1e-9
@@ -98,5 +100,7 @@ def test_record_e2e_answer(client):
     assert r.status_code == 200
     f = ROOT / "web" / "fixtures" / f"draft-intel_{TEST_LEAGUE}.json"
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(r.json(), separators=(",", ":")) + "\n")
+    body = r.json()
+    body["on_demand"]["seconds"] = 0.0                    # a recording does not change with the machine's speed
+    f.write_text(json.dumps(body, separators=(",", ":")) + "\n")
     assert Path(SLEEPER_FIXTURES / f"drafts_{TEST_LEAGUE}.json").exists()

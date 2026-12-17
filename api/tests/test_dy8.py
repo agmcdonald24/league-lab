@@ -88,7 +88,7 @@ def test_draft_intel_says_its_scope_separately(client):
     assert d["seasons"] == [2024, 2025, 2026] and d["unclassified_drafts"] == 0
     assert d["scope_words"].startswith("3 rookie drafts counted of 4 draft events: 54 picks counted, 60 left out; 36 early picks (rounds 1–2)")
     assert sum(m["early_total"] for m in d["managers"]) == d["early_picks"]         # the denominator is the managers' own
-    assert all(r is None or r <= d["max_round"] for m in d["managers"] for r in m["first_qb_round"].values())
+    assert all(r is None or r <= d["max_round"] for m in d["managers"] for r in (f["qb_round"] for f in m["firsts_by_draft"]))
 
 
 def test_a_redraft_chain_keeps_its_fifteen_rounds(client):
