@@ -102,7 +102,9 @@ export async function serveFixtures(context: BrowserContext, opts: { gate?: bool
     else if (p === "/api/ros") body = file(`ros_${q.get("league")}_${(q.get("position") ?? "ALL").toUpperCase()}.json`);
     else if (p === "/api/record") body = file(`record_${q.get("league")}.json`);
     else if (p === "/api/about") body = file(`about_${q.get("league")}.json`); // H1 (Wave H)
-    else if (p === "/api/draft-intel") body = file(`draft-intel_${q.get("league")}.json`); // ---- DY-1: the draft history
+    // ---- DY-1: the draft history; its other answers are files of their own (_compare, _order-last, _slot-<n>)
+    else if (p === "/api/draft-intel")
+      body = file(`draft-intel_${q.get("league")}${q.get("view") === "compare" ? "_compare" : q.get("order") ? `_order-${q.get("order")}` : q.get("slot") ? `_slot-${q.get("slot")}` : ""}.json`);
     else if (p === "/api/dynasty") {
       // ---- DY-3: the values in the league's own format; `dynasty_<league>_<format>.json` when an override is recorded,
       // and `dynasty_history_<league>.json` (the snapshots recorded so far) merged in as `history` when there is one

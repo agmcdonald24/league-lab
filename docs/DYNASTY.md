@@ -268,6 +268,59 @@ are in `src/league_lab/draft_intel.py` and are counts, not projections:
 What it does not do: no projections, no ADP, no "value" of a pick, no auction prices beyond listing the draft as an
 auction. The numbers are checkable against Sleeper's draft board.
 
+### 6.1 The observed action leads; manager and franchise scopes (di2.0, 2026-12-17)
+
+This replaces the archetype chips above ("Early elite QB … Flexible"): a label named a style without saying what
+was seen. A profile now leads with the action and its sample, then the league's rate for the same action, then
+the picks.
+
+* **The action**, the first that fits (two drafts or more): a QB by round 3 in more than half of the drafts → a TE
+  by round 4 → RB or WR with more than 60% of the early picks → no QB before round 9 in any draft → no TE before
+  round 9 → RB or WR with 90% or more. Otherwise the position he took most, with its count ("RB with 6 of 15
+  picks"), keyed `mix`. One draft: `limited` — the counts are shown under "Limited history", no tendency is claimed.
+  In a rookie chain the actions are about early-round rookie picks by position.
+* **The league's rate** is the same action over the same unit: manager-drafts for a timing action, early picks for
+  a position action.
+* **The picks behind it**: the player, the overall pick, the round and draft slot, the year, and the next three
+  players taken at the position after him (who was still on the board).
+* **Scope**: by manager (the Sleeper user who made the pick, the default) or by franchise (the roster, across its
+  managers, each named with his seasons). A predecessor's picks are never attributed to the current manager.
+  Tenure is in seasons: Sleeper does not say when a roster changed hands.
+* **What is counted**: completed drafts with picks. A draft not held yet, or one whose picks Sleeper did not serve,
+  is listed in `missing` and never counted. The first QB and TE are kept per draft (`firsts_by_draft`), so two
+  counted drafts in one season do not overwrite each other. "Rounds 1–1" is said as "round 1".
+
+### 6.2 Dynasty: opportunity (fo1.0)
+
+In a rookie chain a first-round pick is something a manager may not have had. The profile says how many firsts he
+used, in how many of the drafts in his tenure he held one, the years without one and the drafts with missing data;
+then "QB selected with X of Y firsts, in X of Y years with a first", the positions of every first, and the pick
+moves the draft's own order verifies (a pick made from another team's slot). Repeat players are not shown in a
+rookie chain: a rookie is drafted once.
+
+### 6.3 Between my picks (bp1.0)
+
+`?view=between`. The order comes from `pick_inventory.draft_order`: confirmed when the next draft's object carries
+an order (with the traded picks applied, the same manager repeated when he holds several picks); unsettled
+otherwise, with nothing listed between picks — in a dynasty league the picks each roster holds by round are still
+shown. A scenario is only ever the reader's choice and is labelled: last year's order repeated, or a slot of his
+own (nobody else placed); every selection it lists is marked simulated. For each manager between: his need by
+position from the league's starting slots against his roster and the picks already made (unknown before a redraft
+draft), and his picks at comparable cost — the same round, one earlier or one later — with the drafts they come
+from. Competition by position is "n of m managers between took one at this cost", never a percentage.
+
+### 6.4 The manager comparison (mc1.0)
+
+`?view=compare`. Draft return against comparable pick cost (a rookie chain: the recap's value over the slot, from
+`recap.rookie_drafts` as it is; a redraft chain: the pick's points in the season he was drafted against the mean
+of the same round), the best and worst picks behind it, moves per season (trades, waiver claims, free-agent adds),
+trade partners with every deal's date and assets (two or more: recurring), and potential partners — rosters short
+or thin where the other has spare, dated, with the counts. Nothing estimates anyone's willingness to trade. A
+season whose points or transactions Sleeper does not serve is named unavailable.
+
+Pick ownership, the order and the trades above have only been run on synthetic fixtures in the documented Sleeper
+shapes (`api/tests/fixtures/make_dy8_fixtures.py`, `make_dy9_fixtures.py`), never on a live league's payload.
+
 ### Draft classification — one rule for every screen (dc1.0, 2026-12-17)
 
 Draft intelligence and the recap used to decide what a draft was by two different rules (the audit of 2026-12-16:

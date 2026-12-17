@@ -1184,7 +1184,7 @@ cells; their labels:
 | Where | Words | Never |
 |---|---|---|
 | the answer | "3 drafts (2024–2026), 450 picks. 9 of 10 managers have a clear tendency; 9 of 10 drafted in every season shown. Use it to see who takes a QB or TE before you and where value waits." | "archetype", "signal", "ADP" |
-| a manager's style (the chip; code: `archetype`) | **Early elite QB · Early elite TE · RB-oriented · WR-oriented · Late-round QB · Late TE · RB/WR depth · Flexible**, one per manager, from the counts | a grade, a verdict ("bad drafter") |
+| a manager's observed action (the chip; code: `archetype.label`, the sentence: `headline.words`; di2.0, 2026-12-17) | the action and its sample: **QB by R3 · 3 of 3**, **TE by R4 · 3 of 3**, **No QB before R9 · 2 of 2**, **RB · 12 of 15 early**; one draft: **Limited history**. The answer: "9 of 10 managers repeat one action in most drafts" | a style label without its count ("Early elite QB", "Flexible"), a grade, a verdict ("bad drafter") |
 | the key tendency | "Opens RB-RB. 12 of 15 early picks are RBs. First QB around R8." (a shorter draft: "6 of 10 early picks …"); a manager with fewer drafts than seasons shown: "(2 of 3 drafts)" | a projection or a value |
 | the timing dots | "The round of each manager's first quarterback and first tight end, one dot per draft."; a draft with no pick at the position is a hollow mark in the **none** column | a 0 for "never drafted one" |
 | the early rounds | "Picks in rounds 1–5, 2024–2026. Keepers are not picks." | "R1–5 share" without the counts |

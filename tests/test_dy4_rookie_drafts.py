@@ -46,10 +46,13 @@ def test_a_chain_with_rookie_drafts_counts_them_only():
 def test_rookie_archetypes_and_labels():
     out = DI.build(_chain(), team=1)
     m = by_uid(out)
-    assert m[U[1]]["archetype"] == {"key": "early_qb", "label": "Rookie QB in R1"}
-    assert m[U[2]]["archetype"] == {"key": "rb", "label": "RB-oriented"}        # 3 of 4 early picks (75%)
-    assert m[U[3]]["archetype"] == {"key": "depth", "label": "Backs and receivers only"}   # 2 WR / 2 RB
-    assert m[U[4]]["archetype"] == {"key": "early_te", "label": "Rookie TE in R1"}
+    assert m[U[1]]["archetype"] == {"key": "early_qb", "label": "QB · 2 of 2 firsts"}
+    assert m[U[1]]["headline"]["words"] == "QB selected with 2 of 2 firsts, in 2 of 2 years with a first"
+    assert m[U[1]]["headline"]["league"]["words"] == "League: QB selected with 2 of 8 firsts"
+    assert m[U[2]]["archetype"] == {"key": "rb", "label": "RB · 4 of 4 early"}      # R1–2 of ["RB", "RB", ...] twice
+    assert m[U[3]]["archetype"] == {"key": "depth", "label": "RB/WR · 4 of 4 early"}   # 2 WR / 2 RB
+    assert m[U[4]]["archetype"] == {"key": "early_te", "label": "TE · 2 of 2 firsts"}
+    assert all(m[u]["repeat_picks"] is None for u in U.values())               # a rookie chain shows firsts, not repeat players
     assert all(m[u]["opener"] is None for u in U.values())                    # no opener rule in rookie drafts
     assert m[U[1]]["tendency"] == "2 of 4 early rookie picks are RBs. A rookie QB in R1 in 2 of 2 drafts."   # a tie: RB first
     assert m[U[2]]["tendency"] == "Every early rookie pick is a RB."            # R1–2 of ["RB", "RB", ...] twice
@@ -65,7 +68,7 @@ def test_rookie_archetype_order_has_no_late_rules():
     assert DI.rookie_archetype({"RB": 3, "WR": 3}, [9, 10, 12], [7, 7, 7], 3) == "depth"      # late QB is not a tell here
     assert DI.rookie_archetype({"RB": 2, "WR": 2, "TE": 1, "QB": 1}, [2, 3, 4], [3, 3, 3], 3) == "flexible"
     assert DI.rookie_archetype({}, [], [], 0) == "flexible"
-    assert set(DI.ROOKIE_ARCHETYPES) == {"early_qb", "early_te", "rb", "wr", "depth", "flexible"}
+    assert set(DI.ROOKIE_ARCHETYPE_KEYS) == {"early_qb", "early_te", "rb", "wr", "depth", "mix", "limited"}
 
 
 def test_rookie_tendency_words():
@@ -80,14 +83,16 @@ def test_takeaways_speak_of_rookie_drafts():
     t = {x["key"]: x["words"] for x in out["takeaways"]}
     assert t["patterns"].endswith("in rookie drafts.")
     assert "rookie-draft rounds 1–2" in t["build"]
-    assert "Name u1 and Name u4 take a rookie QB or TE in the first round" in t["leverage"]
+    assert "Name u1 and Name u4 use most firsts on a rookie QB or TE" in t["leverage"]
 
 
 def test_a_first_year_dynasty_reads_its_startup_as_any_draft():
     out = DI.build([_season(2026, STARTUP, league_type=2)])
     assert out["basis"] == "all" and out["drafts"][0]["kind"] == "startup" and out["drafts"][0]["counted"] is True
     assert out["early_rounds"] == 5 and out["counted_drafts"] == 1
-    assert by_uid(out)[U[1]]["archetype"]["key"] == "rb" and by_uid(out)[U[1]]["opener"] == "RB-RB"
+    me = by_uid(out)[U[1]]                       # one draft: the counts, and "Limited history" rather than a tendency
+    assert me["archetype"] == {"key": "limited", "label": "Limited history"} and me["headline"]["key"] == "rb"
+    assert me["headline"]["words"] == "RB with 5 of 5 picks in rounds 1–5" and me["opener"] == "RB-RB"
 
 
 def test_a_redraft_chain_is_unchanged():
