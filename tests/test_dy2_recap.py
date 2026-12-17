@@ -189,52 +189,88 @@ def test_rookie_drafts_graded_by_points_without_a_value_feed():
     assert {d["draft_id"] for d in rd["drafts"]} == {"D26", "D25r"}
 
 
-def test_rookie_drafts_graded_by_dynasty_value_with_a_feed_and_a_franchise_that_changed_hands():
+def _value_chain():
     chain = _chain()
     # roster 4 changed hands: Dee held it in 2025, Eve in 2026 (the pick stays with the franchise, both named)
     chain[0]["users"] = USERS[:3] + [{"user_id": "u5", "display_name": "Eve", "metadata": {"team_name": "Eagles"}}]
     chain[0]["rosters"] = [dict(r, owner_id="u5") if r["roster_id"] == 4 else r for r in ROSTERS]
     chain[0]["picks"]["D26"] = [dict(p, picked_by="u5") if p["roster_id"] == 4 else p for p in chain[0]["picks"]["D26"]]
-    values = {"w2": 1000.0, "t1": 6000.0, "w1": 100.0, "q1": 7000.0}       # r1, r2 unlisted by the market → 0
-    rd = R.rookie_drafts(chain, {"L1": WEEKS}, PLAYERS, value_of=lambda sid: values.get(sid))
-    assert rd["lens"] == "value" and rd["available"]
+    return chain
+
+
+VALUES = {"w2": 1000.0, "t1": 6000.0, "w1": 100.0, "q1": 7000.0}             # r1, r2 are not on the value list: unpriced
+
+
+def test_rookie_drafts_by_dynasty_value_leave_an_unpriced_pick_out_and_never_count_it_as_zero():
+    chain = _value_chain()
+    rd = R.rookie_drafts(chain, {"L1": WEEKS}, PLAYERS, value_of=lambda sid: VALUES.get(sid))
+    assert rd["lens"] == "value" and rd["available"] and rd["metric_version"] == "rc1.2"
     d26 = next(d for d in rd["drafts"] if d["season"] == 2026)
     rows = {r["pick_no"]: r for r in d26["rows"]}
-    # by value today: t1 6000 (pick 2 → rank 1, +1), w2 1000 (pick 1 → rank 2, −1), w1 100 (pick 3 → rank 3, 0), r2 0 (pick 4 → 4, 0)
+    # the priced picks of 2026, by value today: t1 6000 (pick 2, 2nd of the priced by pick → rank 1, +1),
+    # w2 1000 (pick 1 → rank 2, −1), w1 100 (pick 3, 3rd of the priced → rank 3, 0). r2 (pick 4) is unpriced.
     assert rows[2]["dynasty_value"] == 6000 and rows[2]["value_rank"] == 1 and rows[2]["slots"] == 1 and rows[2]["hit"]
     assert rows[1]["slots"] == -1 and rows[1]["hit"] is True and rows[3]["hit"] is False
-    assert rows[4]["valued"] is False and rows[4]["dynasty_value"] is None and rows[4]["value_rank"] == 4
+    assert [rows[n]["pick_order_priced"] for n in (1, 2, 3, 4)] == [1, 2, 3, None]
+    u = rows[4]
+    assert u["valued"] is False and u["priced"] is False and u["value_status"] == "unpriced" and u["dynasty_value"] is None
+    assert u["value_rank"] is None and u["value_slots"] is None and u["slots"] is None and u["value_over_slot"] is None
+    assert u["hit"] is None                                                   # neither a hit nor a miss
+    assert rows[1]["priced"] is True and rows[1]["value_status"] == "priced"
     assert rows[3]["points_slots"] == 2                                       # the points lens is still carried
+    assert (d26["picks"], d26["priced_picks"], d26["unpriced_picks"], d26["coverage_words"]) == (4, 3, 1, "3 of 4 picks priced")
     assert d26["steals"][0]["player_name"] == "Tight One" and d26["busts"][0]["player_name"] == "Wide Two"
     assert rows[2]["franchise"] == "Eagles" and rows[2]["manager_name"] == "Eve" and rows[2]["team_name"] == "Eagles"
-    # the 2025 draft is graded by value even without points for 2025
+    # 2025: q1 is the only priced pick, so he is 1st of 1 by pick and by value; r1 is left out, not ranked below him
     d25 = next(d for d in rd["drafts"] if d["season"] == 2025)
-    assert d25["available"] and {r["pick_no"]: r["slots"] for r in d25["rows"]} == {1: -1, 2: 1}   # q1 7000 over r1 0
+    assert d25["available"] and d25["coverage_words"] == "1 of 2 picks priced"
+    assert {r["pick_no"]: r["slots"] for r in d25["rows"]} == {1: None, 2: 0}
+    # the going rate of a slot is the mean of the priced picks made there: round 1 = (7000 + 1000 + 6000) / 3, round 2 = 100 / 1
+    assert rd["slot_rates"] == [{"bucket": "r1", "label": "round 1", "picks": 4, "priced": 3, "rate": 4667.0},
+                                {"bucket": "r2", "label": "round 2", "picks": 2, "priced": 1, "rate": 100.0}]
+    assert rows[2]["value_over_slot"] == 1333 and rows[1]["value_over_slot"] == -3667 and rows[3]["value_over_slot"] == 0
+    cov = rd["coverage"]
+    assert (cov["picks"], cov["priced_picks"], cov["unpriced_picks"]) == (6, 4, 2)
+    assert cov["grade_min_priced"] == R.GRADE_MIN_PRICED == 3 and "at least 3 priced picks" in cov["threshold_words"]
+    assert "never counted as 0" in cov["words"] and "4 of 6 picks are priced; the rest are unpriced, not 0." in rd["words"]
     f = {x["roster_id"]: x for x in rd["franchises"]}
     assert f[4]["team_name"] == "Eagles" and f[4]["managers"] == [{"name": "Eve", "seasons": [2026]}]   # roster 4 had no 2025 pick
     hi = {r["roster_id"]: r for r in R.history(chain)["all_time"]}
     assert hi[4]["team_name"] == "Eagles" and hi[4]["seasons"] == 2 and hi[4]["managers"] == [{"name": "Dee", "seasons": [2025]}, {"name": "Eve", "seasons": [2026]}]
+    # every value measure is over the priced picks: roster 3 drafted q1 (7000) and the unpriced r2 → 7000 per priced
+    # pick, not 3500; roster 1 drafted the unpriced r1 and w1 (100) → 100 per priced pick, one judged pick, no hit
+    assert (f[3]["picks"], f[3]["priced_picks"], f[3]["unpriced_picks"], f[3]["coverage"]) == (2, 1, 1, 0.5)
+    assert f[3]["value_per_pick"] == 7000 and f[3]["avg_value_over_slot"] == 2333 and f[3]["hit_rate"] == 1.0
+    assert f[1]["value_per_pick"] == 100 and f[1]["hits"] == 0 and f[1]["hit_rate"] == 0.0 and f[1]["avg_pick"] == 2.0
     assert f[4]["avg_slots"] == 1.0 and f[4]["avg_value_slots"] == 1.0 and f[4]["dynasty_value"] == 6000 and f[4]["valued"] == 1
-    assert f[1]["avg_slots"] == -0.5 and f[1]["avg_points_slots"] == 0.5     # value −1 and 0; points −1 and +2
-    assert f[3]["avg_slots"] == 0.5                                            # q1 +1, r2 0
-    # the overall grade: value today over the going rate of the slot, this league's own picks setting the rate
-    # (round 1 = (0 + 7000 + 1000 + 6000) / 4 = 3500, too small to split in halves; round 2 = (100 + 0) / 2 = 50):
-    # roster 4 t1 +2500; roster 3 q1 +3500 and r2 −50 → +1725; roster 2 w2 −2500; roster 1 r1 −3500 and w1 +50 → −1725
-    assert rd["overall"] == "value_over_slot"
-    assert rd["slot_rates"] == [{"bucket": "r1", "label": "round 1", "picks": 4, "rate": 3500.0}, {"bucket": "r2", "label": "round 2", "picks": 2, "rate": 50.0}]
-    assert rows[2]["value_over_slot"] == 2500 and rows[4]["value_over_slot"] == -50 and rows[2]["slot_bucket"] == "r1"
-    assert [(x["roster_id"], x["avg_value_over_slot"], x["rank_by_value_over_slot"]) for x in rd["franchises"]] == [(4, 2500.0, 1), (3, 1725.0, 2), (1, -1725.0, 3), (2, -2500.0, 4)]
-    assert [x["grade"] for x in rd["franchises"]] == ["A", "B", "D", "F"]
-    assert rd["franchises"][0]["roster_id"] == 4 and rd["franchises"][0]["grade"] == "A"
-    # the other per-pick measures: roster 4's one pick (t1, 6000) is 6000 per pick and a hit → 1st by both;
-    # roster 3 drafted q1 7000 + r2 0 over two picks → 3500 per pick, 2nd; roster 1's average pick is (1 + 3) / 2
-    assert f[4]["value_per_pick"] == 6000 and f[4]["rank_by_value_per_pick"] == 1 and f[3]["rank_by_value_per_pick"] == 2
-    assert f[3]["value_per_pick"] == 3500 and f[4]["hit_rate"] == 1.0 and f[4]["rank_by_hit_rate"] == 1 and f[1]["avg_pick"] == 2.0
-    assert rd["words"].startswith("2 rookie drafts, graded by what each pick is worth today. Best overall: Eagles (+2,500 of value over the slot per pick). "
-                                  "Best value per pick: Eagles (6,000). Best hit rate: Eagles (100%). Best against the slot: Eagles (+1.0).")
-    assert f[4]["rank_by_slots"] == 1
+    assert f[1]["avg_points_slots"] == 0.5                                    # points −1 and +2, both picks have points
+    # nobody here has three priced picks, so nobody is graded or ranked, and the screen says why
+    assert all(x["grade_status"] == "withheld" and x["grade"] is None and x["rank"] is None for x in rd["franchises"])
+    assert all(x["rank_by_value_over_slot"] is None and x["rank_by_hit_rate"] is None for x in rd["franchises"])
+    assert f[3]["grade_words"] == "not graded: 1 of 2 picks priced, too few to mean anything"
+    assert "No franchise is graded" in rd["words"] and "Best overall" not in rd["words"]
     assert rd["best_rookies"][0]["player_name"] == "Quin One" and rd["best_rookies"][1]["player_name"] == "Tight One"
-    assert "Best rookie drafted: Quin One (2025, pick 2)." in rd["words"]
+    assert all(r["valued"] for r in rd["best_rookies"]) and "Best rookie drafted: Quin One (2025, pick 2)." in rd["words"]
+    by_class = {c["season"]: c for c in f[1]["by_class"]}
+    assert by_class[2025]["priced_picks"] == 0 and by_class[2025]["hit_rate"] is None      # no priced pick: no rate, not 0%
+
+
+def test_rookie_grades_are_partial_under_two_thirds_priced_and_ranked_among_the_graded_only(monkeypatch):
+    monkeypatch.setattr(R, "GRADE_MIN_PRICED", 1)                             # the tiny league: let one priced pick be graded
+    rd = R.rookie_drafts(_value_chain(), {"L1": WEEKS}, PLAYERS, value_of=lambda sid: VALUES.get(sid))
+    assert rd["overall"] == "value_over_slot"
+    assert [(x["roster_id"], x["avg_value_over_slot"], x["rank_by_value_over_slot"], x["grade_status"], x["grade"]) for x in rd["franchises"]] == [
+        (3, 2333.0, 1, "partial", "A"), (4, 1333.0, 2, "full", "B"), (1, 0.0, 3, "partial", "D"), (2, -3667.0, 4, "full", "F")]
+    f = {x["roster_id"]: x for x in rd["franchises"]}
+    assert f[3]["grade_words"] == "partial: 1 of 2 picks priced; the unpriced picks are left out, not counted as 0" and f[4]["grade_words"] is None
+    assert f[3]["rank_by_value_per_pick"] == 1 and f[4]["rank_by_value_per_pick"] == 2 and f[4]["rank_by_slots"] == 1
+    assert rd["words"].startswith("2 rookie drafts, graded by what each pick is worth today. Best overall: Cyclones (+2,333 of value over the slot per pick). "
+                                  "Best value per pick: Cyclones (7,000). Best hit rate: Eagles (100%). Best against the slot: Eagles (+1.0).")
+    # a franchise under a third priced is withheld whatever the count
+    monkeypatch.setattr(R, "GRADE_MIN_COVERAGE", 0.6)
+    rd = R.rookie_drafts(_value_chain(), {"L1": WEEKS}, PLAYERS, value_of=lambda sid: VALUES.get(sid))
+    assert [(x["roster_id"], x["grade_status"], x["grade"], x["rank"]) for x in rd["franchises"]] == [
+        (4, "full", "A", 1), (2, "full", "F", 2), (3, "withheld", None, None), (1, "withheld", None, None)]
 
 
 def test_rookie_drafts_without_points_or_values_say_so():
@@ -259,10 +295,14 @@ def test_trades_read_each_side_apart_and_name_no_winner_while_open():
     assert t["points_leader_roster_id"] == 1
     # the market reading is its own: one priced player; the other side's player and pick are unpriced, never 0
     assert sides[1]["market"]["players_value"] == 5000 and sides[1]["market"]["complete"] is True
-    assert sides[3]["market"]["players_value"] is None and sides[3]["market"]["unpriced"] == ["Rush One", "2027 round 1"]
+    assert sides[3]["market"]["players_value"] is None and sides[3]["market"]["unpriced"] == ["Rush One", "2027 1st (Anvils's)"]
     pick = sides[3]["picks"][0]
     assert (pick["season"], pick["round"], pick["original_roster_id"], pick["previous_owner_roster_id"], pick["owner_roster_id"]) == ("2027", 1, 1, 1, 3)
     assert pick["status"] == "unspent" and pick["priced"] is False and pick["market_estimate"] is None
+    # the pick is read through the pick inventory: its key, its label by the originating team, its chain
+    assert (pick["key"], pick["label"], pick["counted_as"], pick["resolution"]) == ("2027-1-1", "2027 1st (Anvils's)", "pick", None)
+    assert [s["kind"] for s in pick["chain"]["steps"]] == ["origin", "trade", "unspent"] and pick["chain"]["history"] == "complete"
+    assert pick["chain"]["steps"][-1]["holder_confirmed"] is False             # no traded-pick rows were handed over: as of the last trade read
     # an unspent pick and an unpriced player keep the deal open: no value leader, no overall winner
     assert t["complete"] is False and t["value_leader_roster_id"] is None and t["overall_winner_roster_id"] is None
     assert {u["kind"] for u in t["unresolved"]} == {"pick_unspent", "player_unpriced"}

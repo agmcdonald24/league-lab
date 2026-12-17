@@ -16,6 +16,7 @@
   import { recapPath, type Recap, type RecapGame, type RecapPosition } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { lead, n1, pct, plural, rec, RECAP_SECTIONS, seasonsWord, signed, valuesWord, type RecapSectionId } from "../lib/recap";
+  import { recapImageSections } from "../lib/recapImage";
   import { Remote } from "../lib/remote.svelte";
   import { route, setParams } from "../lib/router.svelte";
   import { positionColor } from "../lib/theme";
@@ -25,6 +26,7 @@
   import StatTile from "../components/StatTile.svelte";
   import Awards from "../components/recap/Awards.svelte";
   import DraftReturns from "../components/recap/DraftReturns.svelte";
+  import ExportImage from "../components/recap/ExportImage.svelte";
   import RecapNav from "../components/recap/RecapNav.svelte";
   import RookieGrades from "../components/recap/RookieGrades.svelte";
   import TeamStory from "../components/recap/TeamStory.svelte";
@@ -136,6 +138,8 @@
   const showDraftReturns = $derived(d?.draft_returns?.applies !== false);
   const benchRows = $derived(keep(d?.shame?.bench?.rows));
   const historyRows = $derived(keep(d?.history?.all_time));
+  // each section's standalone image, drawn from the league's rows (never from "you", the story or the My team filter)
+  const images = $derived(d?.available ? recapImageSections(d) : null);
 </script>
 
 <main class="space-y-4" data-testid="recap" data-league={d?.league_id ?? ""} data-format={d?.league_type ?? ""} data-view={leagueView ? "league" : "mine"}>
@@ -190,7 +194,10 @@
 
     <!-- ================================================================== Overview -->
     <section id="overview" class="scroll-mt-14 space-y-3" aria-labelledby="h-overview" data-testid="section-overview">
-      <h2 id="h-overview" tabindex="-1" class="ll-display text-xl text-ink outline-none">Overview</h2>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="h-overview" tabindex="-1" class="ll-display text-xl text-ink outline-none">Overview</h2>
+        {#if images}<ExportImage section={images.overview} season={d.season} />{/if}
+      </div>
       {#if d.story && !leagueView}<TeamStory s={d.story} {league} />{/if}
       <div class="grid grid-cols-4 gap-2 max-sm:[&_.leading-snug]:hidden" data-testid="recap-tiles">
         <StatTile label="Weeks scored" value={d.weeks_scored?.length ?? 0} caption={d.playoff_week_start ? `playoffs from week ${d.playoff_week_start}` : null} testid="tile-weeks" />
@@ -227,7 +234,10 @@
 
     <!-- ================================================================== Performance -->
     <section id="performance" class="scroll-mt-14 space-y-3" aria-labelledby="h-performance" data-testid="section-performance">
-      <h2 id="h-performance" tabindex="-1" class="ll-display text-xl text-ink outline-none">Performance</h2>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="h-performance" tabindex="-1" class="ll-display text-xl text-ink outline-none">Performance</h2>
+        {#if images}<ExportImage section={images.performance} season={d.season} />{/if}
+      </div>
       <Card title={byStarters || !sp?.available ? "Starter points by position" : "Points by position, every rostered player"} testid="recap-starter-points">
         {#if sp?.available}
           <p class="mb-3 text-sm text-ink-3" data-testid="starter-points-basis">
@@ -342,11 +352,14 @@
 
     <!-- ================================================================== Draft -->
     <section id="draft" class="scroll-mt-14 space-y-3" aria-labelledby="h-draft" data-testid="section-draft">
-      <h2 id="h-draft" tabindex="-1" class="ll-display text-xl text-ink outline-none">Draft</h2>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="h-draft" tabindex="-1" class="ll-display text-xl text-ink outline-none">Draft</h2>
+        {#if images}<ExportImage section={images.draft} season={d.season} />{/if}
+      </div>
       {#if showDraftReturns && d.draft_returns}
         <Card title="This season's draft in hindsight" testid="recap-draft-returns">
           {#if d.draft_returns.available}
-            <DraftReturns dr={d.draft_returns} pickups={d.waivers?.pickups ?? []} pickupsBasis={wBasis} {isYou} {only} {me} />
+            <DraftReturns {league} dr={d.draft_returns} pickups={d.waivers?.pickups ?? []} pickupsBasis={wBasis} {isYou} {only} {me} />
           {:else}
             <p class="text-sm text-ink-2" data-testid="draft-returns-unavailable">Not known: {d.draft_returns.words}</p>
           {/if}
@@ -365,7 +378,10 @@
 
     <!-- ================================================================== Transactions -->
     <section id="transactions" class="scroll-mt-14 space-y-3" aria-labelledby="h-transactions" data-testid="section-transactions">
-      <h2 id="h-transactions" tabindex="-1" class="ll-display text-xl text-ink outline-none">Transactions</h2>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="h-transactions" tabindex="-1" class="ll-display text-xl text-ink outline-none">Transactions</h2>
+        {#if images}<ExportImage section={images.transactions} season={d.season} />{/if}
+      </div>
       <Card title="Trades" testid="recap-trades">
         <p class="mb-2 text-sm text-ink-3" data-testid="trades-words">
           {d.trades?.words}
@@ -378,7 +394,7 @@
         {#if d.trades?.available}
           {#if trades.length}
             <div class="space-y-2" data-testid="trade-list">
-              {#each allTrades ? trades : trades.slice(0, PREVIEW) as t (t.transaction_id)}<TradeCard {t} {isYou} />{/each}
+              {#each allTrades ? trades : trades.slice(0, PREVIEW) as t (t.transaction_id)}<TradeCard {t} {isYou} sourceWords={d.trades.picks?.source_words ?? ""} />{/each}
             </div>
             {#if trades.length > PREVIEW}
               <button type="button" class="mt-2 inline-flex min-h-11 items-center font-semibold text-accent underline" aria-expanded={allTrades} onclick={() => setQ({ trades: allTrades ? null : "all" })} data-testid="trades-all"
@@ -389,6 +405,15 @@
             <p class="text-sm text-ink-2" data-testid="trades-none-mine">0 of the league's {plural(d.trades.n ?? 0, "trade")} involved you. <a class="font-semibold text-accent underline" href={`/trades?league=${encodeURIComponent(league)}${me != null ? `&team=${me}` : ""}`}>Look for a partner</a>.</p>
           {/if}
           {#if !dynasty && d.trades.replacement_impact}<p class="mt-2 text-xs text-ink-3" data-testid="trades-replacement">{d.trades.replacement_impact.words}</p>{/if}
+          {#if d.trades.picks && d.trades.picks.n > 0}
+            <p class="mt-2 text-xs text-ink-3" data-testid="trades-picks-words">
+              Open a pick's chain for every owner and what it became; a pick and the player it became are never both counted.{d.trades.picks.partial.length ? ` ${plural(d.trades.picks.partial.length, "chain is", "chains are")} partial.` : ""}{d.trades.picks.traded_picks_read
+                ? ""
+                : " Sleeper's pick records were not read: an unspent pick's holder is as of the last trade read."}
+            </p>
+          {/if}
+        {:else if d.trades}
+          <p class="text-sm text-ink-2" data-testid="trades-zero">Next: <a class="font-semibold text-accent underline" href={`/trades?league=${encodeURIComponent(league)}${me != null ? `&team=${me}` : ""}`}>look for a trade partner</a>.</p>
         {/if}
       </Card>
 
@@ -441,13 +466,18 @@
               {/if}
             </div>
           </div>
+        {:else if d.waivers}
+          <p class="text-sm text-ink-2" data-testid="waivers-zero">Next: <a class="font-semibold text-accent underline" href={`/waivers?league=${encodeURIComponent(league)}${me != null ? `&team=${me}` : ""}`}>see who is on the wire</a>.</p>
         {/if}
       </Card>
     </section>
 
     <!-- ================================================================== Awards -->
     <section id="awards" class="scroll-mt-14 space-y-3" aria-labelledby="h-awards" data-testid="section-awards">
-      <h2 id="h-awards" tabindex="-1" class="ll-display text-xl text-ink outline-none">Awards</h2>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="h-awards" tabindex="-1" class="ll-display text-xl text-ink outline-none">Awards</h2>
+        {#if images}<ExportImage section={images.awards} season={d.season} />{/if}
+      </div>
       <Card title="League superlatives" testid="recap-superlatives">
         {#if awards.length}
           <p class="mb-2 text-xs text-ink-3">Tap an award for the numbers behind it.</p>
@@ -462,7 +492,10 @@
 
     <!-- ================================================================== History -->
     <section id="history" class="scroll-mt-14 space-y-3" aria-labelledby="h-history" data-testid="section-history">
-      <h2 id="h-history" tabindex="-1" class="ll-display text-xl text-ink outline-none">History</h2>
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="h-history" tabindex="-1" class="ll-display text-xl text-ink outline-none">History</h2>
+        {#if images}<ExportImage section={images.history} season={d.season} />{/if}
+      </div>
       <Card title="Franchise history" testid="recap-history">
         {#if d.history?.available}
           <p class="mb-2 text-sm text-ink-3">{d.history.words} One line per roster, every manager who held it named.</p>
@@ -502,7 +535,7 @@
           {#if d.trades?.available}<li data-testid="method-trades"><span class="font-semibold text-ink">Trades:</span> {d.trades.basis_words}.</li>{/if}
           {#if showDraftReturns && d.draft_returns?.available}<li data-testid="method-draft"><span class="font-semibold text-ink">The draft:</span> {d.draft_returns.baseline_words}</li>{/if}
           {#if showRookies && d.rookie_drafts?.available}
-            <li data-testid="method-rookies"><span class="font-semibold text-ink">Rookie picks</span> are judged by today's dynasty market price ({valuesWord(d.values_source)}). {d.rookie_drafts.hit_words}</li>
+            <li data-testid="method-rookies"><span class="font-semibold text-ink">Rookie picks</span> are judged by today's dynasty market price ({valuesWord(d.values_source)}). {d.rookie_drafts.hit_words}{d.rookie_drafts.coverage?.unpriced_picks ? ` A player the value list does not carry is unpriced: left out of every measure, never counted as 0. So ${d.rookie_drafts.coverage.threshold_words}.` : ""}</li>
             <li><span class="font-semibold text-ink">Franchises</span> follow the roster across seasons; {d.rookie_drafts.scope_words}.</li>
           {/if}
         </ul>

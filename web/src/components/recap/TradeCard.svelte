@@ -3,16 +3,18 @@
   // its market value today in a dynasty league (dated; never in redraft), its picks (unspent / exercised /
   // unpriced — never 0), and what keeps the deal open. A winner only when nothing is unresolved.
   import type { RecapTrade } from "../../lib/api";
+  import PickChain from "./PickChain.svelte";
   import { IMMEDIATE_REASON, n0, n1, pickPrice, pickWord, plural } from "../../lib/recap";
 
-  let { t, isYou }: { t: RecapTrade; isYou: (rid: number | null | undefined) => boolean } = $props();
-  const state = $derived(t.overall_winner_roster_id != null ? "winner" : t.complete ? "settled" : "open");
+  let { t, isYou, sourceWords = "" }: { t: RecapTrade; isYou: (rid: number | null | undefined) => boolean; sourceWords?: string } = $props();
+  const open = $state<Record<string, boolean>>({});
+  const outcome = $derived(t.overall_winner_roster_id != null ? "winner" : t.complete ? "settled" : "open");
 </script>
 
-<article class="rounded-md bg-sunken px-3 py-2 text-sm" data-testid="trade-row" data-state={state} data-trade={t.transaction_id}>
+<article class="rounded-md bg-sunken px-3 py-2 text-sm" data-testid="trade-row" data-state={outcome} data-trade={t.transaction_id}>
   <header class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
     <h4 class="ll-label">Week {t.week}</h4>
-    <span class="text-xs font-semibold {state === 'open' ? 'text-ink-3' : 'text-ink-2'}" data-testid="trade-state">{state === "open" ? "Open: not settled" : state === "winner" ? "Ahead so far" : "No winner"}</span>
+    <span class="text-xs font-semibold {outcome === 'open' ? 'text-ink-3' : 'text-ink-2'}" data-testid="trade-state">{outcome === "open" ? "Open: not settled" : outcome === "winner" ? "Ahead so far" : "No winner"}</span>
   </header>
   {#if t.verdict_words}<p class="mt-0.5 text-ink-2" data-testid="trade-verdict">{t.verdict_words}</p>{/if}
   <div class="mt-1.5 grid gap-1.5 sm:grid-cols-2">
@@ -53,6 +55,32 @@
               {/each}
             </ul>
           </details>
+        {/if}
+        {#if s.picks.some((p) => p.chain)}
+          <!-- each pick's chain behind its own button: one wrapped row while closed, so a long page stays short -->
+          <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs" data-testid="pick-chains">
+            <span class="text-ink-3">Chain of</span>
+            {#each s.picks as p, i (i)}
+              {#if p.chain}
+                {@const k = `${t.transaction_id}-${s.roster_id}-${p.key}`}
+                <button
+                  type="button"
+                  class="inline-flex min-h-8 items-center rounded-full border px-2.5 font-semibold {open[k] ? 'border-accent bg-accent-soft text-ink' : 'border-line-strong text-accent hover:border-accent'}"
+                  aria-expanded={!!open[k]}
+                  aria-controls={`chain-${k}`}
+                  onclick={() => (open[k] = !open[k])}
+                  data-testid="pick-chain-toggle"
+                  data-key={p.key}>{pickWord(p)}</button
+                >
+              {/if}
+            {/each}
+          </div>
+          {#each s.picks as p, i (i)}
+            {#if p.chain && open[`${t.transaction_id}-${s.roster_id}-${p.key}`]}<PickChain {p} id={`chain-${t.transaction_id}-${s.roster_id}-${p.key}`} {sourceWords} />{/if}
+          {/each}
+          {#if s.picks_return && s.picks_return.selected_by_this_side > 0 && s.picks_return.starter_points != null && s.picks.some((p) => open[`${t.transaction_id}-${s.roster_id}-${p.key}`])}
+            <p class="mt-1 text-xs text-ink-2" data-testid="trade-picks-return">What the picks it used became: {plural(s.picks_return.starts ?? 0, "start")}, {n1(s.picks_return.starter_points)} points counted for it, shown apart and not added to the lines above.</p>
+          {/if}
         {/if}
       </section>
     {/each}

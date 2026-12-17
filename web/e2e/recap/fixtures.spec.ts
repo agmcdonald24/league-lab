@@ -173,6 +173,8 @@ test("Recap, redraft: the team's story leads, this season's draft replaces the r
   if (info.project.name === "phone") expect(h, "the phone page is shorter than the audit's 7,480 px").toBeLessThan(7480);
 });
 
+const hitsOf = (n: number, of: number, priced: number | null) => ((priced ?? of) ? `${n} of ${priced ?? of}` : `none of ${of} priced`);
+
 test("Recap, dynasty: the trades' four readings, no winner while a deal is open, rookie grades by class and by manager", async ({ page }, info) => {
   await serve(page);
   const d = recorded(DYNASTY);
@@ -180,14 +182,15 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
   await expect(page.getByTestId("recap")).toHaveAttribute("data-format", "dynasty");
   const story = page.getByTestId("recap-story");
   await expect(story).toHaveAttribute("data-format", "dynasty");
-  await expect(page.getByTestId("story-words")).toContainText("in 2 of the league's 6 trades");
-  await expect(page.getByTestId("story-trades").getByTestId("stat-value")).toHaveText("2 of 6");
+  await expect(page.getByTestId("story-words")).toContainText("in 2 of the league's 8 trades");
+  await expect(page.getByTestId("story-trades").getByTestId("stat-value")).toHaveText("2 of 8");
   await expect(page.getByTestId("story-used")).toContainText("your starters' points, the same total as your points for");
   await expect(page.getByTestId("story-pick-in")).toHaveCount(3);
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 round 1" })).toHaveCount(2); // two firsts, their original teams named
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "originally Moon Love" })).toContainText("exercised: what it became is not linked yet");
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "originally Chillen" })).toHaveCount(1);
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2027 round 3" })).toContainText(/unspent, market estimate \d+–\d+/);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 1st" })).toHaveCount(2); // two firsts, their original teams named
+  const [moon, chillen] = d.trades.rows.flatMap((t: Answer) => t.sides.flatMap((x: Answer) => x.picks)).filter((p: Answer) => p.season === "2026" && p.owner_roster_id === 12) as Answer[];
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 1st (Moon Love's)" })).toContainText(`exercised: became ${moon.resolution.player_name}`);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 1st (Chillen's)" })).toContainText(`exercised: became ${chillen.resolution.player_name}`);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2027 3rd (Griddy's)" })).toContainText(/unspent, market estimate \d+–\d+/);
   await expect(page.getByTestId("story-pick-out")).toHaveCount(1);
   await expect(page.getByTestId("story-pickups")).toHaveCount(0); // the redraft drill-down is not shown here
   // the draft section: rookie grades, and no redraft card
@@ -203,18 +206,30 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
   await expect(mine.getByTestId("class-row").first()).toContainText("old");
   const f12 = d.rookie_drafts.franchises.find((f: Answer) => f.roster_id === 12);
   const [old, lee] = f12.by_manager;
-  await expect(mine.getByTestId("manager-record").first()).toHaveText(`old (2024–2025): 4 picks, ${old.hits} hit${old.hits === 1 ? "" : "s"} (round 1: ${old.r1_hits} of ${old.r1_picks}; later: ${old.later_hits} of ${old.later_picks})`);
+  await expect(mine.getByTestId("manager-record").first()).toHaveText(`old (2024–2025): 4 picks, ${old.hits} hit${old.hits === 1 ? "" : "s"} (round 1: ${hitsOf(old.r1_hits, old.r1_picks, old.r1_priced)}; later: ${hitsOf(old.later_hits, old.later_picks, old.later_priced)})`);
+  // unpriced is never 0: the coverage is on the screen, a franchise with too few priced picks has no grade and no rank
+  const cov = d.rookie_drafts.coverage;
+  expect(cov.unpriced_picks).toBeGreaterThan(0);
+  await expect(page.getByTestId("rookies-coverage")).toHaveText(`${cov.priced_picks} of ${cov.picks} picks are priced; the rest are left out, never counted as 0.`);
+  const withheld = d.rookie_drafts.franchises.filter((f: Answer) => f.grade_status === "withheld");
+  expect(withheld.length).toBeGreaterThan(0);
+  await expect(page.locator('[data-testid="franchise-row"][data-grade-status="withheld"]')).toHaveCount(withheld.length);
+  await expect(page.locator('[data-testid="franchise-row"][data-grade-status="withheld"]').first().getByTestId("franchise-grade")).toHaveText("–");
+  await expect(page.getByTestId("franchise-row").last()).toHaveAttribute("data-grade-status", "withheld"); // below the graded
+  await expect(mine.getByTestId("franchise-coverage")).toContainText(f12.coverage_words);
+  await expect(page.getByTestId("franchise-number").first()).toBeInViewport({ ratio: 1 }); // the number is on the row, not pushed off it
+  await expect(page.locator("main")).not.toContainText("counts as 0");
   await expect(mine.locator('[data-testid="manager-record"][data-current]')).toContainText(`lee (2026, manager now): 6 picks, ${lee.hits} hits`);
   await page.getByTestId("recap-grade-hits").click();
   await expect(page).toHaveURL(/grade=hits/);
   await expect(page.getByTestId("recap-grade-words")).toContainText("top 12 of his own class");
-  // the trades: three in view, "View all 6"
+  // the trades: three in view, "View all 8"
   await expect(page.getByTestId("trade-row")).toHaveCount(3);
-  await expect(page.getByTestId("trades-all")).toHaveText("View all 6");
+  await expect(page.getByTestId("trades-all")).toHaveText("View all 8");
   await page.getByTestId("trades-all").click();
   await expect(page).toHaveURL(/trades=all/);
-  await expect(page.getByTestId("trade-row")).toHaveCount(6);
-  await expect(page.locator('[data-testid="trade-row"][data-state="open"]')).toHaveCount(4);
+  await expect(page.getByTestId("trade-row")).toHaveCount(8);
+  await expect(page.locator('[data-testid="trade-row"][data-state="open"]')).toHaveCount(6);
   await expect(page.locator('[data-testid="trade-row"][data-state="winner"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="trade-row"][data-state="settled"]')).toContainText("Split:");
   for (const t of await page.locator('[data-testid="trade-row"][data-state="open"]').all()) {
@@ -222,13 +237,59 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
     await expect(t.getByTestId("trade-unresolved").first()).toBeVisible();
   }
   // a pick for a pick: no points on either side and that is said, never "0.0 points"
-  const swap = page.getByTestId("trade-row").filter({ hasText: "2027 round 2" });
+  const byWeek = [...(d.trades.rows as Answer[])].sort((a, b) => a.week - b.week || a.created - b.created);
+  const row = (i: number) => page.locator(`[data-testid="trade-row"][data-trade="${byWeek[i].transaction_id}"]`);
+  const swap = row(1);
   await expect(swap.getByTestId("trade-immediate")).toHaveText(["Points since: not known (no player came back, so there are no points to count).", "Points since: not known (no player came back, so there are no points to count)."]);
   await swap.getByTestId("trade-detail").first().locator("summary").click();
   await swap.getByTestId("trade-detail").last().locator("summary").click();
   await expect(swap).not.toContainText(/\b0\.0 points/);
   await expect(swap.locator('[data-testid="trade-pick"][data-status="unspent"]')).toContainText(/market estimate \d+–\d+/);
-  await expect(swap.locator('[data-testid="trade-pick"][data-status="exercised"]')).toContainText("the selection it became is not linked to this trade yet");
+  await expect(swap.locator('[data-testid="trade-pick"][data-status="exercised"]')).toContainText("exercised: became ");
+  // ---- the pick chains: closed until asked for; each pick its own button and its own chain
+  await expect(page.getByTestId("pick-chain-toggle")).toHaveCount(7); // seven moves of six picks
+  await expect(page.getByTestId("pick-chain")).toHaveCount(0);
+  const openChain = async (i: number, key: string) => {
+    const b = row(i).locator(`[data-testid="pick-chain-toggle"][data-key="${key}"]`);
+    await b.click();
+    await expect(b).toHaveAttribute("aria-expanded", "true");
+    return row(i).locator(`[data-testid="pick-chain"][data-key="${key}"]`);
+  };
+  // two firsts in one trade: two buttons, labelled by the team each began with; one chain whole (its 2025 trade was
+  // read), one partial (how Taco Corp came by Chillen's first is in no transaction read) — said, nothing filled in
+  await expect(row(0).getByTestId("pick-chain-toggle")).toHaveText(["2027 3rd (Shake N Bake's)", "2026 1st (Moon Love's)", "2026 1st (Chillen's)"]);
+  const moonChain = await openChain(0, "2026-1-11");
+  await expect(moonChain).toHaveAttribute("data-history", "complete");
+  await expect(moonChain.getByTestId("chain-step")).toHaveText([/Moon Love's own 2026 1st/, /Traded, week 9 of 2025: Moon Love to Taco Corp/, /This trade, week 1: Taco Corp to Shake N Bake/, new RegExp(`Exercised: Shake N Bake selected ${moon.resolution.player_name}`), /Shake N Bake, weeks 1–14 \(drafted him\): 14 starts/]);
+  await expect(moonChain.locator('[data-testid="chain-step"][data-this]')).toHaveCount(1);
+  await expect(moonChain.getByTestId("chain-contribution")).toContainText(`For Shake N Bake, who selected him: 14 starts and ${moon.chain.contribution.starter_points} points in its lineup, regular season through week 14.`);
+  await expect(moonChain.getByTestId("chain-counted")).toContainText("Counted once, as the player");
+  await expect(moonChain.getByTestId("chain-history")).toContainText("has not been checked against a live league's records"); // not overstated
+  const chillenChain = await openChain(0, "2026-1-7");
+  await expect(chillenChain).toHaveAttribute("data-history", "partial");
+  await expect(chillenChain.locator('[data-testid="chain-step"][data-kind="unread"]')).toContainText("Chillen to Taco Corp: how it got there is in no transaction that was read");
+  await expect(chillenChain.getByTestId("chain-history")).toContainText("the chain is partial and nothing is filled in");
+  await expect(chillenChain.getByTestId("chain-contribution")).toContainText(/no start in 14 weeks on its roster \([\d.]+ points on its bench, which did not count\)/); // a real zero: he sat every week
+  await expect(row(0).getByTestId("trade-picks-return")).toContainText("shown apart and not added to the lines above");
+  await noSidewaysScroll(page);
+  await row(0).screenshot({ path: join(SHOTS, `recap_pick_chain_${info.project.name}.png`) });
+  // an exercised pick whose player was moved again: each period of ownership its own line
+  const movedChain = await openChain(1, "2026-1-8");
+  await expect(movedChain.locator('[data-testid="chain-step"][data-kind="ownership"]')).toHaveText([/Pitts Stop, weeks 1–5 \(drafted him\)/, /Kuch Crew, weeks 6–14 \(by trade\)/]);
+  await expect(movedChain.locator('[data-testid="chain-step"][data-kind="ownership"][data-selecting]')).toHaveCount(1);
+  await expect(movedChain.getByTestId("chain-contribution")).toContainText("His later stays are listed apart.");
+  // one pick traded twice: the same chain in both trades, the holder now named, unspent and priced as a pick
+  for (const [i, wk] of [[1, 1], [6, 10]] as const) {
+    const c = await openChain(i, "2027-2-1");
+    await expect(c).toHaveAttribute("data-end", "unspent");
+    await expect(c.getByTestId("chain-step")).toHaveText([/Pitts Stop's own 2027 2nd/, /week 1: Pitts Stop to Taco Corp/, /week 10: Taco Corp to Mason Jar/, /Unspent: held by Mason Jar; its slot is not set yet\. Its price: market estimate \d+–\d+\./]);
+    await expect(c.locator('[data-testid="chain-step"][data-this]')).toContainText(`This trade, week ${wk}`);
+    await expect(c.getByTestId("chain-counted")).toHaveCount(0);
+  }
+  await row(1).locator('[data-testid="pick-chain-toggle"][data-key="2027-2-1"]').click(); // and it closes again
+  await expect(row(1).locator('[data-testid="pick-chain"][data-key="2027-2-1"]')).toHaveCount(0);
+  await expect(page.getByTestId("trades-picks-words")).toContainText("a pick and the player it became are never both counted. 2 chains are partial.");
+  await noSidewaysScroll(page);
   // the market value is dated, sourced and in the league's format; an unlisted player is unpriced
   await expect(page.getByTestId("trades-words")).toContainText(`DynastyProcess value, superflex, as of ${d.values_source.scrape_date}`);
   await expect(page.getByTestId("trade-market").first()).toContainText("Market today:");
@@ -236,6 +297,7 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
   await expect(page.getByTestId("method-rookies")).toContainText("A first-round hit kept its value; a later-round hit beat its cost");
   await noSidewaysScroll(page);
   await page.getByTestId("trades-all").click();
+  await expect(page.getByTestId("method-rookies")).toContainText("a franchise is graded with at least 3 priced picks and at least 33% of its picks priced; under 67% priced the grade is marked partial");
   await page.getByTestId("recap-grade-over").click();
   // measured as the page opens: nothing expanded
   await page.reload();
@@ -437,4 +499,221 @@ test("Recap: what Sleeper did not record is said, never 0; a failed load retries
   await expect(page.getByTestId("standing-row")).toHaveCount(0);
   await page.getByTestId("error-retry").click();
   await expect(page.getByTestId("standing-row")).toHaveCount(10);
+});
+
+// ------------------------------------------------------------------------------------------------ the standalone images
+const EXPORTS = ["overview", "performance", "draft", "transactions", "awards", "history"] as const;
+
+/** A PNG's signature and the width and height its header (IHDR) declares. */
+function png(path: string): { ok: boolean; width: number; height: number; bytes: number } {
+  const b = readFileSync(path);
+  return { ok: b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && b.subarray(12, 16).toString("latin1") === "IHDR", width: b.readUInt32BE(16), height: b.readUInt32BE(20), bytes: b.length };
+}
+
+/** How many rows each section's image must carry, counted again from the recorded answer. */
+function expectedRows(d: Answer): Record<(typeof EXPORTS)[number], number> {
+  return {
+    overview: d.standings.rows.length,
+    performance: d.starter_points.rows.length,
+    draft: d.league_type === "redraft" ? d.draft_returns.by_manager.length : d.rookie_drafts.franchises.length,
+    transactions: (d.trades.rows as Answer[]).reduce((a, t) => a + t.sides.length + 1, 0), // each side, and the trade's result
+    awards: d.superlatives.length,
+    history: d.history.all_time.length,
+  };
+}
+
+async function openExport(page: Page, section: string) {
+  await page.locator(`[data-testid="export-open"][data-section="${section}"]`).click();
+  const dlg = page.locator(`[data-testid="export-dialog"][data-section="${section}"]`);
+  await expect(dlg).toBeVisible();
+  return dlg;
+}
+
+/** Press Download and take the file: every request the page makes from the press on is collected. */
+async function downloadOne(page: Page, button: string, to: string) {
+  const requests: string[] = [];
+  const seen = (r: { method(): string; url(): string }) => requests.push(`${r.method()} ${r.url()}`);
+  page.on("request", seen);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId(button).click()]);
+  await dl.saveAs(to);
+  await page.waitForTimeout(400); // anything sent after the file would show here
+  page.off("request", seen);
+  return { name: dl.suggestedFilename(), requests, url: dl.url() };
+}
+
+for (const [format, league, team] of [["redraft", REDRAFT, 2], ["dynasty", DYNASTY, 12]] as const) {
+  test(`Recap image, ${format}: every section previews and downloads a legible PNG with every row; the download sends nothing`, async ({ page }, info) => {
+    await serve(page);
+    const d = recorded(league);
+    const want = expectedRows(d);
+    await page.goto(`/recap?league=${league}&team=${team}`);
+    await expect(page.getByTestId("standing-row").first()).toBeVisible();
+    await expect(page.getByTestId("export-open")).toHaveCount(6); // one per section, on its heading
+    await expect(page.getByTestId("export-none")).toHaveCount(0);
+    for (const section of EXPORTS) {
+      const dlg = await openExport(page, section);
+      // the preview: the image itself, 1080 wide whatever the screen, never taller than a page
+      const canvas = dlg.getByTestId("export-canvas");
+      const size = await canvas.evaluate((c: HTMLCanvasElement) => ({ w: c.width, h: c.height, shown: c.getBoundingClientRect().width }));
+      expect(size.w).toBe(1080);
+      expect(size.h).toBeGreaterThan(400);
+      expect(size.h).toBeLessThanOrEqual(1500);
+      expect(size.shown).toBeLessThanOrEqual(page.viewportSize()!.width); // scaled to fit a phone
+      expect(String(size.h)).toBe(await canvas.getAttribute("data-height"));
+      // every row is on some page; nothing is ellipsized (the 45-character team name wraps)
+      const pageRows = ((await dlg.getAttribute("data-page-rows")) ?? "").split(",").map(Number);
+      expect(Number(await dlg.getAttribute("data-rows")), `${section}: rows`).toBe(want[section]);
+      expect(pageRows.reduce((a, b) => a + b, 0)).toBe(want[section]);
+      expect(pageRows.length).toBe(Number(await dlg.getAttribute("data-pages")));
+      expect(Number(await dlg.getAttribute("data-clipped")), `${section}: ellipsized cells`).toBe(0);
+      // something is drawn: the canvas is not one flat colour
+      const colours = await canvas.evaluate((c: HTMLCanvasElement) => {
+        const px = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        const set = new Set<number>();
+        for (let i = 0; i < px.length; i += 4 * 97) set.add((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);
+        return set.size;
+      });
+      expect(colours).toBeGreaterThan(8);
+      await expect(dlg.getByTestId("export-note")).toContainText("It posts nothing to the league and sends nothing anywhere.");
+      await expect(dlg).not.toContainText("(you)");
+      await expect(dlg.locator("a, [data-testid*='share']")).toHaveCount(0); // download only: no link out, no share control
+      // the download: a PNG of the same size, made in the page — no request of any kind from the press on
+      const file = join(SHOTS, `recap_image_${format}_${section}_${info.project.name}.png`);
+      const got = await downloadOne(page, "export-download", file);
+      expect(got.name).toMatch(new RegExp(`^isaf-recap-recap-${format}-league-2026-[a-z0-9-]+\\.png$`));
+      expect(got.url.startsWith("blob:")).toBe(true);
+      expect(got.requests.filter((r) => !r.startsWith("GET blob:")), `${section}: requests after Download`).toEqual([]);
+      expect(got.requests.filter((r) => !r.startsWith("GET "))).toEqual([]);
+      const p = png(file);
+      expect(p.ok).toBe(true);
+      expect(p.width).toBe(1080);
+      expect(p.height).toBe(size.h);
+      expect(p.bytes).toBeGreaterThan(20_000);
+      await expect(dlg.getByTestId("export-note")).toContainText("Saved 1 image to this device.");
+      // on a phone the whole dialog, its Download included, is on the screen
+      const box = (await dlg.boundingBox())!;
+      const btn = (await dlg.getByTestId("export-download").boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+      expect(btn.y + btn.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+      expect(btn.height).toBeGreaterThanOrEqual(44);
+      if (section === "transactions") await page.screenshot({ path: join(SHOTS, `recap_image_dialog_${format}_${info.project.name}.png`) });
+      await dlg.getByTestId("export-close").click();
+      await expect(dlg).toHaveCount(0);
+      await expect(page.locator(`[data-testid="export-open"][data-section="${section}"]`)).toBeFocused(); // back where it was opened
+    }
+    await noSidewaysScroll(page);
+  });
+}
+
+test("Recap image: a long section comes as several images with every row; a long team name wraps; the league view's image is the same file", async ({ page }, info) => {
+  await serve(page);
+  const d = recorded(DYNASTY);
+  await page.goto(`/recap?league=${DYNASTY}&team=12&mine=1`); // My team is on: the image is still the whole league
+  await expect(page.getByTestId("standing-row").first()).toBeVisible();
+  // ---- pagination: eight trades do not fit one page
+  let dlg = await openExport(page, "transactions");
+  const n = Number(await dlg.getAttribute("data-pages"));
+  expect(n).toBeGreaterThan(1);
+  const perPage = ((await dlg.getAttribute("data-page-rows")) ?? "").split(",").map(Number);
+  expect(perPage.reduce((a, b) => a + b, 0)).toBe((d.trades.rows as Answer[]).reduce((a, t) => a + t.sides.length + 1, 0)); // My team did not narrow it
+  expect(perPage.every((r) => r % 3 === 0), "a trade's two sides and its result stay on one page").toBe(true);
+  await expect(dlg.getByTestId("export-words")).toContainText(`Every row is on one of the ${n} images.`);
+  await expect(dlg.getByTestId("export-page")).toHaveText(`1 of ${n}`);
+  await expect(dlg.getByTestId("export-prev")).toBeDisabled();
+  const first = await dlg.getByTestId("export-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL().length);
+  await dlg.getByTestId("export-next").click();
+  await expect(dlg.getByTestId("export-page")).toHaveText(`2 of ${n}`);
+  await expect(dlg.getByTestId("export-canvas")).toHaveAttribute("data-page", "1");
+  expect(await dlg.getByTestId("export-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL().length)).not.toBe(first);
+  await expect(dlg.getByTestId("export-download")).toHaveText("Download image 2");
+  // Download all: one file per page, named "k of n", nothing sent
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(`${r.method()} ${r.url()}`));
+  const names: string[] = [];
+  const all = new Promise<void>((resolve) => {
+    page.on("download", async (dl) => {
+      const f = join(SHOTS, `recap_image_pages_${names.length + 1}_${info.project.name}.png`);
+      names.push(dl.suggestedFilename());
+      await dl.saveAs(f);
+      expect(png(f).width).toBe(1080);
+      if (names.length === n) resolve();
+    });
+  });
+  await dlg.getByTestId("export-download-all").click();
+  await all;
+  expect(names.sort()).toEqual(Array.from({ length: n }, (_, i) => `isaf-recap-recap-dynasty-league-2026-trade-results-${i + 1}of${n}.png`));
+  await expect(dlg.getByTestId("export-note")).toContainText(`Saved ${n} images to this device.`);
+  expect(requests.filter((r) => !r.startsWith("GET blob:"))).toEqual([]);
+  page.removeAllListeners("download");
+  await dlg.getByTestId("export-close").click();
+  // ---- the same image from my view and from the league view: nothing personal is in it
+  const mine = join(SHOTS, `recap_image_mine_${info.project.name}.png`);
+  const shared = join(SHOTS, `recap_image_league_view_${info.project.name}.png`);
+  dlg = await openExport(page, "overview");
+  await downloadOne(page, "export-download", mine);
+  await dlg.getByTestId("export-close").click();
+  await page.goto(`/recap?league=${DYNASTY}&view=league`);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-view", "league");
+  dlg = await openExport(page, "overview");
+  await downloadOne(page, "export-download", shared);
+  expect(readFileSync(mine).equals(readFileSync(shared)), "the image does not change with the viewer").toBe(true);
+  await dlg.getByTestId("export-close").click();
+  // ---- long names: the redraft league's 45-character team wraps and stays whole
+  await page.goto(`/recap?league=${REDRAFT}`);
+  dlg = await openExport(page, "overview");
+  expect(Number(await dlg.getAttribute("data-wrapped"))).toBeGreaterThanOrEqual(1);
+  expect(Number(await dlg.getAttribute("data-clipped"))).toBe(0);
+  await dlg.getByTestId("export-close").click();
+  // … and a name that no wrapping can hold is ellipsized, counted, and the table keeps its width
+  const monster = "Supercalifragilisticexpialidocious".repeat(4);
+  await page.route(/\/api\/recap\?/, (route) => {
+    const x = recorded(REDRAFT);
+    Object.assign(x, { you: null, story: null, roster_id: null, league_name: `The ${"Very ".repeat(30)}Long League Name` });
+    x.standings.rows[0].team_name = monster;
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(x) });
+  });
+  await page.goto(`/recap?league=${REDRAFT}&view=league`);
+  dlg = await openExport(page, "overview");
+  expect(Number(await dlg.getAttribute("data-clipped"))).toBe(1);
+  const c = await dlg.getByTestId("export-canvas").evaluate((el: HTMLCanvasElement) => ({ w: el.width, h: el.height }));
+  expect(c.w).toBe(1080);
+  expect(c.h).toBeLessThanOrEqual(1500);
+  await downloadOne(page, "export-download", join(SHOTS, `recap_image_long_names_${info.project.name}.png`));
+  await noSidewaysScroll(page);
+});
+
+test("Recap image: a section with nothing to draw offers no image and says why", async ({ page }) => {
+  await serve(page);
+  // the house dynasty fixture: Sleeper carried no player points, and no rookie draft could be graded
+  await page.goto(`/recap?league=${HOUSE_DYNASTY}&team=12`);
+  await expect(page.getByTestId("standing-row").first()).toBeVisible();
+  await expect(page.locator('[data-testid="export-none"][data-section="performance"]')).toHaveText("No image: Sleeper carried no player points for these weeks, so there are no points by position.");
+  await expect(page.locator('[data-testid="export-none"][data-section="draft"]')).toContainText("No image: ");
+  await expect(page.locator('[data-testid="export-open"][data-section="performance"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="export-open"][data-section="draft"]')).toHaveCount(0);
+  for (const s of ["overview", "transactions", "awards", "history"]) await expect(page.locator(`[data-testid="export-open"][data-section="${s}"]`)).toHaveCount(1);
+  await noSidewaysScroll(page);
+});
+
+test("Recap: a real zero is shown as zero with the next thing to do, and has no image", async ({ page }) => {
+  await serve(page);
+  await page.route(/\/api\/recap\?/, (route) => {
+    const x = recorded(REDRAFT);
+    Object.assign(x, { you: null, story: null, roster_id: null });
+    x.trades = { ...x.trades, available: false, rows: [], n: 0, n_open: 0, n_complete: 0, by_team: [], words: "No trade this season." };
+    x.waivers = { ...x.waivers, available: false, rows: [], pickups: [], moves: 0, words: "No waiver claim or free-agent add this season." };
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(x) });
+  });
+  await page.goto(`/recap?league=${REDRAFT}`);
+  await expect(page.getByTestId("tile-trades").getByTestId("stat-value")).toHaveText("0");
+  await expect(page.getByTestId("trades-words")).toContainText("No trade this season.");
+  await expect(page.getByTestId("trades-zero").locator("a")).toHaveAttribute("href", `/trades?league=${REDRAFT}`);
+  await expect(page.getByTestId("waivers-words")).toContainText("No waiver claim or free-agent add this season.");
+  await expect(page.getByTestId("waivers-zero").locator("a")).toHaveAttribute("href", `/waivers?league=${REDRAFT}`);
+  await expect(page.getByTestId("draft-pickups-zero").locator("a")).toHaveAttribute("href", `/waivers?league=${REDRAFT}`);
+  await expect(page.locator('[data-testid="export-none"][data-section="transactions"]')).toHaveText("No image: no trade was made this season.");
+  await expect(page.locator('[data-testid="export-open"][data-section="transactions"]')).toHaveCount(0);
+  await expect(page.getByTestId("export-open")).toHaveCount(5);
+  await noSidewaysScroll(page);
 });

@@ -7,7 +7,9 @@ e2e replays the API's answers on them (web/fixtures/recap_<league>.json).
   scored weeks; trades hold players only.
 * ``9000000000000000201`` **Recap Dynasty League** — 12 teams, superflex, full PPR; a three-season chain (2024
   ``…221``: a 20-round startup; 2025 ``…211`` and 2026: four-round rookie drafts); roster 12 changed hands before 2026;
-  trades carry future and exercised picks, two firsts from different original rosters in one deal, a pick for a pick.
+  trades carry future and exercised picks, two firsts from different original rosters in one deal, a pick for a pick,
+  a pick traded twice, an exercised pick whose player started (and one whose player was moved again), a pick whose
+  earlier history is in the season before (read) and one whose history is in no transaction (unread).
 
 Nothing here is a real league: the names come from the fixture directory (players_nfl.json) by position, the points
 from a seeded generator, the stories below from a script so that the rules' verdicts are known in advance.
@@ -49,27 +51,34 @@ def _directory() -> dict:
     return json.loads((HERE / "players_nfl.json").read_text())
 
 
-def _meta(directory: dict, sid: str) -> dict:
+def _meta(directory: dict, sid: str, *, years_exp: int | None = None) -> dict:
+    """A pick's metadata. ``years_exp`` is written as at the pick (0: a rookie) only where the script knows it — the
+    rookie drafts' picks; elsewhere the key is absent, as in the trimmed house fixtures."""
     p = directory.get(sid) or {}
     pos = "DEF" if sid.isalpha() else p.get("position")
-    return {"first_name": p.get("first_name") or sid, "last_name": p.get("last_name") or "", "position": pos,
-            "team": p.get("team") or (sid if sid.isalpha() else ""), "player_id": sid, "sport": "nfl"}
+    out = {"first_name": p.get("first_name") or sid, "last_name": p.get("last_name") or "", "position": pos,
+           "team": p.get("team") or (sid if sid.isalpha() else ""), "player_id": sid, "sport": "nfl"}
+    if years_exp is not None:
+        out["years_exp"] = str(years_exp)
+    return out
 
 
-def _priced() -> dict[str, float]:
-    """Sleeper id → the fixture value file's superflex value (the players the dynasty league's hits are drawn from)."""
+def _priced() -> tuple[dict[str, float], dict[str, int | None]]:
+    """Sleeper id → the fixture value file's superflex value (the players the dynasty league's hits are drawn from),
+    and Sleeper id → the file's ``draft_year`` (the NFL class the shared draft classification reads by id)."""
     import sys
     sys.path.insert(0, str(HERE.parents[3] / "src"))
     from league_lab import dynasty_values as DV
     os.environ[DV.CSV_ENV] = str(HERE.with_name("ff") / "values.csv")
     DV.reset()
     t = DV.table()
-    out = {}
+    out, year = {}, {}
     for sid in _directory():
         p = t.for_sleeper(sid)
         if p is not None and p.value("sf") is not None:
             out[sid] = float(p.value("sf"))
-    return out
+            year[sid] = p.draft_year
+    return out, year
 
 
 class Season:
@@ -293,16 +302,23 @@ STARTUP_ROUNDS = ["QB", "RB", "WR", "WR", "RB", "QB", "TE", "WR", "RB", "WR", "R
 
 def dynasty() -> None:
     lid, prefix = DYNASTY, "91000000000002"
-    pools, directory, priced = _pools(), _directory(), _priced()
+    pools, directory, (priced, draft_year) = _pools(), _directory(), _priced()
     rng = random.Random(202)
     pos = {s: p for p, v in pools.items() for s in v}
-    # the rookie classes are drawn first so that both hold players the value file prices (the hits) and players it
-    # does not (the market does not list them); the startup takes the rest
+    # the rookie classes are drawn first. A rookie draft's picks are players OF THAT CLASS: every player the value
+    # file prices with that draft_year (the hits are among them — the shared draft classification reads the class by
+    # id from the same file), filled to 48 with players the file does not list (the market dropped them), whose pick
+    # metadata says years_exp 0 as at the pick. No priced player of another class is in a rookie draft. The startup
+    # takes the rest (its picks carry no years_exp: the priced veterans classify it).
     skill = [s for p in ("QB", "RB", "WR", "TE") for s in pools[p]]
     rng.shuffle(skill)
-    with_value = sorted((s for s in skill if s in priced), key=lambda s: -priced[s])
     without = [s for s in skill if s not in priced]
-    classes = {2025: with_value[0:60:2][:28] + without[:20], 2026: with_value[1:60:2][:28] + without[20:40]}
+    classes = {}
+    for i, season in enumerate((2025, 2026)):
+        own = sorted((s for s in skill if s in priced and draft_year.get(s) == season), key=lambda s: -priced[s])[:36]
+        assert len(own) >= 12, f"the value file prices only {len(own)} players of {season}: no 12 hits"
+        classes[season] = own + without[i * 40:i * 40 + 48 - len(own)]
+        assert len(classes[season]) == 48
     used = set(classes[2025]) | set(classes[2026])
     take = {p: [s for s in pools[p] if s not in used] for p in ("QB", "RB", "WR", "TE")}
     rosters: dict[int, list[str]] = {r: [] for r in range(1, 13)}
@@ -333,7 +349,7 @@ def dynasty() -> None:
             rosters[rid].append(sid)
             rate[sid] = BASE[pos[sid]] * rng.uniform(0.3, 0.9)
             rows.append({"draft_id": did, "pick_no": pick_no, "round": rnd, "draft_slot": slot, "roster_id": rid, "picked_by": f"{prefix}{owner:02d}",
-                         "player_id": sid, "is_keeper": None, "metadata": _meta(directory, sid)})
+                         "player_id": sid, "is_keeper": None, "metadata": _meta(directory, sid, years_exp=0)})
         rookie_picks[season] = rows
     s = Season(lid, DYNASTY_SLOTS, rosters, rate, pos, seed=11)
     r = s.rosters
@@ -357,8 +373,17 @@ def dynasty() -> None:
     hi, lo = sorted(valued(9), key=lambda x: -priced[x])[0], sorted(valued(10), key=lambda x: priced[x])[0]
     s.rate[hi], s.rate[lo] = 1.0, 22.0
     s.trade(9, {hi: (9, 10), lo: (10, 9)})
-    # T6 (leg 13): a player for a future third — the pick has scored nothing and that is not a 0–0
+    # T6 (leg 13): a player for a future third — the pick has scored nothing and that is not a 0–0. The third began
+    #     with roster 9 and came to roster 3 in a deal nobody recorded here: its history stays partly unread
     s.trade(13, {r[12][3]: (12, 3)}, [pk(2027, 3, 9, 3, 12)])
+    # the pick chains' stories (pick_inventory): what the 2026 firsts of T1 and T2 became, and a pick traded twice
+    sel = {p["draft_slot"]: p["player_id"] for p in rookie_picks[2026] if p["round"] == 1}
+    s.rate[sel[11]] = 22.0                      # Moon Love's first, exercised by Shake N Bake: its player starts every week
+    s.rate[sel[8]] = 18.0                       # Taco Corp's first, exercised by Pitts Stop: starts there, then is moved
+    # T8 (leg 6): Pitts Stop trades that selection to Kuch Crew, where he goes on starting — two periods of ownership
+    s.trade(6, {sel[8]: (1, 3), valued(3)[2]: (3, 1)})
+    # T7 (leg 10): Taco Corp passes on the 2027 second it got from Pitts Stop in T2 — one pick, traded twice
+    s.trade(10, {[x for x in r[4] if x != valued(4)[1]][5]: (4, 8)}, [pk(2027, 2, 1, 8, 4)])
     # waivers: Repeat 72 is the most active; Griddy's one claim starts every week from week 4
     fa = [x for p in ("RB", "WR", "TE", "QB") for x in take[p][:30]]
     for week in range(1, 13):
@@ -383,6 +408,16 @@ def dynasty() -> None:
     _dump(f"rosters_{lid}.json", _rosters(lid, prefix, s.rosters, records=s.records))
     _dump(f"drafts_{lid}.json", [{**_draft("9000000000000000202", lid, 2026, 12, 4, prefix), "type": "linear"}])
     _dump("draft_picks_9000000000000000202.json", rookie_picks[2026])
+    # the picks away from home, as the league and the 2026 draft list them (Sleeper's traded-pick rows; the league's
+    # rows are written with the season already drafted too — whether the live call keeps those is not established)
+    drafted = [pk(2026, 1, 11, 8, 12), pk(2026, 1, 7, 8, 12), pk(2026, 1, 8, 8, 1)]
+    _dump(f"traded_picks_{lid}.json", drafted + [pk(2027, 3, 12, 12, 8), pk(2027, 2, 1, 8, 4), pk(2027, 3, 9, 3, 12)])
+    _dump("draft_traded_picks_9000000000000000202.json", drafted)
+    # the season before: Moon Love's 2026 first went to Taco Corp in a 2025 deal that Sleeper still serves; how Taco
+    # Corp came by Chillen's 2026 first (roster 7) is in no transaction here — that chain stays partial
+    _dump(f"transactions_{DYN_2025}_9.json", [{
+        "transaction_id": f"{DYN_2025[:-4]}8001", "type": "trade", "status": "complete", "leg": 9, "roster_ids": [8, 11], "adds": None, "drops": None,
+        "draft_picks": [pk(2026, 1, 11, 11, 8)], "settings": None, "created": 1760000000000}])
     for old_lid, season, prev, did, picks, rec, winner in ((DYN_2025, 2025, DYN_2024, "9000000000000000212", rookie_picks[2025], rec25, 2),
                                                            (DYN_2024, 2024, None, "9000000000000000222", startup, rec24, None)):
         _dump(f"league_{old_lid}.json", _league(old_lid, "Recap Dynasty League", season, 2, 12, DYNASTY_SLOTS, prev, scored=0, rec=1.0, winner=winner))

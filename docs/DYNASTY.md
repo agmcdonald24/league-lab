@@ -222,7 +222,7 @@ under Research draws it. What each section is built on, and what it says when th
 | Standings, chaos, hall of shame's games | the regular-season matchups (before `playoff_week_start`; a bye has no `matchup_id`); all-play and luck as the League screen | "no scored week" |
 | Waivers | `transactions` of type waiver / free_agent with status complete; FAAB from `settings.waiver_bid`. Activity (adds) and return are separate: a pickup's return = his `players_points` in the adding roster's **starting lineup** from the add's week on, with his starts (`pickups`, `best_return`) | the counts always; without `starters`: his points while rostered, labelled, and no performance award; without player points: "what the pickups scored is not known" |
 | Starter points by position, MVP (`starter_points`, `mvp`; rc1.0 in docs/METRICS.md) | `players_points` of the `starters` per matchup over the weeks the standings count; the MVP's share = his starter points for that roster ÷ the roster's PF over the same weeks | `basis: rostered` (every rostered player, labelled; no share) when Sleeper carried no starters; `available: false, reason: no_player_points` |
-| **Rookie drafts in hindsight** (the feature asked for on 2026-12-16; regraded the same evening — Andrew: "go off dynasty value for best drafters") | the chain's drafts of kind rookie (`draft_intel.draft_kind`; the first season's biggest draft is the startup, a short second draft that season is a rookie draft). Two lenses on every pick: **value** (the main one when the DynastyProcess file is loaded): the player's dynasty value today in the league's flavour, his place in his class by it (a player the market does not list counts as 0), `value_slots` = pick number − place; **points**: `players_points` in the draft's season and every later season with weeks, `points_rank`, `points_slots`. A hit = a top-N place in the main lens, N the first round's size. Graded per **franchise** (the roster, which Sleeper keeps across seasons, named by its team today with every manager who picked for it): picks, average slots by each lens, value drafted and value per pick, hits and hit rate, best and worst pick, and the overall grade with a value feed, **value over the slot**: each pick's value today minus the going rate of its part of the draft (the league's own picks from the top half of round 1 · the rest of round 1 · round 2 · 3 · …, averaged; round 1 split only with 8+ picks), averaged per franchise; a rank and a letter by quintile on it, and the three measures ranked beside it (the page's chips) | without the value file and without points for a draft's season: listed as not graded; no rookie draft: said |
+| **Rookie drafts in hindsight** (the feature asked for on 2026-12-16; regraded the same evening — Andrew: "go off dynasty value for best drafters") | the chain's drafts of kind rookie (`draft_intel.draft_kind`; the first season's biggest draft is the startup, a short second draft that season is a rookie draft). Two lenses on every pick: **value** (the main one when the DynastyProcess file is loaded): the player's dynasty value today in the league's flavour, his place among his class's priced picks by it (rc1.2: a player the market does not list is **unpriced** — no rank, no value over the slot, neither a hit nor a miss, out of every denominator; coverage "N of M picks priced" is shown per draft and franchise, and a franchise under 3 priced picks or a third priced is not graded, under two thirds its grade is partial), `value_slots` = place among the priced by pick number − place by value; **points**: `players_points` in the draft's season and every later season with weeks, `points_rank`, `points_slots`. A hit = a top-N place in the main lens, N the first round's size. Graded per **franchise** (the roster, which Sleeper keeps across seasons, named by its team today with every manager who picked for it): picks, average slots by each lens, value drafted and value per pick, hits and hit rate, best and worst pick, and the overall grade with a value feed, **value over the slot**: each pick's value today minus the going rate of its part of the draft (the league's own picks from the top half of round 1 · the rest of round 1 · round 2 · 3 · …, averaged; round 1 split only with 8+ picks), averaged per franchise; a rank and a letter by quintile on it, and the three measures ranked beside it (the page's chips) | without the value file and without points for a draft's season: listed as not graded; no rookie draft: said |
 | Trades | trades with status complete, each side read apart: **immediate return** (starts and starter points of the players received, from the trade's week on), **market value** (dynasty / keeper: DynastyProcess today, dated; never in redraft), **picks** as the transaction carries them (season, round, original roster, previous owner, new owner; unspent with the feed's range for the round, or exercised and not yet linked to its selection), and **unresolved** | no overall winner while anything is unresolved; a side of picks alone has no points number (not 0); `replacement_impact` unavailable (the matchups do not say who would have started) |
 | Draft returns (redraft / keeper) | this season's draft: production against the same round (sample shown), steals, disappointments, return by manager, later-round regular starters; production apart from what the drafting team started | no draft with picks; an auction; no player points; `adp.available: false` always (no ADP dated to the draft is archived) |
 | Bench points left | `lineup.solve` on each week's `players_points` against the starters' total | "Sleeper did not carry who started" |
@@ -239,6 +239,39 @@ and no rookie-draft section (`rookie_drafts.applies: false`), a dynasty league t
 unit and supporting rows ("Waiver Shark" is "Most Active"; "Positional War" is gone). `team` adds `story`
 (`recap.team_story`): the selected team's season from the same sections. The full-season rules are tested on two
 synthetic leagues, one per format (`api/tests/fixtures/make_recap_fixtures.py`, `api/tests/test_recap_formats.py`).
+
+**Pick chains in the trades (2026-12-17, rc1.1).** Every pick a trade of the season moved is read through the pick
+inventory (§ 6) instead of the recap's own season rule: `picks[]` carries `key` (season-round-original roster),
+`label` ("2026 1st (Moon Love's)": two firsts in one deal read apart), `status` (unspent / exercised), `price`
+(`pick_inventory.price`), `resolution` (the selection) and `chain`: `steps[]` in order — `origin`, `trade` (with
+`this_trade`), `unread` (a change of owner no transaction read explains), then `selection` and one `ownership` step
+per roster the player was on, or `unspent` with the holder — plus `contribution` (the selecting team's starts and
+lineup points over the regular-season weeks), `periods[]`, `history` (untraded / complete / partial) and
+`counted_as`. The route reads the league's and the season's drafts' traded-pick rows, each draft's order by roster,
+and — only while some chain is still partial — the transactions of up to three earlier seasons of the chain, newest
+first, stopping when every chain is whole (`on_demand.pick_chains`, `trades.picks`). What is not established: a
+chain is `partial` when a change of owner is in none of those; a season with several drafts is linked only through
+its one rookie draft; a selection is not linked when the draft's order by roster cannot be read. An exercised pick
+and the player it became are never both counted: the pick loses its price, the player is in no total of the trade
+(`picks_return.in_totals: false`), and a deal with an exercised pick stays open rather than name a winner on totals
+that leave him out. **Not seen live:** Sleeper's `traded_picks` endpoints and `slot_to_roster_id`; the transaction
+pick rows (season, round, original roster) were seen through the live recap. The chains are tested on the synthetic
+dynasty league only.
+
+**The standalone images (2026-12-17).** The "second task" above is built for the sections, client-side. Each of the
+six section headings carries **Image**: a preview and a PNG download of that section as the league sees it —
+standings; starter points by position; the rookie-draft grades (dynasty / keeper) or the draft returns by manager
+(redraft); the trade results; the awards; the franchise history. `web/src/lib/recapImage.ts` draws it on a canvas
+from the recap's answer (not a screenshot): the product's mark and name, the league, the season and the weeks it
+covers, the section's measure and unit, the prices' source and date where prices appear, then every row. 1080 px
+wide, at most 1500 px tall; a longer section is cut on row boundaries into several images ("1 of 2", a trade's
+sides and result kept together) and no row is dropped. A number column is as wide as its widest number; a long
+team name wraps (three lines), and only what still does not fit is ellipsized. The builders never read `you`,
+`story` or the My team filter, so the file is byte-for-byte the same from a manager's view and from the league
+view (tested). A section with nothing to draw offers no image and says why. **Download only**: canvas → blob → the
+browser's own download; no request leaves the page (tested), and there is no share or post control. Not built: an
+image of the selected team's story, of the pick chains, or of the waiver table; a server-rendered image for link
+previews; a public page that needs no session (the league view still opens inside the app).
 
 ## 6. Draft intelligence — built (DY-1)
 

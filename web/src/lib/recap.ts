@@ -26,8 +26,8 @@ export const seasonsWord = (ss: number[]) => (ss.length > 1 ? `${ss[0]}–${ss[s
 export const formatWord = (flavour: string | null | undefined) => (flavour === "sf" ? "superflex" : flavour === "1qb" ? "one quarterback" : (flavour ?? ""));
 export const valuesWord = (v: RecapValuesSource | null | undefined) => (v ? `${v.name} value, ${formatWord(v.flavour)}${v.scrape_date ? `, as of ${v.scrape_date}` : ""}` : "");
 
-/** A traded pick in words: "2027 round 3 (originally Griddy)"; never a number. */
-export const pickWord = (p: RecapTradePick) => `${p.label}${p.original_team_name ? ` (originally ${p.original_team_name})` : ""}`;
+/** A traded pick in words, its originating team named: "2027 3rd (Griddy's)"; never a number. */
+export const pickWord = (p: RecapTradePick) => p.label;
 /** Its market state: a range when the feed prices the round, else "unpriced" — never 0. */
 export const pickPrice = (p: RecapTradePick) =>
   p.market_estimate ? (p.market_estimate.low === p.market_estimate.high ? `market estimate ${n0(p.market_estimate.low)}` : `market estimate ${n0(p.market_estimate.low)}–${n0(p.market_estimate.high)}`) : "unpriced";
