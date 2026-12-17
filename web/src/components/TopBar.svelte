@@ -146,6 +146,36 @@
   // the second row: the screens of the tab on screen (not on a player's page or About: no screen of the row is there)
   const sub = $derived(sections.find((s) => s.key === sectionOf(here, isRef(league)) && s.screens.length > 1)?.screens ?? []); // IP-2: browsing
 
+  // ---- the second row keeps the picked screen in view: on load, when the screen changes (a tap, Back / Forward) and
+  // when the window is resized (a rotated phone, a narrowed window); "All research" lists every screen of the tab
+  const ALL_MENU_FROM = 5; // rows longer than this get the menu (the Research tab's ten screens; never My Team's four)
+  let strip = $state<HTMLElement | null>(null);
+  let allOpen = $state(false);
+  const allLabel = $derived((SECTIONS.find((s) => s.key === section)?.label ?? "screens").toLowerCase());
+  function showPicked() {
+    const el = strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!strip || !el) return;
+    // the row's own scroll only (scrollIntoView would also move the page): centre the picked screen in the row
+    const a = el.getBoundingClientRect();
+    const b = strip.getBoundingClientRect();
+    const left = strip.scrollLeft + (a.left - b.left) - (strip.clientWidth - a.width) / 2;
+    strip.scrollTo({ left: Math.max(0, left) });
+  }
+  $effect(() => {
+    void here; // the screen on screen: a tap or Back / Forward changed it
+    void sub.length;
+    if (!strip) return;
+    allOpen = false;
+    queueMicrotask(showPicked);
+    const again = () => requestAnimationFrame(showPicked);
+    window.addEventListener("resize", again);
+    window.addEventListener("pageshow", again); // a page restored from the back-forward cache
+    return () => {
+      window.removeEventListener("resize", again);
+      window.removeEventListener("pageshow", again);
+    };
+  });
+
   // ---- the search field: a player's name → the research pane
   let q = $state("");
   let hits = $state<Hit[]>([]);
@@ -384,14 +414,14 @@
     </div>
   </div>
   {#if sub.length}
-    <div class="mx-auto max-w-content px-gutter pb-2">
+    <div class="mx-auto flex max-w-content items-start gap-2 px-gutter pb-2">
       <!-- a phone: one row that scrolls inside itself when the labels do not fit (the page never does); the picked one
-           is scrolled into view -->
+           is scrolled into view on load, when the screen changes (a tap, Back) and when the window is resized -->
       <nav
-        class="-mx-gutter flex gap-2 overflow-x-auto px-gutter [scrollbar-width:none] wide:mx-0 wide:px-0"
+        class="-ml-gutter flex min-w-0 flex-1 gap-2 overflow-x-auto pl-gutter [scrollbar-width:none] wide:mx-0 wide:px-0"
         aria-label={SECTIONS.find((s) => s.key === section)?.label ?? "Screens"}
         data-testid="subtabs"
-        {@attach (el) => el.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" })}
+        bind:this={strip}
       >
         {#each sub as s (s.name)}
           <a
@@ -404,6 +434,35 @@
           >
         {/each}
       </nav>
+      {#if sub.length > ALL_MENU_FROM}
+        <!-- under 1024 px a long row hides screens off its edge: a labelled menu lists every screen of the tab -->
+        <div class="relative shrink-0 wide:hidden">
+          <button
+            type="button"
+            class="inline-flex min-h-9 items-center gap-1 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:border-accent"
+            aria-haspopup="menu"
+            aria-expanded={allOpen}
+            aria-controls="all-screens-menu"
+            onclick={() => (allOpen = !allOpen)}
+            data-testid="subtabs-all">All {allLabel}<span aria-hidden="true">▾</span></button
+          >
+          {#if allOpen}
+            <button type="button" class="fixed inset-0 z-30 cursor-default" aria-label="Close the menu" tabindex="-1" onclick={() => (allOpen = false)}></button>
+            <div id="all-screens-menu" role="menu" aria-label="All {allLabel} screens" class="absolute top-full right-0 z-40 mt-1 w-52 overflow-hidden rounded-md border border-line bg-surface shadow-lg" data-testid="subtabs-all-menu">
+              {#each sub as s (s.name)}
+                <a
+                  href={href(s.path)}
+                  role="menuitem"
+                  class="block min-h-11 border-b border-line px-3 py-2.5 text-base last:border-b-0 hover:bg-raised {here === s.name ? 'font-semibold text-accent' : 'text-ink'}"
+                  aria-current={here === s.name ? "page" : undefined}
+                  onclick={() => (allOpen = false)}
+                  data-testid={`all-${s.name}`}>{s.label}</a
+                >
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
     </div>
   {/if}
 </header>
