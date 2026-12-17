@@ -1,0 +1,440 @@
+// The Recap screen on fixtures, by league format (the December 2026 Research audit). Two synthetic leagues carry a
+// full season with starters and player points — a redraft league and a dynasty league (api/tests/fixtures/
+// make_recap_fixtures.py; their answers recorded by api/tests/test_recap_formats.py::test_record_e2e_answers) — and
+// the Test League / the house dynasty fixtures carry the "Sleeper did not record it" states. Phone (390 × 844) and
+// desktop. Screenshots and the page heights: SHOTS_DIR (default e2e/.out), recap_<name>_<project>.png / recap_heights.json.
+import { expect, test, type Page } from "@playwright/test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DYNASTY as HOUSE_DYNASTY, FIXTURES, serveFixtures, TEST_LEAGUE } from "../fixtures";
+
+const REDRAFT = "9000000000000000101";
+const DYNASTY = "9000000000000000201";
+const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
+mkdirSync(SHOTS, { recursive: true });
+const SECTIONS = ["overview", "performance", "draft", "transactions", "awards", "history"];
+
+type Answer = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const recorded = (league: string): Answer => JSON.parse(readFileSync(join(FIXTURES, `recap_${league}.json`), "utf8")) as Answer;
+
+interface Served {
+  delay: Record<string, number>; // league → ms before its answer
+  fail: number; // how many answers to fail first (500)
+  calls: string[];
+}
+
+/** The two format leagues in the league picker, and /api/recap answered as the API does: the selected team's story
+ *  only when `team` is sent (the league view sends none). */
+async function serve(page: Page): Promise<Served> {
+  const s: Served = { delay: {}, fail: 0, calls: [] };
+  await serveFixtures(page.context());
+  const leagues = [REDRAFT, DYNASTY].map((id) => {
+    const d = recorded(id);
+    return { league_id: id, league_name: d.league_name, season: d.season, scoring_label: d.league_type, is_reference_league: false };
+  });
+  await page.route(/\/api\/leagues(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(leagues) }));
+  await page.route(/\/api\/leagues\/\d+\/rosters/, (route) => {
+    const id = new URL(route.request().url()).pathname.split("/")[3];
+    if (id !== REDRAFT && id !== DYNASTY) return route.fallback();
+    const rows = (recorded(id).standings.rows as Answer[]).map((r) => ({ roster_id: r.roster_id, team_name: r.team_name, manager_name: r.manager_name }));
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) });
+  });
+  await page.route(/\/api\/recap\?/, async (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    const league = q.get("league") ?? "";
+    s.calls.push(q.toString());
+    if (s.fail > 0) {
+      s.fail -= 1;
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "boom" }) });
+    }
+    if (!existsSync(join(FIXTURES, `recap_${league}.json`))) return route.fallback();
+    const d = recorded(league);
+    const team = q.get("team");
+    if (team === null) Object.assign(d, { you: null, story: null, roster_id: null });
+    else if (Number(team) !== d.roster_id) Object.assign(d, { you: { roster_id: Number(team), team_name: d.standings.rows.find((r: Answer) => r.roster_id === Number(team))?.team_name }, story: null, roster_id: Number(team) });
+    if (s.delay[league]) await new Promise((r) => setTimeout(r, s.delay[league]));
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(d) });
+  });
+  return s;
+}
+
+async function noSidewaysScroll(page: Page) {
+  const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+  expect(sw, "page wider than the screen").toBeLessThanOrEqual(iw);
+}
+
+async function capture(page: Page, name: string, project: string) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(SHOTS, `recap_${name}_${project}.png`), fullPage: true });
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  const f = join(SHOTS, "recap_heights.json");
+  const all = existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Record<string, unknown>) : {};
+  all[`${name}_${project}`] = h;
+  all[`${name}_${project}_parts`] = await page.evaluate(() =>
+    Object.fromEntries([...document.querySelectorAll('[data-testid="recap"] > *, [data-testid="recap"] > section > *')].map((e, i) => [`${i}:${e.id || e.getAttribute("data-testid") || e.tagName.toLowerCase()}`, Math.round(e.getBoundingClientRect().height)])),
+  );
+  writeFileSync(f, JSON.stringify(all, null, 1));
+  return h;
+}
+
+const inView = async (page: Page, id: string) =>
+  page.evaluate((x) => {
+    const r = document.getElementById(x)!.getBoundingClientRect();
+    return r.top >= -2 && r.top < window.innerHeight * 0.5;
+  }, id);
+
+test("Recap, redraft: the team's story leads, this season's draft replaces the rookie grades, trades on points only", async ({ page }, info) => {
+  await serve(page);
+  const d = recorded(REDRAFT);
+  await page.goto(`/recap?league=${REDRAFT}&team=2`);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-format", "redraft");
+  await expect(page.getByTestId("recap-head")).toContainText("Recap Redraft League: the 2026 season recap");
+  // the selected team's story, above the league report: finish, record, all-play, adds; the drill-down: which adds started
+  const story = page.getByTestId("recap-story");
+  await expect(story).toHaveAttribute("data-format", "redraft");
+  await expect(page.getByTestId("story-words")).toHaveText(d.story.words);
+  await expect(page.getByTestId("story-words")).toContainText("33 adds");
+  await expect(page.getByTestId("story-adds").getByTestId("stat-value")).toHaveText("33");
+  await expect(page.getByTestId("story-pickups")).toContainText(`${d.story.adds.pickups_started} of your 33 pickups started: ${d.story.adds.pickup_starts} starts, ${d.story.adds.pickup_starter_points.toFixed(1)} points that counted for you.`);
+  await expect(page.getByTestId("story-pickup")).toHaveCount(d.story.adds.pickups_started);
+  await expect(page.getByTestId("story-replacement")).toContainText("Over the player each one displaced: not available");
+  expect(await page.evaluate(() => document.querySelector('[data-testid="recap-story"]')!.compareDocumentPosition(document.querySelector('[data-testid="recap-standings"]')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+  // starter points, in points, and the MVP's share: starter points over the team's points for
+  await expect(page.getByTestId("recap-starter-points")).toContainText("Starter points by position");
+  await expect(page.getByTestId("recap")).not.toContainText(/positional war/i);
+  await expect(page.getByTestId("pos-row")).toHaveCount(10);
+  const lock = d.mvp.rows.find((r: Answer) => r.roster_id === 10);
+  const share = ((lock.player.starter_points / lock.player.team_points_for) * 100).toFixed(1);
+  // the list opens on its three leaders and the selected team; the rest is one tap away
+  await expect(page.getByTestId("team-mvp-row")).toHaveCount(3);
+  await page.getByTestId("mvp-all").click();
+  await expect(page.getByTestId("team-mvp-row")).toHaveCount(10);
+  const row = page.getByTestId("team-mvp-row").filter({ hasText: "Lock In" });
+  await expect(row.getByTestId("team-mvp-number")).toContainText(`${lock.player.starter_points.toFixed(1)} of ${Math.round(lock.player.team_points_for)} · ${share}%`);
+  await expect(row).toContainText(`13 starts, ${lock.player.bench_points.toFixed(1)} more on the bench`);
+  await expect(page.getByTestId("mvp-basis")).toContainText("share of the team's points for over the same weeks");
+  await expect(page.getByTestId("mvp-top-basis")).toContainText("not the player's season total");
+  // the draft: no rookie-draft card at all in a redraft league; this season's draft in hindsight in its place
+  await expect(page.getByTestId("recap-rookies")).toHaveCount(0);
+  await expect(page.getByTestId("rookies-unavailable")).toHaveCount(0);
+  const dr = page.getByTestId("recap-draft-returns");
+  await expect(dr.getByTestId("draft-returns-basis")).toContainText("Compared with the same round of this draft (10 picks a round, one season); no draft-day ADP is archived.");
+  await dr.getByTestId("draft-returns-method").locator("summary").click();
+  await expect(dr.getByTestId("draft-returns-method")).toContainText("No average draft position dated to this draft is archived");
+  await dr.getByTestId("draft-returns-method").locator("summary").click();
+  await expect(dr.getByTestId("draft-by-round")).toContainText("n = 10 picks a round");
+  await expect(dr.getByTestId("round-row")).toHaveCount(3);
+  await dr.getByTestId("rounds-all").click();
+  await expect(dr.getByTestId("round-row")).toHaveCount(14);
+  await dr.getByTestId("rounds-all").click();
+  await expect(dr.getByTestId("draft-late")).not.toContainText(/other|Butker/);
+  await expect(dr.getByTestId("draft-manager-row")).toHaveCount(4); // the three leaders and the selected team
+  await dr.getByTestId("draft-managers-all").click();
+  await expect(dr.getByTestId("draft-manager-row")).toHaveCount(10);
+  await dr.getByTestId("draft-managers-all").click();
+  await expect(dr.getByTestId("draft-steals").getByTestId("draft-pick").first()).toContainText(d.draft_returns.steals[0].player_name);
+  await expect(dr.getByTestId("draft-disappointments").getByTestId("draft-pick").first()).toContainText(d.draft_returns.disappointments[0].player_name);
+  await expect(dr.getByTestId("draft-late-row").first()).toContainText("14 starts");
+  await expect(dr.getByTestId("draft-pickups")).toContainText("starts");
+  // trades: three, on points only — no market value on the page
+  await expect(page.getByTestId("trade-row")).toHaveCount(3);
+  await expect(page.getByTestId("trades-all")).toHaveCount(0);
+  await expect(page.getByTestId("trade-market")).toHaveCount(0);
+  await expect(page.getByTestId("recap-trades")).toContainText("Dynasty prices do not apply to a redraft league");
+  await expect(page.getByTestId("recap-trades")).not.toContainText(/value \d/);
+  await expect(page.getByTestId("trades-replacement")).toContainText("Replacement impact is not available");
+  await expect(page.locator('[data-testid="trade-row"][data-state="winner"]')).toHaveCount(2);
+  await expect(page.getByTestId("trade-row").filter({ hasText: "Week 15" })).toContainText("nothing to compare yet");
+  await expect(page.getByTestId("trade-row").filter({ hasText: "Week 15" }).getByTestId("trade-immediate").first()).toHaveText("Points since: not known (no week has been scored since the deal).");
+  // the waiver wire: three pickups in view, the rest behind "View all N"
+  await expect(page.getByTestId("pickup-row")).toHaveCount(3);
+  await page.getByTestId("adds-all").click();
+  await expect(page).toHaveURL(/adds=all/);
+  await expect(page.getByTestId("pickup-row")).toHaveCount(d.waivers.pickups.length);
+  await page.getByTestId("adds-all").click();
+  await expect(page.getByTestId("pickup-row")).toHaveCount(3);
+  // the awards: activity is called activity; each opens to its rows
+  const awards = page.getByTestId("recap-superlatives");
+  await expect(awards).toContainText("Most Active");
+  await expect(awards).not.toContainText(/Waiver Shark|Positional/);
+  const active = page.locator('[data-testid="superlative"][data-award="most_active"]');
+  await expect(active).toContainText("Wire Hawks (you)");
+  await expect(active.getByTestId("superlative-rows")).toBeHidden();
+  await active.getByTestId("superlative-summary").click();
+  await expect(active.getByTestId("superlative-rows")).toBeVisible();
+  await expect(active.getByTestId("superlative-rows")).toContainText("Measured by waiver claims and free-agent adds (adds).");
+  await expect(page.locator('[data-testid="superlative"][data-award="waiver_return"]')).toContainText("Scrote Patrol");
+  await active.getByTestId("superlative-summary").click();
+  await noSidewaysScroll(page);
+  // measured as the page opens: nothing expanded
+  await page.reload();
+  await expect(page.getByTestId("standing-row").first()).toBeVisible();
+  const h = await capture(page, "redraft", info.project.name);
+  if (info.project.name === "phone") expect(h, "the phone page is shorter than the audit's 7,480 px").toBeLessThan(7480);
+});
+
+test("Recap, dynasty: the trades' four readings, no winner while a deal is open, rookie grades by class and by manager", async ({ page }, info) => {
+  await serve(page);
+  const d = recorded(DYNASTY);
+  await page.goto(`/recap?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-format", "dynasty");
+  const story = page.getByTestId("recap-story");
+  await expect(story).toHaveAttribute("data-format", "dynasty");
+  await expect(page.getByTestId("story-words")).toContainText("in 2 of the league's 6 trades");
+  await expect(page.getByTestId("story-trades").getByTestId("stat-value")).toHaveText("2 of 6");
+  await expect(page.getByTestId("story-used")).toContainText("your starters' points, the same total as your points for");
+  await expect(page.getByTestId("story-pick-in")).toHaveCount(3);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 round 1" })).toHaveCount(2); // two firsts, their original teams named
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "originally Moon Love" })).toContainText("exercised: what it became is not linked yet");
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "originally Chillen" })).toHaveCount(1);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2027 round 3" })).toContainText(/unspent, market estimate \d+–\d+/);
+  await expect(page.getByTestId("story-pick-out")).toHaveCount(1);
+  await expect(page.getByTestId("story-pickups")).toHaveCount(0); // the redraft drill-down is not shown here
+  // the draft section: rookie grades, and no redraft card
+  await expect(page.getByTestId("recap-draft-returns")).toHaveCount(0);
+  await expect(page.getByTestId("rookies-classes")).toContainText("2025 (1 year old), 2026 (this year's class). A class is only ranked against itself.");
+  await expect(page.getByTestId("franchise-row")).toHaveCount(12);
+  const mine = page.locator('[data-testid="franchise-row"][data-you]');
+  await expect(mine).toHaveAttribute("data-changed-hands", "true");
+  await expect(mine.getByTestId("franchise-tenure")).toHaveText("Franchise record · lee since 2026: 6 picks of these 10");
+  await mine.locator("summary").click();
+  await expect(mine.getByTestId("class-row")).toHaveCount(2);
+  await expect(mine.getByTestId("class-row").first()).toContainText("2025 (1 year old)");
+  await expect(mine.getByTestId("class-row").first()).toContainText("old");
+  const f12 = d.rookie_drafts.franchises.find((f: Answer) => f.roster_id === 12);
+  const [old, lee] = f12.by_manager;
+  await expect(mine.getByTestId("manager-record").first()).toHaveText(`old (2024–2025): 4 picks, ${old.hits} hit${old.hits === 1 ? "" : "s"} (round 1: ${old.r1_hits} of ${old.r1_picks}; later: ${old.later_hits} of ${old.later_picks})`);
+  await expect(mine.locator('[data-testid="manager-record"][data-current]')).toContainText(`lee (2026, manager now): 6 picks, ${lee.hits} hits`);
+  await page.getByTestId("recap-grade-hits").click();
+  await expect(page).toHaveURL(/grade=hits/);
+  await expect(page.getByTestId("recap-grade-words")).toContainText("top 12 of his own class");
+  // the trades: three in view, "View all 6"
+  await expect(page.getByTestId("trade-row")).toHaveCount(3);
+  await expect(page.getByTestId("trades-all")).toHaveText("View all 6");
+  await page.getByTestId("trades-all").click();
+  await expect(page).toHaveURL(/trades=all/);
+  await expect(page.getByTestId("trade-row")).toHaveCount(6);
+  await expect(page.locator('[data-testid="trade-row"][data-state="open"]')).toHaveCount(4);
+  await expect(page.locator('[data-testid="trade-row"][data-state="winner"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="trade-row"][data-state="settled"]')).toContainText("Split:");
+  for (const t of await page.locator('[data-testid="trade-row"][data-state="open"]').all()) {
+    await expect(t.getByTestId("trade-verdict")).toContainText("No overall winner");
+    await expect(t.getByTestId("trade-unresolved").first()).toBeVisible();
+  }
+  // a pick for a pick: no points on either side and that is said, never "0.0 points"
+  const swap = page.getByTestId("trade-row").filter({ hasText: "2027 round 2" });
+  await expect(swap.getByTestId("trade-immediate")).toHaveText(["Points since: not known (no player came back, so there are no points to count).", "Points since: not known (no player came back, so there are no points to count)."]);
+  await swap.getByTestId("trade-detail").first().locator("summary").click();
+  await swap.getByTestId("trade-detail").last().locator("summary").click();
+  await expect(swap).not.toContainText(/\b0\.0 points/);
+  await expect(swap.locator('[data-testid="trade-pick"][data-status="unspent"]')).toContainText(/market estimate \d+–\d+/);
+  await expect(swap.locator('[data-testid="trade-pick"][data-status="exercised"]')).toContainText("the selection it became is not linked to this trade yet");
+  // the market value is dated, sourced and in the league's format; an unlisted player is unpriced
+  await expect(page.getByTestId("trades-words")).toContainText(`DynastyProcess value, superflex, as of ${d.values_source.scrape_date}`);
+  await expect(page.getByTestId("trade-market").first()).toContainText("Market today:");
+  await expect(page.getByTestId("recap-trades")).toContainText("unpriced");
+  await expect(page.getByTestId("method-rookies")).toContainText("A first-round hit kept its value; a later-round hit beat its cost");
+  await noSidewaysScroll(page);
+  await page.getByTestId("trades-all").click();
+  await page.getByTestId("recap-grade-over").click();
+  // measured as the page opens: nothing expanded
+  await page.reload();
+  await expect(page.getByTestId("standing-row").first()).toBeVisible();
+  const h = await capture(page, "dynasty", info.project.name);
+  if (info.project.name === "phone") expect(h, "the phone page is shorter than the audit's 9,286 px").toBeLessThan(9286);
+});
+
+test("Recap: six real section anchors on every width, in reading order; Back returns to the section", async ({ page }) => {
+  await serve(page);
+  await page.goto(`/recap?league=${REDRAFT}&team=2`);
+  const nav = page.getByTestId("recap-nav");
+  await expect(nav.getByRole("link")).toHaveText(["Overview", "Performance", "Draft", "Transactions", "Awards", "History"]);
+  // the anchors are the sections' own ids and the DOM order is the reading order (nothing reordered by CSS)
+  expect(await page.evaluate(() => [...document.querySelectorAll('[data-testid="recap"] > section[id]')].map((s) => s.id))).toEqual(SECTIONS);
+  expect(await page.evaluate(() => [...document.querySelectorAll('[data-testid="recap"] > section[id]')].map((s) => Math.round(s.getBoundingClientRect().top + window.scrollY)))).toEqual(
+    (await page.evaluate(() => [...document.querySelectorAll('[data-testid="recap"] > section[id]')].map((s) => Math.round(s.getBoundingClientRect().top + window.scrollY)))).sort((a, b) => a - b),
+  );
+  for (const id of SECTIONS) await expect(page.getByTestId(`recap-nav-${id}`)).toHaveAttribute("href", `#${id}`);
+  for (const id of ["transactions", "awards", "performance"]) {
+    await page.getByTestId(`recap-nav-${id}`).click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect.poll(() => inView(page, id)).toBe(true);
+    await expect(page.getByTestId(`recap-nav-${id}`)).toHaveAttribute("aria-current", "location");
+    await expect(page.locator(`#h-${id}`)).toBeFocused();
+  }
+  // a filter keeps the anchor; leaving the page and coming Back lands on the same section
+  await page.getByTestId("recap-nav-transactions").click();
+  await page.getByTestId("recap-mine").click();
+  await expect(page).toHaveURL(/mine=1#transactions$/);
+  await page.getByTestId("recap-mine").click();
+  await page.getByTestId("recap-nav-transactions").click();
+  await expect.poll(() => inView(page, "transactions")).toBe(true);
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(300);
+  // the link is followed where the reader stands (a Playwright click would first scroll the page up to it)
+  await page.evaluate(() => (document.querySelector('[data-testid="sub-draft"]') as HTMLElement).click());
+  await expect(page.getByTestId("recap")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/#transactions$/);
+  await expect(page.getByTestId("section-transactions")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 5);
+  await expect.poll(() => inView(page, "transactions")).toBe(true);
+  // a link straight to a section opens on it
+  await page.goto(`/recap?league=${DYNASTY}&team=12#awards`);
+  await expect(page.getByTestId("section-awards")).toBeVisible();
+  await expect.poll(() => inView(page, "awards")).toBe(true);
+  await expect(page.getByTestId("recap-nav-awards")).toHaveAttribute("aria-current", "location");
+  // the strip stays on screen while the page scrolls
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(nav).toBeInViewport();
+});
+
+test("Recap: My team narrows the lists; a slow answer never brings back the other league (both directions)", async ({ page }) => {
+  const s = await serve(page);
+  await page.goto(`/recap?league=${REDRAFT}&team=2`);
+  await expect(page.getByTestId("waiver-row")).toHaveCount(3);
+  await page.getByTestId("waiver-teams-all").click();
+  await expect(page.getByTestId("waiver-row")).toHaveCount(10);
+  await page.getByTestId("recap-mine").click();
+  await expect(page).toHaveURL(/mine=1/);
+  await expect(page.getByTestId("recap-mine")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("recap-mine-words")).toContainText("Showing Wire Hawks's rows in each list; the standings stay whole.");
+  await expect(page.getByTestId("standing-row")).toHaveCount(10);
+  await expect(page.getByTestId("waiver-row")).toHaveCount(1);
+  await expect(page.getByTestId("team-mvp-row")).toHaveCount(1);
+  await expect(page.getByTestId("pos-row")).toHaveCount(1);
+  await expect(page.getByTestId("draft-manager-row")).toHaveCount(1);
+  await expect(page.getByTestId("history-row")).toHaveCount(1);
+  await expect(page.getByTestId("trade-row")).toHaveCount(1); // Wire Hawks made one of the three trades
+  for (const a of await page.getByTestId("superlative").all()) await expect(a).toHaveAttribute("data-you", "true");
+  // → the dynasty league, its answer slow: the redraft league's rows are gone at once and the space is held
+  s.delay[DYNASTY] = 1500;
+  await page.getByTestId("pick-league").selectOption(DYNASTY);
+  await expect(page).toHaveURL(new RegExp(`league=${DYNASTY}`));
+  await expect(page.getByTestId("loading")).toBeVisible();
+  await expect(page.getByTestId("recap")).not.toContainText("Wire Hawks");
+  await expect(page.getByTestId("standing-row")).toHaveCount(0);
+  // ← and straight back before it answers (the redraft answer is still held by the page): the late dynasty answer is dropped
+  await page.getByTestId("pick-league").selectOption(REDRAFT);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-league", REDRAFT);
+  await page.waitForTimeout(1900); // the dynasty answer has arrived by now
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-league", REDRAFT);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-format", "redraft");
+  await expect(page.getByTestId("standing-row")).toHaveCount(10);
+  await expect(page.getByTestId("recap-rookies")).toHaveCount(0);
+  await expect(page.getByTestId("recap")).not.toContainText("Shake N Bake");
+  // → the dynasty league for good: its own format, its own rows, the filter on this league's team or the invitation to pick one
+  s.delay[DYNASTY] = 0;
+  await page.getByTestId("pick-league").selectOption(DYNASTY);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-league", DYNASTY, { timeout: 10_000 });
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-format", "dynasty");
+  await expect(page.getByTestId("standing-row")).toHaveCount(12);
+  await expect(page.getByTestId("recap-rookies")).toBeVisible();
+  await expect(page.getByTestId("recap-draft-returns")).toHaveCount(0);
+  await expect(page.getByTestId("recap")).not.toContainText("Wire Hawks");
+  if (await page.getByTestId("recap-mine").count()) await expect(page.getByTestId("waiver-row").first()).toBeVisible();
+  else await expect(page.getByTestId("recap-no-team")).toBeVisible();
+  // the other direction, from a fresh page on the dynasty league with the filter on: the redraft answer is the slow one
+  await page.goto(`/recap?league=${DYNASTY}&team=12&mine=1`);
+  await expect(page.getByTestId("waiver-row")).toHaveCount(1);
+  s.delay[REDRAFT] = 1500;
+  await page.getByTestId("pick-league").selectOption(REDRAFT);
+  await expect(page.getByTestId("loading")).toBeVisible();
+  await expect(page.getByTestId("recap")).not.toContainText("Shake N Bake");
+  await expect(page.getByTestId("franchise-row")).toHaveCount(0);
+  await page.getByTestId("pick-league").selectOption(DYNASTY);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-league", DYNASTY);
+  await page.waitForTimeout(1900);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-league", DYNASTY);
+  await expect(page.getByTestId("franchise-row")).toHaveCount(1); // still the dynasty league, still filtered to its team
+  await expect(page.getByTestId("recap-draft-returns")).toHaveCount(0);
+  await expect(page.getByTestId("recap")).not.toContainText("Wire Hawks");
+  s.delay[REDRAFT] = 0;
+  await page.getByTestId("pick-league").selectOption(REDRAFT);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-league", REDRAFT, { timeout: 10_000 });
+  await expect(page.getByTestId("recap-draft-returns")).toBeVisible();
+  await expect(page.getByTestId("recap")).not.toContainText("Shake N Bake");
+});
+
+test("Recap: the league view to share carries nothing personal", async ({ page }, info) => {
+  const s = await serve(page);
+  await page.goto(`/recap?league=${DYNASTY}&team=12&mine=1`);
+  await expect(page.getByTestId("recap-story")).toBeVisible();
+  await expect(page.locator('[data-testid="recap"] [data-you]').first()).toBeAttached();
+  await page.getByTestId("recap-share").click();
+  await expect(page).toHaveURL(/view=league/);
+  await expect(page).not.toHaveURL(/mine=1/);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-view", "league");
+  await expect(page.getByTestId("recap-league-view")).toBeVisible();
+  expect(s.calls.at(-1)).toBe(`league=${DYNASTY}`); // no team is sent for the league view
+  await expect(page.getByTestId("standing-row")).toHaveCount(12);
+  await expect(page.getByTestId("recap-story")).toHaveCount(0);
+  await expect(page.getByTestId("recap-mine")).toHaveCount(0);
+  await expect(page.locator('[data-testid="recap"] [data-you]')).toHaveCount(0);
+  await expect(page.getByTestId("recap")).not.toContainText(/\(you\)|You are |Your season|your /);
+  await expect(page.getByTestId("recap-answer")).toContainText("Built from Sleeper");
+  await expect(page.getByTestId("waiver-row")).toHaveCount(3);
+  await page.getByTestId("waiver-teams-all").click();
+  await expect(page.getByTestId("waiver-row")).toHaveCount(12);
+  expect(await page.locator('[data-testid="standing-row"] td[title]').evaluateAll((els) => els.map((e) => e.getAttribute("title")).filter(Boolean))).toEqual([]); // no manager account names in the league view
+  await capture(page, "dynasty_league_view", info.project.name);
+  // the link that is shared opens the same view, whoever opens it
+  await page.goto(`/recap?league=${REDRAFT}&view=league`);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-view", "league");
+  await expect(page.getByTestId("recap-story")).toHaveCount(0);
+  await expect(page.locator('[data-testid="recap"] [data-you]')).toHaveCount(0);
+  await capture(page, "redraft_league_view", info.project.name);
+  await page.getByTestId("recap-my-view").click();
+  await expect(page).not.toHaveURL(/view=league/);
+});
+
+test("Recap: what Sleeper did not record is said, never 0; a failed load retries in place", async ({ page }, info) => {
+  const s = await serve(page);
+  // the Test League: player points without starters, a redraft league
+  await page.goto(`/recap?league=${TEST_LEAGUE}&team=3`);
+  await expect(page.getByTestId("recap-head")).toContainText("Test League: the 2026 season recap");
+  await expect(page.getByTestId("recap-answer")).toContainText("2 weeks scored, the regular season is still going");
+  await expect(page.getByTestId("standing-row")).toHaveCount(10);
+  await expect(page.locator('[data-testid="standing-row"][data-you]')).toContainText("Team 3");
+  await expect(page.getByTestId("recap-starter-points")).toContainText("Points by position, every rostered player");
+  await expect(page.getByTestId("starter-points-basis")).toContainText("Sleeper did not record who started");
+  await expect(page.getByTestId("mvp-basis")).toContainText("a share of the team's points for cannot be said");
+  await expect(page.getByTestId("team-mvp-number").first()).toContainText("share not known");
+  await expect(page.getByTestId("recap-mvp")).not.toContainText("%");
+  await expect(page.getByTestId("story-pickups")).toContainText(/Not known: Sleeper did not record who started|You made no add/);
+  await expect(page.getByTestId("draft-late-unknown")).toHaveText("Not known.");
+  await expect(page.getByTestId("draft-by-round")).toContainText("not known");
+  await expect(page.getByTestId("draft-pickups")).toContainText("Not known: Sleeper did not record who started.");
+  await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not record who started");
+  await expect(page.getByTestId("trade-row")).toContainText("De'Von Achane");
+  await expect(page.getByTestId("trade-immediate").first()).toContainText("not known (no week has been scored since the deal)");
+  await expect(page.getByTestId("recap-rookies")).toHaveCount(0);
+  await page.getByTestId("history-all").click();
+  await expect(page.getByTestId("history-row")).toHaveCount(10);
+  await expect(page.locator('[data-testid="superlative"][data-award="waiver_return"]')).toHaveCount(0); // no lineup, no performance award
+  await expect(page.locator('[data-testid="superlative"][data-award="most_active"]')).toHaveCount(1);
+  await expect(page.getByTestId("sub-recap")).toBeVisible();
+  await noSidewaysScroll(page);
+  await capture(page, "test_league", info.project.name);
+  // the house dynasty fixture: no player points at all
+  await page.goto(`/recap?league=${HOUSE_DYNASTY}&team=12`);
+  await expect(page.getByTestId("standing-row")).toHaveCount(12);
+  await expect(page.getByTestId("starter-points-unavailable")).toContainText("did not record player points");
+  await expect(page.getByTestId("mvp-unavailable")).toContainText("did not record player points");
+  await expect(page.getByTestId("pickups-unknown")).toContainText("did not record player points");
+  await expect(page.getByTestId("recap-waivers")).toContainText("What the pickups scored is not known");
+  await expect(page.getByTestId("trade-row")).toHaveCount(3);
+  await expect(page.getByTestId("trades-all")).toHaveText("View all 4");
+  await expect(page.locator('[data-testid="trade-row"][data-state="winner"]')).toHaveCount(0);
+  await expect(page.getByTestId("trade-immediate").first()).toContainText("not known");
+  await expect(page.getByTestId("recap-draft-returns")).toHaveCount(0);
+  await expect(page.getByTestId("rookies-unavailable")).toBeVisible();
+  await capture(page, "house_dynasty", info.project.name);
+  // a failed load: the card holds the space and retries in place
+  s.fail = 1;
+  await page.goto(`/recap?league=${REDRAFT}&team=2`);
+  await expect(page.getByTestId("error-card")).toBeVisible();
+  await expect(page.getByTestId("standing-row")).toHaveCount(0);
+  await page.getByTestId("error-retry").click();
+  await expect(page.getByTestId("standing-row")).toHaveCount(10);
+});

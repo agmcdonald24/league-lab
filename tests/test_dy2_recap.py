@@ -101,39 +101,58 @@ def test_chaos_and_shame_pick_the_right_games():
     assert b[1] == 30.0
 
 
-def test_waivers_count_only_complete_moves_and_grade_pickups_by_points_after():
+def test_waivers_count_only_complete_moves_and_grade_pickups_by_points_that_counted():
     wv = R.waivers(LEAGUE, ROSTERS, USERS, WEEKS, TRANSACTIONS, PLAYERS)
     by = {r["roster_id"]: r for r in wv["rows"]}
     assert by[1]["claims"] == 1 and by[1]["faab_spent"] == 40 and by[1]["drops"] == 1
     assert by[2]["free_agent_adds"] == 1 and by[3]["claims"] == 0        # the failed claim is not a move
     assert wv["biggest_bid"]["player_name"] == "Rush Two" and wv["biggest_bid"]["bid"] == 40
+    assert wv["pickups_basis"] == "starters"
     best = wv["best_pickups"][0]
-    # w2 added by team 2 in week 2: points after = weeks 3 (60) + 4 (none) = 60; r2 added week 1: week 2's 30
-    assert best["player_name"] == "Wide Two" and best["points_after"] == 60.0
-    assert wv["pickups_basis"] == "players_points"
+    # w2 added by team 2 in week 2: started weeks 2 (95) and 3 (60), from the week of the add on
+    assert best["player_name"] == "Wide Two" and best["starts_after"] == 2 and best["starter_points_after"] == 155.0
+    # r2 added by team 1 in week 1: started week 1 (20), benched week 2 (30): the bench points are rostered, not counted
+    r2 = wv["best_pickups"][1]
+    assert r2["player_name"] == "Rush Two" and r2["starts_after"] == 1 and r2["starter_points_after"] == 20.0 and r2["rostered_points_after"] == 50.0
+    # activity and return are two different things: one add each, the return is Bob's
+    assert wv["most_active"]["adds"] == 1 and wv["best_return"]["team_name"] == "Bob" and wv["best_return"]["pickup_starter_points"] == 155.0
+    # without who started, the return is not invented
+    stripped = {w: [dict(m, starters=[]) for m in ms] for w, ms in WEEKS.items()}
+    wv2 = R.waivers(LEAGUE, ROSTERS, USERS, stripped, TRANSACTIONS, PLAYERS)
+    assert wv2["pickups_basis"] == "rostered" and wv2["best_pickups"][0]["starter_points_after"] is None and wv2["best_return"] is None
 
 
-def test_positions_use_starters_when_present_and_rostered_otherwise():
-    pos = R.positions(LEAGUE, ROSTERS, USERS, WEEKS, PLAYERS)
-    assert pos["available"] and pos["basis"] == "starters"
+def test_starter_points_use_starters_when_present_and_rostered_otherwise():
+    st = R.standings(LEAGUE, ROSTERS, USERS, WEEKS)
+    pos = R.starter_points(LEAGUE, ROSTERS, USERS, WEEKS, PLAYERS, st)
+    assert pos["available"] and pos["basis"] == "starters" and pos["unit"] == "points" and pos["metric"] == "starter_points_by_position"
     by = {r["roster_id"]: r for r in pos["rows"]}
     assert by[1]["WR"] == 50 + 80 + 110 and by[1]["RB"] == 40.0            # r2's benched 30 in week 2 does not count
+    # the bars add up to the standings' points for: one window, the regular-season weeks with an opponent
+    assert all(r["matches_points_for"] and r["total"] == r["points_for"] for r in pos["rows"])
     assert pos["leaders"]["QB"]["team_name"] == "Dunes"
     stripped = {w: [dict(m, starters=[]) for m in ms] for w, ms in WEEKS.items()}
-    pos2 = R.positions(LEAGUE, ROSTERS, USERS, stripped, PLAYERS)
+    pos2 = R.starter_points(LEAGUE, ROSTERS, USERS, stripped, PLAYERS, st)
     assert pos2["basis"] == "rostered" and {r["roster_id"]: r for r in pos2["rows"]}[1]["RB"] == 70.0
     none = {w: [dict(m, starters=[], players_points={}) for m in ms] for w, ms in WEEKS.items()}
-    assert R.positions(LEAGUE, ROSTERS, USERS, none, PLAYERS)["available"] is False
+    assert R.starter_points(LEAGUE, ROSTERS, USERS, none, PLAYERS, st)["available"] is False
 
 
 def test_mvp_shares_and_league_top():
-    mv = R.mvp(LEAGUE, ROSTERS, USERS, WEEKS, PLAYERS)
+    st = R.standings(LEAGUE, ROSTERS, USERS, WEEKS)
+    mv = R.mvp(LEAGUE, ROSTERS, USERS, WEEKS, PLAYERS, st)
     assert mv["available"]
     top = mv["top"][0]        # q1 across three rosters: 30+20+99 + 10 + 130 = 289, most of it for the Dunes
-    assert top["player_name"] == "Quin One" and top["points"] == 289.0 and top["team_name"] == "Dunes"
-    assert mv["top"][1]["player_name"] == "Wide One" and mv["top"][1]["points"] == 50 + 40 + 80 + 110
+    assert top["player_name"] == "Quin One" and top["league_points"] == 289.0 and top["team_name"] == "Dunes"
+    assert [(b["team_name"], b["rostered_points"]) for b in top["by_roster"]] == [("Dunes", 229.0), ("Anvils", 40.0), ("Bob", 20.0)]
+    assert mv["top"][1]["player_name"] == "Wide One" and mv["top"][1]["league_points"] == 50 + 40 + 80 + 110
     by = {r["roster_id"]: r for r in mv["rows"]}
-    assert by[2]["player"]["player_name"] == "Wide Two" and by[2]["player"]["share"] == round(215 / 235, 4)
+    # numerator: his points as this team's starter; denominator: this team's points for over the same weeks
+    p = by[2]["player"]
+    assert p["player_name"] == "Wide Two" and p["starter_points"] == 215.0 and p["team_points_for"] == 235.0 and p["share"] == round(215 / 235, 4)
+    # Wide One: 240 for the Anvils (share 240/320), 280 across the league: the two numbers are kept apart
+    w1 = by[1]["player"]
+    assert w1["starter_points"] == 240.0 and w1["league_points"] == 280.0 and w1["other_rosters"] == 1 and w1["share"] == 0.75
 
 
 def test_rookie_drafts_graded_by_points_without_a_value_feed():
@@ -229,16 +248,25 @@ def test_rookie_drafts_without_points_or_values_say_so():
     assert rd2["available"] and rd2["n_graded"] == 2 and all(r["points_since"] is None for d in rd2["drafts"] for r in d["rows"])
 
 
-def test_trades_sides_points_since_and_values():
+def test_trades_read_each_side_apart_and_name_no_winner_while_open():
     tr = R.trades(LEAGUE, ROSTERS, USERS, WEEKS, TRANSACTIONS, PLAYERS, value_of=lambda sid: {"w1": 5000.0}.get(sid))
-    assert tr["n"] == 1
+    assert tr["n"] == 1 and tr["league_type"] == "dynasty" and tr["n_open"] == 1
     t = tr["rows"][0]
     sides = {s["roster_id"]: s for s in t["sides"]}
-    # w1 to team 1 in week 1: points after = 80 + 110 + 200 = 390; r1 to team 3: 70 + 110.5 + 10 = 190.5
-    assert sides[1]["points_since"] == 390.0 and sides[3]["points_since"] == 190.5
-    assert t["hindsight_winner_roster_id"] == 1
-    assert sides[1]["dynasty_value"] == 5000 and sides[3]["dynasty_value"] is None and sides[3]["unvalued"] == 2  # r1 + a pick
-    assert sides[3]["picks"][0]["season"] == "2027"
+    # w1 to team 1 in week 1, from that week on: 50 + 80 + 110 + 200 = 440 as a starter; r1 to team 3: 50 + 70 + 110.5 + 10
+    assert sides[1]["immediate"]["starter_points"] == 440.0 and sides[1]["immediate"]["starts"] == 4
+    assert sides[3]["immediate"]["starter_points"] == 240.5
+    assert t["points_leader_roster_id"] == 1
+    # the market reading is its own: one priced player; the other side's player and pick are unpriced, never 0
+    assert sides[1]["market"]["players_value"] == 5000 and sides[1]["market"]["complete"] is True
+    assert sides[3]["market"]["players_value"] is None and sides[3]["market"]["unpriced"] == ["Rush One", "2027 round 1"]
+    pick = sides[3]["picks"][0]
+    assert (pick["season"], pick["round"], pick["original_roster_id"], pick["previous_owner_roster_id"], pick["owner_roster_id"]) == ("2027", 1, 1, 1, 3)
+    assert pick["status"] == "unspent" and pick["priced"] is False and pick["market_estimate"] is None
+    # an unspent pick and an unpriced player keep the deal open: no value leader, no overall winner
+    assert t["complete"] is False and t["value_leader_roster_id"] is None and t["overall_winner_roster_id"] is None
+    assert {u["kind"] for u in t["unresolved"]} == {"pick_unspent", "player_unpriced"}
+    assert tr["replacement_impact"]["available"] is False
 
 
 def test_history_across_the_chain_with_champion_from_next_season():
@@ -256,7 +284,11 @@ def test_build_marks_the_viewer_and_carries_every_section():
     out = R.build(LEAGUE, ROSTERS, USERS, WEEKS, TRANSACTIONS, PLAYERS, _chain(), team=2)
     assert out["you"]["team_name"] == "Bob" and out["teams"] == 4 and out["weeks_scored"] == [1, 2, 3, 4]
     assert out["regular_season_done"] is True
-    for k in ("standings", "chaos", "waivers", "positions", "mvp", "rookie_drafts", "trades", "shame", "history"):
+    for k in ("standings", "chaos", "waivers", "starter_points", "mvp", "rookie_drafts", "trades", "shame", "history"):
         assert out[k]["available"], k
+    assert "positions" not in out and out["league_type"] == "dynasty" and out["draft_returns"]["available"] is False
     titles = [s["title"] for s in out["superlatives"]]
-    assert "Draft Guru" in titles and "Robbed" in titles and "Waiver Shark" in titles
+    assert "Draft Guru" in titles and "Robbed" in titles and "Most Active" in titles and "Waiver Return" in titles
+    # retired: an award for volume called a shark, and the award that repeated the highest points for
+    assert "Waiver Shark" not in titles and "Positional War" not in titles
+    assert all(s["rows"] and s["metric"] and s["unit"] for s in out["superlatives"])

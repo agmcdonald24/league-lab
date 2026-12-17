@@ -317,3 +317,11 @@ details[open] > summary .chev {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- the Recap's fact lists (routes/Recap.svelte): the label and its value on one line */
+.ll-recap-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}

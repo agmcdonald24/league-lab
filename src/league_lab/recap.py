@@ -10,24 +10,31 @@ value lookup, and returns the sections the Recap screen draws — each one a pla
   losses, points for and against, the all-play record and luck (wins − games × all-play rate: the League screen's rule).
 * **chaos** — the highest and lowest weeks, the closest game, the biggest blowout, the luckiest and unluckiest, the
   steadiest and the wildest (standard deviation of weekly points).
-* **waivers** — claims and free-agent adds per team, FAAB spent, the biggest bid, and the best pickups: a player's
-  points for the roster that added him in the weeks after the add (needs ``players_points``).
-* **positions** — points by position per team: from the starters when Sleeper carries them (``basis`` "starters"),
-  else from every rostered player's points ("rostered"); the league's leader at each position.
-* **mvp** — each team's top scorer and his share of the team's points; the league's top players.
-* **rookie_drafts** — the chain's rookie drafts graded in hindsight, by dynasty value today when a value feed is
-  loaded (Andrew, 2026-12-16: "go off dynasty value for best drafters") and by points in this league since the
-  draft beside it: each pick's place in its class by the lens against its pick number (slots: positive is a steal),
-  the steals and the busts, the best rookies, and each franchise's record across the drafts (the roster across
-  managers: a team that changed hands keeps its draft history). Says which seasons' points were counted.
-* **trades** — every trade: the sides, each side's points since the trade (the hindsight winner) and, when a value
-  lookup is given, each side's dynasty value today.
+* **waivers** — claims and free-agent adds per team (activity), FAAB spent, the biggest bid, and what the pickups
+  returned: a pickup's starts and the points that counted in the lineup of the roster that added him, from the add's
+  week on (needs ``starters``; else his points while rostered, said).
+* **starter_points** — starter points by position per team, in fantasy points (not wins above replacement): from the
+  starters when Sleeper carries them (``basis`` "starters"), else every rostered player's points ("rostered", said).
+* **mvp** — each team's top starter and his share of the team's points for over the same weeks; the league's top
+  players by points while rostered in this league, split by the roster that had them.
+* **rookie_drafts** (dynasty and keeper leagues) — the chain's rookie drafts graded in hindsight, by dynasty value
+  today when a value feed is loaded and by points in this league since the draft beside it: each pick's place in its
+  class by the lens against its pick number (slots: positive is a steal), the steals and the busts, the best
+  rookies, and each franchise's record across the drafts, by class year and by the manager who made the picks (a
+  roster that changed hands keeps its history; the predecessor's picks are not the current manager's).
+* **draft_returns** (redraft and keeper leagues) — this season's draft by round: production against the same round,
+  the steals and the disappointments, each manager's return, the later-round picks who became regular starters;
+  player production apart from the points the drafting team actually started.
+* **trades** — every trade: each side's immediate return (starts and points that counted since), its market value
+  today in a dynasty league (dated; never in redraft), its picks (unspent / exercised / unpriced, never 0) and what
+  is unresolved; no overall winner while anything is.
 * **shame** — the worst week, the heaviest loss, the most points scored in a loss, the fewest in a win, and the
   points left on the bench against the best legal lineup (``lineup.solve``, starters needed).
 * **history** — the chain's seasons: each roster's record and points from Sleeper's roster settings, the champion
   when the next season's league names him, and the all-time table by franchise (a roster that changed hands is one
   line, every manager named).
-* **superlatives** — one-line awards drawn from the sections above.
+* **superlatives** — the awards, each with its measure, unit and the rows it was decided on.
+* **story** — the selected team's season, drawn from the sections above (``team_story``).
 
 Identity: Sleeper ids everywhere; names from the directory, the id when the directory does not know him.
 """
@@ -153,6 +160,54 @@ def points_by_player(weeks: Mapping[int, list], *, since_week: int = 0, through:
     return per_roster, per_player, any_points
 
 
+def league_type(league: Mapping) -> str:
+    """redraft | keeper | dynasty, from Sleeper's league settings (``settings.type``); redraft when it is not said."""
+    return DI.LEAGUE_TYPES.get(_int((league.get("settings") or {}).get("type")) or 0, "redraft")
+
+
+class Ledger:
+    """Who had whom, week by week, and whether he started: ``(roster, player) → [(week, points, started)]`` from the
+    matchups' ``players_points`` and ``starters``. ``started`` is None for a week whose matchup carried no starters
+    (Sleeper did not say), so a starter number over such a week is not known rather than 0."""
+
+    def __init__(self, weeks: Mapping[int, list]):
+        self.rows: dict[tuple[int, str], list[tuple[int, float, bool | None]]] = defaultdict(list)
+        self.any_points = False
+        self.any_starters = False
+        for w, ms in sorted(weeks.items()):
+            for m in ms or []:
+                pp = m.get("players_points") or {}
+                rid = _int(m.get("roster_id"))
+                if not pp or rid is None:
+                    continue
+                self.any_points = True
+                st = [str(s) for s in (m.get("starters") or []) if s and str(s) != "0"]
+                known = bool(st)
+                self.any_starters = self.any_starters or known
+                sts = set(st)
+                for sid, v in pp.items():
+                    self.rows[(rid, str(sid))].append((int(w), _f(v), (str(sid) in sts) if known else None))
+
+    def tally(self, rid: int | None, sid: str, *, since: int = 0, weeks: Iterable[int] | None = None) -> dict:
+        """One player's time on one roster over a window (``since`` inclusive, or the ``weeks`` given): the weeks
+        rostered, the points scored while rostered, and — when every such week said who started — the starts and the
+        points that counted for the team (``starter_points``) and those left on the bench."""
+        only = None if weeks is None else set(weeks)
+        got = [(w, p, s) for (w, p, s) in self.rows.get((rid, str(sid)), []) if w >= since and (only is None or w in only)]
+        known = bool(got) and all(s is not None for (_w, _p, s) in got)
+        empty_known = not got and self.any_starters
+        out = {"weeks_rostered": len(got), "rostered_points": _round(sum(p for (_w, p, _s) in got)) if self.any_points else None,
+               "first_week": min((w for (w, _p, _s) in got), default=None), "last_week": max((w for (w, _p, _s) in got), default=None),
+               "starts": None, "starter_points": None, "bench_weeks": None, "bench_points": None}
+        if known or empty_known:
+            out.update(starts=sum(1 for (_w, _p, s) in got if s), starter_points=_round(sum(p for (_w, p, s) in got if s)),
+                       bench_weeks=sum(1 for (_w, _p, s) in got if not s), bench_points=_round(sum(p for (_w, p, s) in got if not s)))
+        return out
+
+    def rosters_of(self, sid: str) -> list[int]:
+        return sorted({rid for (rid, s) in self.rows if s == str(sid)})
+
+
 # ------------------------------------------------------------------------------------------------ sections
 def standings(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list]) -> dict:
     names = team_names(rosters, users)
@@ -230,9 +285,14 @@ def chaos(league: Mapping, st: Mapping, weeks: Mapping[int, list]) -> dict:
 
 
 def waivers(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping) -> dict:
+    """The season's adds. Volume (claims, free agents, FAAB) is one thing; what the adds returned is another: for every
+    pickup, the weeks he started for the roster that added him and the points that counted for it, from the add's
+    week on (``starts_after`` / ``starter_points_after``; None when Sleeper did not carry who started), beside every
+    point he scored while on that roster, the bench included (``rostered_points_after``)."""
     names = team_names(rosters, users)
-    per: dict[int, dict] = {rid: {"roster_id": rid, **n, "claims": 0, "free_agent_adds": 0, "drops": 0, "faab_spent": 0,
-                                  "biggest_bid": None} for rid, n in names.items()}
+    blank = {"claims": 0, "free_agent_adds": 0, "adds": 0, "drops": 0, "faab_spent": 0, "biggest_bid": None,
+             "pickups": 0, "pickups_started": None, "pickup_starts": None, "pickup_starter_points": None}
+    per: dict[int, dict] = {rid: {"roster_id": rid, **n, **blank} for rid, n in names.items()}
     adds: list[dict] = []
     for t in transactions:
         kind = str(t.get("type") or "")
@@ -244,9 +304,9 @@ def waivers(league: Mapping, rosters: list, users: list, weeks: Mapping[int, lis
             rid = _int(rid)
             if rid is None:
                 continue
-            p = per.setdefault(rid, {"roster_id": rid, "team_name": f"Team {rid}", "manager_name": f"Team {rid}", "user_id": None,
-                                     "claims": 0, "free_agent_adds": 0, "drops": 0, "faab_spent": 0, "biggest_bid": None})
+            p = per.setdefault(rid, {"roster_id": rid, "team_name": f"Team {rid}", "manager_name": f"Team {rid}", "user_id": None, **blank})
             p["claims" if kind == "waiver" else "free_agent_adds"] += 1
+            p["adds"] += 1
             if kind == "waiver":
                 p["faab_spent"] += bid
                 if bid and (p["biggest_bid"] is None or bid > p["biggest_bid"]["bid"]):
@@ -258,57 +318,93 @@ def waivers(league: Mapping, rosters: list, users: list, weeks: Mapping[int, lis
             rid = _int(rid)
             if rid in per:
                 per[rid]["drops"] += 1
-    # the best pickups: the player's points for that roster in the weeks after the add
-    best: list[dict] = []
-    any_points = False
-    for a in adds:
-        per_roster, _pp, has = points_by_player(weeks, since_week=a["week"] + 1)
-        any_points = any_points or has
-        pts = per_roster.get((a["roster_id"], a["sleeper_player_id"]))
-        a["points_after"] = _round(pts) if has else None
-        if has and pts:
-            best.append(a)
-    best.sort(key=lambda a: -(a["points_after"] or 0))
-    seen: set[tuple[int, str]] = set()
-    uniq = []
-    for a in best:
+    # one line per (roster, player): a player added twice by the same roster is one pickup, counted from his first add
+    led = Ledger(weeks)
+    basis = "starters" if led.any_starters else "rostered" if led.any_points else "none"
+    first: dict[tuple[int, str], dict] = {}
+    for a in sorted(adds, key=lambda a: a["week"]):
         k = (a["roster_id"], a["sleeper_player_id"])
-        if k not in seen:
-            seen.add(k)
-            uniq.append(a)
-    rows = sorted(per.values(), key=lambda p: (-(p["claims"] + p["free_agent_adds"]), p["roster_id"]))
+        if k in first:
+            first[k]["times_added"] += 1
+            continue
+        first[k] = {**a, "times_added": 1}
+    pickups = []
+    for (rid, sid), a in first.items():
+        tl = led.tally(rid, sid, since=a["week"])
+        a.update(rostered_points_after=tl["rostered_points"], weeks_rostered_after=tl["weeks_rostered"] if led.any_points else None,
+                 starts_after=tl["starts"], starter_points_after=tl["starter_points"])
+        pickups.append(a)
+        per[rid]["pickups"] += 1
+        if basis == "starters":
+            row = per[rid]
+            row["pickups_started"] = (row["pickups_started"] or 0) + int(bool(a["starts_after"]))
+            row["pickup_starts"] = (row["pickup_starts"] or 0) + (a["starts_after"] or 0)
+            row["pickup_starter_points"] = _round((row["pickup_starter_points"] or 0.0) + (a["starter_points_after"] or 0.0))
+    if basis == "starters":
+        for row in per.values():            # a team with no pickup, or none that started: a real zero
+            for k in ("pickups_started", "pickup_starts", "pickup_starter_points"):
+                row[k] = row[k] or 0
+    key = "starter_points_after" if basis == "starters" else "rostered_points_after"
+    pickups.sort(key=lambda a: (-(a[key] or 0), -(a["starts_after"] or 0), a["week"], a["sleeper_player_id"]))
+    best = [a for a in pickups if a[key]] if basis != "none" else []
+    rows = sorted(per.values(), key=lambda p: (-p["adds"], p["roster_id"]))
     bids = [p["biggest_bid"] | {"roster_id": p["roster_id"], "team_name": p["team_name"]} for p in per.values() if p["biggest_bid"]]
+    returns = sorted((p for p in per.values() if p["pickup_starter_points"]), key=lambda p: (-p["pickup_starter_points"], p["roster_id"]))
     out = {"available": bool(adds), "rows": rows, "moves": len(adds),
            "biggest_bid": max(bids, key=lambda b: b["bid"]) if bids else None,
-           "best_pickups": uniq[:TOP_N], "pickups_basis": "players_points" if any_points else "none",
-           "most_active": rows[0] if rows and (rows[0]["claims"] + rows[0]["free_agent_adds"]) else None}
+           "pickups": pickups, "best_pickups": best[:TOP_N], "pickups_basis": basis,
+           "most_active": rows[0] if rows and rows[0]["adds"] else None,
+           "best_return": returns[0] if returns else None,
+           "basis_words": {"starters": "a pickup's return is the points he scored in the starting lineup of the team that added him, from the week of the add on; "
+                                       "his points on that team's bench are shown apart and did not count",
+                           "rostered": "Sleeper did not carry who started, so a pickup's points are every point he scored while on the roster that added him, "
+                                       "bench included: what he returned in a lineup is not known",
+                           "none": "Sleeper carried no player points for these weeks, so what the pickups scored is not known"}[basis]}
     if not adds:
         out["words"] = "No waiver claim or free-agent add this season."
     else:
         ma = out["most_active"]
-        out["words"] = f"{len(adds)} adds this season; the most active: {ma['team_name']} with {ma['claims'] + ma['free_agent_adds']}."
+        out["words"] = f"{len(adds)} adds this season; the most active: {ma['team_name']} with {ma['adds']}."
         if out["biggest_bid"]:
             b = out["biggest_bid"]
             out["words"] += f" Biggest bid: {b['team_name']}, {b['bid']} on {b['player_name']} in week {b['week']}."
-        if uniq:
-            out["words"] += f" Best pickup: {uniq[0]['player_name']} for {uniq[0]['team_name']}, {uniq[0]['points_after']:.1f} points after the add."
-        elif not any_points:
+        if best and basis == "starters":
+            b = best[0]
+            out["words"] += (f" Best pickup: {b['player_name']} for {b['team_name']}, {b['starter_points_after']:.1f} points in "
+                             f"{b['starts_after']} start{'s' if b['starts_after'] != 1 else ''}.")
+        elif best:
+            b = best[0]
+            out["words"] += f" Most points after an add: {b['player_name']} for {b['team_name']}, {b['rostered_points_after']:.1f} while rostered (who started is not known)."
+        elif basis == "none":
             out["words"] += " What the pickups scored is not known: Sleeper carried no player points for these weeks."
     return out
 
 
-def positions(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], players: Mapping) -> dict:
+def starter_points(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], players: Mapping,
+                   st: Mapping | None = None) -> dict:
+    """Starter points by position, regular season: the points each roster's starters scored, by the starter's position
+    (``basis`` "starters"). The unit is fantasy points — this is not wins above replacement. When Sleeper did not carry
+    who started the same table is every rostered player's points (``basis`` "rostered") and is labelled so. Beside
+    each total: the team's points for from the standings, and whether the two agree (a commissioner's adjustment or a
+    bye week can part them)."""
     names = team_names(rosters, users)
     reg = regular_weeks(league, weeks)
     has_starters = any(m.get("starters") for ms in reg.values() for m in ms)
     has_points = any(m.get("players_points") for ms in reg.values() for m in ms)
     if not has_points:
-        return {**UNAVAILABLE, "reason": "no_player_points", "basis": "none", "basis_words": BASIS_WORDS["none"], "rows": []}
+        return {**UNAVAILABLE, "reason": "no_player_points", "basis": "none", "basis_words": BASIS_WORDS["none"], "rows": [],
+                "metric": "starter_points_by_position", "unit": "points"}
     basis = "starters" if has_starters else "rostered"
+    pf = {r["roster_id"]: r["points_for"] for r in (st or {}).get("rows", [])}
+    game_weeks: dict[int, set[int]] = defaultdict(set)
+    for g in games(league, weeks):
+        game_weeks[g["roster_id"]].add(g["week"])
     per: dict[int, dict[str, float]] = defaultdict(lambda: defaultdict(float))
-    for _w, ms in reg.items():
+    for w, ms in reg.items():
         for m in ms:
             rid = _int(m.get("roster_id"))
+            if w not in game_weeks.get(rid, ()):         # the standings' window: a week with an opponent
+                continue
             pp = m.get("players_points") or {}
             ids = [str(s) for s in (m.get("starters") or []) if s and str(s) != "0"] if basis == "starters" else list(pp)
             for sid in ids:
@@ -317,52 +413,102 @@ def positions(league: Mapping, rosters: list, users: list, weeks: Mapping[int, l
     for rid, n in names.items():
         d = per.get(rid, {})
         tot = sum(d.values())
+        team_pf = pf.get(rid)
         rows.append({"roster_id": rid, **n, "total": _round(tot), **{p: _round(d.get(p, 0.0)) for p in POSITIONS + (OTHER,)},
-                     "shares": {p: _round(d.get(p, 0.0) / tot, 4) if tot else None for p in POSITIONS}})
+                     "shares": {p: _round(d.get(p, 0.0) / tot, 4) if tot else None for p in POSITIONS},
+                     "points_for": team_pf,
+                     "matches_points_for": (abs(tot - team_pf) < 0.05) if (basis == "starters" and team_pf is not None) else None})
     rows.sort(key=lambda r: -(r["total"] or 0))
     leaders = {p: max(rows, key=lambda r: r[p] or 0) for p in POSITIONS if any((r[p] or 0) > 0 for r in rows)}
     out = {"available": True, "basis": basis, "basis_words": BASIS_WORDS[basis], "rows": rows,
+           "metric": "starter_points_by_position" if basis == "starters" else "rostered_points_by_position", "unit": "points",
+           "window_words": "regular-season weeks with an opponent: the weeks the standings count",
            "leaders": {p: {"roster_id": r["roster_id"], "team_name": r["team_name"], "points": r[p]} for p, r in leaders.items()}}
     parts = [f"{p}: {r['team_name']} ({r[p]:.0f})" for p, r in leaders.items() if p in ("QB", "RB", "WR", "TE")]
-    out["words"] = ("Who won each position, by " + out["basis_words"] + " — " + "; ".join(parts) + ".") if parts else "No position totals."
+    lead = "Most starter points at each position" if basis == "starters" else "Most points at each position, every rostered player counted (who started is not known)"
+    out["words"] = (lead + " — " + "; ".join(parts) + ".") if parts else "No position totals."
     return out
 
 
-def mvp(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], players: Mapping) -> dict:
+def mvp(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], players: Mapping,
+        st: Mapping | None = None) -> dict:
+    """Each team's most valuable player and the league's top scorers, with the window said.
+
+    * A team's MVP is the player who scored the most **in its starting lineup** over the regular-season weeks the
+      standings count (the weeks with an opponent). ``share`` = those starter points ÷ the team's points for over the
+      same weeks (the standings' PF): numerator and denominator share the window. Beside it: his starts, the points he
+      scored on that team's bench (which did not count), and his total while rostered anywhere in this league.
+    * When Sleeper did not carry who started, a share of the team's points for cannot be said: the row carries his
+      points while on the roster (``rostered_points``, bench included) and ``share`` is None.
+    * ``top``: the league's top players by points while rostered in this league (every roster he was on; a week he
+      spent as a free agent is not in Sleeper's matchups), split by roster with the points each team actually started.
+    """
     names = team_names(rosters, users)
     reg = regular_weeks(league, weeks)
-    per_roster, per_player, has = points_by_player(reg)
-    if not has:
-        return {**UNAVAILABLE, "reason": "no_player_points", "basis_words": BASIS_WORDS["none"], "rows": [], "top": []}
-    team_tot: dict[int, float] = defaultdict(float)
-    for (rid, _sid), v in per_roster.items():
-        team_tot[rid] += v
+    led = Ledger(reg)
+    if not led.any_points:
+        return {**UNAVAILABLE, "reason": "no_player_points", "basis": "none", "basis_words": BASIS_WORDS["none"], "rows": [], "top": []}
+    basis = "starters" if led.any_starters else "rostered"
+    pf = {r["roster_id"]: r["points_for"] for r in (st or {}).get("rows", [])}
+    game_weeks: dict[int, set[int]] = defaultdict(set)
+    for g in games(league, weeks):
+        game_weeks[g["roster_id"]].add(g["week"])
+    by_roster: dict[int, list[str]] = defaultdict(list)
+    for (rid, sid) in led.rows:
+        by_roster[rid].append(sid)
+    league_total: dict[str, float] = defaultdict(float)
+    for (_rid, sid), got in led.rows.items():
+        league_total[sid] += sum(p for (_w, p, _s) in got)
+
+    def line(rid: int, sid: str, tl: Mapping) -> dict:
+        team_pf = pf.get(rid)
+        sp = tl["starter_points"]
+        return {"sleeper_player_id": sid, "player_name": player_name(players, sid), "position": player_position(players, sid),
+                "starter_points": sp, "starts": tl["starts"], "bench_points": tl["bench_points"], "bench_weeks": tl["bench_weeks"],
+                "rostered_points": tl["rostered_points"], "weeks_rostered": tl["weeks_rostered"],
+                "first_week": tl["first_week"], "last_week": tl["last_week"],
+                "league_points": _round(league_total.get(sid, 0.0)), "other_rosters": len(led.rosters_of(sid)) - 1,
+                "team_points_for": team_pf,
+                "share": _round(sp / team_pf, 4) if (sp is not None and team_pf) else None}
     rows = []
     for rid, n in names.items():
-        mine = [(sid, v) for (r, sid), v in per_roster.items() if r == rid]
-        if not mine:
-            rows.append({"roster_id": rid, **n, "player": None})
+        wk = sorted(game_weeks.get(rid, ()))
+        tallies = [(sid, led.tally(rid, sid, weeks=wk)) for sid in by_roster.get(rid, [])]
+        tallies = [(sid, tl) for sid, tl in tallies if tl["weeks_rostered"]]
+        if not tallies:
+            rows.append({"roster_id": rid, **n, "player": None, "weeks": wk})
             continue
-        sid, v = max(mine, key=lambda x: x[1])
-        rows.append({"roster_id": rid, **n, "player": {"sleeper_player_id": sid, "player_name": player_name(players, sid),
-                                                      "position": player_position(players, sid), "points": _round(v),
-                                                      "share": _round(v / team_tot[rid], 4) if team_tot[rid] else None}})
-    rows.sort(key=lambda r: -((r["player"] or {}).get("points") or 0))
-    # the league's top players: where he scored the most (a traded player is split; the biggest share names the team)
-    where: dict[str, tuple[int, float]] = {}
-    for (rid, sid), v in per_roster.items():
-        if sid not in where or v > where[sid][1]:
-            where[sid] = (rid, v)
-    top = [{"sleeper_player_id": sid, "player_name": player_name(players, sid), "position": player_position(players, sid),
-            "points": _round(v), "roster_id": where[sid][0], "team_name": names.get(where[sid][0], {}).get("team_name")}
-           for sid, v in sorted(per_player.items(), key=lambda x: -x[1])[:TOP_N]]
-    out = {"available": True, "rows": rows, "top": top, "basis_words": "every rostered player's points, regular season"}
+        key = "starter_points" if basis == "starters" else "rostered_points"
+        sid, tl = max(tallies, key=lambda x: (x[1][key] or 0, x[0]))
+        rows.append({"roster_id": rid, **n, "player": line(rid, sid, tl), "weeks": wk})
+    mkey = "starter_points" if basis == "starters" else "rostered_points"
+    rows.sort(key=lambda r: -((r["player"] or {}).get(mkey) or 0))
+    top = []
+    for sid, v in sorted(league_total.items(), key=lambda x: (-x[1], x[0]))[:TOP_N]:
+        parts = []
+        for rid in led.rosters_of(sid):
+            tl = led.tally(rid, sid)
+            parts.append({"roster_id": rid, "team_name": names.get(rid, {}).get("team_name"), "rostered_points": tl["rostered_points"],
+                          "starter_points": tl["starter_points"], "starts": tl["starts"], "weeks_rostered": tl["weeks_rostered"]})
+        parts.sort(key=lambda x: -(x["rostered_points"] or 0))
+        top.append({"sleeper_player_id": sid, "player_name": player_name(players, sid), "position": player_position(players, sid),
+                    "league_points": _round(v), "roster_id": parts[0]["roster_id"], "team_name": parts[0]["team_name"], "by_roster": parts})
+    out = {"available": True, "rows": rows, "top": top, "basis": basis,
+           "numerator_words": ("points the player scored in this team's starting lineup" if basis == "starters" else
+                               "points the player scored while on this roster, bench included (Sleeper did not carry who started)"),
+           "denominator_words": ("this team's points for over the same weeks (the standings' PF)" if basis == "starters" else
+                                 "none: without the starters a share of the team's points for cannot be said"),
+           "window_words": "regular-season weeks with an opponent: the weeks the standings count",
+           "top_words": "points while on any roster in this league, regular season, in this league's scoring; a week as a free agent is not counted, "
+                        "so this is not the player's NFL season total",
+           "basis_words": ("starter points over the team's points for, same weeks" if basis == "starters" else BASIS_WORDS["rostered"])}
     if top:
         t = top[0]
-        out["words"] = f"The league's MVP by points: {t['player_name']} ({t['position']}, {t['team_name']}), {t['points']:.1f}."
-        lead = rows[0]
-        if lead.get("player") and lead["player"]["share"]:
-            out["words"] += f" The most carried team: {lead['team_name']}, {lead['player']['share'] * 100:.0f}% of its points from {lead['player']['player_name']}."
+        out["words"] = f"Most points while rostered in this league: {t['player_name']} ({t['position']}, {t['team_name']}), {t['league_points']:.1f}."
+        lead = max((r for r in rows if (r.get("player") or {}).get("share")), key=lambda r: r["player"]["share"], default=None)
+        if lead:
+            out["words"] += (f" The most carried team: {lead['team_name']}, {lead['player']['share'] * 100:.1f}% of its points for from "
+                             f"{lead['player']['player_name']}'s starts.")
     return out
 
 
@@ -388,9 +534,9 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
     if not chain:
         return {**UNAVAILABLE, "reason": "no_chain", "drafts": [], "franchises": [], "best_rookies": [], "unclassified": []}
     ordered = sorted(chain, key=lambda s: _int(s["league"].get("season")) or 0)
-    classes = DC.classify_chain(ordered, rookie_season_of=rookie_season_of)
+    kinds_by_draft = DC.classify_chain(ordered, rookie_season_of=rookie_season_of)
     unclassified = [{"draft_id": did, "season": c["season"], "rounds": c["evidence"]["rounds"], "reason": c["reason"]}
-                    for did, c in sorted(classes.items(), key=lambda x: (x[1]["season"], x[0])) if c["kind"] == "unclassified"]
+                    for did, c in sorted(kinds_by_draft.items(), key=lambda x: (x[1]["season"], x[0])) if c["kind"] == "unclassified"]
     newest = ordered[-1]
     now_names = team_names(newest.get("rosters") or [], newest.get("users") or [])
     lens = "value" if value_of is not None else "points"
@@ -414,7 +560,7 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         drafts = rec.get("drafts") or []
         for d in drafts:
             rounds = _int((d.get("settings") or {}).get("rounds")) or 0
-            if classes[str(d.get("draft_id") or "")]["kind"] != "rookie":       # the one shared classification
+            if kinds_by_draft[str(d.get("draft_id") or "")]["kind"] != "rookie":       # the one shared classification
                 continue
             picks = rec["picks"].get(str(d.get("draft_id")), []) or []
             if not picks:
@@ -512,6 +658,19 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
                 f["value_over_slot"] = f.get("value_over_slot", 0.0) + r["value_over_slot"]
         slot_rates = [{"bucket": b, "label": _slot_bucket_label(b), "picks": len(v), "rate": _round(sum(v) / len(v), 0)}
                       for b, v in sorted(by_bucket.items(), key=lambda x: _slot_bucket_order(x[0]))]
+    # who managed each roster, season by season (the chain's rosters): a pick is the manager's who made it, and a
+    # franchise that changed hands shows each manager's own record — a predecessor's picks are not the current manager's
+    newest_season = _int(newest["league"].get("season")) or 0
+    tenures = _tenures(ordered)
+    current_uid = {rid: (t[-1]["user_id"] if t else None) for rid, t in tenures.items()}
+    for r in all_picks:
+        cur = current_uid.get(r["roster_id"])
+        r["by_current_manager"] = (r["user_id"] == cur) if (cur and r["user_id"]) else None
+    for d in drafts_out:
+        d["hit_top_n"] = max(1, sum(1 for r in d["rows"] if r["round"] == 1)) if d.get("rows") else None
+        d["class_age_years"] = newest_season - d["season"]
+    classes = [{"season": d["season"], "draft_id": d["draft_id"], "class_age_years": d["class_age_years"], "picks": d["picks"],
+                "hit_top_n": d["hit_top_n"], "graded": bool(d.get("available"))} for d in drafts_out]
     franchises = []
     for rid, f in fr.items():
         n = f["picks"]
@@ -526,7 +685,8 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
                            "avg_pick": _round(f.get("pick_sum", 0) / n) if n else None,
                            "avg_value_over_slot": _round(f.get("value_over_slot", 0.0) / n, 0) if n and lens == "value" else None,
                            "hits": f["hits"], "hit_rate": _round(f["hits"] / n, 3) if n else None, "r1_picks": f["r1_picks"],
-                           "r1_hits": f["r1_hits"], "best_pick": f["best"], "worst_pick": f["worst"]})
+                           "r1_hits": f["r1_hits"], "best_pick": f["best"], "worst_pick": f["worst"],
+                           **_franchise_breakdown(rid, [r for r in all_picks if r["roster_id"] == rid], tenures.get(rid, []), newest_season)})
     key = "avg_value_slots" if lens == "value" else "avg_points_slots"
     for x in franchises:
         x["avg_slots"] = x[key]
@@ -554,8 +714,14 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         best_rookies = sorted(all_picks, key=lambda r: -(r["points_since"] or 0))[:TOP_N]
     out = {"available": bool(graded), "lens": lens, "drafts": drafts_out, "franchises": franchises, "best_rookies": best_rookies,
            "seasons_counted": seasons_counted, "n_drafts": len(drafts_out), "n_graded": len(graded), "slot_rates": slot_rates,
-           "n_rookie_drafts": sum(1 for c in classes.values() if c["kind"] == "rookie"), "unclassified": unclassified,
-           "overall": "value_over_slot" if lens == "value" else "slots",
+           "n_rookie_drafts": sum(1 for c in kinds_by_draft.values() if c["kind"] == "rookie"), "unclassified": unclassified,
+           "overall": "value_over_slot" if lens == "value" else "slots", "classes": classes,
+           "hit_words": ("a hit is a pick who is in the top N of his own class today by " + ("dynasty value" if lens == "value" else "points in this league")
+                         + ", N the size of that draft's first round (12 in a 12-team league). A class is only ever ranked against itself: "
+                           "a one-year-old class and a six-year-old one are shown side by side, never pooled without saying so. "
+                           "A first-round hit kept its value; a later-round hit beat its cost — the two are counted apart."),
+           "scope_words": "records are per franchise (the roster); where a roster changed hands each manager's own picks are shown, "
+                          "and a predecessor's picks are not counted as the current manager's",
            "lens_words": ("each pick's dynasty value today (DynastyProcess, the league's flavour): his place in his class by that value "
                           "against his pick number; a player the market does not list counts as 0. Points in this league since the draft "
                           "are shown beside it." if lens == "value" else
@@ -587,6 +753,69 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         out["words"] += f"Best against the slot: {slot_top['team_name']} ({slot_top['avg_slots']:+.1f}). "
         out["words"] += f"Best rookie drafted: {br['player_name']} ({br['season']}, pick {br['pick_no']})."
     return out
+
+
+def _tenures(ordered: list[dict]) -> dict[int, list[dict]]:
+    """roster_id → who managed it, oldest first: ``[{user_id, name, seasons: [..]}]`` from each season's rosters in
+    the chain (a season whose roster has no owner is skipped; a manager who left and came back has two entries)."""
+    out: dict[int, list[dict]] = defaultdict(list)
+    for rec in ordered:
+        season = _int(rec["league"].get("season")) or 0
+        names = DI._names(rec.get("users") or [])
+        for r in rec.get("rosters") or []:
+            rid = _int(r.get("roster_id"))
+            uid = str(r.get("owner_id") or "")
+            if rid is None or not uid:
+                continue
+            t = out[rid]
+            if t and t[-1]["user_id"] == uid:
+                t[-1]["seasons"].append(season)
+            else:
+                t.append({"user_id": uid, "name": names.get(uid, {}).get("display_name") or f"Manager {uid[-4:]}", "seasons": [season]})
+    return dict(out)
+
+
+def _hit_tally(rows: list[dict]) -> dict:
+    """Picks and hits, the first round apart from the later rounds (a first-round hit kept its value; a later one
+    beat its cost)."""
+    r1 = [r for r in rows if r["round"] == 1]
+    later = [r for r in rows if r["round"] != 1]
+    n = len(rows)
+    hits = sum(1 for r in rows if r["hit"])
+    return {"picks": n, "hits": hits, "hit_rate": _round(hits / n, 3) if n else None,
+            "r1_picks": len(r1), "r1_hits": sum(1 for r in r1 if r["hit"]),
+            "later_picks": len(later), "later_hits": sum(1 for r in later if r["hit"])}
+
+
+def _franchise_breakdown(rid: int, rows: list[dict], tenure: list[dict], newest_season: int) -> dict:
+    """A franchise's rookie picks by class year and by the manager who made them."""
+    by_class = []
+    for season in sorted({r["season"] for r in rows}):
+        mine = [r for r in rows if r["season"] == season]
+        by_class.append({"season": season, "class_age_years": newest_season - season, **_hit_tally(mine),
+                         "managers": sorted({r["manager_name"] for r in mine if r["manager_name"]}),
+                         "hit_players": [{"player_name": r["player_name"], "round": r["round"], "pick_no": r["pick_no"], "rank": r["rank"]}
+                                         for r in mine if r["hit"]]})
+    current = tenure[-1] if tenure else None
+    by_manager = []
+    seen: set[str] = set()
+    for t in tenure:
+        if t["user_id"] in seen:
+            continue
+        seen.add(t["user_id"])
+        seasons = sorted(s for x in tenure if x["user_id"] == t["user_id"] for s in x["seasons"])
+        mine = [r for r in rows if r["user_id"] == t["user_id"]]
+        by_manager.append({"user_id": t["user_id"], "name": t["name"], "seasons": seasons, "current": bool(current and current["user_id"] == t["user_id"]),
+                           **_hit_tally(mine), "classes": sorted({r["season"] for r in mine})})
+    others = [r for r in rows if r["user_id"] not in seen]          # a pick made by someone who never held the roster (a co-owner, the commissioner)
+    if others:
+        by_manager.append({"user_id": None, "name": "another account", "seasons": [], "current": False, **_hit_tally(others),
+                           "classes": sorted({r["season"] for r in others})})
+    cur = next((m for m in by_manager if m["current"]), None)
+    return {"by_class": by_class, "by_manager": by_manager, "changed_hands": len({t["user_id"] for t in tenure}) > 1,
+            "tenures": [{"name": t["name"], "user_id": t["user_id"], "seasons": t["seasons"]} for t in tenure],
+            "current_manager": cur, "later_picks": len([r for r in rows if r["round"] != 1]),
+            "later_hits": sum(1 for r in rows if r["round"] != 1 and r["hit"])}
 
 
 def _seasons_words(seasons: list[int]) -> str:
@@ -625,9 +854,45 @@ def _grade(rank: int, n: int) -> str:
     return "A" if q < 0.2 else "B" if q < 0.4 else "C" if q < 0.6 else "D" if q < 0.8 else "F"
 
 
+REPLACEMENT_UNAVAILABLE = {"available": False, "reason": "displaced_starter_unknown",
+                           "words": "Replacement impact is not available: the weekly matchups say who started, not who would have started "
+                                    "in his place, so the points an acquired player added over the starter he displaced cannot be supported."}
+
+
+def _pick_label(pk: Mapping) -> str:
+    rnd = pk.get("round")
+    return f"{pk.get('season') or '?'} round {rnd if rnd is not None else '?'}"
+
+
 def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping,
-           value_of: Callable[[str], float | None] | None = None) -> dict:
+           value_of: Callable[[str], float | None] | None = None,
+           pick_estimate_of: Callable[[int, int], Mapping | None] | None = None,
+           values_as_of: Mapping | None = None) -> dict:
+    """Every trade, each side read four ways that are never added together:
+
+    * **immediate return** — what the players a side received did for it from the trade's week on: starts, the
+      points that counted in its lineup (``starter_points``), and every point while on its roster, bench included
+      (``rostered_points``). None where Sleeper carried no player points / no starters, never 0.
+    * **market value** (dynasty and keeper leagues only, with a value feed): today's price of the players received,
+      dated, with its source and format. A player the feed does not list is *unpriced*. A redraft league's trades
+      carry no dynasty price at all.
+    * **picks** — as Sleeper's transaction carries them: season, round, the roster the pick originally belonged to,
+      its previous owner and its new one. A pick whose draft is still ahead is *unspent* (an estimate range when the
+      feed prices that round, else unpriced); a pick whose draft has been held is *exercised* — what it became is
+      not linked here, so it is unresolved.
+    * **unresolved** — everything on a side that keeps the deal open: unspent picks, exercised picks not linked to
+      their selection, unpriced players.
+
+    No overall winner is named while anything on either side is unresolved. The points lead is a fact about the
+    weeks played and is reported as that (``points_leader``); in a redraft league, where a deal holds only players,
+    it is the verdict so far."""
     names = team_names(rosters, users)
+    ltype = league_type(league)
+    priced = ltype != "redraft" and value_of is not None
+    season = _int(league.get("season")) or 0
+    led = Ledger(weeks)
+    scored = sorted(int(w) for w, ms in weeks.items() if ms)
+    through = max(scored) if scored else None
     out_rows = []
     per_team: dict[int, int] = defaultdict(int)
     for t in transactions:
@@ -639,49 +904,252 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
             rid = _int(rid)
             if rid is not None:
                 sides[rid] = {"roster_id": rid, "team_name": names.get(rid, {}).get("team_name", f"Team {rid}"), "players": [], "picks": []}
+        drops = {str(sid): _int(rid) for sid, rid in (t.get("drops") or {}).items()}
         for sid, rid in (t.get("adds") or {}).items():
             rid = _int(rid)
-            if rid in sides:
-                sides[rid]["players"].append({"sleeper_player_id": str(sid), "player_name": player_name(players, sid),
-                                              "position": player_position(players, sid)})
+            if rid not in sides:
+                continue
+            tl = led.tally(rid, str(sid), since=leg)
+            row = {"sleeper_player_id": str(sid), "player_name": player_name(players, sid), "position": player_position(players, sid),
+                   "from_roster_id": drops.get(str(sid)),
+                   "starts_since": tl["starts"], "starter_points_since": tl["starter_points"],
+                   "rostered_points_since": tl["rostered_points"], "weeks_rostered_since": tl["weeks_rostered"] if led.any_points else None,
+                   "last_week_on_roster": tl["last_week"],
+                   "still_on_roster": (tl["last_week"] == through) if (led.any_points and through is not None and through >= leg) else None}
+            if priced:
+                v = value_of(str(sid))
+                row["dynasty_value"] = _round(v, 0) if v is not None else None
+                row["priced"] = v is not None
+            sides[rid]["players"].append(row)
         for pk in t.get("draft_picks") or []:
             rid = _int(pk.get("owner_id"))
-            if rid in sides:
-                sides[rid]["picks"].append({"season": str(pk.get("season") or ""), "round": _int(pk.get("round")),
-                                            "original_roster_id": _int(pk.get("roster_id"))})
-        per_roster, _pp, has = points_by_player(weeks, since_week=leg + 1)
+            if rid not in sides:
+                continue
+            pseason = _int(pk.get("season"))
+            orig = _int(pk.get("roster_id"))
+            status = "unspent" if (pseason is not None and pseason > season) else "exercised" if pseason is not None else "unknown"
+            est = pick_estimate_of(pseason, _int(pk.get("round")) or 0) if (priced and pick_estimate_of and status == "unspent" and pseason) else None
+            sides[rid]["picks"].append({
+                "season": str(pk.get("season") or ""), "round": _int(pk.get("round")), "original_roster_id": orig,
+                "original_team_name": names.get(orig, {}).get("team_name") if orig is not None else None,
+                "previous_owner_roster_id": _int(pk.get("previous_owner_id")), "owner_roster_id": rid,
+                "label": _pick_label(pk), "status": status,
+                "priced": bool(est), "market_estimate": dict(est) if est else None,
+                "resolution": None,          # the selection the pick became: linked by the pick chains, not here
+                "status_words": {"unspent": "unspent: its draft is still ahead",
+                                 "exercised": "exercised: the selection it became is not linked to this trade yet",
+                                 "unknown": "the pick's season is not said"}[status]})
         for s in sides.values():
-            got = sum(per_roster.get((s["roster_id"], p["sleeper_player_id"]), 0.0) for p in s["players"])
-            s["points_since"] = _round(got) if has else None
-            if value_of is not None:
-                vals = [value_of(p["sleeper_player_id"]) for p in s["players"]]
-                s["dynasty_value"] = _round(sum(v for v in vals if v is not None), 0) if any(v is not None for v in vals) else None
-                s["unvalued"] = sum(1 for v in vals if v is None) + len(s["picks"])
+            ps = s["players"]
+            known_pts = bool(ps) and led.any_points and (through is None or through >= leg)
+            starts = [p["starts_since"] for p in ps]
+            s["immediate"] = {
+                "available": bool(known_pts), "players": len(ps),
+                "starts": sum(x or 0 for x in starts) if (known_pts and all(x is not None for x in starts)) else None,
+                "starter_points": _round(sum(p["starter_points_since"] or 0 for p in ps)) if (known_pts and all(p["starter_points_since"] is not None for p in ps)) else None,
+                "rostered_points": _round(sum(p["rostered_points_since"] or 0 for p in ps)) if known_pts else None,
+                "reason": None if known_pts else ("no_players" if not ps else "no_weeks_since" if led.any_points else "no_player_points")}
+            unresolved = [{"kind": f"pick_{p['status']}", "label": p["label"], "words": f"{p['label']} ({p['status_words']})"} for p in s["picks"]]
+            if priced:
+                vals = [p["dynasty_value"] for p in ps if p.get("priced")]
+                unpriced = [p["player_name"] for p in ps if not p.get("priced")] + [p["label"] for p in s["picks"] if not p["priced"]]
+                est = [p["market_estimate"] for p in s["picks"] if p["priced"]]
+                s["market"] = {"available": True, "players_value": _round(sum(vals), 0) if vals else None, "priced_players": len(vals),
+                               "pick_estimate_low": _round(sum(e["low"] for e in est), 0) if est else None,
+                               "pick_estimate_high": _round(sum(e["high"] for e in est), 0) if est else None,
+                               "unpriced": unpriced, "complete": not unpriced and not est}
+                unresolved += [{"kind": "player_unpriced", "label": p["player_name"], "words": f"{p['player_name']} (unpriced: the value feed does not list him)"}
+                               for p in ps if not p.get("priced")]
+            else:
+                s["market"] = {"available": False,
+                               "reason": "redraft" if ltype == "redraft" else "no_value_feed",
+                               "words": ("A redraft league's trades are read on points only: dynasty prices do not apply." if ltype == "redraft"
+                                         else "No value feed is loaded, so nothing here is priced.")}
+            s["unspent_picks"] = [p for p in s["picks"] if p["status"] == "unspent"]
+            s["unresolved"] = unresolved
             per_team[s["roster_id"]] += 1
         rows = list(sides.values())
-        winner = None
-        if has and len(rows) >= 2:
-            best = max(rows, key=lambda s: s["points_since"] or 0)
-            if sum(1 for s in rows if (s["points_since"] or 0) == (best["points_since"] or 0)) == 1:
-                winner = best["roster_id"]
+        open_items = [u | {"roster_id": s["roster_id"], "team_name": s["team_name"]} for s in rows for u in s["unresolved"]]
+        # the points lead: starter points when Sleeper said who started, and only between sides that all have a number
+        lead_key = "starter_points" if led.any_starters else "rostered_points"
+        nums = [s["immediate"][lead_key] for s in rows]
+        points_leader = None
+        if len(rows) >= 2 and all(n is not None for n in nums):
+            best = max(nums)
+            if sum(1 for n in nums if n == best) == 1:
+                points_leader = rows[nums.index(best)]["roster_id"]
+        value_leader = None
+        if priced and len(rows) >= 2 and all(s["market"]["complete"] and s["market"]["players_value"] is not None for s in rows):
+            vals = [s["market"]["players_value"] for s in rows]
+            if sum(1 for v in vals if v == max(vals)) == 1:
+                value_leader = rows[vals.index(max(vals))]["roster_id"]
+        complete = not open_items
+        winner, verdict = None, None
+        if not complete:
+            verdict = "No overall winner: " + "; ".join(f"{u['team_name']} holds {u['words']}" for u in open_items[:4]) + ("; …" if len(open_items) > 4 else "") + "."
+        elif ltype == "redraft":
+            if points_leader is not None and led.any_starters:
+                winner = points_leader
+                verdict = f"{names.get(winner, {}).get('team_name')} is ahead on points that counted, through week {through}."
+            elif points_leader is not None:
+                verdict = "Who started is not known, so the lead is by points while rostered and no winner is named."
+            else:
+                verdict = "No points have been scored since this deal, so there is nothing to compare yet." if not all(n is not None for n in nums) else "Level on points."
+        else:
+            if points_leader is not None and value_leader is not None and points_leader == value_leader and led.any_starters:
+                winner = points_leader
+                verdict = f"{names.get(winner, {}).get('team_name')} is ahead on both counts: points that counted since, and market value today."
+            elif points_leader is not None and value_leader is not None:
+                verdict = (f"Split: {names.get(points_leader, {}).get('team_name')} leads on points since, "
+                           f"{names.get(value_leader, {}).get('team_name')} on market value today. No overall winner.")
+            else:
+                verdict = "No overall winner: the two readings are not both available."
         out_rows.append({"transaction_id": str(t.get("transaction_id") or ""), "week": leg, "created": t.get("created"),
-                         "sides": rows, "hindsight_winner_roster_id": winner,
-                         "hindsight_winner_team_name": names.get(winner, {}).get("team_name") if winner is not None else None})
+                         "sides": rows, "complete": complete, "unresolved": open_items,
+                         "points_basis": lead_key if led.any_points else None,
+                         "points_leader_roster_id": points_leader,
+                         "points_leader_team_name": names.get(points_leader, {}).get("team_name") if points_leader is not None else None,
+                         "value_leader_roster_id": value_leader,
+                         "value_leader_team_name": names.get(value_leader, {}).get("team_name") if value_leader is not None else None,
+                         "overall_winner_roster_id": winner,
+                         "overall_winner_team_name": names.get(winner, {}).get("team_name") if winner is not None else None,
+                         "verdict_words": verdict, "through_week": through})
     counts = sorted(({"roster_id": rid, "team_name": names.get(rid, {}).get("team_name"), "trades": n} for rid, n in per_team.items()),
                     key=lambda r: (-r["trades"], r["roster_id"]))
-    out = {"available": bool(out_rows), "rows": out_rows, "n": len(out_rows), "by_team": counts,
-           "basis_words": "each side's players' points for their new roster in the weeks after the trade; dynasty value is today's market price"}
+    out = {"available": bool(out_rows), "rows": out_rows, "n": len(out_rows), "by_team": counts, "league_type": ltype,
+           "priced": priced, "values_as_of": dict(values_as_of) if (priced and values_as_of) else None,
+           "replacement_impact": dict(REPLACEMENT_UNAVAILABLE),
+           "n_complete": sum(1 for r in out_rows if r["complete"]), "n_open": sum(1 for r in out_rows if not r["complete"]),
+           "basis_words": ("immediate return: the points each side's new players scored in its starting lineup from the trade's week on "
+                           "(bench points shown apart)"
+                           + ("; market value: today's price of the players received, dated; a pick is unspent, exercised or unpriced, never 0; "
+                              "no overall winner while anything is unresolved" if ltype != "redraft" else
+                              "; a redraft league's trades carry no dynasty price"))}
     if not out_rows:
         out["words"] = "No trade this season."
     else:
         out["words"] = f"{len(out_rows)} trade{'s' if len(out_rows) != 1 else ''} this season" + (f"; the most active: {counts[0]['team_name']} ({counts[0]['trades']})." if counts else ".")
-        wins: dict[int, int] = defaultdict(int)
-        for r in out_rows:
-            if r["hindsight_winner_roster_id"] is not None:
-                wins[r["hindsight_winner_roster_id"]] += 1
-        if wins:
-            rid, n = max(wins.items(), key=lambda x: x[1])
-            out["words"] += f" By points since, {names.get(rid, {}).get('team_name')} won the most trades ({n})."
+        if out["n_open"]:
+            out["words"] += f" {out['n_open']} still open: a pick or an unpriced player keeps it from being settled."
+    return out
+
+
+def _pick_position(pick: Mapping, players: Mapping) -> str:
+    """A drafted player's position from the pick's own metadata, kickers and defenses included (the directory when
+    the pick carries none)."""
+    pos = str((pick.get("metadata") or {}).get("position") or "").upper()
+    return pos if pos in POSITIONS else player_position(players, pick.get("player_id"))
+
+
+def draft_returns(league: Mapping, chain: list[dict], weeks: Mapping[int, list], rosters: list, users: list, players: Mapping) -> dict:
+    """A redraft (or keeper) league's draft this season, in hindsight — the rookie-draft grades' counterpart.
+
+    For every pick two numbers that are never mixed: **player production** (``player_points``: his points while on
+    any roster in this league, regular season, in this league's scoring) and **what the selecting team used**
+    (``team_starter_points`` / ``team_starts``: the points he scored in the starting lineup of the roster that
+    drafted him — after a drop or a trade his points are someone else's). The comparison basis is stated and its
+    sample shown: a pick is set against the average production of the picks of **the same round of this draft**
+    (``over_round``; n = the round's picks). No archived average draft position dated to the draft is held, so none
+    is used (``adp.available`` false)."""
+    ltype = league_type(league)
+    if ltype == "dynasty":
+        return {**UNAVAILABLE, "reason": "dynasty", "applies": False}
+    lid = str(league.get("league_id") or "")
+    rec = next((r for r in chain if str(r["league"].get("league_id") or "") == lid), None)
+    adp = {"available": False, "reason": "no_dated_adp",
+           "words": "No average draft position dated to this draft is archived, so picks are compared with the same round of this draft instead."}
+    base = {"applies": True, "adp": adp, "league_type": ltype}
+    drafts = [(d, (rec or {}).get("picks", {}).get(str(d.get("draft_id")), []) or []) for d in ((rec or {}).get("drafts") or [])]
+    drafts = [(d, pk) for d, pk in drafts if pk]
+    if not drafts:
+        return {**UNAVAILABLE, **base, "reason": "no_draft", "words": "Sleeper holds no draft with picks for this season of the league.", "rows": []}
+    d, picks = max(drafts, key=lambda x: len(x[1]))
+    if str(d.get("type") or "").lower() == "auction":
+        return {**UNAVAILABLE, **base, "reason": "auction", "words": "This season's draft was an auction: a pick has a price, not a round, and the by-round comparison does not apply.", "rows": []}
+    reg = regular_weeks(league, weeks)
+    led = Ledger(reg)
+    if not led.any_points:
+        return {**UNAVAILABLE, **base, "reason": "no_player_points", "words": "The draft cannot be read in hindsight: Sleeper carried no player points for these weeks.", "rows": []}
+    names = team_names(rosters, users)
+    n_weeks = len(reg)
+    league_total: dict[str, float] = defaultdict(float)
+    for (_rid, sid), got in led.rows.items():
+        league_total[sid] += sum(p for (_w, p, _s) in got)
+    rows = []
+    for p in sorted(picks, key=lambda p: _int(p.get("pick_no")) or 0):
+        sid = str(p.get("player_id") or "")
+        rid = _int(p.get("roster_id"))
+        tl = led.tally(rid, sid)
+        rows.append({"pick_no": _int(p.get("pick_no")), "round": _int(p.get("round")), "roster_id": rid,
+                     "team_name": names.get(rid, {}).get("team_name") if rid is not None else None,
+                     "sleeper_player_id": sid, "player_name": DI._player_name(p) if p.get("metadata") else player_name(players, sid),
+                     "position": _pick_position(p, players),
+                     "player_points": _round(league_total.get(sid, 0.0)), "rostered_anywhere": sid in league_total,
+                     "team_starter_points": tl["starter_points"], "team_starts": tl["starts"],
+                     "team_rostered_points": tl["rostered_points"], "team_weeks_rostered": tl["weeks_rostered"],
+                     "last_week_on_team": tl["last_week"]})
+    by_round_rows: dict[int, list[dict]] = defaultdict(list)
+    for r in rows:
+        if r["round"] is not None:
+            by_round_rows[r["round"]].append(r)
+    by_round = []
+    for rnd, rs in sorted(by_round_rows.items()):
+        n = len(rs)
+        avg = sum(r["player_points"] or 0 for r in rs) / n
+        sp = [r["team_starter_points"] for r in rs]
+        for r in rs:
+            r["round_avg_player_points"], r["round_sample"] = _round(avg), n
+            r["over_round"] = _round((r["player_points"] or 0) - avg)
+        by_round.append({"round": rnd, "picks": n, "avg_player_points": _round(avg),
+                         "avg_team_starter_points": _round(sum(x or 0 for x in sp) / n) if all(x is not None for x in sp) else None,
+                         "avg_team_starts": _round(sum(r["team_starts"] or 0 for r in rs) / n, 1) if all(r["team_starts"] is not None for r in rs) else None,
+                         "best": max(rs, key=lambda r: r["player_points"] or 0)["player_name"]})
+    n_rounds = max(by_round_rows, default=0)
+    skill = [r for r in rows if r["position"] not in ("K", "DEF") and r.get("over_round") is not None]
+    steals = sorted(skill, key=lambda r: (-r["over_round"], r["pick_no"] or 0))[:5]
+    half = max(1, n_rounds // 2)
+    disappointments = sorted((r for r in skill if (r["round"] or 99) <= half), key=lambda r: (r["over_round"], r["pick_no"] or 0))[:5]
+    regular = max(1, -(-n_weeks // 2))                # half the scored regular-season weeks, rounded up
+    late = None
+    if led.any_starters:
+        late = sorted((r for r in rows if (r["round"] or 0) > half and (r["team_starts"] or 0) >= regular and r["position"] not in ("K", "DEF")),
+                      key=lambda r: (-(r["team_starts"] or 0), -(r["team_starter_points"] or 0)))[:TOP_N]
+    by_manager = []
+    for rid, n in names.items():
+        mine = [r for r in rows if r["roster_id"] == rid]
+        if not mine:
+            continue
+        sp = [r["team_starter_points"] for r in mine]
+        by_manager.append({"roster_id": rid, **n, "picks": len(mine),
+                           "player_points": _round(sum(r["player_points"] or 0 for r in mine)),
+                           "team_starter_points": _round(sum(x or 0 for x in sp)) if all(x is not None for x in sp) else None,
+                           "team_starts": sum(r["team_starts"] or 0 for r in mine) if all(r["team_starts"] is not None for r in mine) else None,
+                           "over_round": _round(sum(r["over_round"] or 0 for r in mine)),
+                           "avg_over_round": _round(sum(r["over_round"] or 0 for r in mine) / len(mine)),
+                           "best_pick": max(mine, key=lambda r: r["over_round"] or 0), "worst_pick": min(mine, key=lambda r: r["over_round"] or 0)})
+    by_manager.sort(key=lambda m: (-(m["over_round"] or 0), m["roster_id"]))
+    for i, m in enumerate(by_manager, 1):
+        m["rank"] = i
+    out = {"available": True, **base, "draft_id": str(d.get("draft_id") or ""), "season": _int(league.get("season")),
+           "rounds": n_rounds, "picks": len(rows), "weeks": n_weeks, "basis": "starters" if led.any_starters else "rostered",
+           "rows": rows, "by_round": by_round, "steals": steals, "disappointments": disappointments,
+           "late_round_starters": late, "late_round_from": half + 1, "regular_starter_weeks": regular, "by_manager": by_manager,
+           "baseline_words": (f"Compared with the same round of this draft: a pick's production minus the average of the picks made in his round "
+                              f"(sample: the round's {len(by_round_rows.get(1, [])) or 'n'} picks, one season). Kickers and defenses are left out of the steals and the disappointments."),
+           "production_words": "Production: the player's points while on any roster in this league, regular season, this league's scoring "
+                               "(a week as a free agent is not in Sleeper's matchups).",
+           "used_words": ("Used: the points he scored in the starting lineup of the team that drafted him." if led.any_starters else
+                          "Used: not known — Sleeper did not carry who started; his points while on the drafting roster, bench included, are shown instead."),
+           "late_words": (f"A later-round pick (round {half + 1} on; kickers and defenses left out) who started for the team that drafted him in at least {regular} of the {n_weeks} weeks scored."
+                          if led.any_starters else "Who became a regular starter is not known: Sleeper did not carry who started.")}
+    if steals:
+        s0 = steals[0]
+        out["words"] = (f"The {out['season']} draft in hindsight, {n_weeks} week{'s' if n_weeks != 1 else ''} in: the steal is {s0['player_name']} "
+                        f"(round {s0['round']}, {s0['team_name']}), {s0['over_round']:+.1f} points on the average pick of his round.")
+        if by_manager:
+            out["words"] += f" Best draft against its rounds: {by_manager[0]['team_name']} ({by_manager[0]['over_round']:+.1f})."
+    else:
+        out["words"] = f"The {out['season']} draft in hindsight."
     return out
 
 
@@ -699,7 +1167,8 @@ def shame(league: Mapping, st: Mapping, weeks: Mapping[int, list], rosters: list
     out = {"available": True, "worst_week": row(min(g, key=lambda x: x["points"])),
            "heaviest_loss": row(min(losses, key=lambda x: x["margin"])) if losses else None,
            "robbed": row(max(losses, key=lambda x: x["points"])) if losses else None,
-           "luckiest_win": row(min(wins, key=lambda x: x["points"])) if wins else None}
+           "luckiest_win": row(min(wins, key=lambda x: x["points"])) if wins else None,
+           "robbed_rows": [row(x) for x in sorted(losses, key=lambda x: -x["points"])[:5]]}
     # points left on the bench: the best legal lineup from the players' points against the starters' total
     reg = regular_weeks(league, weeks)
     slots = [str(s) for s in league.get("roster_positions") or []]
@@ -808,61 +1277,165 @@ def history(chain: list[dict]) -> dict:
     return out
 
 
-def superlatives(st: Mapping, ch: Mapping, wv: Mapping, tr: Mapping, rd: Mapping, sh: Mapping, pos: Mapping) -> list[dict]:
+def superlatives(st: Mapping, ch: Mapping, wv: Mapping, tr: Mapping, rd: Mapping, sh: Mapping, dr: Mapping | None = None) -> list[dict]:
+    """The awards, each with the rows it was decided on (``rows``: the leaders of the same measure, the winner first)
+    and its unit. An award for activity says activity; the performance awards need the lineup's points and are simply
+    not given when Sleeper did not carry who started. No award repeats another's measure."""
     out: list[dict] = []
+    dr = dr or {}
 
-    def add(title: str, who: Mapping | None, why: str) -> None:
+    def add(key: str, title: str, who: Mapping | None, why: str, metric: str, unit: str, rows: list[dict]) -> None:
         if who:
-            out.append({"title": title, "roster_id": who.get("roster_id"), "team_name": who.get("team_name"), "why": why})
+            out.append({"key": key, "title": title, "roster_id": who.get("roster_id"), "team_name": who.get("team_name"), "why": why,
+                        "metric": metric, "unit": unit, "rows": rows[:5]})
+
+    def ranked(rows: Iterable[Mapping], field: str, *, reverse: bool = True, label: Callable[[Mapping], str] | None = None) -> list[dict]:
+        rs = sorted((r for r in rows if r.get(field) is not None), key=lambda r: r[field], reverse=reverse)
+        return [{"roster_id": r.get("roster_id"), "team_name": r.get("team_name"), "value": r[field], "label": label(r) if label else None} for r in rs]
     if st.get("available"):
         rows = st["rows"]
-        add("The Juggernaut", max(rows, key=lambda r: r["points_for"] or 0), f"most points scored: {max(rows, key=lambda r: r['points_for'] or 0)['points_for']:.0f}")
+        top = max(rows, key=lambda r: r["points_for"] or 0)
+        add("juggernaut", "The Juggernaut", top, f"most points scored: {top['points_for']:.0f}", "points for, regular season", "points",
+            ranked(rows, "points_for", label=lambda r: f"{r['wins']}–{r['losses']}"))
+        def luck(r: Mapping) -> str:
+            return f"{r['wins']} wins against {r['expected_wins']:.1f} expected"
         if ch.get("luckiest"):
-            add("Horseshoe", ch["luckiest"], f"{ch['luckiest']['luck_wins']:+.1f} wins over what the points deserved")
+            add("horseshoe", "Horseshoe", ch["luckiest"], f"{ch['luckiest']['luck_wins']:+.1f} wins over what the points deserved",
+                "wins minus all-play expected wins", "wins", ranked(rows, "luck_wins", label=luck))
         if ch.get("unluckiest"):
-            add("Snakebit", ch["unluckiest"], f"{ch['unluckiest']['luck_wins']:+.1f} wins against what the points deserved")
+            add("snakebit", "Snakebit", ch["unluckiest"], f"{ch['unluckiest']['luck_wins']:+.1f} wins against what the points deserved",
+                "wins minus all-play expected wins", "wins", ranked(rows, "luck_wins", reverse=False, label=luck))
         if ch.get("steadiest"):
-            add("Metronome", ch["steadiest"], f"the steadiest week to week (±{ch['steadiest']['stddev_points']:.1f})")
+            add("metronome", "Metronome", ch["steadiest"], f"the steadiest week to week (±{ch['steadiest']['stddev_points']:.1f})",
+                "standard deviation of weekly points", "points", ranked(rows, "stddev_points", reverse=False))
         if ch.get("wildest"):
-            add("Rollercoaster", ch["wildest"], f"the wildest week to week (±{ch['wildest']['stddev_points']:.1f})")
+            add("rollercoaster", "Rollercoaster", ch["wildest"], f"the wildest week to week (±{ch['wildest']['stddev_points']:.1f})",
+                "standard deviation of weekly points", "points", ranked(rows, "stddev_points"))
     if wv.get("available") and wv.get("most_active"):
         m = wv["most_active"]
-        n = m["claims"] + m["free_agent_adds"]
-        add("Waiver Shark", m, f"{n} add{'s' if n != 1 else ''}")
-    if wv.get("best_pickups"):
-        b = wv["best_pickups"][0]
-        add("Best Pickup", b, f"{b['player_name']}: {b['points_after']:.1f} points after the add")
+        add("most_active", "Most Active", m, f"{m['adds']} add{'s' if m['adds'] != 1 else ''}: activity, not return",
+            "waiver claims and free-agent adds", "adds",
+            ranked(wv["rows"], "adds", label=lambda r: f"{r['claims']} claims, {r['free_agent_adds']} free agents"))
+    if wv.get("pickups_basis") == "starters":
+        if wv.get("best_return"):
+            b = wv["best_return"]
+            add("waiver_return", "Waiver Return", b,
+                f"{b['pickup_starter_points']:.1f} points from pickups in the starting lineup ({b['pickup_starts']} start{'s' if b['pickup_starts'] != 1 else ''} by {b['pickups_started']} pickup{'s' if b['pickups_started'] != 1 else ''})",
+                "points pickups scored in the adding team's starting lineup", "points",
+                ranked(wv["rows"], "pickup_starter_points", label=lambda r: f"{r['pickup_starts']} starts, {r['adds']} adds"))
+        if wv.get("best_pickups"):
+            b = wv["best_pickups"][0]
+            add("best_pickup", "Best Pickup", b, f"{b['player_name']}: {b['starter_points_after']:.1f} points in {b['starts_after']} start{'s' if b['starts_after'] != 1 else ''} after the add",
+                "points one pickup scored in the adding team's starting lineup", "points",
+                [{"roster_id": p["roster_id"], "team_name": p["team_name"], "value": p["starter_points_after"],
+                  "label": f"{p['player_name']}, added week {p['week']}, {p['starts_after']} starts"} for p in wv["best_pickups"]])
     if tr.get("available") and tr.get("by_team"):
         n = tr["by_team"][0]["trades"]
-        add("Dealmaker", tr["by_team"][0], f"{n} trade{'s' if n != 1 else ''}")
+        add("dealmaker", "Dealmaker", tr["by_team"][0], f"{n} trade{'s' if n != 1 else ''}", "trades made", "trades", ranked(tr["by_team"], "trades"))
     if rd.get("available") and rd.get("franchises"):
         m = rd["franchises"][0]
+        scope = " (franchise record: more than one manager picked for it)" if m.get("changed_hands") else ""
         if rd.get("lens") == "value" and m.get("avg_value_over_slot") is not None:
-            add("Draft Guru", m, f"{m['avg_value_over_slot']:+,.0f} of dynasty value over the slot per rookie pick")
+            add("draft_guru", "Draft Guru", m, f"{m['avg_value_over_slot']:+,.0f} of dynasty value over the slot per rookie pick{scope}",
+                "dynasty value today over the slot's going rate, per rookie pick", "value",
+                ranked(rd["franchises"], "avg_value_over_slot", label=lambda r: f"{r['picks']} picks, {r['hits']} hits"))
         elif rd.get("lens") != "value":
-            add("Draft Guru", m, f"{m['avg_slots']:+.1f} places above the slot per rookie pick")
-    if pos.get("available") and pos.get("rows"):
-        p = pos["rows"][0]
-        add("Positional War", p, f"the most points from the lineup: {p['total']:.0f}")
+            add("draft_guru", "Draft Guru", m, f"{m['avg_slots']:+.1f} places above the slot per rookie pick{scope}",
+                "places above the pick's slot, per rookie pick", "places",
+                ranked(rd["franchises"], "avg_slots", label=lambda r: f"{r['picks']} picks"))
+    if dr.get("available") and dr.get("by_manager"):
+        m = dr["by_manager"][0]
+        add("draft_return", "Draft Day", m, f"{m['over_round']:+.1f} points over the average pick of each round",
+            "drafted players' production minus the same-round average", "points",
+            ranked(dr["by_manager"], "over_round", label=lambda r: f"{r['picks']} picks"))
     if sh.get("available") and sh.get("robbed"):
-        add("Robbed", sh["robbed"], f"lost with {sh['robbed']['points']:.1f} in week {sh['robbed']['week']}")
+        add("robbed", "Robbed", sh["robbed"], f"lost with {sh['robbed']['points']:.1f} in week {sh['robbed']['week']}",
+            "most points scored in a loss", "points",
+            [{"roster_id": x["roster_id"], "team_name": x["team_name"], "value": x["points"], "label": f"week {x['week']}, lost to {x['opponent_team_name']}"}
+             for x in sh.get("robbed_rows") or [sh["robbed"]]])
+    return out
+
+
+def team_story(recap: Mapping, roster_id: int) -> dict | None:
+    """The selected team's season, drawn from the league's sections (nothing new is computed): where it finished, how
+    it got there, and — by format — what its moves returned. Redraft: the adds, which of them started, and the points
+    those starts counted for. Dynasty: its share of the league's trades, the picks it took in and sent out, and where
+    its lineup's points came from. A number a section could not support stays None with the section's reason."""
+    st = recap.get("standings") or {}
+    row = next((r for r in st.get("rows", []) if r["roster_id"] == roster_id), None)
+    if row is None:
+        return None
+    ltype = recap.get("league_type")
+    out: dict = {"roster_id": roster_id, "team_name": row["team_name"], "manager_name": row.get("manager_name"), "league_type": ltype,
+                 "finish": row["standing"], "teams": len(st.get("rows", [])), "wins": row["wins"], "losses": row["losses"], "ties": row["ties"],
+                 "points_for": row["points_for"], "all_play_wins": row["all_play_wins"], "all_play_losses": row["all_play_losses"],
+                 "all_play_ties": row["all_play_ties"], "luck_wins": row["luck_wins"]}
+    wv = recap.get("waivers") or {}
+    w = next((r for r in wv.get("rows", []) if r["roster_id"] == roster_id), None)
+    mine = [p for p in wv.get("pickups", []) if p["roster_id"] == roster_id]
+    out["adds"] = {"adds": w["adds"] if w else 0, "claims": w["claims"] if w else 0, "free_agent_adds": w["free_agent_adds"] if w else 0,
+                   "faab_spent": w["faab_spent"] if w else 0, "basis": wv.get("pickups_basis", "none"),
+                   "pickups": len(mine), "pickups_started": w["pickups_started"] if w else None,
+                   "pickup_starts": w["pickup_starts"] if w else None, "pickup_starter_points": w["pickup_starter_points"] if w else None,
+                   "rows": mine, "replacement_impact": dict(REPLACEMENT_UNAVAILABLE)}
+    tr = recap.get("trades") or {}
+    theirs = [t for t in tr.get("rows", []) if any(s["roster_id"] == roster_id for s in t["sides"])]
+    picks_in = [p | {"week": t["week"], "transaction_id": t["transaction_id"]} for t in theirs for s in t["sides"] if s["roster_id"] == roster_id for p in s["picks"]]
+    picks_out = [p | {"week": t["week"], "transaction_id": t["transaction_id"], "to_team_name": s["team_name"]}
+                 for t in theirs for s in t["sides"] if s["roster_id"] != roster_id for p in s["picks"] if p["previous_owner_roster_id"] == roster_id]
+    out["trades"] = {"involved": len(theirs), "league": tr.get("n", 0), "transaction_ids": [t["transaction_id"] for t in theirs],
+                     "picks_acquired": picks_in, "picks_sent": picks_out,
+                     "players_acquired": sum(len(s["players"]) for t in theirs for s in t["sides"] if s["roster_id"] == roster_id)}
+    sp = recap.get("starter_points") or {}
+    prow = next((r for r in sp.get("rows", []) if r["roster_id"] == roster_id), None)
+    out["points_used"] = ({"available": True, "basis": sp.get("basis"), "total": prow["total"], "points_for": prow["points_for"],
+                           **{p: prow[p] for p in POSITIONS}} if (sp.get("available") and prow) else
+                          {"available": False, "reason": sp.get("reason", "no_player_points")})
+    mv = recap.get("mvp") or {}
+    out["mvp"] = next((r["player"] for r in mv.get("rows", []) if r["roster_id"] == roster_id), None) if mv.get("available") else None
+    dr = recap.get("draft_returns") or {}
+    out["draft"] = None
+    if dr.get("available"):
+        m = next((x for x in dr.get("by_manager", []) if x["roster_id"] == roster_id), None)
+        if m:
+            out["draft"] = {"kind": "redraft", "rank": m["rank"], "of": len(dr["by_manager"]), "picks": m["picks"], "over_round": m["over_round"],
+                            "team_starter_points": m["team_starter_points"], "best_pick": m["best_pick"], "worst_pick": m["worst_pick"]}
+    rd = recap.get("rookie_drafts") or {}
+    if out["draft"] is None and rd.get("available"):
+        f = next((x for x in rd.get("franchises", []) if x["roster_id"] == roster_id), None)
+        if f:
+            out["draft"] = {"kind": "rookie", "rank": f["rank"], "of": len(rd["franchises"]), "grade": f["grade"], "picks": f["picks"], "hits": f["hits"],
+                            "changed_hands": f.get("changed_hands"), "current_manager": f.get("current_manager"), "by_class": f.get("by_class")}
+    rec = f"{row['wins']}–{row['losses']}" + (f"–{row['ties']}" if row["ties"] else "")
+    ap = f"{row['all_play_wins']}–{row['all_play_losses']}"
+    words = f"{_ordinal(row['standing'])} of {out['teams']}, {rec}, {ap} all-play"
+    if ltype == "dynasty":
+        words += (f", in {len(theirs)} of the league's {tr.get('n', 0)} trade{'s' if tr.get('n', 0) != 1 else ''}" if tr.get("n") else ", no trade in the league this season")
+    else:
+        words += f", {out['adds']['adds']} add{'s' if out['adds']['adds'] != 1 else ''}"
+    out["words"] = words + "."
     return out
 
 
 def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping,
           chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, list]] | None = None,
-          value_of: Callable[[str], float | None] | None = None, team: int | None = None, *,
+          value_of: Callable[[str], float | None] | None = None, team: int | None = None,
+          pick_estimate_of: Callable[[int, int], Mapping | None] | None = None, values_as_of: Mapping | None = None, *,
           rookie_season_of: Callable[[str], int | None] | None = None) -> dict:
-    """Every section, plus the viewer's roster marked when ``team`` is given."""
+    """Every section, plus the viewer's roster marked and its story told when ``team`` is given."""
     wbl = dict(weeks_by_league or {})
     wbl.setdefault(str(league.get("league_id") or ""), weeks)
+    ltype = league_type(league)
     st = standings(league, rosters, users, weeks)
     ch = chaos(league, st, weeks)
     wv = waivers(league, rosters, users, weeks, transactions, players)
-    pos = positions(league, rosters, users, weeks, players)
-    mv = mvp(league, rosters, users, weeks, players)
-    rd = rookie_drafts(chain, wbl, players, value_of, rookie_season_of)
-    tr = trades(league, rosters, users, weeks, transactions, players, value_of)
+    pos = starter_points(league, rosters, users, weeks, players, st)
+    mv = mvp(league, rosters, users, weeks, players, st)
+    rd = rookie_drafts(chain, wbl, players, value_of, rookie_season_of) if ltype != "redraft" else {
+        **UNAVAILABLE, "reason": "redraft", "applies": False, "drafts": [], "franchises": [], "best_rookies": []}
+    rd.setdefault("applies", True)
+    dr = draft_returns(league, chain, weeks, rosters, users, players)
+    tr = trades(league, rosters, users, weeks, transactions, players, value_of, pick_estimate_of, values_as_of)
     sh = shame(league, st, weeks, rosters, players)
     hi = history(chain)
     names = team_names(rosters, users)
@@ -870,9 +1443,11 @@ def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list]
     settings = league.get("settings") or {}
     scored = sorted(int(w) for w, ms in weeks.items() if ms)
     pws = _int(settings.get("playoff_week_start")) or None
-    return {"league_id": str(league.get("league_id") or ""), "league_name": league.get("name"), "season": _int(league.get("season")),
-            "status": league.get("status"), "weeks_scored": scored, "playoff_week_start": pws,
-            "regular_season_done": bool(pws and scored and max(scored) >= pws - 1),
-            "teams": len(names), "roster_id": team, "you": me,
-            "standings": st, "chaos": ch, "waivers": wv, "positions": pos, "mvp": mv, "rookie_drafts": rd, "trades": tr,
-            "shame": sh, "history": hi, "superlatives": superlatives(st, ch, wv, tr, rd, sh, pos)}
+    out = {"league_id": str(league.get("league_id") or ""), "league_name": league.get("name"), "season": _int(league.get("season")),
+           "league_type": ltype, "status": league.get("status"), "weeks_scored": scored, "playoff_week_start": pws,
+           "regular_season_done": bool(pws and scored and max(scored) >= pws - 1),
+           "teams": len(names), "roster_id": team, "you": me,
+           "standings": st, "chaos": ch, "waivers": wv, "starter_points": pos, "mvp": mv, "rookie_drafts": rd, "draft_returns": dr,
+           "trades": tr, "shame": sh, "history": hi, "superlatives": superlatives(st, ch, wv, tr, rd, sh, dr)}
+    out["story"] = team_story(out, int(team)) if me is not None else None
+    return out
