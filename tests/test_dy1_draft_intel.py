@@ -105,13 +105,14 @@ def test_a_short_draft_counts_every_round_as_early():
     assert out["drafts"][0]["kind"] == "startup"                 # the chain's first season of a dynasty league
 
 
-def test_draft_kind():
-    dyn = {"settings": {"type": 2}}
-    assert DI.draft_kind(dyn, {"settings": {"rounds": 4}}, first_season=False) == "rookie"
-    assert DI.draft_kind(dyn, {"settings": {"rounds": 4}}, first_season=True) == "startup"
-    assert DI.draft_kind(dyn, {"settings": {"rounds": 22}}, first_season=False) == "startup"
-    assert DI.draft_kind({"settings": {"type": 0}}, {"settings": {"rounds": 15}}, first_season=True) == "redraft"
-    assert DI.draft_kind({"settings": {"type": 1}}, {"type": "auction", "settings": {"rounds": 15}}, first_season=True) == "auction"
+def test_the_kind_is_the_shared_classification():
+    """What a draft was is draft_class's answer (tests/test_draft_class.py pins the rules); build carries it, with
+    its basis, reason and evidence, on every draft."""
+    out = _one({u: ["RB", "WR", "WR"] for u in U.values()}, league_type=2)
+    d = out["drafts"][0]
+    assert d["kind"] == "startup" and d["kind_basis"] == "structure" and "only draft" in d["kind_reason"]
+    assert d["kind_evidence"]["league_type"] == "dynasty" and d["excluded_reason"] is None
+    assert not hasattr(DI, "draft_kind")                         # one rule, in one place
 
 
 def test_opener_repeat_picks_and_returning_across_seasons():

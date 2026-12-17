@@ -6594,3 +6594,19 @@ shrunk line) — and the record from week 5 is the test that does not favour Sle
 the code before the candidates, one with the candidates' code and the switch unset — gave the same hashes on all seven
 tables (`ops.projections` 19,364 rows `89937d40…`, `projection_lines` 9,234 `08e5cae5…`, `projection_ranges` 46,170
 `7144af5a…`, `kd_lines` 1,088 `58fe5f8a…`; the three live overlays empty).
+
+## What a draft was, and who holds which pick (dc1.0, pi1.0, 2026-12-17)
+
+Two rules, not projections; the full text is docs/DYNASTY.md § 6 ("Draft classification", "Pick inventory").
+
+* **dc1.0 — draft classification** (`src/league_lab/draft_class.py`): one kind per draft of a league chain —
+  startup, rookie, redraft, auction or unclassified — from the first evidence that settles it; the share of picks
+  whose player was a rookie that season is the deciding evidence in a dynasty or keeper league (80% or more: a
+  rookie draft; 50% or fewer: a draft of veterans), and a draft is never a rookie draft because it is short.
+  Draft intelligence and the recap's rookie-draft grades both read it. Draft intelligence's denominators follow
+  it: `early_picks` (the position mix) and `max_round` (the timing axis) cover the included drafts only, and
+  `early_rounds` is the included drafts' own (it was a fixed 5 whatever the drafts were).
+* **pi1.0 — pick inventory** (`src/league_lab/pick_inventory.py`): every unspent pick keyed by (season, round,
+  original roster) with the roster that holds it; the DynastyProcess value of the pick where the file has one
+  (exact slot, third of the round, the round's range, the round as a whole), otherwise unpriced — never 0, and a
+  range is never collapsed to a midpoint.

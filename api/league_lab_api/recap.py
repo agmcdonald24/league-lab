@@ -29,6 +29,7 @@ from league_lab import memo, platforms
 from league_lab import recap as RC
 
 from . import decisions as D
+from .draft_intel import rookie_season_lookup
 from .myweek import NotFound
 
 PATH = "/api/recap"
@@ -94,7 +95,8 @@ def _build(league: str) -> dict:
     chain = D._od(DI.fetch_chain, client, lid)
     prior = _prior_weeks(client, chain)
     value_of, values_source = _value_of(lg)
-    out = RC.build(lg, rosters, users, weeks, transactions, players, chain, {**prior, lid: weeks}, value_of)
+    out = RC.build(lg, rosters, users, weeks, transactions, players, chain, {**prior, lid: weeks}, value_of,
+                   rookie_season_of=rookie_season_lookup())   # the one draft classification (draft_class)
     out["available"] = True
     out["values_source"] = values_source
     out["on_demand"] = {"weeks_fetched": sorted(int(w) for w, ms in weeks.items() if ms), "transaction_rounds": rounds,

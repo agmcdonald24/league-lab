@@ -31,6 +31,10 @@ by-round-3 or never-before-round-9 rules — a rookie quarterback in round 1 of 
 a tell. Its labels: "Rookie QB in R1" (a QB in the first round in most of his rookie drafts) · "Rookie TE in R1" ·
 RB-oriented / WR-oriented (more than 60% of his early rookie picks) · "Backs and receivers only" (90% or more) ·
 flexible. A chain with no completed rookie draft yet (a first-year dynasty) reads the startup as any draft.
+
+**What a draft was** is ``draft_class.classify_chain``'s answer — the one classification the recap's rookie-draft
+grades read too, so both screens count the same rookie drafts. A draft it cannot classify is listed with the reason
+and counted nowhere.
 """
 
 from __future__ import annotations
@@ -39,6 +43,8 @@ import statistics
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
+
+from . import draft_class as DC
 
 EARLY = 5                      # rounds 1–5 are "early" (the mock's R1–5)
 POSITIONS = ("RB", "WR", "QB", "TE")
@@ -65,8 +71,12 @@ ROOKIE_ARCHETYPES: dict[str, str] = {                                     # ----
     "depth": "Backs and receivers only",
     "flexible": "Flexible",
 }
-LEAGUE_TYPES = {0: "redraft", 1: "keeper", 2: "dynasty"}
+LEAGUE_TYPES = DC.LEAGUE_TYPES
 BASIS_WORDS = {"all": "every draft shown", "rookie": "the rookie drafts only (the startup draft is listed, not counted)"}
+EXCLUDED_WORDS = {"startup": "a startup draft: listed, not counted beside the rookie drafts",
+                  "redraft": "a full draft of veterans: listed, not counted beside the rookie drafts",
+                  "auction": "an auction: listed, not counted beside the rookie drafts",
+                  "unclassified": "unclassified: the evidence does not say what kind of draft this was"}
 
 
 def rookie_early(rounds: int) -> int:
@@ -118,17 +128,6 @@ def _player_name(pick: Mapping) -> str:
     md = pick.get("metadata") or {}
     name = " ".join(str(md.get(k) or "").strip() for k in ("first_name", "last_name")).strip()
     return name or str(pick.get("player_id") or "?")
-
-
-def draft_kind(league: Mapping, draft: Mapping, *, first_season: bool) -> str:
-    """startup | rookie | redraft | auction — what this draft was (the words on the screen)."""
-    if str(draft.get("type") or "").lower() == "auction":
-        return "auction"
-    ltype = LEAGUE_TYPES.get(_int((league.get("settings") or {}).get("type")) or 0, "redraft")
-    if ltype == "redraft":
-        return "redraft"
-    rounds = _int((draft.get("settings") or {}).get("rounds")) or 0
-    return "startup" if first_season or rounds >= 10 else "rookie"
 
 
 def _owner_by_roster(rosters: Iterable[Mapping]) -> dict[int, str]:
@@ -265,9 +264,15 @@ def rookie_tendency_words(early: Mapping[str, int], first_qb: list[int | None], 
 
 
 # ------------------------------------------------------------------------------------------------ the answer
-def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callable[[Mapping], str] | None = None) -> dict:
+def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callable[[Mapping], str] | None = None,
+          rookie_season_of: Callable[[str], int | None] | None = None) -> dict:
     """The screen's answer from ``fetch_chain``'s records (newest first). ``team``: the roster id (newest season) whose
-    manager is marked ``you``."""
+    manager is marked ``you``. ``rookie_season_of``: ``draft_class.classify_chain``'s optional lookup.
+
+    The scope, said separately (the header, the axis and every denominator read these, never the whole chain):
+    ``events`` (every draft listed) · ``included_drafts`` / ``excluded_drafts`` (each with its reason) ·
+    ``total_picks`` = ``included_picks`` + ``excluded_picks`` (keepers in neither) · ``early_picks`` (the position
+    mix's denominator) · ``max_round`` (the most rounds of an included draft: the timing axis) · ``early_rounds``."""
     if not seasons:
         raise ValueError("no seasons")
     newest = seasons[0]
@@ -283,13 +288,15 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
     league_early: Counter = Counter()
     total_picks = kept = 0
     timing: list[dict] = []
-    oldest_season = min(_int(s["league"].get("season")) or 0 for s in seasons)
     ordered = sorted(seasons, key=lambda s: _int(s["league"].get("season")) or 0)              # oldest first
-    # ---- DY-4: the basis — a chain with a rookie draft counts the rookie drafts only
-    kinds = {str(d.get("draft_id") or ""): draft_kind(rec["league"], d, first_season=(_int(rec["league"].get("season")) or 0) == oldest_season)
-             for rec in ordered for d in rec.get("drafts") or []}
+    # ---- DY-4: the basis — a chain with a rookie draft counts the rookie drafts only. The kinds are the one shared
+    # classification (draft_class): an unclassified draft is listed with its reason and never counted.
+    classes = DC.classify_chain(ordered, rookie_season_of=rookie_season_of)
+    kinds = {did: c["kind"] for did, c in classes.items()}
     basis = "rookie" if "rookie" in kinds.values() else "all"
     early_rounds_used: list[int] = []
+    included_picks = 0
+    max_round = 0
 
     for rec in ordered:
         lg = rec["league"]
@@ -299,7 +306,7 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
         for d in rec.get("drafts") or []:
             did = str(d.get("draft_id") or "")
             kind = kinds[did]
-            counted = basis == "all" or kind == "rookie"
+            counted = kind != "unclassified" and (basis == "all" or kind == "rookie")
             picks = [p for p in (rec.get("picks") or {}).get(did, []) if isinstance(p, dict)]
             rounds = _int((d.get("settings") or {}).get("rounds")) or (max((_int(p.get("round")) or 0 for p in picks), default=0))
             teams = _int((d.get("settings") or {}).get("teams")) or len(owner) or None
@@ -315,6 +322,8 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
                 by_mgr[uid].append(p)
             if counted:
                 early_rounds_used.append(early_to)
+                included_picks += len(drafted)
+                max_round = max(max_round, rounds, max((_int(p.get("round")) or 0 for p in drafted), default=0))
             for uid, ps in (by_mgr.items() if counted else ()):
                 m = per_mgr[uid]
                 m["seasons"].append(season)
@@ -342,7 +351,10 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
             drafts_out.append({"season": season, "draft_id": did, "league_id": str(lg.get("league_id") or ""),
                                "type": d.get("type"), "status": d.get("status"), "rounds": rounds, "teams": teams,
                                "picks": len(drafted), "keepers": len(picks) - len(drafted),
-                               "kind": kind, "early_rounds": early_to, "counted": counted})
+                               "kind": kind, "early_rounds": early_to, "counted": counted,
+                               "kind_basis": classes[did]["basis"], "kind_reason": classes[did]["reason"],
+                               "kind_evidence": classes[did]["evidence"],
+                               "excluded_reason": None if counted else EXCLUDED_WORDS.get(kind, "not counted")})
 
     season_list = sorted({d["season"] for d in drafts_out if d["counted"]}) or sorted({d["season"] for d in drafts_out})
     n_seasons = len(season_list)
@@ -388,17 +400,46 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
         "total_picks": total_picks, "kept": kept,
         "teams": len(current_owners) or _int(league.get("total_rosters")),
         "returning": {"n": len(returning), "of": len(current_owners) or _int(league.get("total_rosters")) or 0},
-        "early_rounds": (max(early_rounds_used) if early_rounds_used else EARLY) if basis == "rookie" else EARLY,
+        "early_rounds": max(early_rounds_used) if early_rounds_used else EARLY,
         "basis": basis, "basis_words": BASIS_WORDS[basis],                                    # ---- DY-4
         "counted_drafts": sum(1 for d in drafts_out if d["counted"]),
+        # ---- the scope, said separately: what is listed, what is counted, what each denominator is
+        "events": len(drafts_out),
+        "included_drafts": sum(1 for d in drafts_out if d["counted"]),
+        "excluded_drafts": [{"draft_id": d["draft_id"], "season": d["season"], "kind": d["kind"], "rounds": d["rounds"],
+                             "picks": d["picks"], "reason": d["excluded_reason"], "kind_reason": d["kind_reason"]}
+                            for d in sorted(drafts_out, key=lambda d: d["season"]) if not d["counted"]],
+        "included_picks": included_picks, "excluded_picks": total_picks - included_picks,
+        "early_picks": league_n, "max_round": max_round or None,
+        "rookie_drafts": sum(1 for d in drafts_out if d["kind"] == "rookie"),
+        "unclassified_drafts": sum(1 for d in drafts_out if d["kind"] == "unclassified"),
         "league_early": {p: int(league_early.get(p, 0)) for p in (*POSITIONS, OTHER)}, "league_early_total": league_n,
         "league_mix": league_mix,
+        "scope_words": "",
         "managers": managers,
         "timing": sorted(timing, key=lambda t: (t["season"], t["user_id"])),
         "you": next((m for m in managers if m["you"]), None),
     }
+    out["scope_words"] = scope_words(out)
     out["takeaways"] = takeaways(out)
     return out
+
+
+def scope_words(d: Mapping) -> str:
+    """One sentence a header can print as it is: what was read, what was left out and why, the two denominators."""
+    n, ev = d["included_drafts"], d["events"]
+    what = "rookie draft" if d["basis"] == "rookie" else "draft"
+    s = f"{n} {what}{'' if n == 1 else 's'} counted of {ev} draft event{'' if ev == 1 else 's'}: " \
+        f"{d['included_picks']:,} picks counted"
+    if d["excluded_picks"]:
+        s += f", {d['excluded_picks']:,} left out"
+    s += f"; {d['early_picks']:,} early pick{'' if d['early_picks'] == 1 else 's'} (rounds 1–{d['early_rounds']}) in the position mix."
+    by_reason: dict[str, list[str]] = defaultdict(list)
+    for x in d["excluded_drafts"]:
+        by_reason[x["kind"]].append(f"{x['season']} ({x['rounds']} rounds)")
+    for kind, which in by_reason.items():
+        s += f" Left out, {DC.KIND_WORDS.get(kind, kind)}: {', '.join(which)}."
+    return s
 
 
 def takeaways(d: Mapping) -> list[dict]:

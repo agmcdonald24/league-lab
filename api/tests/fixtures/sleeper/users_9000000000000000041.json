@@ -1,0 +1,56 @@
+[
+ {
+  "user_id": "9200000000000000001",
+  "display_name": "Owner 1",
+  "is_owner": true,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Aces"
+  }
+ },
+ {
+  "user_id": "9200000000000000002",
+  "display_name": "Owner 2",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Badgers"
+  }
+ },
+ {
+  "user_id": "9200000000000000003",
+  "display_name": "Owner 3",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Comets"
+  }
+ },
+ {
+  "user_id": "9200000000000000004",
+  "display_name": "Owner 4",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Dynamo"
+  }
+ },
+ {
+  "user_id": "9200000000000000005",
+  "display_name": "Owner 5",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Eagles"
+  }
+ },
+ {
+  "user_id": "9200000000000000006",
+  "display_name": "Owner 6",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Falcons"
+  }
+ }
+]

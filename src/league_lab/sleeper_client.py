@@ -65,6 +65,10 @@ TTL_S: dict[str, float] = {
     # ---- DY-1 (Iteration 39): a league's drafts and a draft's picks — a finished draft never changes; a day
     "drafts": 24 * 3600,
     "draft_picks": 24 * 3600,
+    # ---- the pick inventory (league_lab.pick_inventory): who holds which pick moves with every trade, and a draft's
+    # order can be set or changed until it starts — ten minutes, the rosters' clock
+    "traded_picks": 10 * 60,
+    "draft": 10 * 60,
 }
 
 # ---- IL-4 (Wave I-L): the player directory trimmed at the load. Sleeper sends ~53 fields for ~12,200 players (16 MB
@@ -289,8 +293,11 @@ class Sleeper:
             if not f.exists():
                 if fixture.startswith(("league_", "user_")) and not fixture.startswith("user_leagues_"):
                     return None                # what Sleeper answers for an id / username it does not have
-                if fixture.startswith(("matchups_", "transactions_", "drafts_", "draft_picks_")):
+                if fixture.startswith(("matchups_", "transactions_", "drafts_", "draft_picks_", "traded_picks_",
+                                       "draft_traded_picks_")):
                     return []                  # a week Sleeper has no pairings (or no transactions, no draft) for
+                if fixture.startswith("draft_"):
+                    return None                # a draft id Sleeper does not have
                 raise SleeperUnavailable(f"no fixture {f}")
             return parse(f.read_text())
         req = urllib.request.Request(f"{self.base}{path}", headers={"User-Agent": "league-lab/api"})
@@ -439,6 +446,29 @@ class Sleeper:
         draft_id = check_id(draft_id)
         return list(self._get(f"/draft/{draft_id}/picks", f"draft_picks_{draft_id}.json", "draft_picks") or [])
     # ---- end DY-1
+
+    # ---- the pick inventory (league_lab.pick_inventory; docs/DYNASTY.md § "Pick inventory"). Read-only, as every call
+    # here. The shapes are Sleeper's documented ones (https://docs.sleeper.com/#drafts): not yet seen live from here.
+    def traded_picks(self, league_id: str) -> list[dict]:
+        """Every pick of the league that is not with its original owner (``/league/<id>/traded_picks``: season, round,
+        roster_id = the original owner, previous_owner_id, owner_id = who holds it now; future seasons included),
+        cached ten minutes. ``[]`` when no pick has been traded."""
+        league_id = check_id(league_id)
+        return list(self._get(f"/league/{league_id}/traded_picks", f"traded_picks_{league_id}.json", "traded_picks") or [])
+
+    def draft_traded_picks(self, draft_id: str) -> list[dict]:
+        """One draft's traded picks (``/draft/<id>/traded_picks``: the same rows, that draft's season only), cached
+        ten minutes."""
+        draft_id = check_id(draft_id)
+        return list(self._get(f"/draft/{draft_id}/traded_picks", f"draft_traded_picks_{draft_id}.json", "traded_picks") or [])
+
+    def draft(self, draft_id: str) -> dict | None:
+        """One draft (``/draft/<id>``: what ``drafts`` lists, plus ``slot_to_roster_id`` — the order by roster — once
+        it is set), cached ten minutes: an order can change until the draft starts. None for an id Sleeper lacks."""
+        draft_id = check_id(draft_id)
+        data = self._get(f"/draft/{draft_id}", f"draft_{draft_id}.json", "draft")
+        return data if isinstance(data, dict) else None
+    # ---- end the pick inventory
 
     def players(self) -> dict[str, dict]:
         """Sleeper's player directory, trimmed (``DIRECTORY_FIELDS``): the one shared read-only copy (IL-4: no copy per

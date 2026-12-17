@@ -1,0 +1,54 @@
+[
+ {
+  "draft_id": "9000000000000000052",
+  "league_id": "9000000000000000051",
+  "season": "2024",
+  "sport": "nfl",
+  "type": "snake",
+  "status": "complete",
+  "start_time": 1725036000000,
+  "settings": {
+   "rounds": 10,
+   "teams": 6,
+   "pick_timer": 3600
+  },
+  "draft_order": {
+   "9200000000000000001": 1,
+   "9200000000000000002": 2,
+   "9200000000000000003": 3,
+   "9200000000000000004": 4,
+   "9200000000000000005": 5,
+   "9200000000000000006": 6
+  },
+  "metadata": {
+   "scoring_type": "dynasty_2qb",
+   "name": "Test Dynasty"
+  }
+ },
+ {
+  "draft_id": "9000000000000000053",
+  "league_id": "9000000000000000051",
+  "season": "2024",
+  "sport": "nfl",
+  "type": "linear",
+  "status": "complete",
+  "start_time": 1726850400000,
+  "settings": {
+   "rounds": 3,
+   "teams": 6,
+   "pick_timer": 3600
+  },
+  "draft_order": {
+   "9200000000000000006": 1,
+   "9200000000000000005": 2,
+   "9200000000000000004": 3,
+   "9200000000000000003": 4,
+   "9200000000000000002": 5,
+   "9200000000000000001": 6
+  },
+  "metadata": {
+   "scoring_type": "dynasty_2qb",
+   "name": "Test Dynasty"
+  }
+ }
+]

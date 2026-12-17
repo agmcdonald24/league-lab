@@ -39,6 +39,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
+from . import draft_class as DC
 from . import draft_intel as DI
 from . import lineup as LU
 
@@ -366,7 +367,8 @@ def mvp(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], 
 
 
 def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, list]], players: Mapping,
-                  value_of: Callable[[str], float | None] | None = None) -> dict:
+                  value_of: Callable[[str], float | None] | None = None,
+                  rookie_season_of: Callable[[str], int | None] | None = None) -> dict:
     """The chain's rookie drafts graded in hindsight, two lenses on every pick:
 
     * **value** (the main lens when a value feed is loaded): the player's dynasty value today (``value_of``: the
@@ -378,11 +380,17 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
     A hit is a top-N finish in the main lens, N the first round's size. Franchises (the roster, which Sleeper keeps
     across seasons; the newest season's team name) are graded, not Sleeper users: a team that changed hands keeps
     its draft history, and the managers who picked for it are named. ``weeks_by_league``: league id → its scored
-    weeks (a season Sleeper no longer serves is simply not counted, and said)."""
+    weeks (a season Sleeper no longer serves is simply not counted, and said).
+
+    Which drafts are rookie drafts is ``draft_class.classify_chain``'s answer (``rookie_season_of``: its optional
+    lookup) — the classification draft intelligence reads too. A draft it cannot classify is not graded and is
+    listed in ``unclassified`` with the reason."""
     if not chain:
-        return {**UNAVAILABLE, "reason": "no_chain", "drafts": [], "franchises": [], "best_rookies": []}
+        return {**UNAVAILABLE, "reason": "no_chain", "drafts": [], "franchises": [], "best_rookies": [], "unclassified": []}
     ordered = sorted(chain, key=lambda s: _int(s["league"].get("season")) or 0)
-    oldest = _int(ordered[0]["league"].get("season")) or 0
+    classes = DC.classify_chain(ordered, rookie_season_of=rookie_season_of)
+    unclassified = [{"draft_id": did, "season": c["season"], "rounds": c["evidence"]["rounds"], "reason": c["reason"]}
+                    for did, c in sorted(classes.items(), key=lambda x: (x[1]["season"], x[0])) if c["kind"] == "unclassified"]
     newest = ordered[-1]
     now_names = team_names(newest.get("rosters") or [], newest.get("users") or [])
     lens = "value" if value_of is not None else "points"
@@ -404,12 +412,9 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         names = DI._names(rec.get("users") or [])
         owner = DI._owner_by_roster(rec.get("rosters") or [])
         drafts = rec.get("drafts") or []
-        most = max((_int((d.get("settings") or {}).get("rounds")) or 0 for d in drafts), default=0)
         for d in drafts:
-            # the first season's startup is its biggest draft; a short second draft that season is the rookie draft
             rounds = _int((d.get("settings") or {}).get("rounds")) or 0
-            first = season == oldest and (len(drafts) == 1 or rounds == most)
-            if DI.draft_kind(lg, d, first_season=first) != "rookie":
+            if classes[str(d.get("draft_id") or "")]["kind"] != "rookie":       # the one shared classification
                 continue
             picks = rec["picks"].get(str(d.get("draft_id")), []) or []
             if not picks:
@@ -549,6 +554,7 @@ def rookie_drafts(chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, 
         best_rookies = sorted(all_picks, key=lambda r: -(r["points_since"] or 0))[:TOP_N]
     out = {"available": bool(graded), "lens": lens, "drafts": drafts_out, "franchises": franchises, "best_rookies": best_rookies,
            "seasons_counted": seasons_counted, "n_drafts": len(drafts_out), "n_graded": len(graded), "slot_rates": slot_rates,
+           "n_rookie_drafts": sum(1 for c in classes.values() if c["kind"] == "rookie"), "unclassified": unclassified,
            "overall": "value_over_slot" if lens == "value" else "slots",
            "lens_words": ("each pick's dynasty value today (DynastyProcess, the league's flavour): his place in his class by that value "
                           "against his pick number; a player the market does not list counts as 0. Points in this league since the draft "
@@ -845,7 +851,8 @@ def superlatives(st: Mapping, ch: Mapping, wv: Mapping, tr: Mapping, rd: Mapping
 
 def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping,
           chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, list]] | None = None,
-          value_of: Callable[[str], float | None] | None = None, team: int | None = None) -> dict:
+          value_of: Callable[[str], float | None] | None = None, team: int | None = None, *,
+          rookie_season_of: Callable[[str], int | None] | None = None) -> dict:
     """Every section, plus the viewer's roster marked when ``team`` is given."""
     wbl = dict(weeks_by_league or {})
     wbl.setdefault(str(league.get("league_id") or ""), weeks)
@@ -854,7 +861,7 @@ def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list]
     wv = waivers(league, rosters, users, weeks, transactions, players)
     pos = positions(league, rosters, users, weeks, players)
     mv = mvp(league, rosters, users, weeks, players)
-    rd = rookie_drafts(chain, wbl, players, value_of)
+    rd = rookie_drafts(chain, wbl, players, value_of, rookie_season_of)
     tr = trades(league, rosters, users, weeks, transactions, players, value_of)
     sh = shame(league, st, weeks, rosters, players)
     hi = history(chain)
