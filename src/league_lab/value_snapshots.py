@@ -1,4 +1,4 @@
-"""Dated franchise snapshots and the two-date comparison (docs/DYNASTY.md § 8; registry row fs1.0).
+"""Dated franchise snapshots and the two-date comparison (docs/DYNASTY.md § 10; registry row fs1.0).
 
 There is no value history upstream that we may use as ours: the value file is rebuilt in place, and rosters move.
 What is not written down on the day cannot be compared later, and **a past price is never reconstructed from a

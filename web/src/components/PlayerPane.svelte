@@ -266,6 +266,22 @@
 
 {#snippet overview(d: PlayerCard)}
   <div class="space-y-3" data-testid="drawer-overview">
+    <!-- opened from a long-term ranking (the Dynasty screen): the market card leads; the weekly view stays below it -->
+    {#if context.market}
+      <div class="rounded-lg border border-line bg-surface p-inset" data-testid="pane-market">
+        <div class="ll-label">Market value · {context.market.flavour_words}</div>
+        <div class="mt-0.5 flex items-baseline gap-2">
+          <span class="tabnum text-2xl font-bold text-ink" data-testid="pane-market-value">{context.market.value === null ? "Unpriced" : context.market.value.toLocaleString()}</span>
+          {#if context.market.rank}<span class="text-sm font-semibold text-ink-2">{context.market.rank}</span>{/if}
+        </div>
+        <p class="mt-1 text-sm text-ink-3">
+          {context.market.source} value, {context.market.date_words ?? "date unknown"}. The dynasty market's long-run price, not a weekly projection{context.market.owner
+            ? `. ${context.market.owner}`
+            : ""}.
+        </p>
+      </div>
+      <div class="ll-label" data-testid="pane-weekly-label">This week</div>
+    {/if}
     <!-- ---- IP-4 (Wave I-P): the card's head (compact), then the ratings and the first chart, then the sections -->
     <CardHead d={d} line={headLine} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} compact testid="pane-card" />
     {#if d.why}

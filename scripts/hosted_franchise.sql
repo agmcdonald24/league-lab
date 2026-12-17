@@ -1,4 +1,4 @@
--- League Lab franchise snapshots (docs/DYNASTY.md § 8; src/league_lab/value_snapshots.py; the writer
+-- League Lab franchise snapshots (docs/DYNASTY.md § 10; src/league_lab/value_snapshots.py; the writer
 -- scripts/franchise_snapshot.py; the reader api/league_lab_api/dynasty.py). Plain SQL, idempotent.
 --
 -- One table, franchise.snapshots: one row per league, valuation format and day on which something had moved — every
@@ -54,7 +54,7 @@ create table if not exists franchise.snapshots (
 );
 
 comment on table franchise.snapshots is
-  'Dated franchise balance sheets and asset prices per league and valuation format (docs/DYNASTY.md § 8): the Dynasty screen''s dated changes read it. Written by scripts/franchise_snapshot.py only.';
+  'Dated franchise balance sheets and asset prices per league and valuation format (docs/DYNASTY.md § 10): the Dynasty screen''s dated changes read it. Written by scripts/franchise_snapshot.py only.';
 
 do $$
 begin

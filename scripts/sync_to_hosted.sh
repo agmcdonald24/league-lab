@@ -605,7 +605,7 @@ else
 fi
 # ---- end DY-7
 
-# ---- the franchise snapshots — docs/DYNASTY.md § 8. The `franchise` schema is never dropped above;
+# ---- the franchise snapshots — docs/DYNASTY.md § 10. The `franchise` schema is never dropped above;
 # scripts/hosted_franchise.sql creates franchise.snapshots if missing and grants the app role SELECT only. Then the
 # recorder (the one writer, as the owner): tonight's balance sheet and asset prices of each dynasty or keeper league in
 # LEAGUE_LAB_FRANCHISE_LEAGUES (comma-separated Sleeper ids; default: the pipeline's own leagues), read from Sleeper

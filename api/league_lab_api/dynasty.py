@@ -8,7 +8,7 @@ a Sleeper id through FantasyPros's id in the id table — never a name), the ros
 source's numbers, not ours), the draft picks' values, and the source with its scrape date. A reference key
 (``ref:half.sf``) answers the list in its shape with no owners. No value file: ``available: false``.
 
-The franchise dashboard (docs/DYNASTY.md § 7–8) rides on the same answer, all of it in the ONE format and on the ONE
+The franchise dashboard (docs/DYNASTY.md § 9–10) rides on the same answer, all of it in the ONE format and on the ONE
 date the answer names: ``league_type`` (a redraft league's answer is a ``market_reference``), ``flavour_override``
 (the reader asked for another format than the league's), ``scale`` (the source's value, no ceiling assumed),
 ``pick_inventory`` (who holds which unspent pick; ``next_draft``), ``sheet`` (every roster's balance sheet:
@@ -143,7 +143,7 @@ def pick_inventory(league: str, lg: dict, rosters: list[dict], names: dict[int, 
 # ---- end the pick inventory
 
 
-# ---- the franchise balance sheet (league_lab.franchise_value; docs/DYNASTY.md § 7): players + unspent picks at one
+# ---- the franchise balance sheet (league_lab.franchise_value; docs/DYNASTY.md § 9): players + unspent picks at one
 # date and format. ``sheet`` on the answer carries every roster without its asset list; ``you`` carries the viewer's
 # row whole (``you.sheet``).
 def _slim(row: dict) -> dict:
@@ -359,7 +359,7 @@ def trade_block(league: str, give: list[str], get: list[str], *, by: str = "slee
             "lean": lean, "words": words, "players": players, "unknown": unknown, "source": _source(t)}
 
 
-# ---- dated changes (league_lab.value_snapshots; docs/DYNASTY.md § 8): the snapshots the nightly recorder wrote
+# ---- dated changes (league_lab.value_snapshots; docs/DYNASTY.md § 10): the snapshots the nightly recorder wrote
 # (scripts/franchise_snapshot.py into franchise.snapshots, scripts/hosted_franchise.sql — the API only reads, with the
 # read-only role). No table, no database: the history says so and every other number still answers. A past price is
 # never rebuilt from today's file: a comparison reads two stored snapshots and nothing else.

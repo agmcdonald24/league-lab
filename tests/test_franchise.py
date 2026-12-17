@@ -1,4 +1,4 @@
-"""The franchise balance sheet, the age view and the dated snapshots (docs/DYNASTY.md § 7–8).
+"""The franchise balance sheet, the age view and the dated snapshots (docs/DYNASTY.md § 9–10).
 
 On the recorded fixtures (``api/tests/fixtures``: the synthetic Test Dynasty league with traded picks, the house dynasty
 league with a taxi squad and injured reserve, the redraft Test League) and small hand-made cases: the splits

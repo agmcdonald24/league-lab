@@ -1,4 +1,4 @@
-"""Record tonight's franchise snapshots (docs/DYNASTY.md § 8; ``league_lab.value_snapshots``).
+"""Record tonight's franchise snapshots (docs/DYNASTY.md § 10; ``league_lab.value_snapshots``).
 
 For each league given: read the league, its rosters, traded picks and drafts from Sleeper (read-only), price every
 owned player and unspent pick with today's DynastyProcess value file in the league's own valuation format, and write

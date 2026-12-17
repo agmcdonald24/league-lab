@@ -1,4 +1,4 @@
-"""A franchise's balance sheet at one valuation date and format (docs/DYNASTY.md § 7; registry rows fv1.0, fa1.0).
+"""A franchise's balance sheet at one valuation date and format (docs/DYNASTY.md § 9; registry rows fv1.0, fa1.0).
 
 Pure functions over what the callers already hold: Sleeper's league and rosters, the DynastyProcess value table
 (``dynasty_values.ValueTable``) and the pick inventory (``pick_inventory.inventory``). Nothing is fetched here and no

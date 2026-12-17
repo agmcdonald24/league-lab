@@ -1,4 +1,4 @@
-"""The franchise dashboard on ``GET /api/dynasty`` (docs/DYNASTY.md § 7–8; ``league_lab.franchise_value``,
+"""The franchise dashboard on ``GET /api/dynasty`` (docs/DYNASTY.md § 9–10; ``league_lab.franchise_value``,
 ``league_lab.value_snapshots``): the labels (no assumed scale ceiling, the league's type, a marked format override), the
 balance sheet at one date and format, the next open draft, the age view, the value history read from
 ``franchise.snapshots`` (a fake of ``db.query`` here; the recorder itself is tested against a real Postgres in
@@ -28,6 +28,7 @@ from .conftest import SLEEPER_FIXTURES
 
 ROUTE = "/api/dynasty"
 REDRAFT, TEST_DYNASTY, REAL_DYNASTY = "9000000000000000001", "9000000000000000031", "1321941740235550720"
+SCRUBS = "1389709692405551104"            # the redraft house league (League of Scrubs)
 FF = SLEEPER_FIXTURES.with_name("ff")
 OUT = Path(ROOT) / "web" / "fixtures"
 
@@ -305,3 +306,10 @@ def test_record_e2e_answers(client, monkeypatch):
     (OUT / f"dynasty_history_{TEST_DYNASTY}.json").write_text(json.dumps(d["history"], indent=1) + "\n")
     (OUT / f"dynasty_changes_{TEST_DYNASTY}.json").write_text(json.dumps(c, indent=1) + "\n")
     (OUT / f"dynasty_capital_{TEST_DYNASTY}.json").write_text(json.dumps(cap, indent=1) + "\n")
+    # the redraft house league (a market reference) and one manual format override each way, for the league switch
+    for league, team, flavour in ((SCRUBS, 2, None), (SCRUBS, 2, "sf"), (REAL_DYNASTY, 12, "1qb"), (TEST_DYNASTY, 1, "1qb")):
+        params = {"league": league, "team": team, **({"flavour": flavour} if flavour else {})}
+        ans = client.get(ROUTE, params=params).json()
+        assert ans["available"] and ans["flavour_override"] is bool(flavour) and ans["you"]["roster_id"] == team
+        name = f"dynasty_{league}_{flavour}.json" if flavour else f"dynasty_{league}.json"
+        (OUT / name).write_text(json.dumps(ans, separators=(",", ":")) + "\n")
