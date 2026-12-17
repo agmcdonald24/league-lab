@@ -3310,7 +3310,8 @@ export interface RecordRow {
 // ---- DY-1 (Iteration 39): the draft history and each manager's tendencies — GET /api/draft-intel?league=&team=
 // (api/league_lab_api/draft_intel.py; the rules in src/league_lab/draft_intel.py)
 export type DraftPosition = "RB" | "WR" | "QB" | "TE" | "other";
-export type DraftArchetype = "early_qb" | "early_te" | "rb" | "wr" | "late_qb" | "late_te" | "depth" | "flexible";
+// the rule a profile's lead comes from; "mix" = no rule fits (the position taken most), "limited" = under two drafts
+export type DraftArchetype = "early_qb" | "early_te" | "rb" | "wr" | "late_qb" | "late_te" | "depth" | "mix" | "limited";
 export interface DraftRecord {
   season: number;
   draft_id: string;
@@ -3338,9 +3339,70 @@ export interface DraftExcluded {
   picks: number;
   reason: string | null; // why it is listed and not counted
   kind_reason?: string;
+  why?: string | null; // "open" (not held yet) | "no_picks" (missing data) | the kind
+  status?: string | null;
 }
+// a pick as a profile shows it: the player, the overall pick, the round, the board's slot, the year, and the next
+// players taken at his position in that draft (still on the board at his pick)
+export interface DraftPickRow {
+  season: number;
+  draft_id: string;
+  round: number;
+  pick_no: number | null;
+  draft_slot: number | null;
+  player_id: string;
+  player_name: string;
+  position: DraftPosition;
+  next_at_position: { player_name: string; pick_no: number | null; round: number }[];
+}
+// the lead of a profile: the observed action with its sample, the league's rate for the SAME action, the picks behind it
+export interface DraftHeadline {
+  key: DraftArchetype;
+  action: string;
+  label: string;
+  words: string; // "QB by Round 3 in 3 of 3 drafts"
+  n: number;
+  of: number;
+  unit: string;
+  limited: boolean; // under two drafts: the counts are shown, no tendency claimed
+  sample_words: string;
+  league: { n: number; of: number; share: number | null; words: string };
+  evidence: { season: number; draft_id: string; hit: boolean; pick: DraftPickRow | null; note: string | null }[];
+}
+// the first round of the rookie drafts, by opportunity (null outside a rookie-draft chain)
+export interface DraftOpportunity {
+  round: number;
+  drafts_in_scope: number;
+  years_with_pick: number;
+  years_without_pick: number;
+  seasons_without_pick: number[];
+  picks_used: number;
+  missing: { season: number; draft_id: string | null; reason: string; words: string }[];
+  positions: Record<DraftPosition, number>;
+  by_position: Record<string, { picks: number; years: number; words: string }>;
+  league: { picks_used: number; positions: Record<DraftPosition, number> };
+  words: string;
+}
+export interface DraftPickMove {
+  direction: "acquired" | "sent";
+  season: number;
+  round: number;
+  pick_no: number | null;
+  original_roster_id: number;
+  original_team: string | null;
+  by_roster_id: number | null;
+  by_team: string | null;
+  player_name: string;
+  position: DraftPosition;
+  verified: boolean; // the draft's order names the original team; false: inferred
+  status: "confirmed" | "inferred";
+}
+// one profile, in either scope: a manager (the Sleeper user) or a franchise (the roster, across its managers)
 export interface DraftManager {
-  user_id: string;
+  key: string; // "u:<user id>" | "r:<roster id>"
+  scope: "manager" | "franchise";
+  user_id: string | null;
+  roster_id: number | null;
   display_name: string;
   team_name: string;
   you: boolean;
@@ -3352,14 +3414,169 @@ export interface DraftManager {
   early: Record<DraftPosition, number>;
   early_total: number;
   early_share: Record<DraftPosition, number | null>;
-  first_qb_round: Record<string, number | null>; // by season; null = never took one
-  first_te_round: Record<string, number | null>;
+  firsts_by_draft: { draft_id: string; season: number; qb_round: number | null; te_round: number | null }[]; // by draft, never by season
   first_qb_median: number | null;
   first_te_median: number | null;
-  opener: string | null; // "RB-RB" when the same two-position start in most of his drafts
+  opener: string | null;
   archetype: { key: DraftArchetype; label: string };
+  headline: DraftHeadline;
   tendency: string;
-  repeat_picks: { player_name: string; seasons: number[] }[];
+  tenure: {
+    seasons: number[];
+    words: string;
+    dates: null; // Sleeper serves who holds a roster, not when he took it over
+    rosters?: { season: number; roster_id: number; team_name: string | null }[];
+    managers?: { user_id: string; display_name: string; seasons: number[]; current: boolean; picks: number; words: string }[];
+  };
+  opportunity: DraftOpportunity | null;
+  first_round: DraftPickRow[] | null;
+  pick_moves: DraftPickMove[];
+  repeat_picks: { player_name: string; seasons: number[] }[] | null; // null in a rookie-draft chain (firsts are shown instead)
+}
+// ---- between my picks (league_lab.manager_scout.between_view)
+export interface DraftNeed {
+  status: "known" | "unknown";
+  reason: string | null;
+  words: string;
+  positions: Record<string, { starters: number; flex: number; have: number; drafted_now: number; status: "short" | "thin" | "covered" }> | null;
+  short: string[];
+  thin: string[];
+}
+export interface DraftCostHistory {
+  rounds: [number, number];
+  picks: number;
+  drafts: number;
+  seasons: number[];
+  positions: Record<DraftPosition, number>;
+  rows: { season: number; round: number; pick_no: number | null; player_name: string; position: DraftPosition }[];
+  words: string;
+}
+export interface DraftOrderPick {
+  pick_no: number;
+  round: number;
+  slot: number;
+  status: "confirmed" | "simulated";
+  label: string; // "2.03"
+  made: boolean;
+  player_name: string | null;
+  position: DraftPosition | null;
+  owner: { roster_id: number; user_id: string | null; team_name: string; display_name: string } | null; // null: nobody is set in that slot
+  owner_set: boolean;
+  you: boolean;
+  traded: boolean;
+  original_team: string | null;
+  need: DraftNeed | null;
+  history: DraftCostHistory | null;
+}
+export interface DraftCompetition {
+  position: string;
+  managers: number;
+  of_managers: number;
+  with_history: number;
+  picks: number;
+  qualifying_drafts: number;
+  names: string[];
+  short: string[];
+  short_known: boolean;
+  words: string;
+}
+export interface DraftGap {
+  from_pick: DraftOrderPick;
+  to_pick: DraftOrderPick;
+  n: number;
+  consecutive: boolean;
+  confirmed: number;
+  simulated: number;
+  picks: DraftOrderPick[];
+  managers: number;
+  unset: number;
+  competition_basis: "intervening_managers" | "all_other_managers";
+  missing_history: string[];
+  competition: DraftCompetition[];
+  words: string;
+}
+export interface DraftBetween {
+  available: boolean;
+  league_type: "redraft" | "keeper" | "dynasty";
+  basis: "all" | "rookie";
+  draft: { draft_id: string | null; season: number; exists: boolean; status: string | null; type: string | null; rounds: number | null; kind_words: string; words: string };
+  order: "confirmed" | "simulated" | "unsettled";
+  reason: string | null;
+  words: string;
+  scenario: { kind: "last" | "slot"; slot: number | null; source_season: number | null; words: string } | null;
+  scenarios: { key: "last" | "slot"; label: string; available: boolean; reason: string | null; slots?: number[] }[];
+  my_roster: number | null;
+  my_picks: DraftOrderPick[];
+  gaps: DraftGap[];
+  default_gap: number | null;
+  holdings: { round: number; owners: { roster_id: number; team_name: string; display_name: string; picks: number; you: boolean; from: (string | null)[] }[] }[];
+  needs_status: "known" | "partial" | "unknown";
+  needs_words: string;
+  cost_words: string;
+  need_rule_words: string;
+  evidence_words: string;
+  history: { drafts: number; seasons: number[]; words: string };
+  unread?: string[];
+}
+// ---- the manager comparison (GET /api/draft-intel?view=compare; league_lab.manager_scout.compare)
+export interface DraftReturnRow {
+  season: number;
+  round: number;
+  pick_no: number | null;
+  player_name: string;
+  position: string;
+  value: number | null;
+  over: number | null;
+}
+export interface DraftDeal {
+  transaction_id: string;
+  season: number;
+  week: number | null;
+  date: string | null;
+  sides: { roster_id: number; user_id: string | null; manager: string; team: string | null; players: { player_id: string; name: string; position: string }[]; picks: { key: string; label: string }[]; faab: number | null }[];
+}
+export interface DraftCompareManager {
+  user_id: string;
+  display_name: string;
+  team_name: string;
+  roster_id: number | null;
+  you: boolean;
+  in_league_now: boolean;
+  tenure: { seasons: number[]; words: string };
+  draft: { available: boolean; reason?: string; picks: number; seasons: number[]; avg_over?: number; total_over?: number; above?: number; rank?: number; best?: DraftReturnRow[]; worst?: DraftReturnRow[] };
+  activity: Record<string, { trades: number; waivers: number; free_agents: number; total: number }>;
+  activity_total: number | null;
+  partners: { user_id: string; display_name: string; trades: number; recurring: boolean; seasons: number[]; deals: DraftDeal[] }[];
+  need: DraftNeed | null;
+  fits: { user_id: string; roster_id: number; display_name: string; mutual: boolean; get: string[]; give: string[]; as_of: string | null; evidence: string[] }[];
+}
+export interface DraftCompare {
+  available: boolean;
+  reason?: string;
+  words?: string;
+  view?: "compare";
+  league_id: string;
+  league_name?: string | null;
+  league_type?: "redraft" | "keeper" | "dynasty";
+  basis?: "all" | "rookie";
+  scope_words?: string;
+  seasons_in_chain?: number[];
+  draft_return?: {
+    available: boolean;
+    reason: string | null;
+    measure: "value_over_slot" | "points_slots" | "points_over_round" | null;
+    unit?: string;
+    words: string;
+    seasons_counted: number[];
+    seasons_unavailable: { season: number; reason: string }[];
+    baseline: { label: string; picks: number; rate: number }[];
+    managers_ranked?: number;
+  };
+  activity?: { seasons_counted: number[]; seasons_unavailable: { season: number; reason: string }[]; words: string };
+  trades?: { n: number; seasons_counted: number[]; recurring_words: string };
+  fits?: { available: boolean; as_of: string | null; words: string; reason: string | null };
+  managers?: DraftCompareManager[];
+  you?: DraftCompareManager | null;
 }
 export interface DraftTakeaway {
   key: string;
@@ -3381,6 +3598,7 @@ export interface DraftIntel {
   teams?: number | null;
   returning?: { n: number; of: number };
   early_rounds?: number;
+  early_rounds_words?: string; // "round 1" | "rounds 1–5"
   basis?: "all" | "rookie"; // ---- DY-4: which drafts the tendencies are read from
   basis_words?: string;
   counted_drafts?: number;
@@ -3398,14 +3616,19 @@ export interface DraftIntel {
   league_early?: Record<DraftPosition, number>;
   league_early_total?: number;
   league_mix?: Record<DraftPosition, number | null>;
-  managers?: DraftManager[];
-  timing?: { user_id: string; season: number; first_qb_round: number | null; first_te_round: number | null }[];
+  missing?: { season: number; draft_id: string | null; reason: string; words: string }[];
+  scopes?: { default: "manager" | "franchise"; records_default: "manager" | "franchise"; words: Record<string, string>; tenure_words: string };
+  managers?: DraftManager[]; // by Sleeper user: the default for scouting
+  franchises?: DraftManager[]; // by roster, across its managers: the default for records
+  timing?: { user_id: string; season: number; draft_id: string; first_qb_round: number | null; first_te_round: number | null }[];
   you?: DraftManager | null;
   roster_id?: number | null;
   takeaways?: DraftTakeaway[];
+  between?: DraftBetween;
 }
-export const draftIntelPath = (league: string, team: number | null) =>
-  `/api/draft-intel?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
+/** `scenario`: the "between my picks" scenario the user chose (never a default); `view: "compare"`: the comparison. */
+export const draftIntelPath = (league: string, team: number | null, opts: { view?: "compare"; order?: "last" | null; slot?: number | null } = {}) =>
+  `/api/draft-intel?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}${opts.view ? `&view=${opts.view}` : ""}${opts.order ? `&order=${opts.order}` : ""}${opts.slot != null ? `&slot=${opts.slot}` : ""}`;
 // ---- end DY-1
 
 // ---- DY-3 (Iteration 39): dynasty values from DynastyProcess (GET /api/dynasty; api/league_lab_api/dynasty.py)

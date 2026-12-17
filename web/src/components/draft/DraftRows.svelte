@@ -98,7 +98,7 @@
         </span>
         <!-- the timing: the round axis behind, one dot per draft (QB above, TE below) -->
         <span class="ll-dtiming ll-daxis relative block h-8" style="--cols:{cols}" aria-hidden="true">
-          {#each r.qb as d, j (`${d.season}-qb`)}
+          {#each r.qb as d, j (`${j}-qb`)}
             {@const n = sameRound(r.qb, d)}
             <span
               class="absolute top-[5px] grid h-3.5 w-3.5 -translate-x-1/2 place-items-center rounded-full text-[9px] leading-none font-bold text-white"
@@ -107,7 +107,7 @@
               data-testid="dot-qb">{n > 1 && j === r.qb.length - 1 ? n : ""}</span
             >
           {/each}
-          {#each r.te as d, j (`${d.season}-te`)}
+          {#each r.te as d, j (`${j}-te`)}
             {@const n = sameRound(r.te, d)}
             <span
               class="absolute top-[17px] grid h-3.5 w-3.5 -translate-x-1/2 place-items-center rounded-full text-[9px] leading-none font-bold text-white"
