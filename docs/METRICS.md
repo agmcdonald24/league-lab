@@ -6626,3 +6626,21 @@ Two rules, not projections; the full text is docs/DYNASTY.md § 6 ("Draft classi
   original roster) with the roster that holds it; the DynastyProcess value of the pick where the file has one
   (exact slot, third of the round, the round's range, the round as a whole), otherwise unpriced — never 0, and a
   range is never collapsed to a midpoint.
+
+## The franchise balance sheet, the age view and dated snapshots (fv1.0, fa1.0, fs1.0, 2026-12-17)
+
+Sums of the source's numbers, not projections; the full text is docs/DYNASTY.md § 9–10.
+
+* **fv1.0 — franchise value** (`src/league_lab/franchise_value.py`): player value (each unique owned player's
+  DynastyProcess value, one valuation format, one value-file date) + draft capital (each unspent pick's price, a
+  min–max range while its slot is not confirmed) = franchise value, a range. Starter value is the best legal lineup
+  by market value from the priced non-taxi players; starters + bench + taxi = the player subtotal = the sum of the
+  positional subtotals. Unpriced players and picks are counted and never added as 0. The player-only rank is always
+  given; the combined rank only when every roster's picks are priced.
+* **fa1.0 — value-weighted age**: Σ(value × age) / Σ(value) over the priced players whose age the value file gives,
+  by position and overall, with each age band's share of that value and the coverage (N of M priced players).
+  Nobody with an age: NULL. Age is not discounted a second time and no future price is modelled.
+* **fs1.0 — dated changes** (`src/league_lab/value_snapshots.py`; status *experimental* until two nightly snapshots
+  exist): the change in a roster's player value between two recorded snapshots of the same league, format and scale
+  = retained players' price change + incoming − outgoing + pick conversions + coverage gained − coverage lost. A
+  past price is never rebuilt from a current one.

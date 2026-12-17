@@ -340,3 +340,77 @@ which parts he actually wants everywhere.
 * (2026-12-16) The 2027 board is a seed in production order until Andrew ranks it; no row has been ranked yet, the
   table has not been seeded on Neon (the first nightly after the merge does it), and no row is linked to a
   FantasyPros or Sleeper id.
+
+## 9. The franchise dashboard — the Dynasty screen reworked (fv1.0, fa1.0, 2026-12-17)
+
+The December 2026 audit's Dynasty findings and the handoff's "franchise dashboard", built on the pick inventory of
+§ 6. The rules are `src/league_lab/franchise_value.py`; the answer is `GET /api/dynasty` (`sheet`, `you.sheet`,
+`pick_inventory.next_draft`, `scale`, `league_type`, `flavour_override`); the screen is `web/src/routes/Dynasty.svelte`
+with `web/src/components/dynasty/`.
+
+* **The labels.** The page said "0–10,000" while the December file's top values are 10,136 (superflex) and 10,256
+  (one QB). The number is now called **DynastyProcess value** and no ceiling is stated or assumed (`scale.upper_bound`
+  is null); bars are drawn against the highest value among the rows on screen; the raw figures are untouched.
+  "Flavour" reads **Valuation format** on every screen. The wire still says `flavour` — the trade calculators, the
+  recap and the rookie board read that field, so the name was kept whole rather than renamed in some places.
+* **One format, one date.** Every block of one answer is in the same format and on the same value-file date, and both
+  are on screen above every view. Another format than the league's is a **manual format**, marked beside the totals
+  with "Use league settings"; it belongs to the league it was picked in and is dropped when the league changes.
+* **A redraft league** gets a **market reference** (marked), opens on the player values, has no balance sheet, and
+  offers a shortcut to each saved dynasty league; the league changes only when the reader taps one.
+* **The balance sheet (fv1.0)** is the default view of a dynasty or keeper league: player value + draft capital =
+  franchise value. Players are the roster's unique ids (a player with two positions, or listed twice, counts once);
+  picks are the unspent picks of the inventory (an exercised pick is the player it became, never both). A pick with
+  no confirmed slot is priced as the source's range for its round, so capital and the total are a **min–max range**,
+  never a midpoint; an asset the source does not price is **listed and counted as unpriced, never 0**.
+* **Starters and reserves.** Starter value is the best legal lineup by market value: the league's own starting slots
+  (`lineup.solve`, so FLEX and SUPER_FLEX admit what they admit) filled from the priced players who are not on the
+  taxi squad. It is not this week's lineup — an injured-reserve player keeps his market value and may be a starter
+  here. Bench = priced, not taxi, not in that lineup; taxi = Sleeper's `taxi` array. starters + bench + taxi = the
+  player subtotal, and the positional subtotals sum to it too (the tests hold both).
+* **Ranks.** The player-only rank is always given. The combined rank is given only when every roster's picks are all
+  priced — otherwise the screen says how many picks on how many rosters are unpriced. With ranges it is itself a
+  range (the best and worst place the overlapping totals allow).
+* **Pick inventory replaces the price list** as the picks view of a dynasty league: the next open draft first — year,
+  round, original team, current owner, the slot only when the draft's order is set on Sleeper (else "unresolved"),
+  the price or range, and a link to that class on Prospects. **No player is mapped to a pick before it is made.** The
+  source's whole price list (85 entries in December 2026, past slots included) is the second view. **Ownership
+  follows Sleeper's traded-pick records** and, as § 6 says, has been run on synthetic fixtures only — never yet
+  against live Sleeper traded picks.
+* **Age (fa1.0).** By position and overall: the value-weighted age Σ(value × age) / Σ(value) of the priced players
+  whose age the value file gives (its own `age` column), the share of value in four bands (23 and under, 24–26,
+  27–29, 30 and over), and "N of M priced players have an age". Consensus prices already include age: nothing
+  discounts a price for age a second time, and **no future price is modelled**.
+* **Fixture reconciliation** (values of 11 Dec 2026): Test Dynasty, Aces, superflex — 55,682 players + 4,172–17,324
+  picks = 59,854–73,006 (starters 44,557 + bench 11,125 + taxi 0; rank 2 of 6, combined 1–2). The house league's
+  roster 12 on the fixture's value excerpt — 26,617 + 1,447–6,177 = 28,064–32,794 (starters 23,186 + bench 949 + taxi
+  2,482). Test League (redraft), roster 3 — 41,241, no picks.
+
+## 10. Dated changes — snapshots, recorded from now on (fs1.0, 2026-12-17)
+
+There was no value history: the source rebuilds its file in place and rosters move. **A past price is never
+reconstructed from a current one**, so history starts on the day the first snapshot is written.
+
+* **The record** (`src/league_lab/value_snapshots.py`): one league, one valuation format (the league's own), one
+  day — every roster's balance-sheet numbers and every asset's price (owned players priced or not, unspent picks with
+  their range, the last two drafts' selections so a pick that became a player reads as a conversion).
+* **The store**: `franchise.snapshots` (`scripts/hosted_franchise.sql`; the schema is not one the sync drops; the app
+  role gets SELECT only). **One writer**: `scripts/franchise_snapshot.py`, run by the nightly sync as the owner after
+  the SQL file, for the leagues in `LEAGUE_LAB_FRANCHISE_LEAGUES` (comma-separated Sleeper ids; default the
+  pipeline's own leagues; redraft leagues are skipped). A night on which nothing moved moves `last_seen_on` instead
+  of writing a copy. `LEAGUE_LAB_FRANCHISE_SNAPSHOT=0` switches the recorder off.
+* **The read side**: `GET /api/dynasty` → `history` (`state`: none | first | ready; with one snapshot: "Recording
+  started <date>; a comparison is available after the next snapshot"); `GET /api/dynasty/changes?league=&team=&from=&to=`
+  → the two-date comparison. Two snapshots are compared only when league, format and `scale`
+  (`value_snapshots.SCALE`) match — a manual format has no snapshots and borrows none.
+* **The comparison** separates: gains on **retained** players, **incoming** and **outgoing** players, **pick
+  conversions** (pick → the player it was used on, still on the roster), retained / incoming / outgoing picks (two
+  ranges are shown side by side, not subtracted), and **changes in data coverage** (an asset priced at one date
+  only — not a gain or a loss). The player lines add up to the change in player value (`reconciles`).
+* **Not deployed until a nightly runs it**: the table does not exist on the hosted database until
+  `scripts/sync_to_hosted.sh` (which now runs the SQL file and the recorder) has run once; until then the screen says
+  value history is not being recorded. The recorder was tested against a local Postgres 16
+  (`tests/test_franchise.py`, `LEAGUE_LAB_TEST_PG_DSN`), not against Neon, and against the Sleeper fixtures, not
+  live Sleeper.
+* **Open**: the Rookies screen's `market.movement` is still `no_snapshot`; `league_lab_api.dynasty.movement(league)`
+  returns each owned player's change since the last snapshot on an earlier value file and is ready to be read there.
