@@ -6,7 +6,9 @@ Built on demand from Sleeper, never from the database: the league, its rosters a
 drafts (``draft_intel.fetch_chain``) and — for the rookie-draft hindsight — each prior season's matchups when Sleeper
 still serves them (a season it does not is simply not counted, and the answer says which seasons were). Dynasty values
 (DynastyProcess, the league's flavour) price the players of a dynasty or keeper league's trades when the value file is
-loaded, dated; a redraft league's trades carry no dynasty price. ``team`` marks the viewer's roster and adds its
+loaded, dated; a redraft league's trades carry no dynasty price. When a trade of the season moved a draft pick, the
+pick chains are read too (``_pick_context``): the traded-pick rows, the drafts' order, and earlier seasons'
+transactions only while a pick's history is still partial, bounded. ``team`` marks the viewer's roster and adds its
 ``story`` (``recap.team_story``); without it the answer is the league view, with nothing personal in it.
 
 Cached per league for an hour (``memo`` region ``recap``): a scored week never changes, and the recap is read a few
@@ -28,6 +30,7 @@ from league_lab import anyleague as A
 from league_lab import draft_intel as DI
 from league_lab import dynasty_values as DV
 from league_lab import memo, platforms
+from league_lab import pick_inventory as PKI
 from league_lab import recap as RC
 
 from . import decisions as D
@@ -36,6 +39,8 @@ from .myweek import NotFound
 
 PATH = "/api/recap"
 TTL_S = 3600
+PRIOR_TX_SEASONS = 3          # how far back a traded pick's history is looked for (a pick is traded up to three drafts ahead)
+PRIOR_TX_ROUNDS = 18          # a season's transaction rounds (a round is a week)
 router = APIRouter()
 _cache = memo.region("recap", ttl=TTL_S, max_entries=64)
 
@@ -65,9 +70,10 @@ def _prior_weeks(client, chain: list[dict]) -> dict[str, dict[int, list]]:
     return out
 
 
-def _value_of(league: dict):
-    """(a Sleeper id → today's dynasty value in the league's flavour, a (season, round) → the market's range for an
-    unspent pick of that round, the feed's source and date) — all None without the value file."""
+def _value_of(league: dict, teams: int):
+    """(a Sleeper id → today's dynasty value in the league's flavour, a pick → what the value file says it is worth
+    (``pick_inventory.price``: exact | tier | range | round | unpriced, never 0), the feed's source and date) — all
+    None without the value file."""
     t = DV.table()
     if not t.players:
         return None, None, None
@@ -77,17 +83,60 @@ def _value_of(league: dict):
         p = t.for_sleeper(sid)
         return None if p is None else p.value(fl)
 
-    def pick_estimate_of(season: int, round_: int) -> dict | None:
-        """The feed's prices for that season's round when the slot is not known (early / mid / late, or the round's
-        one price): the lowest to the highest. None when the feed does not price the round: the pick is unpriced."""
-        vals = [(p.value(fl), p.tier) for p in t.picks if p.season == season and p.round == round_ and p.slot is None]
-        vals = [(v, tier) for v, tier in vals if v is not None]
-        if not vals:
-            return None
-        lo, hi = min(v for v, _t in vals), max(v for v, _t in vals)
-        return {"low": lo, "high": hi, "basis": "the feed's late-to-early range for the round: the slot is not known yet" if lo != hi
-                else "the feed's one price for the round: the slot is not known yet"}
-    return value_of, pick_estimate_of, {**DV.SOURCE, "scrape_date": t.scrape_date, "flavour": fl}
+    def pick_price_of(pick: dict) -> dict:
+        return PKI.price(pick, t.picks, fl, teams=teams)
+    return value_of, pick_price_of, {**DV.SOURCE, "scrape_date": t.scrape_date, "flavour": fl}
+
+
+def _pick_context(client, lid: str, lg: dict, rosters: list, chain: list[dict], transactions: list) -> dict:
+    """``recap.pick_context`` with what Sleeper adds to this season's trades: the league's and the season's drafts'
+    traded-pick rows, each draft's order by roster (the single-draft call), and — only while a traded pick's history
+    is still partial — the transactions of up to ``PRIOR_TX_SEASONS`` earlier seasons of the chain, newest first,
+    stopping as soon as every chain is whole. A read Sleeper does not answer is left out and said
+    (``traded_picks_read`` / ``prior_seasons_read``), never an error of the recap."""
+    soft = (A.SleeperUnavailable, A.SleeperBusy, A.LeagueNotFound, AttributeError, ValueError, LookupError)
+    traded, read, season_drafts = [], False, []
+    try:
+        traded = list(client.traded_picks(lid))
+        read = True
+    except soft:
+        traded = []
+    seen = {(str(t.get("season")), str(t.get("round")), str(t.get("roster_id"))) for t in traded}
+    for d in chain[0]["drafts"] if chain else []:
+        did = str(d.get("draft_id") or "")
+        if not did:
+            continue
+        try:
+            one = client.draft(did)
+            if one:
+                season_drafts.append({**d, **one})
+            for t in client.draft_traded_picks(did):          # the held draft's own rows: the league's list may have dropped them
+                k = (str(t.get("season")), str(t.get("round")), str(t.get("roster_id")))
+                if k not in seen:
+                    seen.add(k)
+                    traded.append(t)
+        except soft:
+            continue
+    look = rookie_season_lookup()
+    prior: dict[str, list] = {}
+
+    def ctx() -> dict:
+        return RC.pick_context(lg, rosters, chain, transactions, traded_picks=traded, traded_picks_read=read,
+                               season_drafts=season_drafts, prior_transactions=prior, rookie_season_of=look)
+    out = ctx()
+    for rec in chain[1:1 + PRIOR_TX_SEASONS]:
+        if not out["partial"]:
+            break
+        old = str(rec["league"].get("league_id") or "")
+        try:
+            rows: list[dict] = []
+            for rnd in range(1, PRIOR_TX_ROUNDS + 1):
+                rows.extend(client.transactions(old, rnd))
+        except soft:
+            continue
+        prior[old] = rows
+        out = ctx()
+    return out
 
 
 def _build(league: str) -> dict:
@@ -108,14 +157,20 @@ def _build(league: str) -> dict:
     players = D._od(client.players)
     chain = D._od(DI.fetch_chain, client, lid)
     prior = _prior_weeks(client, chain)
-    value_of, pick_estimate_of, values_source = _value_of(lg)
+    value_of, pick_price_of, values_source = _value_of(lg, len(rosters))
+    has_pick_trade = any(t.get("draft_picks") for t in transactions if str(t.get("type") or "") == "trade")
+    picks = _pick_context(client, lid, lg, rosters, chain, transactions) if has_pick_trade else None
     out = RC.build(lg, rosters, users, weeks, transactions, players, chain, {**prior, lid: weeks}, value_of,
-                   pick_estimate_of=pick_estimate_of, values_as_of=values_source,
-                   rookie_season_of=rookie_season_lookup())   # the one draft classification (draft_class)
+                   pick_price_of=pick_price_of, values_as_of=values_source,
+                   rookie_season_of=rookie_season_lookup(),   # the one draft classification (draft_class)
+                   picks=picks)
     out["available"] = True
     out["values_source"] = values_source
     out["on_demand"] = {"weeks_fetched": sorted(int(w) for w, ms in weeks.items() if ms), "transaction_rounds": rounds,
                         "seasons_in_chain": len(chain), "prior_seasons_with_weeks": len(prior),
+                        "pick_chains": ({"read": True, "traded_picks_read": picks["traded_picks_read"],
+                                         "prior_transaction_seasons": picks["prior_seasons_read"], "partial": len(picks["partial"])}
+                                        if picks is not None else {"read": False}),
                         "seconds": round(time.perf_counter() - t0, 3)}
     return out
 

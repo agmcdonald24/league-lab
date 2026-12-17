@@ -264,7 +264,7 @@ def test_the_redraft_draft_in_hindsight_separates_production_from_what_the_team_
 def test_dynasty_trades_separate_the_return_the_market_the_picks_and_what_is_open(client):
     d = _get(client, DYNASTY, 12)
     tr = d["trades"]
-    assert tr["league_type"] == "dynasty" and tr["priced"] and tr["n"] == 6
+    assert tr["league_type"] == "dynasty" and tr["priced"] and tr["n"] == 8
     assert tr["values_as_of"]["flavour"] == "sf" and tr["values_as_of"]["scrape_date"] and tr["values_as_of"]["name"] == "DynastyProcess"
     raw = {t["transaction_id"]: t for t in _transactions(DYNASTY) if t["type"] == "trade"}
     for t in tr["rows"]:
@@ -276,13 +276,14 @@ def test_dynasty_trades_separate_the_return_the_market_the_picks_and_what_is_ope
             assert not t["complete"] and t["overall_winner_roster_id"] is None and t["verdict_words"].startswith("No overall winner")
         for s in t["sides"]:
             for pk in s["picks"]:
-                assert pk["status"] == ("unspent" if int(pk["season"]) > 2026 else "exercised") and pk["resolution"] is None
+                assert pk["status"] == ("unspent" if int(pk["season"]) > 2026 else "exercised")
+                assert (pk["resolution"] is not None) == (pk["status"] == "exercised")       # every 2026 pick here is linked to its selection
                 assert pk["market_estimate"] is None or 0 < pk["market_estimate"]["low"] <= pk["market_estimate"]["high"]
-                assert pk["priced"] == (pk["market_estimate"] is not None)
+                assert pk["priced"] == (pk["market_estimate"] is not None) and (pk["status"] == "unspent" or not pk["priced"])
             if not s["players"]:                                      # a side of picks alone has no points to its name: not known, never 0
                 assert s["immediate"]["available"] is False and s["immediate"]["starter_points"] is None and s["immediate"]["reason"] == "no_players"
             assert "value" not in s                                   # no single number that adds picks and players
-    two_firsts, pick_for_pick, both, unpriced, split, future_third = sorted(tr["rows"], key=lambda t: (t["week"], t["created"]))
+    two_firsts, pick_for_pick, both, _moved, unpriced, split, _twice, future_third = sorted(tr["rows"], key=lambda t: (t["week"], t["created"]))
     firsts = [p for s in two_firsts["sides"] for p in s["picks"] if p["season"] == "2026"]
     assert sorted(p["original_roster_id"] for p in firsts) == [7, 11] and len({p["original_team_name"] for p in firsts}) == 2
     assert all(p["status"] == "exercised" for p in firsts)
@@ -295,14 +296,155 @@ def test_dynasty_trades_separate_the_return_the_market_the_picks_and_what_is_ope
     pick_side = next(s for s in future_third["sides"] if s["picks"])
     assert pick_side["picks"][0]["status"] == "unspent" and pick_side["immediate"]["starter_points"] is None
     assert future_third["points_leader_roster_id"] is None and future_third["overall_winner_roster_id"] is None
-    assert pick_side["unspent_picks"] == pick_side["picks"] and tr["n_open"] == 4 and tr["n_complete"] == 2
+    assert pick_side["unspent_picks"] == pick_side["picks"] and tr["n_open"] == 6 and tr["n_complete"] == 2
     # the selected team's story: its share of the league's trades and the picks that moved
     st = d["story"]
-    assert st["league_type"] == "dynasty" and (st["trades"]["involved"], st["trades"]["league"]) == (2, 6) and "in 2 of the league's 6 trades" in st["words"]
+    assert st["league_type"] == "dynasty" and (st["trades"]["involved"], st["trades"]["league"]) == (2, 8) and "in 2 of the league's 8 trades" in st["words"]
     assert sorted((p["season"], p["round"], p["original_roster_id"]) for p in st["trades"]["picks_acquired"]) == [("2026", 1, 7), ("2026", 1, 11), ("2027", 3, 9)]
     assert [(p["season"], p["round"], p["original_roster_id"], p["owner_roster_id"]) for p in st["trades"]["picks_sent"]] == [("2027", 3, 12, 8)]
     assert st["points_used"]["available"] and st["points_used"]["total"] == pytest.approx(st["points_for"], abs=0.02)
     assert d["draft_returns"]["available"] is False and d["draft_returns"]["applies"] is False
+
+
+# ------------------------------------------------------------------------------------------------ dynasty: the pick chains
+def _trades_by_week(d: dict) -> list[dict]:
+    return sorted(d["trades"]["rows"], key=lambda t: (t["week"], t["created"]))
+
+
+def _pick(t: dict, season: str, rnd: int, orig: int) -> dict:
+    return next(p for s in t["sides"] for p in s["picks"] if (p["season"], p["round"], p["original_roster_id"]) == (season, rnd, orig))
+
+
+def _kinds(pk: dict) -> list[str]:
+    return [s["kind"] for s in pk["chain"]["steps"]]
+
+
+def test_two_firsts_in_one_trade_are_two_picks_each_with_its_own_chain(client):
+    d = _get(client, DYNASTY)
+    t1 = _trades_by_week(d)[0]
+    a, b = _pick(t1, "2026", 1, 11), _pick(t1, "2026", 1, 7)
+    assert (a["key"], b["key"]) == ("2026-1-11", "2026-1-7") and a["label"] != b["label"]
+    assert (a["label"], b["label"]) == ("2026 1st (Moon Love's)", "2026 1st (Chillen's)")            # labelled by the originating team
+    assert a["resolution"]["sleeper_player_id"] != b["resolution"]["sleeper_player_id"]
+    picks = {p["draft_slot"]: p for p in _picks("9000000000000000202") if p["round"] == 1}
+    for pk, slot in ((a, 11), (b, 7)):                                                                 # the selection is the draft's own row
+        assert (pk["resolution"]["sleeper_player_id"], pk["resolution"]["pick_no"], pk["resolution"]["roster_id"]) == (picks[slot]["player_id"], picks[slot]["pick_no"], 12)
+        assert pk["chain"]["steps"][0] == {"kind": "origin", "roster_id": slot, "team_name": pk["original_team_name"], "words": pk["chain"]["steps"][0]["words"]}
+        assert sum(1 for s in pk["chain"]["steps"] if s["kind"] == "trade" and s["this_trade"]) == 1
+    # Moon Love's first reached Taco Corp in a 2025 trade that was read from the season before: the chain is whole
+    assert a["chain"]["history"] == "complete" and _kinds(a)[:4] == ["origin", "trade", "trade", "selection"]
+    old = a["chain"]["steps"][1]
+    assert (old["season"], old["week"], old["from_roster_id"], old["to_roster_id"], old["this_trade"]) == (2025, 9, 11, 8, False) and "of 2025" in old["words"]
+    assert [o["roster_id"] for o in a["chain"]["owners"]] == [11, 8, 12]
+    assert d["on_demand"]["pick_chains"]["read"] and 2025 in d["on_demand"]["pick_chains"]["prior_transaction_seasons"]
+
+
+def test_a_pick_with_unread_history_is_partial_and_nothing_is_filled_in(client):
+    d = _get(client, DYNASTY)
+    rows = _trades_by_week(d)
+    chillen, griddy = _pick(rows[0], "2026", 1, 7), _pick(rows[-1], "2027", 3, 9)
+    for pk, (orig, mid, holder) in ((chillen, (7, 8, 12)), (griddy, (9, 3, 12))):
+        ch = pk["chain"]
+        assert ch["history"] == "partial" and "partial" in ch["history_words"] and [o["roster_id"] for o in ch["owners"]] == [orig, mid, holder]
+        gap = ch["steps"][1]
+        assert gap["kind"] == "unread" and (gap["from_roster_id"], gap["to_roster_id"]) == (orig, mid) and "no transaction that was read" in gap["words"]
+        assert "transaction_id" not in gap and ch["steps"][2]["kind"] == "trade" and ch["steps"][2]["this_trade"]
+    assert sorted(d["trades"]["picks"]["partial"]) == ["2026-1-7", "2027-3-9"]
+    # the search went back through the chain's earlier seasons, bounded, and says how far
+    assert d["trades"]["picks"]["prior_seasons_read"] == [2024, 2025] and RA.PRIOR_TX_SEASONS == 3
+    assert "not been checked against a live league" in d["trades"]["picks"]["source_words"]
+
+
+def test_one_pick_traded_twice_is_one_pick_with_each_owner_in_order(client):
+    d = _get(client, DYNASTY)
+    rows = _trades_by_week(d)
+    first, second = _pick(rows[1], "2027", 2, 1), _pick(rows[6], "2027", 2, 1)
+    assert first["key"] == second["key"] == "2027-2-1" and (first["owner_roster_id"], second["owner_roster_id"]) == (8, 4)
+    assert d["trades"]["picks"]["n"] == 7 and d["trades"]["picks"]["distinct"] == 6                    # seven moves of six picks
+    for pk, this_week in ((first, 1), (second, 10)):
+        ch = pk["chain"]
+        assert ch["history"] == "complete" and [o["roster_id"] for o in ch["owners"]] == [1, 8, 4] and _kinds(pk) == ["origin", "trade", "trade", "unspent"]
+        assert [(s["week"], s["from_roster_id"], s["to_roster_id"], s["this_trade"]) for s in ch["steps"][1:3]] == [(1, 1, 8, this_week == 1), (10, 8, 4, this_week == 10)]
+        assert ch["steps"][-1]["roster_id"] == 4 and ch["holder_team_name"] == "Mason Jar" and ch["end"] == "unspent" and pk["counted_as"] == "pick"
+    # Taco Corp no longer holds it: the chain says who does, the price is the pick's (a range: no slot yet)
+    assert first["status"] == "unspent" and first["price"]["status"] == "range" and first["price"]["value"] is None
+    assert first["slot"] is None and first["slot_status"] == "unresolved" and first["chain"]["steps"][-1]["slot_status"] == "unresolved"
+
+
+def test_an_exercised_pick_links_to_the_player_and_his_lineup_contribution_for_the_team_that_selected_him(client):
+    d = _get(client, DYNASTY)
+    rows, weeks = _trades_by_week(d), _weeks(DYNASTY)
+    pk = _pick(rows[0], "2026", 1, 11)
+    sid = pk["resolution"]["sleeper_player_id"]
+    starts, sp, bp = _started(weeks, 12, sid)
+    c = pk["chain"]["contribution"]
+    assert starts == 14 and c["available"] and (c["roster_id"], c["starts"], c["basis"], c["through_week"]) == (12, 14, "starters", 14)
+    assert c["starter_points"] == pytest.approx(sp, abs=0.02) and c["bench_points"] == pytest.approx(bp, abs=0.02) and not c["moved_on"]
+    assert [(p["roster_id"], p["via"], p["first_week"], p["last_week"], p["selecting_team"]) for p in pk["chain"]["periods"]] == [(12, "drafted", 1, 14, True)]
+    # the same window as the MVP's numbers: the regular season's starter points for that roster
+    mvp = next((r["player"] for r in d["mvp"]["rows"] if r["roster_id"] == 12 and r["player"]["sleeper_player_id"] == sid), None)
+    assert mvp is None or mvp["starter_points"] == c["starter_points"]
+    # the other first never started for the team: a real zero in the lineup, his points on the bench
+    other = _pick(rows[0], "2026", 1, 7)["chain"]["contribution"]
+    assert other["available"] and other["starts"] == 0 and other["starter_points"] == 0 and other["bench_points"] > 0
+    # moved again: each period of ownership apart, the selecting team's contribution only its own weeks
+    moved = _pick(rows[1], "2026", 1, 8)
+    msid = moved["resolution"]["sleeper_player_id"]
+    per = moved["chain"]["periods"]
+    assert [(p["roster_id"], p["via"], p["first_week"], p["last_week"], p["selecting_team"]) for p in per] == [(1, "drafted", 1, 5, True), (3, "trade", 6, 14, False)]
+    for p in per:
+        st, pts, _b = _started({w: ms for w, ms in weeks.items() if p["first_week"] <= w <= p["last_week"]}, p["roster_id"], msid)
+        assert (p["starts"], p["starter_points"]) == (st, pytest.approx(pts, abs=0.02)) and st > 0
+    mc = moved["chain"]["contribution"]
+    assert mc["moved_on"] and (mc["roster_id"], mc["starts"], mc["starter_points"]) == (1, per[0]["starts"], per[0]["starter_points"])
+    assert [s["kind"] for s in moved["chain"]["steps"]] == ["origin", "trade", "selection", "ownership", "ownership"]
+
+
+def test_an_exercised_pick_and_the_player_it_became_are_never_both_in_a_total(client):
+    d = _get(client, DYNASTY)
+    for t in d["trades"]["rows"]:
+        for s in t["sides"]:
+            traded = {p["sleeper_player_id"] for p in s["players"]}
+            vals = [p["dynasty_value"] for p in s["players"] if p.get("priced")]
+            assert s["market"]["players_value"] == (sum(vals) if vals else None)                         # the players traded, nobody else
+            est = [p["market_estimate"] for p in s["picks"] if p["status"] == "unspent" and p["priced"]]
+            assert s["market"]["pick_estimate_low"] == (sum(e["low"] for e in est) if est else None)     # unspent picks only
+            pts = [p["starter_points_since"] for p in s["players"]]
+            if s["immediate"]["starter_points"] is not None:
+                assert s["immediate"]["starter_points"] == pytest.approx(sum(pts), abs=0.02)
+            for pk in s["picks"]:
+                if pk["status"] == "exercised":
+                    assert pk["counted_as"] == "player" and pk["price"] is None and pk["market_estimate"] is None and not pk["priced"]
+                    assert pk["resolution"]["sleeper_player_id"] not in traded and pk not in s["unspent_picks"]
+                else:
+                    assert pk["counted_as"] == "pick" and pk["resolution"] is None and pk["chain"]["selection"] is None and pk["chain"]["periods"] == []
+            pr = s["picks_return"]
+            assert pr["in_totals"] is False and pr["exercised"] == sum(1 for p in s["picks"] if p["status"] == "exercised")
+        if any(p["status"] == "exercised" for s in t["sides"] for p in s["picks"]):                        # its return is apart: no winner on partial totals
+            assert not t["complete"] and t["overall_winner_roster_id"] is None
+    t1 = _trades_by_week(d)[0]
+    side = next(s for s in t1["sides"] if s["roster_id"] == 12)
+    cs = [p["chain"]["contribution"] for p in side["picks"]]
+    assert side["picks_return"]["starter_points"] == pytest.approx(sum(c["starter_points"] for c in cs), abs=0.02) and side["picks_return"]["selected_by_this_side"] == 2
+
+
+def test_the_pick_rules_without_sleepers_pick_records(client):
+    """``recap.pick_context`` on this season's trades alone (no traded-pick rows, no earlier season): the statuses still
+    come from the inventory, the holder of an unspent pick is only as of the last trade read, and a pick whose first
+    hop is in an unread season is partial."""
+    from league_lab import recap as RC
+
+    from league_lab_api import decisions as D
+    from league_lab_api.draft_intel import rookie_season_lookup
+    lg, rosters, _users = D._sleeper_league(DYNASTY)
+    chain = D._od(RC.DI.fetch_chain, RA.A.sleeper(), DYNASTY)
+    ctx = RC.pick_context(lg, rosters, chain, _transactions(DYNASTY), rookie_season_of=rookie_season_lookup())
+    assert not ctx["traded_picks_read"] and ctx["prior_seasons_read"] == [] and ctx["inventory"]["first_unspent_season"] == 2027
+    assert sorted(ctx["partial"]) == ["2026-1-11", "2026-1-7", "2027-3-9"]                               # 2025's trade was not handed over
+    assert ctx["chains"]["2027-2-1"]["owners"] == [1, 8, 4] and ctx["chains"]["2027-2-1"]["status"] == "unspent"
+    assert ctx["chains"]["2026-1-8"]["status"] == "exercised" and ctx["chains"]["2026-1-8"]["selection"]["roster_id"] == 1
+    # a redraft league: no pick in any trade, nothing read for chains
+    assert _get(client, REDRAFT)["on_demand"]["pick_chains"] == {"read": False} and _get(client, REDRAFT)["trades"]["picks"]["n"] == 0
 
 
 def test_rookie_grades_are_per_class_and_a_predecessors_picks_are_not_the_current_managers(client):

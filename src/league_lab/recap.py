@@ -27,7 +27,11 @@ value lookup, and returns the sections the Recap screen draws — each one a pla
   player production apart from the points the drafting team actually started.
 * **trades** — every trade: each side's immediate return (starts and points that counted since), its market value
   today in a dynasty league (dated; never in redraft), its picks (unspent / exercised / unpriced, never 0) and what
-  is unresolved; no overall winner while anything is.
+  is unresolved; no overall winner while anything is. Every pick a trade moved carries its **chain**
+  (``pick_inventory``; ``pick_context``): the team it began with, each change of owner (the trades that were read,
+  and the changes no trade read explains), and its end — still unspent with its holder, or the selection it became
+  with that player's lineup contribution for the team that drafted him, each later period of ownership apart. A
+  pick and the player it became are never both counted in any total.
 * **shame** — the worst week, the heaviest loss, the most points scored in a loss, the fewest in a win, and the
   points left on the bench against the best legal lineup (``lineup.solve``, starters needed).
 * **history** — the chain's seasons: each roster's record and points from Sleeper's roster settings, the champion
@@ -49,6 +53,7 @@ from typing import Any
 from . import draft_class as DC
 from . import draft_intel as DI
 from . import lineup as LU
+from . import pick_inventory as PI
 
 POSITIONS = ("QB", "RB", "WR", "TE", "K", "DEF")
 OTHER = "other"
@@ -854,20 +859,248 @@ def _grade(rank: int, n: int) -> str:
     return "A" if q < 0.2 else "B" if q < 0.4 else "C" if q < 0.6 else "D" if q < 0.8 else "F"
 
 
+# ------------------------------------------------------------------------------------------------ the pick chains
+PRICE_WORDS = {"exact": "the source's value for this slot", "tier": "the source's value for this third of the round",
+               "range": "the lowest and highest value the source gives this round: the slot is not confirmed",
+               "round": "the source's value for the round as a whole", "unpriced": "the source lists no value for this pick"}
+PICK_SOURCE_WORDS = ("Pick ownership is read from Sleeper's trades, traded-pick rows and draft picks, in the shapes its "
+                     "documentation gives; it has not been checked against a live league's records from here.")
+
+
+def pick_context(league: Mapping, rosters: list, chain: list[dict], transactions: list, *,
+                 traded_picks: list | None = None, traded_picks_read: bool = False, season_drafts: list | None = None,
+                 prior_transactions: Mapping[str, list] | None = None,
+                 rookie_season_of: Callable[[str], int | None] | None = None) -> dict:
+    """What the trades' picks are read against, through ``pick_inventory`` (nothing fetched here):
+
+    ``{chains: {key: pick_chains' entry}, inventory, tx: {transaction_id: {season, week, league_id}}, keys,
+    traded_picks_read, prior_seasons_read, ambiguous_seasons, partial}``
+
+    * ``chain``: ``draft_intel.fetch_chain``'s records (any order) — their drafts and picks give the selections
+      (``pick_inventory.exercised``, each season against that season's rosters). ``season_drafts``: this season's
+      draft objects from the single-draft call (they add the order by roster), by ``draft_id``. A season with several
+      drafts is read from its one rookie draft (``draft_class``); when that does not single one out the season's
+      selections are not linked (``ambiguous_seasons``) rather than matched to the wrong draft.
+    * ``transactions``: this season's; ``prior_transactions``: league id → an earlier season's, for the picks whose
+      history began before this season. A change of owner no trade here explains leaves the chain ``partial``.
+    * ``traded_picks``: Sleeper's rows (None / ``traded_picks_read`` False: not read — the holder of an unspent pick
+      is then only as of the last trade read)."""
+    season = _int(league.get("season")) or 0
+    ordered = sorted((c for c in chain or [] if isinstance(c.get("league"), Mapping)), key=lambda c: _int(c["league"].get("season")) or 0)
+    kinds = DC.classify_chain(ordered, rookie_season_of=rookie_season_of) if ordered else {}
+    better = {str(d.get("draft_id") or ""): d for d in season_drafts or [] if isinstance(d, Mapping)}
+    done: list[dict] = []
+    ambiguous: list[int] = []
+    cur_drafts: list[dict] = []
+    cur_picks: dict[str, list] = {}
+    rookie_rounds = 0
+    for rec in ordered:
+        rseason = _int(rec["league"].get("season")) or 0
+        picks_by = rec.get("picks") or {}
+        ds = [{**d, **better.get(str(d.get("draft_id") or ""), {})} for d in rec.get("drafts") or [] if isinstance(d, Mapping)]
+        for d in ds:
+            if kinds.get(str(d.get("draft_id") or ""), {}).get("kind") == "rookie":
+                rookie_rounds = max(rookie_rounds, _int((d.get("settings") or {}).get("rounds")) or 0)
+        if rseason == season:
+            cur_drafts, cur_picks = ds, dict(picks_by)
+        held = [d for d in ds if picks_by.get(str(d.get("draft_id") or ""))]
+        if len(held) > 1:
+            rk = [d for d in held if kinds.get(str(d.get("draft_id") or ""), {}).get("kind") == "rookie"]
+            if len(rk) != 1:
+                ambiguous.append(rseason)
+                continue
+            held = rk
+        done += PI.exercised(held, picks_by, rec.get("rosters") or rosters, traded_picks)
+    prior = {str(k): list(v or []) for k, v in (prior_transactions or {}).items()}
+    season_of = {str(c["league"].get("league_id") or ""): _int(c["league"].get("season")) for c in ordered}
+    tx: dict[str, dict] = {}
+    all_tx: list[dict] = []
+    for lid, rows in [*prior.items(), (str(league.get("league_id") or ""), list(transactions or []))]:
+        for t in rows:
+            if not isinstance(t, Mapping):
+                continue
+            all_tx.append(t)
+            tx[str(t.get("transaction_id") or "")] = {"season": season_of.get(lid, season if lid == str(league.get("league_id") or "") else None),
+                                                      "week": _int(t.get("leg")), "league_id": lid}
+    assets = [a for t in transactions or [] if isinstance(t, Mapping) for a in PI.trade_assets(t)]
+    keys = sorted({a["key"] for a in assets})
+    rounds = max([_int((league.get("settings") or {}).get("draft_rounds")) or 0, rookie_rounds]
+                 + [a["round"] for a in assets] + [_int(t.get("round")) or 0 for t in traded_picks or [] if isinstance(t, Mapping)])
+    inv = PI.inventory(league, rosters, traded_picks or [], cur_drafts, cur_picks, rounds=rounds or None)
+    chains = PI.pick_chains(traded_picks or [], all_tx, done, keys=keys)
+    chains = {k: chains[k] for k in keys}
+    return {"chains": chains, "inventory": inv, "tx": tx, "keys": keys, "season": season,
+            "traded_picks_read": bool(traded_picks_read),
+            "prior_seasons_read": sorted(s for lid in prior if (s := season_of.get(lid)) is not None),
+            "ambiguous_seasons": sorted(ambiguous),
+            "partial": [k for k in keys if chains[k]["history"] == "partial"]}
+
+
+def _ownership_periods(led: Ledger, sid: str) -> list[tuple[int, list[tuple[int, float, bool | None]]]]:
+    """A player's stays in this league's matchups, oldest first: (roster, its consecutive weeks). A roster he left and
+    came back to has two stays."""
+    all_weeks = sorted({w for rows in led.rows.values() for (w, _p, _s) in rows})
+    at = {w: i for i, w in enumerate(all_weeks)}
+    spans = []
+    for rid in led.rosters_of(sid):
+        run: list = []
+        for row in sorted(led.rows[(rid, str(sid))]):
+            if run and at[row[0]] != at[run[-1][0]] + 1:
+                spans.append((rid, run))
+                run = []
+            run.append(row)
+        if run:
+            spans.append((rid, run))
+    return sorted(spans, key=lambda x: (x[1][0][0], x[0]))
+
+
+def _arrival(transactions: list, sid: str, rid: int, week: int) -> str | None:
+    """How a player came to a roster by ``week``: the latest move that added him there — trade | waiver | free_agent."""
+    best = None
+    for t in transactions or []:
+        if str(t.get("status") or "complete") != "complete":
+            continue
+        if _int((t.get("adds") or {}).get(str(sid))) == rid and (_int(t.get("leg")) or 0) <= week:
+            if best is None or (_int(t.get("leg")) or 0) >= (_int(best.get("leg")) or 0):
+                best = t
+    return str(best.get("type") or "") or None if best is not None else None
+
+
+def _pick_chain_view(asset: Mapping, ctx: Mapping, names: Mapping[int, dict], led: Ledger, players: Mapping, transactions: list,
+                     value_of: Callable[[str], float | None] | None, price: Mapping | None, inv_pick: Mapping | None,
+                     status: str, through: int | None) -> dict:
+    """One traded pick's chain for the screen, in order: where it began, every change of owner (a trade that was
+    read, or a change nothing read explains), and its end — the selection with the player's stays, or its holder."""
+    def team(rid: int | None) -> str | None:
+        return None if rid is None else names.get(rid, {}).get("team_name") or f"Team {rid}"
+
+    key = asset["key"]
+    ch = ctx["chains"][key]
+    season, rnd, orig = ch["season"], ch["round"], ch["original_roster_id"]
+    word = f"{season} {PI.round_word(rnd)}"
+    steps: list[dict] = [{"kind": "origin", "roster_id": orig, "team_name": team(orig), "words": f"{team(orig)}'s own {word}"}]
+    hops = list(ch["hops"])
+    gaps = {(g["after"], g["before"]): g for g in ch["gaps"]}
+    for a, b in zip(ch["owners"], ch["owners"][1:], strict=False):
+        hop = next((h for h in hops if (h["from_roster_id"], h["to_roster_id"]) == (a, b)), None)
+        if hop is not None:
+            hops.remove(hop)
+            when = ctx["tx"].get(str(hop["transaction_id"] or ""), {})
+            this = hop["transaction_id"] == asset["transaction_id"] and (a, b) == (asset["from_roster_id"], asset["to_roster_id"])
+            wk = f"week {when.get('week')}" if when.get("week") is not None else "an undated week"
+            at = f"{wk} of {when['season']}" if (when.get("season") is not None and when["season"] != ctx["season"]) else wk
+            steps.append({"kind": "trade", "transaction_id": hop["transaction_id"], "season": when.get("season"), "week": when.get("week"),
+                          "from_roster_id": a, "from_team_name": team(a), "to_roster_id": b, "to_team_name": team(b), "this_trade": this,
+                          "words": f"{'This trade' if this else 'Traded'}, {at}: {team(a)} to {team(b)}"})
+        else:
+            g = gaps.get((a, b), {"direct": False})
+            steps.append({"kind": "unread", "from_roster_id": a, "from_team_name": team(a), "to_roster_id": b, "to_team_name": team(b),
+                          "direct": bool(g.get("direct")),
+                          "words": (f"{team(a)} to {team(b)}: Sleeper's pick record says so, but the trade itself is in no transaction that was read"
+                                    if g.get("direct") else
+                                    f"{team(a)} to {team(b)}: how it got there is in no transaction that was read (other owners may sit between them)")})
+    holder = ch["owner_roster_id"]
+    sel = ch["selection"]
+    out: dict = {"key": key, "history": ch["history"], "owners": [{"roster_id": r, "team_name": team(r)} for r in ch["owners"]],
+                 "holder_roster_id": holder, "holder_team_name": team(holder), "selection": None, "periods": [], "contribution": None,
+                 "prior_seasons_read": list(ctx["prior_seasons_read"]), "traded_picks_read": bool(ctx["traded_picks_read"])}
+    out["history_words"] = {
+        "untraded": "It has not changed hands.",
+        "complete": "Every change of owner is a trade that was read.",
+        "partial": ("Part of its history was not read: a change of owner is in no transaction of "
+                    + (f"this season or {_seasons_words(ctx['prior_seasons_read'])}" if ctx["prior_seasons_read"] else "this season")
+                    + ", so the chain is partial and nothing is filled in.")}[ch["history"]]
+    if sel is not None:
+        sid = str(sel["player_id"])
+        by = _int(sel.get("roster_id"))
+        v = value_of(sid) if value_of is not None else None
+        out["selection"] = {"sleeper_player_id": sid, "player_name": player_name(players, sid), "position": player_position(players, sid),
+                            "season": season, "round": rnd, "pick_no": sel.get("pick_no"), "slot": sel.get("slot"),
+                            "roster_id": by, "team_name": team(by),
+                            "dynasty_value": _round(v, 0) if v is not None else None, "priced": (v is not None) if value_of is not None else None}
+        steps.append({"kind": "selection", "roster_id": by, "team_name": team(by), "sleeper_player_id": sid,
+                      "words": f"Exercised: {team(by)} selected {player_name(players, sid)} ({player_position(players, sid)}) "
+                               f"with pick {sel.get('pick_no')} of the {season} draft"})
+        this_season = season == ctx["season"]
+        if not this_season:
+            out["contribution"] = {"available": False, "reason": "other_season",
+                                   "words": f"Selected in {season}: this recap reads {ctx['season']}'s weeks only."}
+        elif not led.any_points:
+            out["contribution"] = {"available": False, "reason": "no_player_points", "words": "Sleeper carried no player points for these weeks."}
+        else:
+            first = True
+            for rid, run in _ownership_periods(led, sid):
+                known = all(s is not None for (_w, _p, s) in run)
+                w0, w1 = run[0][0], run[-1][0]
+                via = "drafted" if (first and rid == by) else (_arrival(transactions, sid, rid, w0) or "unknown")
+                row = {"roster_id": rid, "team_name": team(rid), "selecting_team": rid == by, "via": via, "first_week": w0, "last_week": w1,
+                       "weeks_rostered": len(run), "rostered_points": _round(sum(p for (_w, p, _s) in run)),
+                       "starts": sum(1 for (_w, _p, s) in run if s) if known else None,
+                       "starter_points": _round(sum(p for (_w, p, s) in run if s)) if known else None,
+                       "bench_points": _round(sum(p for (_w, p, s) in run if not s)) if known else None,
+                       "still_there": through is not None and w1 == through}
+                span = f"week {w0}" if w0 == w1 else f"weeks {w0}–{w1}"
+                row["words"] = (f"{team(rid)}, {span} ({ {'drafted': 'drafted him', 'trade': 'by trade', 'waiver': 'by waiver claim', 'free_agent': 'as a free agent'}.get(via, 'arrival not recorded')}): "
+                                + (f"{row['starts']} start{'s' if row['starts'] != 1 else ''}, {row['starter_points']} points in the lineup, {row['bench_points']} on the bench"
+                                   if known else f"{row['rostered_points']} points while rostered; who started was not carried"))
+                out["periods"].append(row)
+                steps.append({"kind": "ownership", **row})
+                first = False
+            mine = [r for r in out["periods"] if r["selecting_team"]]
+            known = all(r["starts"] is not None for r in mine) and led.any_starters
+            n_starts = sum(r["starts"] for r in mine) if known else None
+            sp = _round(sum(r["starter_points"] for r in mine)) if known else None
+            bp = _round(sum(r["bench_points"] for r in mine)) if known else None
+            rp = _round(sum(r["rostered_points"] for r in mine))
+            n_weeks = sum(r["weeks_rostered"] for r in mine)
+            head = f"For {team(by)}, who selected him: "
+            if not mine:
+                words = f"He was never on {team(by)}'s roster in a scored week."
+            elif not known:
+                words = head + f"{rp} points while rostered; who started was not carried."
+            elif n_starts:
+                words = head + f"{n_starts} start{'s' if n_starts != 1 else ''} and {sp} points in its lineup, regular season through week {through}."
+            else:
+                words = head + (f"no start in {n_weeks} week{'s' if n_weeks != 1 else ''} on its roster ({bp} points on its bench, which did not count), "
+                                f"regular season through week {through}.")
+            out["contribution"] = {
+                "available": True, "roster_id": by, "team_name": team(by), "basis": "starters" if known else "rostered",
+                "weeks_rostered": n_weeks, "starts": n_starts, "starter_points": sp, "bench_points": bp, "rostered_points": rp,
+                "through_week": through, "moved_on": any(not r["selecting_team"] for r in out["periods"]), "words": words}
+        out["end"] = "selection"
+        out["counted_as"] = "player"
+    elif status == "unspent":
+        slot = inv_pick.get("slot") if inv_pick else None
+        steps.append({"kind": "unspent", "roster_id": holder, "team_name": team(holder), "slot": slot,
+                      "slot_status": (inv_pick or {}).get("slot_status", "unresolved"),
+                      "holder_confirmed": bool(ctx["traded_picks_read"]),
+                      "words": (f"Unspent: held by {team(holder)}" + ("" if ctx["traded_picks_read"] else " as of the last trade read (Sleeper's pick records were not read)")
+                                + (f", slot {slot}" if slot is not None else "; its slot is not set yet") + ".")})
+        out["end"] = "unspent"
+        out["counted_as"] = "pick"
+    else:
+        why = ("several_drafts" if season in ctx["ambiguous_seasons"] else "selection_not_matched") if status == "exercised" else "status_unknown"
+        steps.append({"kind": "selection_unknown", "reason": why, "roster_id": holder, "team_name": team(holder),
+                      "words": {"several_drafts": f"Exercised, but {season} had several drafts and it is not established which one this pick belonged to: no selection is linked.",
+                                "selection_not_matched": "Its draft has been held, but no selection could be matched to this pick (the draft's picks or its order by roster were not available): what it became is not linked.",
+                                "status_unknown": "Whether its draft has been held could not be read."}[why]})
+        out["end"] = "unknown"
+        out["counted_as"] = None
+    out["price"] = dict(price) if price else None
+    out["steps"] = steps
+    return out
+
+
+
 REPLACEMENT_UNAVAILABLE = {"available": False, "reason": "displaced_starter_unknown",
                            "words": "Replacement impact is not available: the weekly matchups say who started, not who would have started "
                                     "in his place, so the points an acquired player added over the starter he displaced cannot be supported."}
 
 
-def _pick_label(pk: Mapping) -> str:
-    rnd = pk.get("round")
-    return f"{pk.get('season') or '?'} round {rnd if rnd is not None else '?'}"
-
-
 def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping,
            value_of: Callable[[str], float | None] | None = None,
-           pick_estimate_of: Callable[[int, int], Mapping | None] | None = None,
-           values_as_of: Mapping | None = None) -> dict:
+           pick_price_of: Callable[[Mapping], Mapping] | None = None,
+           values_as_of: Mapping | None = None, picks: Mapping | None = None) -> dict:
     """Every trade, each side read four ways that are never added together:
 
     * **immediate return** — what the players a side received did for it from the trade's week on: starts, the
@@ -876,12 +1109,20 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
     * **market value** (dynasty and keeper leagues only, with a value feed): today's price of the players received,
       dated, with its source and format. A player the feed does not list is *unpriced*. A redraft league's trades
       carry no dynasty price at all.
-    * **picks** — as Sleeper's transaction carries them: season, round, the roster the pick originally belonged to,
-      its previous owner and its new one. A pick whose draft is still ahead is *unspent* (an estimate range when the
-      feed prices that round, else unpriced); a pick whose draft has been held is *exercised* — what it became is
-      not linked here, so it is unresolved.
-    * **unresolved** — everything on a side that keeps the deal open: unspent picks, exercised picks not linked to
-      their selection, unpriced players.
+    * **picks** — as Sleeper's transaction carries them (``pick_inventory.trade_assets``): season, round, the roster
+      the pick originally belonged to (two firsts in one deal are told apart by it, and labelled with its team), its
+      previous owner and its new one. The status is the pick inventory's: *unspent* while its draft is ahead (priced
+      by ``pick_price_of`` — ``pick_inventory.price``: exact / tier / range / round, else unpriced, never 0);
+      *exercised* once a selection exists. ``chain`` (``_pick_chain_view``) carries the rest: every owner, the
+      selection, the player's stays. ``resolution`` is the selection's summary (None while unspent or not linked).
+    * **picks_return** — per side, apart from everything else: what the exercised picks it received and used itself
+      became (the selections' starts and lineup points for that side). It is in no other total: the immediate
+      return counts the players traded, the market value the players traded and the unspent picks' estimates; the
+      player a pick became is counted once, as that player, here.
+    * **unresolved** — everything on a side that keeps the deal open: unspent picks, exercised picks (their return
+      is shown in the chain, apart from the totals the verdict compares), unpriced players.
+
+    ``picks``: ``pick_context``'s answer (built from this season's trades alone when not given).
 
     No overall winner is named while anything on either side is unresolved. The points lead is a fact about the
     weeks played and is reported as that (``points_leader``); in a redraft league, where a deal holds only players,
@@ -889,10 +1130,17 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
     names = team_names(rosters, users)
     ltype = league_type(league)
     priced = ltype != "redraft" and value_of is not None
-    season = _int(league.get("season")) or 0
+    _int(league.get("season")) or 0
     led = Ledger(weeks)
     scored = sorted(int(w) for w, ms in weeks.items() if ms)
     through = max(scored) if scored else None
+    ctx = picks if picks is not None else pick_context(league, rosters, [], transactions)
+    inv = ctx["inventory"]
+    inv_by_key = {p["key"]: p for p in inv.get("picks", [])}
+    reg = regular_weeks(league, weeks)                      # the chain's lineup contribution: the MVP's window
+    led_reg = Ledger(reg)
+    reg_through = max(reg) if reg else None
+    pick_names = {rid: n.get("team_name") or f"Team {rid}" for rid, n in names.items()}
     out_rows = []
     per_team: dict[int, int] = defaultdict(int)
     for t in transactions:
@@ -921,24 +1169,46 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
                 row["dynasty_value"] = _round(v, 0) if v is not None else None
                 row["priced"] = v is not None
             sides[rid]["players"].append(row)
-        for pk in t.get("draft_picks") or []:
-            rid = _int(pk.get("owner_id"))
+        for a in PI.trade_assets(t):
+            rid = a["to_roster_id"]
             if rid not in sides:
                 continue
-            pseason = _int(pk.get("season"))
-            orig = _int(pk.get("roster_id"))
-            status = "unspent" if (pseason is not None and pseason > season) else "exercised" if pseason is not None else "unknown"
-            est = pick_estimate_of(pseason, _int(pk.get("round")) or 0) if (priced and pick_estimate_of and status == "unspent" and pseason) else None
+            key, pseason, orig = a["key"], a["season"], a["original_roster_id"]
+            ch = ctx["chains"].get(key)
+            inv_pick = inv_by_key.get(key)
+            if ch is not None and ch["status"] == "exercised":
+                status = "exercised"
+            elif inv_pick is not None:
+                status = "unspent"
+            elif inv.get("available") and inv.get("first_unspent_season") is not None:
+                status = "exercised" if pseason < inv["first_unspent_season"] else "unspent"
+            else:
+                status = "unknown"
+            shape = {"season": pseason, "round": a["round"], "original_roster_id": orig,
+                     "slot": (inv_pick or {}).get("slot"), "slot_status": (inv_pick or {}).get("slot_status", "unresolved")}
+            pr = dict(pick_price_of(shape)) if (priced and pick_price_of is not None and status == "unspent") else None
+            est = None
+            if pr is not None and pr.get("status") != "unpriced" and pr.get("min") is not None:
+                est = {"low": pr["min"], "high": pr["max"], "status": pr["status"], "labels": list(pr.get("labels") or []),
+                       "basis": PRICE_WORDS.get(pr["status"], "")}
+            view = _pick_chain_view(a, ctx, names, led_reg, players, transactions, value_of if priced else None, pr, inv_pick,
+                                    status, reg_through) if ch is not None else None
+            sel = view["selection"] if view else None
             sides[rid]["picks"].append({
-                "season": str(pk.get("season") or ""), "round": _int(pk.get("round")), "original_roster_id": orig,
-                "original_team_name": names.get(orig, {}).get("team_name") if orig is not None else None,
-                "previous_owner_roster_id": _int(pk.get("previous_owner_id")), "owner_roster_id": rid,
-                "label": _pick_label(pk), "status": status,
-                "priced": bool(est), "market_estimate": dict(est) if est else None,
-                "resolution": None,          # the selection the pick became: linked by the pick chains, not here
+                "key": key, "season": str(pseason), "round": a["round"], "original_roster_id": orig,
+                "original_team_name": names.get(orig, {}).get("team_name"),
+                "previous_owner_roster_id": a["from_roster_id"], "owner_roster_id": rid,
+                "label": PI.label(shape, pick_names), "status": status,
+                "slot": shape["slot"], "slot_status": shape["slot_status"],
+                "priced": bool(est), "market_estimate": est, "price": pr,
+                "counted_as": view["counted_as"] if view else None,          # the pick, or the player it became: never both
+                "resolution": ({"sleeper_player_id": sel["sleeper_player_id"], "player_name": sel["player_name"], "position": sel["position"],
+                                "pick_no": sel["pick_no"], "roster_id": sel["roster_id"], "team_name": sel["team_name"]} if sel else None),
+                "chain": view,
                 "status_words": {"unspent": "unspent: its draft is still ahead",
-                                 "exercised": "exercised: the selection it became is not linked to this trade yet",
-                                 "unknown": "the pick's season is not said"}[status]})
+                                 "exercised": (f"exercised: became {sel['player_name']} ({sel['team_name']}'s selection)" if sel
+                                               else "exercised: the selection it became could not be linked"),
+                                 "unknown": "whether its draft has been held could not be read"}[status]})
         for s in sides.values():
             ps = s["players"]
             known_pts = bool(ps) and led.any_points and (through is None or through >= leg)
@@ -949,7 +1219,9 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
                 "starter_points": _round(sum(p["starter_points_since"] or 0 for p in ps)) if (known_pts and all(p["starter_points_since"] is not None for p in ps)) else None,
                 "rostered_points": _round(sum(p["rostered_points_since"] or 0 for p in ps)) if known_pts else None,
                 "reason": None if known_pts else ("no_players" if not ps else "no_weeks_since" if led.any_points else "no_player_points")}
-            unresolved = [{"kind": f"pick_{p['status']}", "label": p["label"], "words": f"{p['label']} ({p['status_words']})"} for p in s["picks"]]
+            unresolved = [{"kind": f"pick_{p['status']}", "label": p["label"], "verb": "used" if p["resolution"] else "holds",
+                           "words": f"{p['label']} ({p['status_words']}" + ("; his return is shown apart, not in the totals compared)" if p["resolution"] else ")")}
+                          for p in s["picks"]]
             if priced:
                 vals = [p["dynasty_value"] for p in ps if p.get("priced")]
                 unpriced = [p["player_name"] for p in ps if not p.get("priced")] + [p["label"] for p in s["picks"] if not p["priced"]]
@@ -966,6 +1238,18 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
                                "words": ("A redraft league's trades are read on points only: dynasty prices do not apply." if ltype == "redraft"
                                          else "No value feed is loaded, so nothing here is priced.")}
             s["unspent_picks"] = [p for p in s["picks"] if p["status"] == "unspent"]
+            # what the exercised picks became, for this side when it made the selection itself — apart from every
+            # total above (the pick is not priced once exercised, the player is not among the players traded)
+            ex = [p for p in s["picks"] if p["status"] == "exercised"]
+            own = [p["chain"]["contribution"] for p in ex if p["resolution"] and p["resolution"]["roster_id"] == s["roster_id"]
+                   and (p["chain"]["contribution"] or {}).get("available")]
+            full = bool(own) and all(c["starts"] is not None for c in own)
+            s["picks_return"] = {"exercised": len(ex), "linked": sum(1 for p in ex if p["resolution"]),
+                                 "selected_by_this_side": len(own),
+                                 "starts": sum(c["starts"] for c in own) if full else None,
+                                 "starter_points": _round(sum(c["starter_points"] for c in own)) if full else None,
+                                 "in_totals": False,
+                                 "words": "What these picks became is shown in each pick's chain; it is not added to the points or the value above."}
             s["unresolved"] = unresolved
             per_team[s["roster_id"]] += 1
         rows = list(sides.values())
@@ -986,7 +1270,7 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
         complete = not open_items
         winner, verdict = None, None
         if not complete:
-            verdict = "No overall winner: " + "; ".join(f"{u['team_name']} holds {u['words']}" for u in open_items[:4]) + ("; …" if len(open_items) > 4 else "") + "."
+            verdict = "No overall winner: " + "; ".join(f"{u['team_name']} {u.get('verb', 'holds')} {u['words']}" for u in open_items[:4]) + ("; …" if len(open_items) > 4 else "") + "."
         elif ltype == "redraft":
             if points_leader is not None and led.any_starters:
                 winner = points_leader
@@ -1019,10 +1303,16 @@ def trades(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list
     out = {"available": bool(out_rows), "rows": out_rows, "n": len(out_rows), "by_team": counts, "league_type": ltype,
            "priced": priced, "values_as_of": dict(values_as_of) if (priced and values_as_of) else None,
            "replacement_impact": dict(REPLACEMENT_UNAVAILABLE),
+           "picks": {"n": sum(len(s["picks"]) for r in out_rows for s in r["sides"]),
+                     "distinct": len({p["key"] for r in out_rows for s in r["sides"] for p in s["picks"]}),
+                     "partial": sorted({p["key"] for r in out_rows for s in r["sides"] for p in s["picks"] if p["chain"] and p["chain"]["history"] == "partial"}),
+                     "traded_picks_read": bool(ctx["traded_picks_read"]), "prior_seasons_read": list(ctx["prior_seasons_read"]),
+                     "ambiguous_seasons": list(ctx["ambiguous_seasons"]), "source_words": PICK_SOURCE_WORDS},
            "n_complete": sum(1 for r in out_rows if r["complete"]), "n_open": sum(1 for r in out_rows if not r["complete"]),
            "basis_words": ("immediate return: the points each side's new players scored in its starting lineup from the trade's week on "
                            "(bench points shown apart)"
-                           + ("; market value: today's price of the players received, dated; a pick is unspent, exercised or unpriced, never 0; "
+                           + ("; market value: today's price of the players received, dated; a pick is unspent, exercised or unpriced, never 0, "
+                              "and a pick and the player it became are never both counted; "
                               "no overall winner while anything is unresolved" if ltype != "redraft" else
                               "; a redraft league's trades carry no dynasty price"))}
     if not out_rows:
@@ -1420,8 +1710,8 @@ def team_story(recap: Mapping, roster_id: int) -> dict | None:
 def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], transactions: list, players: Mapping,
           chain: list[dict], weeks_by_league: Mapping[str, Mapping[int, list]] | None = None,
           value_of: Callable[[str], float | None] | None = None, team: int | None = None,
-          pick_estimate_of: Callable[[int, int], Mapping | None] | None = None, values_as_of: Mapping | None = None, *,
-          rookie_season_of: Callable[[str], int | None] | None = None) -> dict:
+          pick_price_of: Callable[[Mapping], Mapping] | None = None, values_as_of: Mapping | None = None, *,
+          rookie_season_of: Callable[[str], int | None] | None = None, picks: Mapping | None = None) -> dict:
     """Every section, plus the viewer's roster marked and its story told when ``team`` is given."""
     wbl = dict(weeks_by_league or {})
     wbl.setdefault(str(league.get("league_id") or ""), weeks)
@@ -1436,7 +1726,9 @@ def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list]
         "n_rookie_drafts": 0, "unclassified": []}
     rd.setdefault("applies", True)
     dr = draft_returns(league, chain, weeks, rosters, users, players)
-    tr = trades(league, rosters, users, weeks, transactions, players, value_of, pick_estimate_of, values_as_of)
+    if picks is None:                                      # the caller read nothing more: this season's trades and the chain's drafts
+        picks = pick_context(league, rosters, chain, transactions, rookie_season_of=rookie_season_of)
+    tr = trades(league, rosters, users, weeks, transactions, players, value_of, pick_price_of, values_as_of, picks)
     sh = shame(league, st, weeks, rosters, players)
     hi = history(chain)
     names = team_names(rosters, users)

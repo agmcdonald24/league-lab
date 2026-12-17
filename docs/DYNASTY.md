@@ -240,6 +240,24 @@ unit and supporting rows ("Waiver Shark" is "Most Active"; "Positional War" is g
 (`recap.team_story`): the selected team's season from the same sections. The full-season rules are tested on two
 synthetic leagues, one per format (`api/tests/fixtures/make_recap_fixtures.py`, `api/tests/test_recap_formats.py`).
 
+**Pick chains in the trades (2026-12-17, rc1.1).** Every pick a trade of the season moved is read through the pick
+inventory (§ 6) instead of the recap's own season rule: `picks[]` carries `key` (season-round-original roster),
+`label` ("2026 1st (Moon Love's)": two firsts in one deal read apart), `status` (unspent / exercised), `price`
+(`pick_inventory.price`), `resolution` (the selection) and `chain`: `steps[]` in order — `origin`, `trade` (with
+`this_trade`), `unread` (a change of owner no transaction read explains), then `selection` and one `ownership` step
+per roster the player was on, or `unspent` with the holder — plus `contribution` (the selecting team's starts and
+lineup points over the regular-season weeks), `periods[]`, `history` (untraded / complete / partial) and
+`counted_as`. The route reads the league's and the season's drafts' traded-pick rows, each draft's order by roster,
+and — only while some chain is still partial — the transactions of up to three earlier seasons of the chain, newest
+first, stopping when every chain is whole (`on_demand.pick_chains`, `trades.picks`). What is not established: a
+chain is `partial` when a change of owner is in none of those; a season with several drafts is linked only through
+its one rookie draft; a selection is not linked when the draft's order by roster cannot be read. An exercised pick
+and the player it became are never both counted: the pick loses its price, the player is in no total of the trade
+(`picks_return.in_totals: false`), and a deal with an exercised pick stays open rather than name a winner on totals
+that leave him out. **Not seen live:** Sleeper's `traded_picks` endpoints and `slot_to_roster_id`; the transaction
+pick rows (season, round, original roster) were seen through the live recap. The chains are tested on the synthetic
+dynasty league only.
+
 ## 6. Draft intelligence — built (DY-1)
 
 The draft-trends mock became `/draft` under Research (Sleeper leagues only; MFL / ESPN / Yahoo say so). The rules

@@ -378,7 +378,7 @@
         {#if d.trades?.available}
           {#if trades.length}
             <div class="space-y-2" data-testid="trade-list">
-              {#each allTrades ? trades : trades.slice(0, PREVIEW) as t (t.transaction_id)}<TradeCard {t} {isYou} />{/each}
+              {#each allTrades ? trades : trades.slice(0, PREVIEW) as t (t.transaction_id)}<TradeCard {t} {isYou} sourceWords={d.trades.picks?.source_words ?? ""} />{/each}
             </div>
             {#if trades.length > PREVIEW}
               <button type="button" class="mt-2 inline-flex min-h-11 items-center font-semibold text-accent underline" aria-expanded={allTrades} onclick={() => setQ({ trades: allTrades ? null : "all" })} data-testid="trades-all"
@@ -389,6 +389,13 @@
             <p class="text-sm text-ink-2" data-testid="trades-none-mine">0 of the league's {plural(d.trades.n ?? 0, "trade")} involved you. <a class="font-semibold text-accent underline" href={`/trades?league=${encodeURIComponent(league)}${me != null ? `&team=${me}` : ""}`}>Look for a partner</a>.</p>
           {/if}
           {#if !dynasty && d.trades.replacement_impact}<p class="mt-2 text-xs text-ink-3" data-testid="trades-replacement">{d.trades.replacement_impact.words}</p>{/if}
+          {#if d.trades.picks && d.trades.picks.n > 0}
+            <p class="mt-2 text-xs text-ink-3" data-testid="trades-picks-words">
+              Open a pick's chain for every owner and what it became; a pick and the player it became are never both counted.{d.trades.picks.partial.length ? ` ${plural(d.trades.picks.partial.length, "chain is", "chains are")} partial.` : ""}{d.trades.picks.traded_picks_read
+                ? ""
+                : " Sleeper's pick records were not read: an unspent pick's holder is as of the last trade read."}
+            </p>
+          {/if}
         {/if}
       </Card>
 

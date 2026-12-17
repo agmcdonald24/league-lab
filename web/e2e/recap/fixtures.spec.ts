@@ -180,14 +180,15 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
   await expect(page.getByTestId("recap")).toHaveAttribute("data-format", "dynasty");
   const story = page.getByTestId("recap-story");
   await expect(story).toHaveAttribute("data-format", "dynasty");
-  await expect(page.getByTestId("story-words")).toContainText("in 2 of the league's 6 trades");
-  await expect(page.getByTestId("story-trades").getByTestId("stat-value")).toHaveText("2 of 6");
+  await expect(page.getByTestId("story-words")).toContainText("in 2 of the league's 8 trades");
+  await expect(page.getByTestId("story-trades").getByTestId("stat-value")).toHaveText("2 of 8");
   await expect(page.getByTestId("story-used")).toContainText("your starters' points, the same total as your points for");
   await expect(page.getByTestId("story-pick-in")).toHaveCount(3);
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 round 1" })).toHaveCount(2); // two firsts, their original teams named
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "originally Moon Love" })).toContainText("exercised: what it became is not linked yet");
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "originally Chillen" })).toHaveCount(1);
-  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2027 round 3" })).toContainText(/unspent, market estimate \d+–\d+/);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 1st" })).toHaveCount(2); // two firsts, their original teams named
+  const [moon, chillen] = d.trades.rows.flatMap((t: Answer) => t.sides.flatMap((x: Answer) => x.picks)).filter((p: Answer) => p.season === "2026" && p.owner_roster_id === 12) as Answer[];
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 1st (Moon Love's)" })).toContainText(`exercised: became ${moon.resolution.player_name}`);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2026 1st (Chillen's)" })).toContainText(`exercised: became ${chillen.resolution.player_name}`);
+  await expect(page.getByTestId("story-pick-in").filter({ hasText: "2027 3rd (Griddy's)" })).toContainText(/unspent, market estimate \d+–\d+/);
   await expect(page.getByTestId("story-pick-out")).toHaveCount(1);
   await expect(page.getByTestId("story-pickups")).toHaveCount(0); // the redraft drill-down is not shown here
   // the draft section: rookie grades, and no redraft card
@@ -208,13 +209,13 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
   await page.getByTestId("recap-grade-hits").click();
   await expect(page).toHaveURL(/grade=hits/);
   await expect(page.getByTestId("recap-grade-words")).toContainText("top 12 of his own class");
-  // the trades: three in view, "View all 6"
+  // the trades: three in view, "View all 8"
   await expect(page.getByTestId("trade-row")).toHaveCount(3);
-  await expect(page.getByTestId("trades-all")).toHaveText("View all 6");
+  await expect(page.getByTestId("trades-all")).toHaveText("View all 8");
   await page.getByTestId("trades-all").click();
   await expect(page).toHaveURL(/trades=all/);
-  await expect(page.getByTestId("trade-row")).toHaveCount(6);
-  await expect(page.locator('[data-testid="trade-row"][data-state="open"]')).toHaveCount(4);
+  await expect(page.getByTestId("trade-row")).toHaveCount(8);
+  await expect(page.locator('[data-testid="trade-row"][data-state="open"]')).toHaveCount(6);
   await expect(page.locator('[data-testid="trade-row"][data-state="winner"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="trade-row"][data-state="settled"]')).toContainText("Split:");
   for (const t of await page.locator('[data-testid="trade-row"][data-state="open"]').all()) {
@@ -222,13 +223,59 @@ test("Recap, dynasty: the trades' four readings, no winner while a deal is open,
     await expect(t.getByTestId("trade-unresolved").first()).toBeVisible();
   }
   // a pick for a pick: no points on either side and that is said, never "0.0 points"
-  const swap = page.getByTestId("trade-row").filter({ hasText: "2027 round 2" });
+  const byWeek = [...(d.trades.rows as Answer[])].sort((a, b) => a.week - b.week || a.created - b.created);
+  const row = (i: number) => page.locator(`[data-testid="trade-row"][data-trade="${byWeek[i].transaction_id}"]`);
+  const swap = row(1);
   await expect(swap.getByTestId("trade-immediate")).toHaveText(["Points since: not known (no player came back, so there are no points to count).", "Points since: not known (no player came back, so there are no points to count)."]);
   await swap.getByTestId("trade-detail").first().locator("summary").click();
   await swap.getByTestId("trade-detail").last().locator("summary").click();
   await expect(swap).not.toContainText(/\b0\.0 points/);
   await expect(swap.locator('[data-testid="trade-pick"][data-status="unspent"]')).toContainText(/market estimate \d+–\d+/);
-  await expect(swap.locator('[data-testid="trade-pick"][data-status="exercised"]')).toContainText("the selection it became is not linked to this trade yet");
+  await expect(swap.locator('[data-testid="trade-pick"][data-status="exercised"]')).toContainText("exercised: became ");
+  // ---- the pick chains: closed until asked for; each pick its own button and its own chain
+  await expect(page.getByTestId("pick-chain-toggle")).toHaveCount(7); // seven moves of six picks
+  await expect(page.getByTestId("pick-chain")).toHaveCount(0);
+  const openChain = async (i: number, key: string) => {
+    const b = row(i).locator(`[data-testid="pick-chain-toggle"][data-key="${key}"]`);
+    await b.click();
+    await expect(b).toHaveAttribute("aria-expanded", "true");
+    return row(i).locator(`[data-testid="pick-chain"][data-key="${key}"]`);
+  };
+  // two firsts in one trade: two buttons, labelled by the team each began with; one chain whole (its 2025 trade was
+  // read), one partial (how Taco Corp came by Chillen's first is in no transaction read) — said, nothing filled in
+  await expect(row(0).getByTestId("pick-chain-toggle")).toHaveText(["2027 3rd (Shake N Bake's)", "2026 1st (Moon Love's)", "2026 1st (Chillen's)"]);
+  const moonChain = await openChain(0, "2026-1-11");
+  await expect(moonChain).toHaveAttribute("data-history", "complete");
+  await expect(moonChain.getByTestId("chain-step")).toHaveText([/Moon Love's own 2026 1st/, /Traded, week 9 of 2025: Moon Love to Taco Corp/, /This trade, week 1: Taco Corp to Shake N Bake/, new RegExp(`Exercised: Shake N Bake selected ${moon.resolution.player_name}`), /Shake N Bake, weeks 1–14 \(drafted him\): 14 starts/]);
+  await expect(moonChain.locator('[data-testid="chain-step"][data-this]')).toHaveCount(1);
+  await expect(moonChain.getByTestId("chain-contribution")).toContainText(`For Shake N Bake, who selected him: 14 starts and ${moon.chain.contribution.starter_points} points in its lineup, regular season through week 14.`);
+  await expect(moonChain.getByTestId("chain-counted")).toContainText("Counted once, as the player");
+  await expect(moonChain.getByTestId("chain-history")).toContainText("has not been checked against a live league's records"); // not overstated
+  const chillenChain = await openChain(0, "2026-1-7");
+  await expect(chillenChain).toHaveAttribute("data-history", "partial");
+  await expect(chillenChain.locator('[data-testid="chain-step"][data-kind="unread"]')).toContainText("Chillen to Taco Corp: how it got there is in no transaction that was read");
+  await expect(chillenChain.getByTestId("chain-history")).toContainText("the chain is partial and nothing is filled in");
+  await expect(chillenChain.getByTestId("chain-contribution")).toContainText(/no start in 14 weeks on its roster \([\d.]+ points on its bench, which did not count\)/); // a real zero: he sat every week
+  await expect(row(0).getByTestId("trade-picks-return")).toContainText("shown apart and not added to the lines above");
+  await noSidewaysScroll(page);
+  await row(0).screenshot({ path: join(SHOTS, `recap_pick_chain_${info.project.name}.png`) });
+  // an exercised pick whose player was moved again: each period of ownership its own line
+  const movedChain = await openChain(1, "2026-1-8");
+  await expect(movedChain.locator('[data-testid="chain-step"][data-kind="ownership"]')).toHaveText([/Pitts Stop, weeks 1–5 \(drafted him\)/, /Kuch Crew, weeks 6–14 \(by trade\)/]);
+  await expect(movedChain.locator('[data-testid="chain-step"][data-kind="ownership"][data-selecting]')).toHaveCount(1);
+  await expect(movedChain.getByTestId("chain-contribution")).toContainText("His later stays are listed apart.");
+  // one pick traded twice: the same chain in both trades, the holder now named, unspent and priced as a pick
+  for (const [i, wk] of [[1, 1], [6, 10]] as const) {
+    const c = await openChain(i, "2027-2-1");
+    await expect(c).toHaveAttribute("data-end", "unspent");
+    await expect(c.getByTestId("chain-step")).toHaveText([/Pitts Stop's own 2027 2nd/, /week 1: Pitts Stop to Taco Corp/, /week 10: Taco Corp to Mason Jar/, /Unspent: held by Mason Jar; its slot is not set yet\. Its price: market estimate \d+–\d+\./]);
+    await expect(c.locator('[data-testid="chain-step"][data-this]')).toContainText(`This trade, week ${wk}`);
+    await expect(c.getByTestId("chain-counted")).toHaveCount(0);
+  }
+  await row(1).locator('[data-testid="pick-chain-toggle"][data-key="2027-2-1"]').click(); // and it closes again
+  await expect(row(1).locator('[data-testid="pick-chain"][data-key="2027-2-1"]')).toHaveCount(0);
+  await expect(page.getByTestId("trades-picks-words")).toContainText("a pick and the player it became are never both counted. 2 chains are partial.");
+  await noSidewaysScroll(page);
   // the market value is dated, sourced and in the league's format; an unlisted player is unpriced
   await expect(page.getByTestId("trades-words")).toContainText(`DynastyProcess value, superflex, as of ${d.values_source.scrape_date}`);
   await expect(page.getByTestId("trade-market").first()).toContainText("Market today:");

@@ -89,7 +89,7 @@
         {:else}
           <ul class="space-y-1 text-sm text-ink-2">
             {#each s.trades.picks_acquired as p, i (`in-${i}`)}
-              <li data-testid="story-pick-in"><span class="font-semibold text-good">In</span> {pickWord(p)} <span class="text-ink-3">· week {p.week} · {p.status === "unspent" ? `unspent, ${pickPrice(p)}` : "exercised: what it became is not linked yet"}</span></li>
+              <li data-testid="story-pick-in"><span class="font-semibold text-good">In</span> {pickWord(p)} <span class="text-ink-3">· week {p.week} · {p.status === "unspent" ? `unspent, ${pickPrice(p)}` : p.status_words}</span></li>
             {/each}
             {#each s.trades.picks_sent as p, i (`out-${i}`)}
               <li data-testid="story-pick-out"><span class="font-semibold text-bad">Out</span> {pickWord(p)} <span class="text-ink-3">· week {p.week} · to {p.to_team_name}</span></li>
