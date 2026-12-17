@@ -1432,7 +1432,8 @@ def build(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list]
     pos = starter_points(league, rosters, users, weeks, players, st)
     mv = mvp(league, rosters, users, weeks, players, st)
     rd = rookie_drafts(chain, wbl, players, value_of, rookie_season_of) if ltype != "redraft" else {
-        **UNAVAILABLE, "reason": "redraft", "applies": False, "drafts": [], "franchises": [], "best_rookies": []}
+        **UNAVAILABLE, "reason": "redraft", "applies": False, "drafts": [], "franchises": [], "best_rookies": [],
+        "n_rookie_drafts": 0, "unclassified": []}
     rd.setdefault("applies", True)
     dr = draft_returns(league, chain, weeks, rosters, users, players)
     tr = trades(league, rosters, users, weeks, transactions, players, value_of, pick_estimate_of, values_as_of)
