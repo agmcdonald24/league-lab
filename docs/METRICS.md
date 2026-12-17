@@ -6594,3 +6594,20 @@ shrunk line) — and the record from week 5 is the test that does not favour Sle
 the code before the candidates, one with the candidates' code and the switch unset — gave the same hashes on all seven
 tables (`ops.projections` 19,364 rows `89937d40…`, `projection_lines` 9,234 `08e5cae5…`, `projection_ranges` 46,170
 `7144af5a…`, `kd_lines` 1,088 `58fe5f8a…`; the three live overlays empty).
+
+## The season recap's measures (rc1.0, the December 2026 Research audit; `src/league_lab/recap.py`, `GET /api/recap`)
+
+Built on demand from Sleeper's matchups (`players_points`, `starters`), transactions and drafts; nothing here is a
+database metric. One window everywhere a team total is involved: **the regular-season weeks in which the roster had an
+opponent** — the weeks the standings' points for (PF) counts. A week whose matchup carried no `starters` makes every
+starter number NULL ("not known"), never 0.
+
+| Measure | Numerator | Denominator | Notes |
+|---|---|---|---|
+| **Starter points by position** (`starter_points`; was "Positional war") | the starters' `players_points`, by the starter's position | none: a total in fantasy points | Not wins above replacement and never labelled so. Each roster's total equals its PF (`matches_points_for`); the award that repeated "most points" is retired. `basis: rostered` (every rostered player, labelled) when Sleeper carried no starters. |
+| **MVP share** (`mvp.rows[].player.share`) | the player's points in **this roster's starting lineup** | **this roster's PF over the same weeks** | Replaces rostered points ÷ all rostered points (bench in both). Beside it: `starts`, `bench_points` (did not count), `league_points` (while on any roster in the league — not his NFL season total; a week as a free agent is not in the matchups). NULL without starters. |
+| **Pickup return** (`waivers.pickups[]`) | a pickup's points in the adding roster's lineup from the add's week on, and his starts | none | "Most Active" is adds. "Waiver Return" / "Best Pickup" are this measure and are not awarded without starters. Points over the starter displaced: **not computed** (`replacement_impact.available: false`). |
+| **Trade — immediate return** (`trades.rows[].sides[].immediate`) | starts and starter points of the players received, for the receiving roster, from the trade's week on | none | A side of picks alone has no number. Never summed with market value. |
+| **Trade — market value** (`…sides[].market`; dynasty and keeper only) | DynastyProcess value today of the players received (the league's flavour; `values_as_of` carries the date and source) | none | A player the feed does not list is *unpriced*. An unspent pick carries the feed's late-to-early range for its round, or is unpriced; an exercised pick is unresolved until linked to its selection. **No overall winner while anything on either side is unresolved**; with everything settled a winner is named only when the points lead and the value lead agree. A redraft league's trades carry no dynasty price. |
+| **Draft return against the round** (`draft_returns`; redraft and keeper) | a pick's production (points while on any roster in the league) | the average production of the same round of the same draft (`round_sample` picks) | No ADP dated to the draft is archived (`adp.available: false`). What the drafting team **used** (`team_starter_points`, `team_starts`) is reported apart from production. |
+| **Rookie hit rate** (`rookie_drafts.franchises[]`) | picks in the top N of their own class today (N = the first round's size) | picks made | Per class year with the class's age, first-round hits apart from later ones (`by_class`), and per manager (`by_manager`, `current_manager`): records are the franchise's; a predecessor's picks are not the current manager's. |

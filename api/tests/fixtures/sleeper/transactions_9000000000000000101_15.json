@@ -1,0 +1,1 @@
+[{"transaction_id":"9000000000000009043","type":"trade","status":"complete","leg":15,"roster_ids":[6,9],"adds":{"3321":6,"4039":9},"drops":{"3321":9,"4039":6},"draft_picks":[],"settings":null,"created":1799072000043}]

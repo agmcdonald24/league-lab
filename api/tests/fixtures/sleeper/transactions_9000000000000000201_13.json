@@ -1,0 +1,1 @@
+[{"transaction_id":"9000000000000009006","type":"trade","status":"complete","leg":13,"roster_ids":[3,12],"adds":{"3634":3},"drops":{"3634":12},"draft_picks":[{"season":"2027","round":3,"roster_id":9,"previous_owner_id":3,"owner_id":12,"league_id":null}],"settings":null,"created":1797862400006}]

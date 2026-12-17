@@ -43,12 +43,15 @@ def test_the_test_league_recap(client):
     assert d["shame"]["available"] and d["shame"]["worst_week"]["points"] is not None
     assert d["shame"]["bench"]["available"] is False and d["shame"]["bench"]["reason"] == "no_starters"
     # the two scored weeks carry player points but no starters: the sections built on them answer, with their basis said
-    assert d["positions"]["available"] and d["positions"]["basis"] == "rostered"
-    assert d["mvp"]["available"] and d["mvp"]["top"][0]["points"] > 0
-    assert d["waivers"]["available"] and d["waivers"]["moves"] > 0 and d["waivers"]["pickups_basis"] == "players_points"
+    assert d["starter_points"]["available"] and d["starter_points"]["basis"] == "rostered"
+    assert d["mvp"]["available"] and d["mvp"]["top"][0]["league_points"] > 0
+    assert d["waivers"]["available"] and d["waivers"]["moves"] > 0 and d["waivers"]["pickups_basis"] == "rostered"
     assert d["trades"]["available"] and d["trades"]["n"] >= 1 and d["trades"]["rows"][0]["sides"]
-    # a redraft chain: no rookie draft to grade, said
-    assert d["rookie_drafts"]["available"] is False and d["rookie_drafts"]["reason"] == "no_rookie_draft"
+    # a redraft league: rookie-draft grades do not apply (the section is left out, not shown empty); this season's
+    # draft is read in hindsight instead
+    assert d["league_type"] == "redraft" and d["rookie_drafts"]["available"] is False and d["rookie_drafts"]["applies"] is False
+    assert d["draft_returns"]["available"] and d["draft_returns"]["picks"] == 150
+    assert d["story"]["roster_id"] == 3 and d["story"]["league_type"] == "redraft"
     assert d["history"]["available"] and d["history"]["n_seasons"] == 3 and [s["season"] for s in d["history"]["seasons"]] == [2024, 2025, 2026]
     assert len(d["history"]["all_time"]) == 10 and all(a["roster_id"] for a in d["history"]["all_time"])      # franchises, not users
     assert any(len(a["managers"]) == 2 for a in d["history"]["all_time"])                                   # the roster that changed hands names both
@@ -61,10 +64,10 @@ def test_the_dynasty_league_says_what_it_cannot_grade(client):
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["available"] is True and d["teams"] == 12 and d["standings"]["available"]
-    assert d["positions"]["available"] is False and d["positions"]["reason"] == "no_player_points"
+    assert d["starter_points"]["available"] is False and d["starter_points"]["reason"] == "no_player_points"
     assert d["mvp"]["available"] is False and d["waivers"]["pickups_basis"] == "none"
     assert d["waivers"]["available"] and d["trades"]["available"]
-    assert all(s["points_since"] is None for t in d["trades"]["rows"] for s in t["sides"])
+    assert all(s["immediate"]["starter_points"] is None and s["immediate"]["rostered_points"] is None for t in d["trades"]["rows"] for s in t["sides"])
     assert d["rookie_drafts"]["available"] is False          # no drafts fixture for this league
     assert d["you"] is None and d["roster_id"] is None
 
@@ -102,4 +105,6 @@ def test_record_e2e_answers(client):
         assert r.status_code == 200
         f = ROOT / "web" / "fixtures" / f"recap_{league}.json"
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(r.json(), separators=(",", ":")) + "\n")
+        d = r.json()
+        d["on_demand"]["seconds"] = 0.0                     # the one field that moves between runs
+        f.write_text(json.dumps(d, separators=(",", ":")) + "\n")
