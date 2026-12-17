@@ -3499,17 +3499,39 @@ export interface Rookie {
   availability: RookieAvailability | null;
   availability_reason: string | null; // identity_unresolved: not_in_id_table | no_sleeper_id; data_unavailable: no_rosters | rosters_empty
   availability_words: string | null;
+  // in this league, from its own records (null: not read, or not his case — never zero)
+  original_selection: { season: number; draft_id: string; round: number; pick_no: number; pick_in_round: number | null; label: string; roster_id: number | null; team: string | null; is_keeper: boolean } | null;
+  roster_slot: "starter" | "bench" | "taxi" | "reserve" | null; // where he sits on the roster that has him today
+  usage: { starts: number; started_points: number; weeks_rostered: number } | null; // this league's lineups, the scored weeks
+  stage: "contributor" | "spot_starter" | "development" | null; // only when the lineups can carry a label
+  stage_label: string | null;
+  value: number | null; // today's DynastyProcess value in the league's format; null = unpriced
+}
+export interface RookiePart {
+  available: boolean;
+  reason?: string;
+  words?: string;
 }
 export type RookieAvailability = "free" | "rostered" | "identity_unresolved" | "data_unavailable";
 export type RookieCounts = Record<RookieAvailability | "total", number> & { mine: number | null };
 export interface Rookies {
   available: boolean;
-  reason?: "no_board";
+  reason?: "no_board" | "class_not_available";
   words?: string;
   league_id: string;
   league_name?: string;
+  league_format?: "redraft" | "keeper" | "dynasty" | null; // null: no league (a reference key)
   position?: string;
   class_year?: number | null;
+  class_title?: string; // "2026 NFL rookies" · "2027 college prospects (the consensus before the NFL draft)"
+  archived?: boolean; // the kept copy of a class the feed has moved on from
+  classes?: { requested: number | null; on_feed: number | null; feed_stage: string | null; archived: number[] };
+  board?: { common_source: boolean; format_specific: boolean; page: string; ecr_type: string; words: string; league_scoring_label: string; rank_words: { row: string; avg: string; range: string } };
+  eligible_slots?: Record<"QB" | "RB" | "WR" | "TE", string[]> | null;
+  selections?: (RookiePart & { season?: number; drafts?: number; n?: number }) | null;
+  lineups?: (RookiePart & { weeks?: number; through_week?: number; rule_words?: string; stage_supported?: boolean }) | null;
+  market?: (RookiePart & { flavour: string; flavour_words: string; source: string; scrape_date: string | null; date_words: string | null; unit: string; movement: RookiePart }) | null;
+  action_labels?: RookiePart | null; // Hold / Watch / Explore trade: not offered without evidence
   stage?: "pre_draft" | "post_draft" | null;
   stage_words?: string;
   class_words?: string;
@@ -3529,7 +3551,8 @@ export interface Rookies {
   source: DynastySource;
   you?: { roster_id: number; rookies: Rookie[]; n: number } | null;
 }
-export const rookiesPath = (league: string, team: number | null) => `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
+export const rookiesPath = (league: string, team: number | null, classYear: number | null = null) =>
+  `/api/rookies?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}${classYear != null ? `&class_year=${classYear}` : ""}`;
 // ---- end DY-5
 // ---- DY-7 (Iteration 39; the December 2026 audit): the Prospect Explorer — the next draft class's college production,
 // with our evaluation on top once anything is published (GET /api/prospects; api/league_lab_api/prospects.py; the

@@ -501,34 +501,148 @@ test("Draft: the answer first, a mix bar and a profile per manager, the timing d
 
 // ---- DY-3 (Iteration 39): the Dynasty screen on the recorded answers (web/fixtures/dynasty_<league>.json: the Test
 // League in one QB with team 3, the house dynasty league in superflex with team 12)
-test("Rookies: the class and its stage first, the consensus order, who has each rookie here, your rookies, the filters", async ({ page, isMobile }, info) => {
-  // ---- DY-5 (Iteration 39): the rookie board on the Test League (team 3), from web/fixtures/rookies_<league>.json
-  await page.goto(`/rookies?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("rookies-head")).toContainText("Rookie rankings: the 2026 class");
-  await expect(page.getByTestId("rookies-answer")).toContainText("146 rookies in the experts' consensus order (after the NFL draft: this class as it stands today), from DynastyProcess on 11 Dec 2026.");
-  await expect(page.getByTestId("rookies-answer")).toContainText("are free agents in Test League; you have ");
-  await expect(page.getByTestId("tile-class").getByTestId("stat-value")).toHaveText("2026");
-  await expect(page.getByTestId("tile-ranked").getByTestId("stat-value")).toHaveText("146");
-  await expect(page.getByTestId("tile-ranked")).toContainText("24 QB · 35 RB · 57 WR · 30 TE");
-  await expect(page.getByTestId("rk-row")).toHaveCount(60); // the first 60, then "Show all"
-  await expect(page.getByTestId("rk-row").first()).toContainText("Jeremiyah Love");
-  await expect(page.getByTestId("rk-row").first()).toContainText("RB1");
-  await expect(page.getByTestId("rookies-you")).toBeVisible();
-  await expect(page.getByTestId("sub-rookies")).toBeVisible();
+// ---- DY-5, the December 2026 redesign: this year's NFL rookies, adapted to the league's format. One common list
+// (the source has a single rookie ranking); a redraft league opens on the confirmed free agents with the waiver
+// engine's answer beside each; a dynasty league opens on your rookies and the free stashes; no league shows the list
+// and one invitation. From web/fixtures/rookies_<league>.json and waivers_<league>_<team>_ALL.json.
+const rookiesFx = (name: string) => readFileSync(join(import.meta.dirname, "..", "fixtures", name), "utf8");
+const rkRow = (page: Page, name: string) => page.locator(`[data-testid="rk-row"][data-name="${name}"]`);
+
+test("Rookies, redraft: opens on Available, the waiver engine's lineup change, the link to Waivers with him selected", async ({ context, page, isMobile }, info) => {
+  await context.route(/\/api\/waivers\?/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: rookiesFx(`waivers_${SCRUBS}_2_ALL.json`) }));
+  const want = JSON.parse(rookiesFx(`rookies_${SCRUBS}.json`)) as { counts: Record<string, number>; class_year: number; board: { league_scoring_label: string } };
+  await page.goto(`/rookies?league=${SCRUBS}&team=2`);
+  await expect(page.getByTestId("rookies-head")).toContainText(`${want.class_year} NFL rookies`);
+  await expect(page).toHaveURL(new RegExp(`class=${want.class_year}`)); // the class is explicit once loaded
+  await expect(page.getByTestId("class-next")).toHaveAttribute("href", new RegExp(`^/prospects\\?.*class=${want.class_year + 1}`));
+  await expect(page.getByTestId("rookies-board")).toContainText("One common list");
+  await expect(page.getByTestId("rookies-scoring")).toContainText(want.board.league_scoring_label);
+  // the default is Available: every row a confirmed free agent, and the count on the button is the number of rows
+  await expect(page.getByTestId("rookies-who-free")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("rookies-who-free")).toContainText(String(want.counts.free));
+  await expect(page.locator('[data-testid="rk-row"]:not([data-availability="free"])')).toHaveCount(0);
+  await expect(page.getByTestId("rookies-who-stash")).toHaveCount(0); // no stash view in a redraft league
+  await expect(page.getByTestId("rookies-you")).toHaveCount(0); // no second list of your rookies
+  // both numeric columns are named at every width; the range is in the row's details on a phone
+  await expect(page.getByTestId("rookies-colhead")).toContainText("Avg rank");
+  if (!isMobile) await expect(page.getByTestId("rookies-colhead")).toContainText("Range");
+  await expect(page.getByTestId("rookies-howto")).toContainText("Avg rank");
+  // a rookie the waiver engine has a move for: the lineup change, the starter displaced, the drop, and the link
+  const ej = rkRow(page, "Emmett Johnson");
+  await expect(ej.getByTestId("rk-next")).toContainText("a claim adds +6.5 over the coming weeks, nothing this week");
+  await ej.getByTestId("rk-expand").click();
+  await expect(ej.getByTestId("rk-range")).toContainText("best ");
+  await expect(ej.getByTestId("rk-slots")).toContainText("RB");
+  await expect(ej.getByTestId("rk-claim")).toHaveAttribute("data-available", "true");
+  await expect(ej.getByTestId("rk-claim")).toContainText("your lineup goes from 117.0 to 117.0 (0.0)");
+  await expect(ej.getByTestId("rk-claim")).toContainText("Starter displaced: none");
+  await expect(ej.getByTestId("rk-claim")).toContainText("The drop: Jacory Croskey-Merritt (RB)");
+  await expect(ej.getByTestId("rk-opportunity")).toHaveAttribute("data-available", "false"); // not in the engine's free-agent list: unknown, not 0%
+  await expect(ej.getByTestId("rk-waivers")).toHaveAttribute("href", `/waivers?league=${SCRUBS}&team=2&add=13337`);
   await noSidewaysScroll(page);
-  await shot(page, "rookies", info.project.name);
-  // the position filter and "free agents" are on the screen (one answer holds the whole class)
+  await shot(page, "rookies-redraft", info.project.name);
+  // a rookie the engine lists as a free agent: his recent opportunity
+  const gb = rkRow(page, "Germie Bernard");
+  await gb.getByTestId("rk-expand").click();
+  await expect(gb.getByTestId("rk-opportunity")).toContainText("79% of snaps, 22% of targets over his last three games");
+  // the same rookie, this league's next action: a free agent the engine has no listed move for — unknown, said so
+  const ml = rkRow(page, "Makai Lemon");
+  await expect(ml).toHaveAttribute("data-availability", "free");
+  await expect(ml.getByTestId("rk-next")).toHaveText("Free agent · compare in Waivers");
+  await ml.getByTestId("rk-expand").click();
+  await expect(ml.getByTestId("rk-claim")).toHaveAttribute("data-available", "false");
+  await expect(ml.getByTestId("rk-claim")).toContainText("its best 50 of 121 moves");
+  await expect(ml.getByTestId("rk-value")).toHaveCount(0); // no dynasty market value in a redraft league
+  // a redraft manager is never told to move a rookie pick
+  await expect(page.getByTestId("rookies")).not.toContainText(/rookie pick|move it|trade it/i);
+  // the full board is searchable whatever the filter (Jonah Coleman is rostered, so not in Available)
+  await page.getByTestId("rookies-search").fill("jonah coleman");
+  await expect(page.getByTestId("rk-row")).toHaveCount(1);
+  await expect(page.getByTestId("rk-row")).toHaveAttribute("data-availability", "rostered");
+  await expect(page.getByTestId("rookies-showing")).toContainText("a search looks through the full board");
+  await page.getByTestId("rookies-search").fill("");
+  // the position filter
   await page.getByTestId("rookies-pos-TE").click();
   await expect(page).toHaveURL(/position=TE/);
+  await expect(page.getByTestId("rk-row").first()).toContainText("TE");
+  await page.getByTestId("rookies-who-all").click();
   await expect(page.getByTestId("rk-row")).toHaveCount(30);
-  await expect(page.getByTestId("rk-row").first()).toContainText("TE1");
-  await page.getByTestId("rookies-who-free").click();
-  await expect(page).toHaveURL(/who=free/);
-  const rows = page.getByTestId("rk-row");
-  const n = await rows.count();
-  expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < Math.min(n, 5); i++) await expect(rows.nth(i)).toHaveAttribute("data-availability", "free");
-  if (!isMobile) await expect(page.getByTestId("rookies-list")).toContainText("Spread");
+});
+
+test("Rookies, redraft: when the waiver engine does not answer, the lineup change is unavailable with a retry — the board stays", async ({ page }) => {
+  // serveFixtures has no /api/waivers: the engine's answer fails, only that part of the row says so
+  await page.goto(`/rookies?league=${SCRUBS}&team=2`);
+  const ml = rkRow(page, "Makai Lemon");
+  await ml.getByTestId("rk-expand").click();
+  await expect(ml.getByTestId("rk-claim")).toHaveAttribute("data-available", "false");
+  await expect(ml.getByTestId("rk-claim-retry")).toBeVisible();
+  await expect(page.getByTestId("rookies-waiver-state")).toContainText("unavailable");
+  await expect(ml.getByTestId("rk-range")).toBeVisible();
+  await expect(ml.getByTestId("rk-waivers")).toBeVisible();
+});
+
+test("Rookies, dynasty: opens on your rookies and the free stashes; the count is a filter; value today and no invented movement", async ({ page }, info) => {
+  const want = JSON.parse(rookiesFx(`rookies_${DYNASTY}.json`)) as { counts: Record<string, number> };
+  await page.goto(`/rookies?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("rookies-who-stash")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("rookies-more").click();
+  await expect(page.getByTestId("rk-row")).toHaveCount(want.counts.mine + want.counts.free);
+  await expect(page.getByTestId("rk-group")).toHaveCount(2);
+  await expect(page.getByTestId("rk-group").first()).toContainText(`Your rookies (${want.counts.mine})`);
+  await expect(page.locator('[data-testid="rk-row"][data-availability="identity_unresolved"]')).toHaveCount(0);
+  await expect(page.getByTestId("rookies-you")).toHaveCount(0);
+  // the same rookie as in the redraft league, a different next action: he is yours here, on the taxi squad
+  const ml = rkRow(page, "Makai Lemon");
+  await expect(ml).toHaveAttribute("data-you", "true");
+  await expect(ml.getByTestId("rk-next")).toContainText("Yours, on the taxi squad");
+  await ml.getByTestId("rk-expand").click();
+  await expect(ml.getByTestId("rk-value")).toContainText("1,815 (DynastyProcess, superflex, 11 Dec 2026)");
+  await expect(ml.getByTestId("rk-movement")).toHaveAttribute("data-available", "false");
+  await expect(ml.getByTestId("rk-movement")).toContainText("No earlier snapshot yet");
+  await expect(ml.getByTestId("rk-selection")).toHaveAttribute("data-available", "false"); // no draft recorded for this league
+  await expect(ml.getByTestId("rk-stage")).toHaveAttribute("data-available", "false"); // no lineups recorded: no label
+  await expect(ml.getByTestId("rk-waivers")).toHaveCount(0);
+  await expect(page.getByTestId("rookies-labels-state")).toContainText("No Hold, Watch or Explore-trade label is given");
+  await noSidewaysScroll(page);
+  await shot(page, "rookies-dynasty", info.project.name);
+  // "your rookies" is a working filter, and the only list of them
+  await page.getByTestId("rookies-who-mine").click();
+  await expect(page).toHaveURL(/who=mine/);
+  await expect(page.getByTestId("rk-row")).toHaveCount(want.counts.mine);
+  await expect(page.locator('[data-testid="rk-row"]:not([data-you="true"])')).toHaveCount(0);
+  await expect(page.getByTestId("rk-group")).toHaveCount(0);
+  await shot(page, "rookies-dynasty-mine", info.project.name);
+});
+
+test("Rookies, no league: the same list, no ownership, one invitation", async ({ context, page }, info) => {
+  await context.route(/\/api\/rookies\?league=ref/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: rookiesFx("rookies_ref_half.json") }));
+  await page.goto("/rookies?league=ref:half");
+  await expect(page.getByTestId("rookies-head")).toContainText("2026 NFL rookies");
+  await expect(page.getByTestId("rookies-invite")).toHaveCount(1);
+  await expect(page.getByTestId("rookies-counts")).toHaveCount(0);
+  await expect(page.getByTestId("rk-next")).toHaveCount(0);
+  await expect(page.getByTestId("rookies-format")).toHaveCount(0);
+  await expect(page.getByTestId("rk-row")).toHaveCount(40);
+  await expect(page.getByTestId("rk-row").first()).toContainText("Jeremiyah Love");
+  await page.getByTestId("rk-row").first().getByTestId("rk-expand").click();
+  await expect(page.getByTestId("rk-detail")).toContainText("Experts' range");
+  await expect(page.getByTestId("rk-value")).toHaveCount(0);
+  await noSidewaysScroll(page);
+  await shot(page, "rookies-no-league", info.project.name);
+});
+
+test("Rookies: a class the source no longer carries and nobody kept is unavailable, with the classes that exist", async ({ context, page }) => {
+  await context.route(/\/api\/rookies\?.*class_year=2024/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ available: false, reason: "class_not_available", league_id: SCRUBS, class_year: 2024, classes: { requested: 2024, on_feed: 2026, feed_stage: "post_draft", archived: [2026] }, words: "The 2024 class is not available here.", source: { name: "DynastyProcess", url: "", date_words: null } }),
+    }),
+  );
+  await page.goto(`/rookies?league=${SCRUBS}&team=2&class=2024`);
+  await expect(page.getByTestId("rookies-unavailable")).toContainText("The 2024 class is not available here.");
+  await expect(page.getByTestId("rookies-other-classes")).toContainText("2026 NFL rookies");
+  await expect(page.getByTestId("rk-row")).toHaveCount(0);
 });
 
 // ---- the December 2026 audit, P0 (availability): Available → Show all passes only confirmed free agents; the summary and
