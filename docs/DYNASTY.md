@@ -258,6 +258,21 @@ that leave him out. **Not seen live:** Sleeper's `traded_picks` endpoints and `s
 pick rows (season, round, original roster) were seen through the live recap. The chains are tested on the synthetic
 dynasty league only.
 
+**The standalone images (2026-12-17).** The "second task" above is built for the sections, client-side. Each of the
+six section headings carries **Image**: a preview and a PNG download of that section as the league sees it —
+standings; starter points by position; the rookie-draft grades (dynasty / keeper) or the draft returns by manager
+(redraft); the trade results; the awards; the franchise history. `web/src/lib/recapImage.ts` draws it on a canvas
+from the recap's answer (not a screenshot): the product's mark and name, the league, the season and the weeks it
+covers, the section's measure and unit, the prices' source and date where prices appear, then every row. 1080 px
+wide, at most 1500 px tall; a longer section is cut on row boundaries into several images ("1 of 2", a trade's
+sides and result kept together) and no row is dropped. A number column is as wide as its widest number; a long
+team name wraps (three lines), and only what still does not fit is ellipsized. The builders never read `you`,
+`story` or the My team filter, so the file is byte-for-byte the same from a manager's view and from the league
+view (tested). A section with nothing to draw offers no image and says why. **Download only**: canvas → blob → the
+browser's own download; no request leaves the page (tested), and there is no share or post control. Not built: an
+image of the selected team's story, of the pick chains, or of the waiver table; a server-rendered image for link
+previews; a public page that needs no session (the league view still opens inside the app).
+
 ## 6. Draft intelligence — built (DY-1)
 
 The draft-trends mock became `/draft` under Research (Sleeper leagues only; MFL / ESPN / Yahoo say so). The rules

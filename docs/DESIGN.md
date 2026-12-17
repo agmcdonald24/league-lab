@@ -570,3 +570,18 @@ the projections stand on their own beside it. Nothing about the file, its valida
 **Every research screen's context line** uses the slash form of the mockups ("Research / Rankings", "Research /
 Compare", "Research / Draft intelligence"). Compare keeps its layout: the brief's kickoff beside the edge waits on
 `/api/compare` carrying a kickoff time, which it does not today.
+
+## The Recap's standalone images and pick chains (2026-12-17)
+
+* **An exported image is a drawing, not a screenshot.** `web/src/lib/recapImage.ts` draws on a canvas with a fixed
+  light palette (the light theme's tokens, whatever theme the viewer uses) at 1080 px wide: the mark and the name
+  from `lib/brand.ts`, the league, the season and its weeks, the section and its measure with the unit, the prices'
+  date where prices appear, a table, the site's name and "k of n". Text is 26 px in rows and never smaller than
+  21 px (the column labels). No navigation, no account, no "you".
+* **The control**: a quiet pill, "Image", on the section's heading row; it opens a modal `<dialog>` with the
+  preview scaled to the screen, a pager when there are several images, **Download** (44 px) and "Download all n".
+  The dialog says what the download does and does not do. No share button. A section with nothing to draw shows
+  "No image: <why>" in place of the pill.
+* **A pick chain** opens from a pill carrying the pick's label ("2026 1st (Moon Love's)") under the side that
+  received it; closed, a side's chains are one wrapped row. Open, the chain is an ordered list on a left rule: this
+  trade in bold, a change of owner nobody read marked "Not read", then the selection and each stay, or the holder.

@@ -7,7 +7,7 @@
   import { lead, n1, plural, signed } from "../../lib/recap";
   import { positionColor } from "../../lib/theme";
 
-  let { dr, pickups, pickupsBasis, isYou, only, me }: { me: number | null; dr: RecapDraftReturns; pickups: RecapPickup[]; pickupsBasis: string; isYou: (rid: number | null | undefined) => boolean; only: number | null } = $props();
+  let { dr, pickups, pickupsBasis, isYou, only, me, league }: { league: string; me: number | null; dr: RecapDraftReturns; pickups: RecapPickup[]; pickupsBasis: string; isYou: (rid: number | null | undefined) => boolean; only: number | null } = $props();
   const mine = <T extends { roster_id: number | null }>(rows: T[] | null | undefined) => (rows ?? []).filter((r) => only == null || r.roster_id === only);
   const byStarts = $derived(mine(pickups).filter((p) => (p.starts_after ?? 0) > 0).sort((a, b) => (b.starts_after ?? 0) - (a.starts_after ?? 0) || (b.starter_points_after ?? 0) - (a.starter_points_after ?? 0)).slice(0, 5));
   const sample = $derived(dr.by_round?.[0]?.picks ?? 0);
@@ -104,7 +104,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="text-sm text-ink-2">0: no pickup has started a game{only != null ? " for you" : ""}.</p>
+      <p class="text-sm text-ink-2" data-testid="draft-pickups-zero">0: no pickup has started a game{only != null ? " for you" : ""}. <a class="font-semibold text-accent underline" href={`/waivers?league=${encodeURIComponent(league)}${me != null ? `&team=${me}` : ""}`}>See who is on the wire</a>.</p>
     {/if}
   </div>
 </div>

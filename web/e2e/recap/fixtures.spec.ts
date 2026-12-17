@@ -485,3 +485,220 @@ test("Recap: what Sleeper did not record is said, never 0; a failed load retries
   await page.getByTestId("error-retry").click();
   await expect(page.getByTestId("standing-row")).toHaveCount(10);
 });
+
+// ------------------------------------------------------------------------------------------------ the standalone images
+const EXPORTS = ["overview", "performance", "draft", "transactions", "awards", "history"] as const;
+
+/** A PNG's signature and the width and height its header (IHDR) declares. */
+function png(path: string): { ok: boolean; width: number; height: number; bytes: number } {
+  const b = readFileSync(path);
+  return { ok: b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && b.subarray(12, 16).toString("latin1") === "IHDR", width: b.readUInt32BE(16), height: b.readUInt32BE(20), bytes: b.length };
+}
+
+/** How many rows each section's image must carry, counted again from the recorded answer. */
+function expectedRows(d: Answer): Record<(typeof EXPORTS)[number], number> {
+  return {
+    overview: d.standings.rows.length,
+    performance: d.starter_points.rows.length,
+    draft: d.league_type === "redraft" ? d.draft_returns.by_manager.length : d.rookie_drafts.franchises.length,
+    transactions: (d.trades.rows as Answer[]).reduce((a, t) => a + t.sides.length + 1, 0), // each side, and the trade's result
+    awards: d.superlatives.length,
+    history: d.history.all_time.length,
+  };
+}
+
+async function openExport(page: Page, section: string) {
+  await page.locator(`[data-testid="export-open"][data-section="${section}"]`).click();
+  const dlg = page.locator(`[data-testid="export-dialog"][data-section="${section}"]`);
+  await expect(dlg).toBeVisible();
+  return dlg;
+}
+
+/** Press Download and take the file: every request the page makes from the press on is collected. */
+async function downloadOne(page: Page, button: string, to: string) {
+  const requests: string[] = [];
+  const seen = (r: { method(): string; url(): string }) => requests.push(`${r.method()} ${r.url()}`);
+  page.on("request", seen);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId(button).click()]);
+  await dl.saveAs(to);
+  await page.waitForTimeout(400); // anything sent after the file would show here
+  page.off("request", seen);
+  return { name: dl.suggestedFilename(), requests, url: dl.url() };
+}
+
+for (const [format, league, team] of [["redraft", REDRAFT, 2], ["dynasty", DYNASTY, 12]] as const) {
+  test(`Recap image, ${format}: every section previews and downloads a legible PNG with every row; the download sends nothing`, async ({ page }, info) => {
+    await serve(page);
+    const d = recorded(league);
+    const want = expectedRows(d);
+    await page.goto(`/recap?league=${league}&team=${team}`);
+    await expect(page.getByTestId("standing-row").first()).toBeVisible();
+    await expect(page.getByTestId("export-open")).toHaveCount(6); // one per section, on its heading
+    await expect(page.getByTestId("export-none")).toHaveCount(0);
+    for (const section of EXPORTS) {
+      const dlg = await openExport(page, section);
+      // the preview: the image itself, 1080 wide whatever the screen, never taller than a page
+      const canvas = dlg.getByTestId("export-canvas");
+      const size = await canvas.evaluate((c: HTMLCanvasElement) => ({ w: c.width, h: c.height, shown: c.getBoundingClientRect().width }));
+      expect(size.w).toBe(1080);
+      expect(size.h).toBeGreaterThan(400);
+      expect(size.h).toBeLessThanOrEqual(1500);
+      expect(size.shown).toBeLessThanOrEqual(page.viewportSize()!.width); // scaled to fit a phone
+      expect(String(size.h)).toBe(await canvas.getAttribute("data-height"));
+      // every row is on some page; nothing is ellipsized (the 45-character team name wraps)
+      const pageRows = ((await dlg.getAttribute("data-page-rows")) ?? "").split(",").map(Number);
+      expect(Number(await dlg.getAttribute("data-rows")), `${section}: rows`).toBe(want[section]);
+      expect(pageRows.reduce((a, b) => a + b, 0)).toBe(want[section]);
+      expect(pageRows.length).toBe(Number(await dlg.getAttribute("data-pages")));
+      expect(Number(await dlg.getAttribute("data-clipped")), `${section}: ellipsized cells`).toBe(0);
+      // something is drawn: the canvas is not one flat colour
+      const colours = await canvas.evaluate((c: HTMLCanvasElement) => {
+        const px = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        const set = new Set<number>();
+        for (let i = 0; i < px.length; i += 4 * 97) set.add((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);
+        return set.size;
+      });
+      expect(colours).toBeGreaterThan(8);
+      await expect(dlg.getByTestId("export-note")).toContainText("It posts nothing to the league and sends nothing anywhere.");
+      await expect(dlg).not.toContainText("(you)");
+      await expect(dlg.locator("a, [data-testid*='share']")).toHaveCount(0); // download only: no link out, no share control
+      // the download: a PNG of the same size, made in the page — no request of any kind from the press on
+      const file = join(SHOTS, `recap_image_${format}_${section}_${info.project.name}.png`);
+      const got = await downloadOne(page, "export-download", file);
+      expect(got.name).toMatch(new RegExp(`^isaf-recap-recap-${format}-league-2026-[a-z0-9-]+\\.png$`));
+      expect(got.url.startsWith("blob:")).toBe(true);
+      expect(got.requests.filter((r) => !r.startsWith("GET blob:")), `${section}: requests after Download`).toEqual([]);
+      expect(got.requests.filter((r) => !r.startsWith("GET "))).toEqual([]);
+      const p = png(file);
+      expect(p.ok).toBe(true);
+      expect(p.width).toBe(1080);
+      expect(p.height).toBe(size.h);
+      expect(p.bytes).toBeGreaterThan(20_000);
+      await expect(dlg.getByTestId("export-note")).toContainText("Saved 1 image to this device.");
+      // on a phone the whole dialog, its Download included, is on the screen
+      const box = (await dlg.boundingBox())!;
+      const btn = (await dlg.getByTestId("export-download").boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+      expect(btn.y + btn.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+      expect(btn.height).toBeGreaterThanOrEqual(44);
+      if (section === "transactions") await page.screenshot({ path: join(SHOTS, `recap_image_dialog_${format}_${info.project.name}.png`) });
+      await dlg.getByTestId("export-close").click();
+      await expect(dlg).toHaveCount(0);
+      await expect(page.locator(`[data-testid="export-open"][data-section="${section}"]`)).toBeFocused(); // back where it was opened
+    }
+    await noSidewaysScroll(page);
+  });
+}
+
+test("Recap image: a long section comes as several images with every row; a long team name wraps; the league view's image is the same file", async ({ page }, info) => {
+  await serve(page);
+  const d = recorded(DYNASTY);
+  await page.goto(`/recap?league=${DYNASTY}&team=12&mine=1`); // My team is on: the image is still the whole league
+  await expect(page.getByTestId("standing-row").first()).toBeVisible();
+  // ---- pagination: eight trades do not fit one page
+  let dlg = await openExport(page, "transactions");
+  const n = Number(await dlg.getAttribute("data-pages"));
+  expect(n).toBeGreaterThan(1);
+  const perPage = ((await dlg.getAttribute("data-page-rows")) ?? "").split(",").map(Number);
+  expect(perPage.reduce((a, b) => a + b, 0)).toBe((d.trades.rows as Answer[]).reduce((a, t) => a + t.sides.length + 1, 0)); // My team did not narrow it
+  expect(perPage.every((r) => r % 3 === 0), "a trade's two sides and its result stay on one page").toBe(true);
+  await expect(dlg.getByTestId("export-words")).toContainText(`Every row is on one of the ${n} images.`);
+  await expect(dlg.getByTestId("export-page")).toHaveText(`1 of ${n}`);
+  await expect(dlg.getByTestId("export-prev")).toBeDisabled();
+  const first = await dlg.getByTestId("export-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL().length);
+  await dlg.getByTestId("export-next").click();
+  await expect(dlg.getByTestId("export-page")).toHaveText(`2 of ${n}`);
+  await expect(dlg.getByTestId("export-canvas")).toHaveAttribute("data-page", "1");
+  expect(await dlg.getByTestId("export-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL().length)).not.toBe(first);
+  await expect(dlg.getByTestId("export-download")).toHaveText("Download image 2");
+  // Download all: one file per page, named "k of n", nothing sent
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(`${r.method()} ${r.url()}`));
+  const names: string[] = [];
+  const all = new Promise<void>((resolve) => {
+    page.on("download", async (dl) => {
+      const f = join(SHOTS, `recap_image_pages_${names.length + 1}_${info.project.name}.png`);
+      names.push(dl.suggestedFilename());
+      await dl.saveAs(f);
+      expect(png(f).width).toBe(1080);
+      if (names.length === n) resolve();
+    });
+  });
+  await dlg.getByTestId("export-download-all").click();
+  await all;
+  expect(names.sort()).toEqual(Array.from({ length: n }, (_, i) => `isaf-recap-recap-dynasty-league-2026-trade-results-${i + 1}of${n}.png`));
+  await expect(dlg.getByTestId("export-note")).toContainText(`Saved ${n} images to this device.`);
+  expect(requests.filter((r) => !r.startsWith("GET blob:"))).toEqual([]);
+  page.removeAllListeners("download");
+  await dlg.getByTestId("export-close").click();
+  // ---- the same image from my view and from the league view: nothing personal is in it
+  const mine = join(SHOTS, `recap_image_mine_${info.project.name}.png`);
+  const shared = join(SHOTS, `recap_image_league_view_${info.project.name}.png`);
+  dlg = await openExport(page, "overview");
+  await downloadOne(page, "export-download", mine);
+  await dlg.getByTestId("export-close").click();
+  await page.goto(`/recap?league=${DYNASTY}&view=league`);
+  await expect(page.getByTestId("recap")).toHaveAttribute("data-view", "league");
+  dlg = await openExport(page, "overview");
+  await downloadOne(page, "export-download", shared);
+  expect(readFileSync(mine).equals(readFileSync(shared)), "the image does not change with the viewer").toBe(true);
+  await dlg.getByTestId("export-close").click();
+  // ---- long names: the redraft league's 45-character team wraps and stays whole
+  await page.goto(`/recap?league=${REDRAFT}`);
+  dlg = await openExport(page, "overview");
+  expect(Number(await dlg.getAttribute("data-wrapped"))).toBeGreaterThanOrEqual(1);
+  expect(Number(await dlg.getAttribute("data-clipped"))).toBe(0);
+  await dlg.getByTestId("export-close").click();
+  // … and a name that no wrapping can hold is ellipsized, counted, and the table keeps its width
+  const monster = "Supercalifragilisticexpialidocious".repeat(4);
+  await page.route(/\/api\/recap\?/, (route) => {
+    const x = recorded(REDRAFT);
+    Object.assign(x, { you: null, story: null, roster_id: null, league_name: `The ${"Very ".repeat(30)}Long League Name` });
+    x.standings.rows[0].team_name = monster;
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(x) });
+  });
+  await page.goto(`/recap?league=${REDRAFT}&view=league`);
+  dlg = await openExport(page, "overview");
+  expect(Number(await dlg.getAttribute("data-clipped"))).toBe(1);
+  const c = await dlg.getByTestId("export-canvas").evaluate((el: HTMLCanvasElement) => ({ w: el.width, h: el.height }));
+  expect(c.w).toBe(1080);
+  expect(c.h).toBeLessThanOrEqual(1500);
+  await downloadOne(page, "export-download", join(SHOTS, `recap_image_long_names_${info.project.name}.png`));
+  await noSidewaysScroll(page);
+});
+
+test("Recap image: a section with nothing to draw offers no image and says why", async ({ page }) => {
+  await serve(page);
+  // the house dynasty fixture: Sleeper carried no player points, and no rookie draft could be graded
+  await page.goto(`/recap?league=${HOUSE_DYNASTY}&team=12`);
+  await expect(page.getByTestId("standing-row").first()).toBeVisible();
+  await expect(page.locator('[data-testid="export-none"][data-section="performance"]')).toHaveText("No image: Sleeper carried no player points for these weeks, so there are no points by position.");
+  await expect(page.locator('[data-testid="export-none"][data-section="draft"]')).toContainText("No image: ");
+  await expect(page.locator('[data-testid="export-open"][data-section="performance"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="export-open"][data-section="draft"]')).toHaveCount(0);
+  for (const s of ["overview", "transactions", "awards", "history"]) await expect(page.locator(`[data-testid="export-open"][data-section="${s}"]`)).toHaveCount(1);
+  await noSidewaysScroll(page);
+});
+
+test("Recap: a real zero is shown as zero with the next thing to do, and has no image", async ({ page }) => {
+  await serve(page);
+  await page.route(/\/api\/recap\?/, (route) => {
+    const x = recorded(REDRAFT);
+    Object.assign(x, { you: null, story: null, roster_id: null });
+    x.trades = { ...x.trades, available: false, rows: [], n: 0, n_open: 0, n_complete: 0, by_team: [], words: "No trade this season." };
+    x.waivers = { ...x.waivers, available: false, rows: [], pickups: [], moves: 0, words: "No waiver claim or free-agent add this season." };
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(x) });
+  });
+  await page.goto(`/recap?league=${REDRAFT}`);
+  await expect(page.getByTestId("tile-trades").getByTestId("stat-value")).toHaveText("0");
+  await expect(page.getByTestId("trades-words")).toContainText("No trade this season.");
+  await expect(page.getByTestId("trades-zero").locator("a")).toHaveAttribute("href", `/trades?league=${REDRAFT}`);
+  await expect(page.getByTestId("waivers-words")).toContainText("No waiver claim or free-agent add this season.");
+  await expect(page.getByTestId("waivers-zero").locator("a")).toHaveAttribute("href", `/waivers?league=${REDRAFT}`);
+  await expect(page.getByTestId("draft-pickups-zero").locator("a")).toHaveAttribute("href", `/waivers?league=${REDRAFT}`);
+  await expect(page.locator('[data-testid="export-none"][data-section="transactions"]')).toHaveText("No image: no trade was made this season.");
+  await expect(page.locator('[data-testid="export-open"][data-section="transactions"]')).toHaveCount(0);
+  await expect(page.getByTestId("export-open")).toHaveCount(5);
+  await noSidewaysScroll(page);
+});
