@@ -24061,6 +24061,103 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   lacks (606 of 609 rows map; the rest are rare); (3) a traded pick's maker is Sleeper's `picked_by`, which we
   cannot verify from the sandbox (api.sleeper.app is not reachable) — Andrew's Zach Wilson doubt stays open.
 
+## RS-1 — the Research audit build: Draft, Dynasty, Rookies, Prospects, Recap (2026-12-17; a coordinator and six agents, cloud sandbox)
+
+* **Task**: RS-1 (docs/PROJECT_PLAN.md § Iteration 39), from Andrew's upload "ISAF Research | Implementation handoff"
+  (the 2026-12-16 live audit of the five Research screens on League of Scrubs and Forever Unclean Dynasty; the file
+  is not in the repository). Plan sections touched: DY-1, DY-2, DY-3, DY-4 (the open half: owned picks), DY-5, DY-7.
+  Branch `claude/affectionate-bell-c823pr`, on top of `ac0ce21`; six worktree branches merged (rookies + prospects,
+  the foundation, recap A, dynasty, draft, recap B).
+* **What nobody has seen**: none of this has run against a live league. Sleeper's host is not reachable from the
+  sandbox, the deployed site still serves the old build, and **pick ownership (Sleeper `traded_picks`, the draft
+  order, `slot_to_roster_id`) was built on synthetic fixtures in the documented shapes only**. The audit's findings
+  were reproduced with read-only GETs of the live API where the old build shows them; the fixes are proven on
+  fixtures. The first live read of each screen after the deploy is the real acceptance.
+* **Changed routes** (every URL kept): `GET /api/draft-intel` (+ `view=compare`, `order=last`, `slot=N`; the scope
+  fields `events / included_drafts / excluded_drafts / included_picks / excluded_picks / early_picks / max_round`;
+  per manager `headline, tenure, opportunity, first_round, pick_moves, firsts_by_draft`; `first_qb_round` /
+  `first_te_round` removed; archetype `flexible` → `mix` / `limited`; `between`), `GET /api/dynasty` (+ `league_type,
+  market_reference, flavour_override, scale, sheet, history, pick_inventory`), new `GET /api/dynasty/changes` and
+  `GET /api/dynasty/capital`, `GET /api/rookies` (+ `class_year`; row `availability` and the reconciling `counts`),
+  `GET /api/prospects` (`rank / pos_rank / ranked / n_ranked` removed for `n_evaluated / grades_published` and the
+  editorial fields), `GET /api/recap` (`positions` → `starter_points`; `mvp`, `waivers`, `trades`, `superlatives`,
+  `rookie_drafts` reshaped — METRICS.md rc1.0–rc1.2; new `league_type, draft_returns, story`). Screens: `/draft`
+  (`?view=between|compare`, `?scope=franchise`, `?chart=timing`), `/dynasty` (balance sheet, pick inventory, age,
+  changes, player values, league), `/rookies` (`?class=`), `/prospects`, `/recap` (anchors, `?mine=1`, `?view=league`).
+* **New pure modules**: `src/league_lab/draft_class.py` (dc1.0: one classification, startup | rookie | redraft |
+  auction | unclassified, with basis, reason and evidence), `pick_inventory.py` (pi1.0), `manager_scout.py`,
+  `franchise_value.py`, `value_snapshots.py`; scripts `hosted_franchise.sql`, `franchise_snapshot.py`,
+  `prospects_validate.py`; the Sleeper client's read-only `traded_picks`, `draft_traded_picks`, `draft`.
+
+### The audit's "fix first" table
+
+| Finding | Status | Evidence |
+|---|---|---|
+| P0 availability (unmatched rookies counted as Available) | implemented | reproduced live; one predicate `rookie_board.availability` labels each row `free / rostered / identity_unresolved / data_unavailable`; counts reconcile on every fixture (LoS 103 + 6 + 37 = 146; dynasty 61 + 48 + 37 = 146 — 37 unresolved, not the audit's 33: four more are in the id table with no Sleeper id) |
+| P0 draft classification | implemented; one event unverified | reproduced live (draft-intel 5 rookie drafts, both 2021 events "startup"; recap 6). One classification for both routes, tested equal. The four-round 2021 event **is** a rookie draft (its 48 picks are the 2021 class; 25 of 48 still in the value file, all `draft_year` 2021): the recap's six was right. The 16-round 2021 event's picks are served by no live route — check it reads "startup" on the first live answer |
+| P0 chart scope | implemented | header, axis, denominators, aria names from the included set; redraft keeps 15 rounds, a rookie chain its own maximum plus "None" |
+| P0 metric labels | implemented | "Starter points by position" (`starter_points`), the duplicate highest-PF award retired; "DynastyProcess value", no upper bound, bars to the true maximum (Josh Allen 10,136 under "0–10,000" reproduced live) |
+| P0 MVP denominator | implemented; live starts untraceable | the old share was rostered points (bench included) over all rostered players' points (Gibbs 325.4 / 2160.7 = 15.06%; Burrow 421.85 / 3884.4 = 10.86%), not PF. New: starter points for this team ÷ this team's PF, same regular-season weeks; pinned on a fixture (249.67 / 1355.55 = 0.1842, a benched week of 26.04 excluded). Whether Gibbs started every week cannot be read from here, so 18.24% is the answer only if he did |
+| P0 trade outcomes | implemented | unpriced is "unpriced", no winner on an open deal, no dynasty prices in redraft; dynasty: immediate return, dated market value, unspent picks and unresolved assets apart; each pick opens its chain (pick_inventory) |
+| P1 prospects coverage | implemented; FCS-vs-FCS unverified | the rank-only filter is hidden until a grade is published. The old warning was half wrong: yards were never missing; touchdowns were undercounted for receivers **and** passers (the play file names one scorer per TD pass). TD rule 2 credits both; against ESPN play-by-play on the 925 games both files hold: receiving TD 2,759 vs 2,828 (old rule 1,022), passing TD 2,770 vs 2,829. Not checked: FCS-vs-FCS, lower divisions, CollegeFootballData (host not allowed) |
+
+### The feature requirements
+
+| Requirement | Status |
+|---|---|
+| Draft: profile leads with the action and its sample, the league rate for the same action, the picks | implemented |
+| Draft: dynasty opportunity counts ("QB with X of Y firsts, in X of Y years with a first") | implemented |
+| Draft: manager / franchise scope, tenure | implemented; tenure in seasons (Sleeper does not date a handover) |
+| Draft: Between my picks (order, needs, past picks at comparable cost, competition as counts) | implemented on synthetic data; a redraft scenario is the reader's choice and marked simulated |
+| Draft: manager comparison (return vs pick cost, activity, partners and their deals, complementary needs) | implemented; prior seasons Sleeper does not serve are named unavailable; no willingness estimate |
+| Dynasty: balance sheet (players + unspent picks, ranges, positional subtotals, starters / bench / taxi, coverage, ranks) | implemented; reconciles on three fixtures (house dynasty roster 12: 26,617 + 1,447–6,177 = 28,064–32,794) |
+| Dynasty: pick inventory as the default list, the price list second | implemented; future slots are unresolved in practice, so 2027 prices are ranges |
+| Dynasty: age view | implemented (the value file's own `age`); no future-price model |
+| Dynasty: dated changes and the two-date comparison | **partial**: the recorder, schema and read side are built and tested on a local Postgres 16; nothing is on Neon; a comparison needs two differing snapshots |
+| Dynasty: "Valuation format", override marked, redraft market reference, market card first in the pane | implemented; the wire field is still `flavour` (four consumers) |
+| Trade → pick → next owner → selection → lineup contribution | implemented (recap B); chains for picks traded more than three seasons back are `partial` |
+| Rookies: redraft Available with lineup change / displaced starter / drop | **partial**: from the waiver engine's best 50 moves only; others say unavailable. Next opponent: **not done** |
+| Rookies: dynasty My rookies + stashes, original selection, role | implemented; original selection and contributor / development seen only as "unavailable" on the dynasty fixture (no draft or lineup fixtures for it) |
+| Rookies: market movement since a snapshot | **blocked** on the snapshot store being live; `dynasty.movement(league)` exists and is not wired into `/api/rookies` |
+| Rookies: Hold / Watch / Explore trade | **not shipped**: no evidence supports them; the answer says so |
+| Prospects: Prospect Explorer, search, filters, position percentiles, incremental loading, half-PPR basis | implemented |
+| Prospects: editorial layer (tier, order, reason, risk, reviewed date, publication status; a refresh never overwrites) | implemented and tested on a local Postgres; **not run on Neon** |
+| Prospects: class watchlist | **partial**: on the device (`ll.prospects.watch.<class>`), not on the account |
+| Prospects: linked to owned capital | implemented on the screen through `/api/dynasty/capital`; `/api/prospects`'s own `capital` block still says unavailable |
+| Recap: section links, anchors, Back, My team | implemented |
+| Recap: redraft draft returns, steals, late-round starters, pickups by starts | implemented; no dated ADP exists, the baseline is the same round with n shown |
+| Recap: image export per section | implemented (canvas, 1080 px, paginated, no request after Download); none for the team story, pick chains or waivers |
+| Recap: shareable league view | **partial**: `?view=league` strips personal context but sits in the app shell behind sign-in |
+| Recap: rookie hit rate by class, R1 apart, the manager at the time; an unpriced pick is never 0 | implemented (rc1.2: grade withheld under 3 priced picks or a third priced, partial under two thirds — judgment, not fitted) |
+| Awards: "Most active"; performance awards only with starts | implemented; WAR not built |
+| Mobile: Research strip keeps the open tab in view, "All research" menu; manager detail with a way back | implemented |
+| Mobile: page heights | **not improved**: recap 7,470 px redraft / 9,276 px dynasty on the synthetic leagues (audit 7,480 / 9,286); the jump links are the remedy, not a shorter page |
+| State rule; a slow answer never restores the other league | implemented per screen with a delayed-response e2e both ways; the recap's retry is for the page body, not per card |
+
+* **Commands and evidence** (the merged branch, final): `uv run pytest -q` → 1921 passed, 36 skipped;
+  `cd api && LL_SKIP_PARITY=1 uv run pytest -q tests/test_dy*.py tests/test_recap_formats.py` → 128 passed, 2 skipped;
+  `uv run ruff check src app tests api` clean; `cd web && npm run lint` (244 files, 0 errors, 0 warnings) and
+  `npm run build` OK; the fixtures e2e suite (phone 390 × 844 + desktop 1300 × 900): 779 passed, 65 skipped, 0 failed (844 tests, 12.2 min) against the built `dist`; captures for both formats, phone and desktop, in `docs/handbacks/research/` (72 files, phone shots at half scale). **Not run**: the full
+  API suite (over 30 minutes here; killed once with no result), `make build` (no dbt model changed; the registry
+  test passes), anything against Neon or live Sleeper. Two `test_ii5` username tests fail without a database on
+  `ac0ce21` as well.
+* **Fixtures** (separate per format): redraft Test League `…001`, recap redraft `…101`, scout `…061`; dynasty Test
+  Dynasty `…031` (`make_dy8_fixtures.py`: a traded pick, two firsts in one trade, a pick traded twice, exercised
+  picks), recap dynasty `…201` (`make_recap_fixtures.py`), scout `…071` (`make_dy9_fixtures.py`), the house dynasty
+  league's committed recordings. Data partitions touched: none (no ingestion, no dbt model; three seed files of rows).
+* **What the owner must do**: (1) merging to main makes the nightly's `scripts/sync_to_hosted.sh` run
+  `hosted_franchise.sql` and `franchise_snapshot.py` against Neon (on by default; `LEAGUE_LAB_FRANCHISE_SNAPSHOT=0`
+  turns it off; a failure does not fail the publish) — set `LEAGUE_LAB_FRANCHISE_LEAGUES=1321941740235550720` or the
+  dynasty league may not be recorded; (2) the same nightly applies the new `prospects.board` columns and re-seeds
+  with TD rule 2 — until then the page shows the rule-1 caveat; (3) open each screen on both leagues and check the
+  16-round 2021 event, the pick inventory against Sleeper's own page, and the MVP shares.
+* **Unresolved**: `docs/ROOKIE_MODEL.md` (and `analysis/rookie_model/`) still state the disproved "touchdown catch
+  credited to the passer only" and may undercount TDs the same way; `pick_inventory.label` writes "Comets's";
+  the rookie class archive lives in the cache directory (persistence on the host unverified); "free" does not check
+  the id against Sleeper's player list; the dynasty recap's phone page is 10 px under the height its test enforces.
+* **Next**: the live check above; wire `dynasty.movement` into `/api/rookies`; the account-synced prospect
+  watchlist; the redraft rookie's next opponent; a public league view; the rookie model's TD inputs.
+
 ## The ISAF redesign, fifth slice (2026-12-16; one developer, cloud sandbox)
 
 * **What**: the support and editorial pages on the brief's rows — About (the model line, the grades as one compact

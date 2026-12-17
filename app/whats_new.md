@@ -3,6 +3,19 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 17 · the Research pages, checked against your leagues
+
+- **Numbers put right.** A rookie only shows as Available when we can confirm he is a free agent. A team's MVP share
+  is now his points as a starter out of the team's points. A trade that still has an unused pick in it has no winner
+  yet, and a pick without a price says so instead of showing zero.
+- **Draft.** Each manager's profile leads with what he has actually done, and how often, with the picks behind it.
+  New: who picks between two of your picks, and a side-by-side of every manager's drafts, moves and trade partners.
+- **Dynasty.** Your franchise on one page: player value, the picks you own, and the total, with starters, bench and
+  taxi apart. Pick ownership comes from Sleeper's trade records; tell us if a pick is wrong.
+- **Rookies and prospects.** A redraft league opens on who is available; a dynasty league on your rookies. The
+  prospect page is now an explorer you can search and filter. Our own grades are still to come.
+- **Recap.** Sections you can jump between, a filter for your team, and a picture of any section to share.
+
 ## Dec 16 (night) · open a prospect, watch his tape
 
 - **Tap a prospect on our board** to open him: his picture, our note, the season's numbers, and a link to his ESPN

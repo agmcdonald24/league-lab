@@ -2,6 +2,36 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-17 — RS-1: the Research audit build (Draft, Dynasty, Rookies, Prospects, Recap)
+
+From Andrew's audit handoff of the five Research screens. The requirement-by-requirement status, the evidence and
+what has not been seen live are in `docs/STATUS.md` § "RS-1"; the definitions in `docs/METRICS.md` and `docs/DYNASTY.md`.
+
+- **Corrections**: only confirmed free agents are Available on Rookies (one labelled predicate; the counts
+  reconcile); one draft classification for Draft and Recap (`draft_class.py`; an unclassified draft is never
+  counted); the Draft chart's header, axis and denominators follow the included drafts; "Starter points by position"
+  replaces "Positional WAR" (`positions` → `starter_points`) and the duplicate highest-PF award is gone; the MVP
+  share is starter points for the team over the team's points for in the same weeks; an open trade has no winner and
+  an unpriced pick is unpriced; "DynastyProcess value" with no upper bound; prospects' touchdown passes are credited
+  to the passer and the receiver (TD rule 2, checked against ESPN play-by-play on 925 games); a rookie the value
+  list does not price is left out of the rookie grades, never counted as 0 (rc1.2).
+- **Draft**: profiles lead with the observed action and its sample; opportunity counts in dynasty; manager /
+  franchise scope; Between my picks (`?view=between`); the manager comparison (`?view=compare`); the Research strip
+  keeps the open tab in view with an "All research" menu.
+- **Dynasty**: the balance sheet (players + unspent picks at one date and format, ranges for unconfirmed slots),
+  the pick inventory (Sleeper `traded_picks`; `pick_inventory.py`), the age view, value snapshots
+  (`franchise.snapshots`, `scripts/hosted_franchise.sql`, `scripts/franchise_snapshot.py`, run by the nightly's
+  sync) with `GET /api/dynasty/changes`; a redraft league sees a market reference.
+- **Rookies and Prospects**: redraft defaults to Available with the waiver engine's lineup change where it has one;
+  dynasty to My rookies and stashes; the class is explicit (`?class=`). "Prospect Explorer": search, filters,
+  position percentiles, incremental loading, the editorial columns (`review_status`, tier order, reason, risk,
+  reviewed date) that a refresh never overwrites.
+- **Recap**: full-width sections with anchors (Overview, Performance, Draft, Transactions, Awards, History), My
+  team, a league view, the redraft draft returns, pick chains on trades, "Most active", a PNG per section drawn on a
+  canvas (no request is made by Download).
+- **Not seen live**: pick ownership and everything built on it ran on synthetic fixtures only; nothing new is on
+  Neon until the first nightly after the merge.
+
 ## 2026-12-16 (night) — DY-7b: a prospect opens; his highlight tape from YouTube
 
 - **A tap on a prospect opens him** (Andrew: "I would like to be able to click and open these players … pull like

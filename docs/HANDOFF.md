@@ -6,6 +6,22 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **RS-1, the Research audit build, is in** (2026-12-17; `docs/STATUS.md` § "RS-1" has the requirement-by-requirement
+  table): the five Research screens against Andrew's audit handoff. One draft classification for Draft and Recap
+  (`draft_class.py`), owned picks and pick chains (`pick_inventory.py`), Draft's profiles / Between my picks / manager
+  comparison (`manager_scout.py`), Dynasty's balance sheet, pick inventory, age view and value snapshots
+  (`franchise_value.py`, `value_snapshots.py`), Rookies' one availability predicate and format-aware views, the
+  Prospect Explorer with TD rule 2 and the editorial columns, and the Recap's corrected numbers (starter points, the
+  MVP share, open trades, unpriced never 0), full-width sections, anchors and image export. **The traps**: nothing
+  here has run on a live league — pick ownership is synthetic-fixture-tested only, so check it against Sleeper's own
+  page first; merging to main makes the nightly write `franchise.snapshots` on Neon (on by default; set
+  `LEAGUE_LAB_FRANCHISE_LEAGUES` to the dynasty league id) and alter + re-seed `prospects.board`; the API tests
+  re-record `web/fixtures/*.json` with timing noise and some e2e specs write `docs/handbacks/` (`git checkout --` both
+  before a commit); the sandbox's Chromium is not the build Playwright 1.56 expects (point
+  `PLAYWRIGHT_BROWSERS_PATH` at a directory of symlinks; never `playwright install`); the full API suite takes over
+  30 minutes — run `tests/test_dy*.py tests/test_recap_formats.py`. Open: the rookies' market movement (function
+  built, not wired), the account-synced prospect watchlist, a public league view, the redraft rookie's next
+  opponent, `docs/ROOKIE_MODEL.md`'s disproved touchdown claim.
 * **The ISAF redesign's fifth slice is in** (2026-12-16): About (the model line, the grades table, graded first),
   the blog and its articles (the reading position survives the drawer), Account (returning sign-in apart from
   creating, what syncs) and Watchlist (why sign in, one passkey CTA that comes back) — `docs/STATUS.md` § "fifth
