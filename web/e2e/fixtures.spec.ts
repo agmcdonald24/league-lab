@@ -5,7 +5,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DYNASTY, FIXTURE_PASSWORD, SCRUBS, serveFixtures, TEST_LEAGUE } from "./fixtures";
+import { DYNASTY, FIXTURE_PASSWORD, SCRUBS, serveFixtures, TEST_DYNASTY, TEST_LEAGUE } from "./fixtures";
 
 // ---- IX-3 round 2 (Wave I-X): under 900 px the Stats filters fold behind one "Filters" button — a phone test opens it
 // before it uses a folded control (a no-op on a desktop, or when it is open)
@@ -498,6 +498,37 @@ test("Draft: the answer first, a mix bar and a profile per manager, the timing d
   if (isMobile) await noSidewaysScroll(page);
 });
 // ---- end DY-1
+
+// ---- the shared draft classification (src/league_lab/draft_class.py) on the Test Dynasty league (synthetic: a 10-round
+// startup and a 3-round rookie draft in its first year, then two rookie drafts; web/fixtures/draft-intel_<league>.json,
+// recorded by api/tests/test_dy8.py): the header, the mix's head, the timing axis and the tiles all speak of the
+// three rookie drafts that are counted — the axis ends at round 3 and "None", never at the startup's round 10
+test("Draft (dynasty): the header, the axis and the denominators agree with the drafts that are counted", async ({ page, isMobile }, info) => {
+  await page.goto(`/draft?league=${TEST_DYNASTY}&team=1`);
+  const answer = page.getByTestId("draft-answer");
+  await expect(answer).toContainText("3 rookie drafts (2024–2026), 54 picks counted of 114 across 4 draft events; 1 listed, not counted.");
+  await expect(answer).toContainText("Rounds 1–2 show how managers build their teams");
+  await expect(page.getByTestId("tile-drafts").getByTestId("stat-value")).toHaveText("3");
+  await expect(page.getByTestId("tile-drafts")).toContainText("of 4 draft events");
+  await expect(page.getByTestId("tile-picks").getByTestId("stat-value")).toHaveText("54");
+  await expect(page.getByTestId("tile-picks")).toContainText("60 left out · 36 early");
+  await expect(page.getByTestId("draft-basis")).toContainText("Rookie-draft picks in rounds 1–2");
+  await expect(page.getByTestId("mix-head")).toHaveText("Rounds 1–2 picks"); // the chart's own head: the same rounds as the header
+  await expect(page.getByTestId("axis-round")).toHaveCount(3); // the rookie drafts' three rounds …
+  await expect(page.getByTestId("axis-none")).toHaveText("None"); // … and the "None" column, not the startup's ten
+  await expect(page.getByTestId("draft-not-counted")).toHaveText("Listed, not counted: 2024 startup draft (10 rounds, 60 picks).");
+  await expect(page.getByTestId("draft-league-mix")).toContainText("36 picks");
+  await expect(page.getByTestId("mix-row")).toHaveCount(6);
+  await expect(page.getByTestId("mix-row").first()).toHaveAttribute("aria-label", /of rounds 1 to 2; first quarterback 2024: /);
+  if (!isMobile) await expect(page.getByTestId("dot-qb")).toHaveCount(18); // one per manager per counted draft: 6 × 3
+  await noSidewaysScroll(page);
+  await shot(page, "draft-dynasty", info.project.name);
+  // the redraft chain keeps its real fifteen rounds and its rounds 1–5
+  await page.goto(`/draft?league=${TEST_LEAGUE}&team=3`);
+  await expect(page.getByTestId("mix-head")).toHaveText("Rounds 1–5 picks");
+  await expect(page.getByTestId("axis-round")).toHaveCount(15);
+  await expect(page.getByTestId("tile-picks").getByTestId("stat-value")).toHaveText("450");
+});
 
 // ---- DY-3 (Iteration 39): the Dynasty screen on the recorded answers (web/fixtures/dynasty_<league>.json: the Test
 // League in one QB with team 3, the house dynasty league in superflex with team 12)

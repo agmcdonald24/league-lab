@@ -36,16 +36,19 @@
   const gone = $derived((d?.managers ?? []).filter((m) => !m.in_league_now));
   const seasons = $derived(d?.seasons ?? []);
   const span = $derived(seasons.length > 1 ? `${seasons[0]}–${seasons[seasons.length - 1]}` : seasons.length === 1 ? String(seasons[0]) : "");
-  const rounds = $derived(Math.max(1, ...(d?.drafts ?? []).map((x) => x.rounds)));
+  // the timing axis ends at the last round of the drafts that are counted (a redraft keeps its real rounds; a dynasty
+  // chain shows its rookie drafts' rounds, never the startup's), with a "None" column after it
+  const rounds = $derived(d?.max_round ?? Math.max(1, ...(d?.drafts ?? []).filter((x) => x.counted).map((x) => x.rounds)));
+  const excluded = $derived(d?.excluded_drafts ?? []);
+  const KIND_WORD: Record<string, string> = { startup: "startup draft", rookie: "rookie draft", redraft: "draft", auction: "auction", unclassified: "unclassified draft" };
   const earlyTo = $derived(d?.early_rounds ?? 5);
   const clear = $derived(managers.filter((m) => m.archetype.key !== "flexible").length);
   const kinds = $derived.by(() => {
-    const ks = new Set((d?.drafts ?? []).map((x) => x.kind));
-    const word: Record<string, string> = { startup: "startup draft", rookie: "rookie draft", redraft: "draft", auction: "auction" };
-    return [...ks].map((k) => word[k] ?? k);
+    const ks = new Set((d?.drafts ?? []).filter((x) => x.counted).map((x) => x.kind));
+    return [...ks].map((k) => KIND_WORD[k] ?? k);
   });
   const picksLine = $derived.by(() => {
-    const ds = d?.drafts ?? [];
+    const ds = (d?.drafts ?? []).filter((x) => x.counted);
     if (!ds.length) return "";
     const same = ds.every((x) => x.rounds === ds[0].rounds && x.teams === ds[0].teams);
     return same && ds[0].teams ? `${ds[0].rounds} rounds × ${ds[0].teams} managers × ${ds.length} draft${ds.length === 1 ? "" : "s"}` : `${ds.length} draft${ds.length === 1 ? "" : "s"}, keepers left out`;
@@ -89,7 +92,9 @@
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="draft-answer"
-          >{d.basis === "rookie" ? `${d.counted_drafts} rookie draft${d.counted_drafts === 1 ? "" : "s"}` : `${seasons.length} ${kinds.length === 1 ? kinds[0] : "draft"}${seasons.length === 1 ? "" : "s"}`}{span ? ` (${span})` : ""}, {d.total_picks} picks{d.basis === "rookie" ? " in all; the startup draft is listed, not counted" : ""}. {clear} of {managers.length} managers
+          >{d.basis === "rookie" ? `${d.included_drafts} rookie draft${d.included_drafts === 1 ? "" : "s"}` : `${d.included_drafts} ${kinds.length === 1 ? kinds[0] : "draft"}${d.included_drafts === 1 ? "" : "s"}`}{span ? ` (${span})` : ""}, {d.included_picks} picks{excluded.length
+            ? ` counted of ${d.total_picks} across ${d.events} draft events; ${excluded.length} listed, not counted`
+            : ""}. {clear} of {managers.length} managers
           {clear === 1 ? "has" : "have"} a clear tendency; {d.returning?.n} of {d.returning?.of} drafted in every season shown. Rounds 1–{earlyTo} show how managers build their teams: pick a row to see the picks behind
           it.</span
         >
@@ -112,8 +117,8 @@
     <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="draft-tiles">
-      <StatTile label={d.basis === "rookie" ? "Rookie drafts read" : "Historical drafts"} value={d.counted_drafts ?? seasons.length} caption={seasons.join(", ")} testid="tile-drafts" />
-      <StatTile label="Total picks" value={d.total_picks?.toLocaleString()} caption={picksLine} testid="tile-picks" />
+      <StatTile label={d.basis === "rookie" ? "Rookie drafts read" : "Historical drafts"} value={d.included_drafts ?? seasons.length} caption={excluded.length ? `of ${d.events} draft events · ${seasons.join(", ")}` : seasons.join(", ")} testid="tile-drafts" />
+      <StatTile label={excluded.length ? "Picks counted" : "Total picks"} value={d.included_picks?.toLocaleString()} caption={excluded.length ? `${d.excluded_picks?.toLocaleString()} left out · ${d.early_picks?.toLocaleString()} early` : picksLine} testid="tile-picks" />
       <StatTile label="Returning managers" value="{d.returning?.n} / {d.returning?.of}" caption="drafted in every season shown" testid="tile-returning" />
       <StatTile label="Scoring" value={d.scoring_label ?? "—"} size="sm" caption={d.league_type === "dynasty" ? "dynasty league" : d.league_type === "keeper" ? "keeper league" : "redraft league"} testid="tile-scoring" />
     </div>
@@ -144,7 +149,7 @@
           </div>
         </div>
         <div class="mt-3">
-          <DraftRows rows={chartRows} order={ORDER} {rounds} selected={sel?.user_id ?? null} onselect={(k) => (picked = k)} show={chart} />
+          <DraftRows rows={chartRows} order={ORDER} {rounds} early={earlyTo} selected={sel?.user_id ?? null} onselect={(k) => (picked = k)} show={chart} />
         </div>
         <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2" data-testid="draft-league-line">
           <span class="font-semibold text-ink">League</span>
@@ -154,8 +159,10 @@
             {/if}
           {/each}
         </p>
-        {#if (d.drafts ?? []).some((x) => !x.counted)}
-          <p class="mt-1 text-xs text-ink-3" data-testid="draft-not-counted">Listed, not counted: {(d.drafts ?? []).filter((x) => !x.counted).map((x) => `${x.season} ${x.kind} draft (${x.rounds} rounds)`).join("; ")}.</p>
+        {#if excluded.length}
+          <p class="mt-1 text-xs text-ink-3" data-testid="draft-not-counted">
+            Listed, not counted: {excluded.map((x) => `${x.season} ${KIND_WORD[x.kind] ?? x.kind} (${x.rounds} rounds, ${x.picks} picks)${x.kind === "unclassified" && x.kind_reason ? `: ${x.kind_reason}` : ""}`).join("; ")}{excluded.some((x) => x.kind === "unclassified") ? "" : "."}
+          </p>
         {/if}
       </Card>
 
@@ -224,7 +231,7 @@
           </ul>
         </Card>
         <Card title="League early-round mix" testid="draft-league-mix">
-          <Donut parts={leagueParts} head="All managers" sub="{d.league_early_total} picks" />
+          <Donut parts={leagueParts} head="All managers" sub="{d.early_picks ?? d.league_early_total} picks" />
           <p class="mt-3 text-xs text-ink-3">Rounds 1–{earlyTo} of {d.basis === "rookie" ? "every rookie draft" : "every draft shown"}{d.kept ? `; ${d.kept} keeper slot${d.kept === 1 ? "" : "s"} left out` : ""}.</p>
         </Card>
       </div>

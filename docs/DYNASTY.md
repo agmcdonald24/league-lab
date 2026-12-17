@@ -259,6 +259,68 @@ are in `src/league_lab/draft_intel.py` and are counts, not projections:
 What it does not do: no projections, no ADP, no "value" of a pick, no auction prices beyond listing the draft as an
 auction. The numbers are checkable against Sleeper's draft board.
 
+### Draft classification — one rule for every screen (dc1.0, 2026-12-17)
+
+Draft intelligence and the recap used to decide what a draft was by two different rules (the audit of 2026-12-16:
+five rookie drafts on one screen, six on the other, and the dynasty league's two 2021 events both called startups).
+Both now read `src/league_lab/draft_class.py` — `classify_chain(seasons)` gives every draft of the chain a kind
+(`startup | rookie | redraft | auction | unclassified`), the evidence, and one sentence of reason:
+
+* the strongest evidence that settles it wins, in this order: Sleeper's draft type (auction) → the league type
+  (a redraft league redrafts) → the draft's `player_type` setting when Sleeper sends one (assumed from the draft
+  room's options; no recorded payload carries it) → **the picks themselves** → the draft's own name ("rookie",
+  "startup"; not the league's name) → where the draft sits in the league's life;
+* **the picks**: the share of picks whose player was a rookie that season — by the caller's NFL-draft-year lookup by
+  id (the API passes DynastyProcess's `draft_year`), else the pick's `metadata.years_exp`, read both as written at
+  the pick (a rookie reads 0) and as of today (a rookie of season S reads newest season − S), because which of the
+  two Sleeper serves is not established. 80% or more: a rookie draft. 50% or fewer: a draft of veterans (the startup
+  in a dynasty league, a redraft in a keeper league). Between: unclassified. The picks count as evidence only when a
+  quarter of them, and at least four, can be read;
+* **never from length alone**: a short second draft in a league's first season is a rookie draft only if its picks,
+  its setting or its name say so; otherwise it is `unclassified`, listed with the reason and counted nowhere;
+* a later season's draft of a dynasty league with no readable picks is a rookie draft by structure (rosters carry
+  over) unless it is long enough to refill the starting lineup, which is left unclassified.
+
+`/api/draft-intel` says its scope separately — `events`, `included_drafts`, `excluded_drafts` (each with a reason),
+`total_picks = included_picks + excluded_picks`, `early_picks` (the position mix's denominator), `max_round` (the
+timing axis: the included drafts' last round; the screen adds a "None" column), `early_rounds`, `scope_words` — and
+every draft carries `kind_basis`, `kind_reason`, `kind_evidence`. `/api/recap` `rookie_drafts` carries
+`n_rookie_drafts` and `unclassified`.
+
+**The dynasty league's 2021 events, checked 2026-12-17 against the live answers** (Sleeper's host is not reachable
+from the build machine, so the picks' own metadata was not seen): the four-round event's 48 selections are the 2021
+NFL rookie class (Najee Harris, Kyle Pitts, Trevor Lawrence … Amon-Ra St. Brown at pick 21); 25 of the 48 are still
+in the value file and every one of the 25 has `draft_year` 2021. It was a rookie draft held in the league's first
+year, beside the 16-round startup — so the chain has six rookie drafts, as the recap counted, and draft intelligence
+was the screen that was wrong. The picks of the 16-round event are not exposed by any live answer; it classifies as
+the startup if its readable picks are mostly not 2021 rookies, which the first live answer after the deploy shows.
+
+### Pick inventory — who holds which pick (pi1.0, 2026-12-17)
+
+`src/league_lab/pick_inventory.py`, pure, on Sleeper's traded picks (`/league/<id>/traded_picks`: `roster_id` = the
+original owner, `owner_id` = who holds it, `previous_owner_id` = where it last came from), the drafts and their
+picks. **Never seen against live Sleeper data**: the shapes are the documentation's (docs.sleeper.com) and the tests
+run on a synthetic league (`api/tests/fixtures/make_dy8_fixtures.py`, the Test Dynasty league `9000000000000000031`);
+only the trades' `draft_picks` rows match a recorded real payload.
+
+* a pick is `(season, round, original roster)` — two firsts in one trade are two picks, labelled by the team each
+  came from; a pick traded twice is one pick with a chain of owners (`pick_chains`: the trades read, the owners in
+  order, `history: partial` with the gaps named when a trade was not read);
+* `inventory`: every unspent pick from the first season whose draft has not been held through the last season a
+  traded pick names (at least next season), `draft_rounds` rounds a season; the number of rounds is never assumed
+  (`rounds_unknown`). An exercised pick — a selection exists — is in `exercised`, never in `picks`;
+* a slot only when the draft object carries an order (`slot_status: confirmed`, else `unresolved`): no slot from
+  standings, no lottery guess;
+* `draft_order` / `between`: every pick of a draft in order with its owner after trades, and the selections between
+  two consecutive picks of one roster (repeats listed twice; back-to-back picks: none; no order: `unsettled`; a
+  hypothetical order passed by the caller: every pick marked `simulated`);
+* `price`: the value file's own pick rows — the exact slot, the slot's third of the round, the round's lowest and
+  highest value when the slot is not confirmed (no midpoint), the round as a whole, or `unpriced`. Never 0.
+
+`GET /api/dynasty` carries it as `pick_inventory` (`available`, `picks`, `rosters` with a `value_min`–`value_max`
+subtotal over the priced picks and the unpriced count beside it, `coverage`), next to `picks`, which stays the
+source's price list.
+
 ## 7. The design direction
 
 The draft mock is dense, dark, chart-first: tiles, a stacked bar per manager, a dot plot, chips, two donuts, a

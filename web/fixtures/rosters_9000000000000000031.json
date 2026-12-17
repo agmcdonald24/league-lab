@@ -1,0 +1,32 @@
+[
+ {
+  "roster_id": 1,
+  "team_name": "Aces",
+  "manager_name": "Owner 1"
+ },
+ {
+  "roster_id": 2,
+  "team_name": "Badgers",
+  "manager_name": "Owner 2"
+ },
+ {
+  "roster_id": 3,
+  "team_name": "Comets",
+  "manager_name": "Owner 3"
+ },
+ {
+  "roster_id": 4,
+  "team_name": "Dynamo",
+  "manager_name": "Owner 4"
+ },
+ {
+  "roster_id": 5,
+  "team_name": "Eagles",
+  "manager_name": "Owner 5"
+ },
+ {
+  "roster_id": 6,
+  "team_name": "Falcons",
+  "manager_name": "Owner 6"
+ }
+]

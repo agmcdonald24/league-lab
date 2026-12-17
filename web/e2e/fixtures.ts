@@ -10,6 +10,7 @@ export const FIXTURE_PASSWORD = "fixture-beta";
 export const DYNASTY = "1321941740235550720";
 export const SCRUBS = "1389709692405551104";
 export const TEST_LEAGUE = "9000000000000000001";
+export const TEST_DYNASTY = "9000000000000000031"; // synthetic: a mixed startup + rookie first year, traded picks (api/tests/fixtures/make_dy8_fixtures.py)
 
 export interface FixtureApi {
   calls: string[]; // every /api path + query asked, in order

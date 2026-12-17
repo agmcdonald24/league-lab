@@ -3321,9 +3321,23 @@ export interface DraftRecord {
   teams: number | null;
   picks: number; // keepers left out
   keepers: number;
-  kind: "startup" | "rookie" | "redraft" | "auction";
+  kind: DraftKind; // the one shared classification (src/league_lab/draft_class.py): the recap's rookie-draft grades read it too
   early_rounds: number; // rounds 1–5, or every round of a shorter draft; a rookie draft: its first half
   counted: boolean; // ---- DY-4: in the tendencies (a startup draft in a chain with rookie drafts is listed, not counted)
+  kind_basis?: "draft_type" | "league_type" | "setting" | "picks" | "name" | "structure" | "none"; // the evidence that settled it
+  kind_reason?: string; // one sentence: why this kind (or why it could not be classified)
+  kind_evidence?: Record<string, unknown>; // rounds, rookie share of the picks, first season, … (draft_class.classify_draft)
+  excluded_reason?: string | null; // null when counted
+}
+export type DraftKind = "startup" | "rookie" | "redraft" | "auction" | "unclassified";
+export interface DraftExcluded {
+  draft_id: string;
+  season: number;
+  kind: DraftKind;
+  rounds: number;
+  picks: number;
+  reason: string | null; // why it is listed and not counted
+  kind_reason?: string;
 }
 export interface DraftManager {
   user_id: string;
@@ -3370,6 +3384,17 @@ export interface DraftIntel {
   basis?: "all" | "rookie"; // ---- DY-4: which drafts the tendencies are read from
   basis_words?: string;
   counted_drafts?: number;
+  // ---- the scope, said separately: the header, the axis and every denominator read these, never the whole chain
+  events?: number; // every draft listed
+  included_drafts?: number;
+  excluded_drafts?: DraftExcluded[];
+  included_picks?: number; // total_picks = included_picks + excluded_picks (keepers in neither)
+  excluded_picks?: number;
+  early_picks?: number; // the position mix's denominator (= league_early_total)
+  max_round?: number | null; // the most rounds of an included draft: the timing axis (the screen adds a "None" column)
+  rookie_drafts?: number; // the same number the recap grades
+  unclassified_drafts?: number;
+  scope_words?: string;
   league_early?: Record<DraftPosition, number>;
   league_early_total?: number;
   league_mix?: Record<DraftPosition, number | null>;
@@ -3443,6 +3468,65 @@ export interface DynastySource {
   scrape_date: string | null;
   date_words: string | null;
 }
+// ---- the pick inventory (api dynasty.pick_inventory; the rules in src/league_lab/pick_inventory.py): who holds which
+// unspent pick, keyed by (season, round, original roster). Shapes from Sleeper's documentation, tested on synthetic
+// fixtures only. `picks` on the answer stays the source's price list; this is ownership.
+export interface PickPrice {
+  status: "exact" | "tier" | "range" | "round" | "unpriced";
+  value: number | null; // exact / tier / round only; a range has no single value, an unpriced pick none — never 0
+  min: number | null;
+  max: number | null;
+  labels: string[]; // the source's rows read ("2027 Early 1st")
+  flavour: DynastyFlavour;
+}
+export interface OwnedPick {
+  key: string; // "2027-1-3": season, round, original roster
+  season: number;
+  round: number;
+  original_roster_id: number;
+  owner_roster_id: number;
+  previous_owner_roster_id: number | null;
+  traded: boolean; // held by another team than the original
+  slot: number | null; // only when the draft object carries an order
+  slot_status: "confirmed" | "unresolved";
+  pick_no: number | null;
+  draft_id: string | null;
+  draft_status: string | null;
+  status: "unspent";
+  label: string; // "2027 1st (Comets's)"
+  original_team: string | null;
+  owner_team: string | null;
+  price: PickPrice;
+  yours: boolean;
+}
+export interface PickRoster {
+  roster_id: number;
+  team_name: string | null;
+  n: number;
+  own: number;
+  acquired: number;
+  traded_away: number;
+  priced: number;
+  unpriced: number;
+  value_min: number | null; // over the priced picks only; null when none is priced
+  value_max: number | null;
+  complete: boolean; // no unpriced pick
+  keys: string[];
+}
+export interface PickInventory {
+  available: boolean;
+  reason?: "provider" | "reference" | "unread" | "rounds_unknown" | "no_league" | null;
+  words?: string | null;
+  seasons?: number[];
+  rounds?: number;
+  rounds_source?: "given" | "league_settings" | "last_rookie_draft";
+  first_unspent_season?: number;
+  flavour?: DynastyFlavour;
+  picks: OwnedPick[];
+  rosters: PickRoster[];
+  coverage?: { traded_rows: number; traded_rows_spent: number; traded_rows_unknown_roster: number; slots: Record<string, "confirmed" | "unresolved">; priced?: number; unpriced?: number; exercised_read?: number };
+  price_words?: Record<PickPrice["status"], string>;
+}
 export interface Dynasty {
   available: boolean;
   reason?: "no_values";
@@ -3462,6 +3546,7 @@ export interface Dynasty {
   unmapped?: number;
   source: DynastySource;
   you?: (DynastyRoster & { of: number; players: DynastyRow[] }) | null;
+  pick_inventory?: PickInventory; // who holds which unspent pick (Sleeper leagues); `picks` above is the price list
 }
 export interface PlayerCard {
   dynasty?: (DynastyRow & { league_flavour: DynastyFlavour; flavour: DynastyFlavour; words: string; source: DynastySource }) | null;
@@ -3833,6 +3918,8 @@ export interface RecapFranchise {
   grade: "A" | "B" | "C" | "D" | "F";
 }
 export interface RecapRookieDrafts extends RecapSection {
+  n_rookie_drafts?: number; // the chain's rookie drafts by the shared classification (= draft intelligence's rookie_drafts)
+  unclassified?: { draft_id: string; season: number; rounds: number | null; reason: string }[]; // not graded, with the reason
   lens?: "value" | "points";
   lens_words?: string;
   drafts: RecapDraft[];

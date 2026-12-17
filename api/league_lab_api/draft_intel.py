@@ -25,6 +25,7 @@ import time
 from fastapi import APIRouter, Response
 from league_lab import anyleague as A
 from league_lab import draft_intel as DI
+from league_lab import dynasty_values as DV
 from league_lab import memo, platforms
 
 from . import decisions as D
@@ -43,6 +44,20 @@ def _key(league: str) -> str:
     return str(league).strip().lower()
 
 
+def rookie_season_lookup():
+    """A Sleeper id → the player's NFL draft year (DynastyProcess's ``draft_year``, reached by id), or None without the
+    value file: ``draft_class``'s lookup, the same one for this route and the recap so both classify alike. It knows
+    only the players the market still lists; a pick it does not know falls back to the pick's own ``years_exp``."""
+    t = DV.table()
+    if not t.players:
+        return None
+
+    def rookie_season_of(sid: str) -> int | None:
+        p = t.for_sleeper(sid)
+        return None if p is None else p.draft_year
+    return rookie_season_of
+
+
 def answer(league: str, team: int | None = None) -> dict:
     """The route's body (also the e2e recording's source)."""
     provider = platforms.provider_of(league)
@@ -59,7 +74,7 @@ def answer(league: str, team: int | None = None) -> dict:
             hit = {"league_id": str(league), "league_name": seasons[0]["league"].get("name"), "available": False,
                    "reason": "no_draft", "words": NO_DRAFT_WORDS}
         else:
-            hit = {"available": True, **DI.build(seasons, scoring_label=A.scoring_label)}
+            hit = {"available": True, **DI.build(seasons, scoring_label=A.scoring_label, rookie_season_of=rookie_season_lookup())}
             hit["on_demand"] = {"seasons_fetched": len(seasons), "seconds": round(time.perf_counter() - t0, 3)}
         _cache.put(key, hit)
     if not hit.get("available"):

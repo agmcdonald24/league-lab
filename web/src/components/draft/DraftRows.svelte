@@ -23,6 +23,7 @@
     rows,
     order = ["RB", "WR", "QB", "TE", "other"],
     rounds,
+    early = Math.min(rounds, 5),
     selected,
     onselect,
     show = "mix",
@@ -30,7 +31,8 @@
   }: {
     rows: DraftRow[];
     order?: DraftPosition[];
-    rounds: number;
+    rounds: number; // the timing axis: the last round of the drafts counted (the "None" column comes after it)
+    early?: number; // the early rounds the mix counts (the answer's early_rounds)
     selected: string | null;
     onselect: (key: string) => void;
     show?: "mix" | "timing"; // under 1024 px: the one chart shown (from 1024 px both are, whatever this says)
@@ -58,10 +60,12 @@
   <!-- the header row: what the mix counts, the round axis -->
   <div class="ll-drow grid items-end gap-x-3 pb-1 text-ink-3" aria-hidden="true">
     <span></span>
-    <span class="ll-label ll-dmix">Rounds 1–{Math.min(rounds, 5)} picks</span>
+    <span class="ll-label ll-dmix" data-testid="mix-head">{early === 1 ? "Round 1" : `Rounds 1–${early}`} picks</span>
     <span class="ll-dtiming relative block h-4">
       {#each Array.from({ length: cols }, (_, i) => i + 1) as c (c)}
-        <span class="absolute top-0 -translate-x-1/2 text-[11px] leading-4 tabular-nums" style="left:{x(c > rounds ? null : c)}%" title={c > rounds ? "no pick at the position that draft" : `round ${c}`}>{c > rounds ? "—" : c}</span>
+        <span class="absolute top-0 -translate-x-1/2 text-[11px] leading-4 tabular-nums" style="left:{x(c > rounds ? null : c)}%" title={c > rounds ? "None: no pick at the position that draft" : `round ${c}`} data-testid={c > rounds ? "axis-none" : "axis-round"}
+          >{c > rounds ? (rounds <= 8 ? "None" : "—") : c}</span
+        >
       {/each}
     </span>
   </div>
@@ -71,7 +75,7 @@
         type="button"
         class="ll-drow grid w-full items-center gap-x-3 py-1 text-left transition-colors hover:bg-raised/60 {selected === r.key ? 'bg-accent-soft' : ''}"
         aria-pressed={selected === r.key}
-        aria-label="{r.name}{r.you ? ' (you)' : ''}: {words(r) || 'no early picks'}; {timingWords(r)}"
+        aria-label="{r.name}{r.you ? ' (you)' : ''}: {words(r) ? `${words(r)} in ${r.total} pick${r.total === 1 ? '' : 's'} of ${early === 1 ? 'round 1' : `rounds 1 to ${early}`}` : 'no early picks'}; {timingWords(r)}"
         onclick={() => onselect(r.key)}
         data-testid="mix-row"
         data-you={r.you || undefined}
