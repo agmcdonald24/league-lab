@@ -34,7 +34,7 @@ jobs:
   ingest:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,7 +61,7 @@ jobs:
       - name: Film scan (automated)
         id: scan
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 60
         env:
           LEAGUE_LAB_HOSTED_ADMIN_URL: ${{ secrets.LEAGUE_LAB_HOSTED_ADMIN_URL }}
           LEAGUE_LAB_YOUTUBE_API_KEY: ${{ secrets.LEAGUE_LAB_YOUTUBE_API_KEY }}
@@ -73,7 +73,7 @@ jobs:
           case "$LEAGUE_LAB_FILM_SEARCH_UNITS" in ''|*[!0-9]*) echo "search_units must be a number"; exit 1;; esac
           mkdir -p logs
           set -o pipefail
-          uv run python scripts/film_scan.py --max-units "$FILM_MAX_UNITS" \
+          uv run python -u scripts/film_scan.py --max-units "$FILM_MAX_UNITS" \
             --stats-json logs/film_scan.json 2>&1 | tee logs/film_scan.log
 
       - name: Production counts (scripts/film_report.py, read-only)
