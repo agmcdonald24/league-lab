@@ -1089,6 +1089,16 @@ ASSET_CACHE = "public, max-age=31536000, immutable"     # vite's hashed file nam
 SHELL_CACHE = "no-cache"                                # index.html, sw.js, manifest: revalidate every load
 
 
+# ---- SEO-1: the public discovery layer (league_lab_api/public; docs/SEO.md): robots.txt, llms.txt, the IndexNow key
+# file, /api/public/page and /api/public/status — ahead of the /api catch-all and the web app's catch-all below
+from . import public as _public_pkg  # noqa: E402,F401 - the block stays self-contained
+from .public import routes as public_routes  # noqa: E402
+
+app.include_router(public_routes.router)
+public_routes.install(app)
+# ---- end SEO-1
+
+
 @app.api_route("/api/{rest:path}", methods=["GET", "POST"], include_in_schema=False)
 def api_404(rest: str):
     raise HTTPException(status_code=404, detail=f"no endpoint /api/{rest}")
@@ -1109,6 +1119,13 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
             raise HTTPException(status_code=404)
         if path.startswith("blog/img/"):            # ---- IN-1: a picture the blog's route did not serve is missing
             raise HTTPException(status_code=404)
+    # ---- SEO-1: a public page (dynasty, prospects, NFL players, research) is rendered into the shell — its head and
+    # its content, before any JavaScript (public/routes.respond); a family's path with nothing there is a 404
+    shaped_public = public_routes.respond(index, path, request.query_params, request.headers.get("host"),
+                                          request.headers.get("user-agent"))
+    if shaped_public is not None:
+        return HTMLResponse(shaped_public[0], status_code=shaped_public[1], headers=shaped_public[2])
+    # ---- end SEO-1
     # ---- IO-2 (Wave I-O): a League link (/league?league=<key>) previews the league's power rankings — from what is
     # cached or stored only (outlook.shell; a private league, nothing kept → the default card below)
     if path.strip("/") == "league" and request.query_params.get("league"):
@@ -1144,6 +1161,11 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
     # ---- end IN-1
     if league_q:                                                                       # ---- IP-5
         return HTMLResponse(player_share.noindex(player_share._index_text(index)), headers={"Cache-Control": SHELL_CACHE, **robots})
+    # ---- SEO-1: a path the web app does not know answers 404 (the shell, noindex), never a soft 200
+    if public_routes.unknown(path):
+        return HTMLResponse(public_routes.noindex_shell(player_share._index_text(index)), status_code=404,
+                            headers={"Cache-Control": SHELL_CACHE, "X-Robots-Tag": "noindex"})
+    # ---- end SEO-1
     return FileResponse(index, headers={"Cache-Control": SHELL_CACHE})
 
 

@@ -470,6 +470,20 @@ def sitemap() -> str:
     from . import player_share
     urls += [(f"{ORIGIN}/player/{g}", None) for g in player_share.top()]
     # ---- end IP-5
+    # ---- SEO-1: every published public page (public.registry: indexable, in the sitemap), with the date its content
+    # last changed — the nightly's publication record first (public.publish), else the data's own date; never "now"
+    try:
+        from .public import config as pc
+        from .public import publish as pub
+        from .public import registry as reg
+        if pc.indexing_on():
+            known_dates = pub.lastmods()
+            urls += [(pc.url(e.path), known_dates.get(e.path) or e.updated) for e in reg.entries() if e.indexable]
+    except Exception:  # noqa: BLE001 - the sitemap stands without them
+        pass
+    seen: set[str] = set()
+    urls = [(u, d) for u, d in urls if not (u in seen or seen.add(u))]
+    # ---- end SEO-1
     body = "".join(f"<url><loc>{html.escape(u)}</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>" for u, d in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
             + body + "</urlset>\n")
