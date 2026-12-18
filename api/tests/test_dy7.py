@@ -51,20 +51,26 @@ def _rows() -> list[dict]:
 class FakeDB:
     """``db.query`` / ``db.scalar`` on the fixture rows: the three statements the module runs."""
 
-    def __init__(self, rows: list[dict] | None = None, fail: Exception | None = None, no_tapes: bool = False):
+    def __init__(self, rows: list[dict] | None = None, fail: Exception | None = None, no_tapes: bool = False,
+                 no_formats: bool = False):
         self.rows = _rows() if rows is None else rows
         self.fail = fail
         self.no_tapes = no_tapes       # the table as it shipped: no highlight_url column yet
+        self.no_formats = no_formats   # SEO-1: before rank_1qb / rank_sf
         self.calls: list[str] = []
 
     def query(self, sql: str, params: tuple = (), *, ttl=None) -> pd.DataFrame:
         self.calls.append(sql)
         if self.fail:
             raise self.fail
-        if sql == PR.ROWS_SQL and self.no_tapes:
+        if sql in (PR.ROWS_SQL, PR.ROWS_SQL_BEFORE_FORMATS) and self.no_tapes:
             raise psycopg.errors.UndefinedColumn('column "highlight_url" does not exist')
-        if sql in (PR.ROWS_SQL, PR.ROWS_SQL_BEFORE_TAPES):
+        if sql == PR.ROWS_SQL and self.no_formats:                      # SEO-1: before the format ranks
+            raise psycopg.errors.UndefinedColumn('column "rank_1qb" does not exist')
+        if sql in (PR.ROWS_SQL, PR.ROWS_SQL_BEFORE_FORMATS, PR.ROWS_SQL_BEFORE_TAPES):
             rows = [r for r in self.rows if r["class_year"] == params[0] and not r["hidden"]]
+            if sql != PR.ROWS_SQL:
+                rows = [{k: v for k, v in r.items() if k not in ("rank_1qb", "rank_sf")} for r in rows]
             if sql == PR.ROWS_SQL_BEFORE_TAPES:
                 rows = [{k: v for k, v in r.items() if k != "highlight_url"} for r in rows]
             rows.sort(key=lambda r: (r["our_rank"] is None, r["our_rank"] or 0, r["seed_rank"]))
@@ -195,6 +201,19 @@ def test_a_board_without_the_tape_column_yet_still_answers(client, monkeypatch):
     assert d["available"] is True and d["total"] == 79
     assert all(r["youtube_id"] is None for r in d["rows"])
     assert PR.ROWS_SQL in f.calls and PR.ROWS_SQL_BEFORE_TAPES in f.calls
+    PR.clear()
+
+
+def test_a_board_without_the_format_ranks_yet_still_answers(client, monkeypatch):
+    """SEO-1: until the sync adds rank_1qb / rank_sf, the board is read without them (tapes kept), each null."""
+    f = FakeDB(no_formats=True)
+    monkeypatch.setattr(db, "query", f.query)
+    monkeypatch.setattr(db, "scalar", f.scalar)
+    PR.clear()
+    d = client.get(ROUTE).json()
+    assert d["available"] is True and d["total"] == 79
+    assert all(r["rank_1qb"] is None and r["rank_sf"] is None for r in d["rows"])
+    assert PR.ROWS_SQL_BEFORE_FORMATS in f.calls and PR.ROWS_SQL_BEFORE_TAPES not in f.calls
     PR.clear()
 
 

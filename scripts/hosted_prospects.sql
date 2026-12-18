@@ -89,11 +89,22 @@ alter table prospects.board add column if not exists highlight_url text;
 alter table prospects.board drop constraint if exists board_highlight;
 alter table prospects.board add constraint board_highlight check (highlight_url is null or (length(highlight_url) <= 200 and
   highlight_url ~ '^(https://(www\.|m\.)?(youtube\.com|youtu\.be)/|[A-Za-z0-9_-]{11}$)'));
+-- SEO-1 (2026-12-18): our rookie rankings per league format — hand columns like our_rank, filled in DataGrip. Ten or more
+-- rows of a class with one → the public page /dynasty/rookie-rankings/<class>/1qb (or /superflex) exists and is in the
+-- sitemap the next night (api/league_lab_api/public/dynasty_pages.py). Additive and nullable: nothing existing changes.
+alter table prospects.board add column if not exists rank_1qb int;
+alter table prospects.board add column if not exists rank_sf int;
+alter table prospects.board drop constraint if exists board_rank_1qb;
+alter table prospects.board add constraint board_rank_1qb check (rank_1qb is null or rank_1qb >= 1);
+alter table prospects.board drop constraint if exists board_rank_sf;
+alter table prospects.board add constraint board_rank_sf check (rank_sf is null or rank_sf >= 1);
+comment on column prospects.board.rank_1qb is 'Our rookie rank for one-quarterback leagues; null = not ranked. Ten or more in a class publish /dynasty/rookie-rankings/<class>/1qb.';
+comment on column prospects.board.rank_sf is 'Our rookie rank for superflex leagues; null = not ranked. Ten or more in a class publish /dynasty/rookie-rankings/<class>/superflex.';
 create index if not exists board_class_order on prospects.board (class_year, hidden, our_rank, seed_rank);
 drop index if exists prospects.board_our_rank_once;   -- ranks may tie: a hand edit that swaps two rows must not fail half way
 
 comment on table prospects.board is
-  'Our board for the next NFL draft class (Iteration 39, DY-7): seed columns from college production (the script''s), hand columns ours (our_rank, tier, notes, hidden, fp_id, sleeper_id, highlight_url). The page reads it; the owner edits it.';
+  'Our board for the next NFL draft class (Iteration 39, DY-7): seed columns from college production (the script''s), hand columns ours (our_rank, rank_1qb, rank_sf, tier, notes, hidden, fp_id, sleeper_id, highlight_url). The page reads it; the owner edits it.';
 comment on column prospects.board.our_rank is 'Our order; ties allowed (then the seed order). null = not ranked: the page shows him in seed order after the ranked.';
 comment on column prospects.board.notes is 'Plain words, shown on the page. At most 2000 characters.';
 comment on column prospects.board.hidden is 'true takes the row off the page; the row stays.';
@@ -105,7 +116,8 @@ begin
   if new.our_rank is distinct from old.our_rank or new.tier is distinct from old.tier
      or new.notes is distinct from old.notes or new.hidden is distinct from old.hidden
      or new.fp_id is distinct from old.fp_id or new.sleeper_id is distinct from old.sleeper_id
-     or new.highlight_url is distinct from old.highlight_url then
+     or new.highlight_url is distinct from old.highlight_url
+     or new.rank_1qb is distinct from old.rank_1qb or new.rank_sf is distinct from old.rank_sf then
     new.updated_at := now();
     if new.updated_by is not distinct from old.updated_by then
       new.updated_by := current_user;

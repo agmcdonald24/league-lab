@@ -143,10 +143,18 @@ def _related(t: DV.ValueTable, b: RB.Board, here: str) -> str:
         items += [(RANKINGS["1qb"], "Dynasty 1QB rankings"), (RANKINGS["sf"], "Dynasty superflex rankings")]
     if t.picks:
         items.append((PICKS, "Rookie draft pick values"))
+    d = _isaf()                                       # SEO-1: our own rankings of the next class, when they exist
+    isaf_year = _isaf_year(d)
+    if isaf_year is not None:
+        if isaf_year != year:
+            items.append((_rookie_path(isaf_year), f"{isaf_year} rookie rankings (1QB and superflex)"))
+        for fl in _isaf_flavours(d):
+            items.append((_rookie_path(isaf_year, fl), f"{isaf_year} rookie rankings, {LABEL[fl]}"))
     if year is not None:
         items.append((_rookie_path(year), f"{year} rookie rankings (expert consensus)"))
         for fl in _class_flavours(t, year):
-            items.append((_rookie_path(year, fl), f"{year} rookie rankings by {LABEL[fl]} value"))
+            if not (year == isaf_year and fl in _isaf_flavours(d)):
+                items.append((_rookie_path(year, fl), f"{year} rookie rankings by {LABEL[fl]} value"))
     items += [("/trade-calc", "Trade calculator"), ("/prospects", "College prospects"), ("/research", "Research")]
     links = [M.link(p, text) for p, text in items if p != here]
     return M.section("More dynasty pages", M.ul(links), "related")
@@ -192,8 +200,19 @@ def _hub(t: DV.ValueTable, b: RB.Board) -> Page:
     if year is not None:
         pages.append(M.link(_rookie_path(year), f"{year} dynasty rookie rankings")
                      + M.esc(" — the FantasyPros rookie expert consensus"))
+    d = _isaf()                                       # SEO-1: our own rankings of the next class, when they exist
+    isaf_year = _isaf_year(d)
+    if year is not None:
         for fl in _class_flavours(t, year):
+            if isaf_year == year and fl in _isaf_flavours(d):
+                continue                              # ours own that path
             pages.append(M.link(_rookie_path(year, fl), f"{year} rookies by {LABEL[fl]} value"))
+    if isaf_year is not None:
+        if isaf_year != year:
+            pages.append(M.link(_rookie_path(isaf_year), f"{isaf_year} rookie rankings")
+                         + M.esc(" — our 1QB and superflex rankings of the class"))
+        for fl in _isaf_flavours(d):
+            pages.append(M.link(_rookie_path(isaf_year, fl), f"{isaf_year} rookie rankings, {LABEL[fl]}"))
     pages += [M.link("/trade-calc", "Trade calculator") + M.esc(" — compare a trade's sides"),
               M.link("/prospects", "College prospects") + M.esc(" — the classes still in college"),
               M.link("/research", "Research") + M.esc(" — how rookies turn out")]
@@ -402,6 +421,157 @@ def _rookie_values(t: DV.ValueTable, b: RB.Board, year: int, fl: str) -> Page:
                 indexable=config.third_party_indexable())
 
 
+# ---- ISAF's own rookie rankings per format (SEO-1, 2026-12-18) -------------------------------------------------------
+# The owner ranks the next class by hand in prospects.board (rank_1qb, rank_sf; scripts/hosted_prospects.sql). Ten or
+# more ranked rows in a format → /dynasty/rookie-rankings/<class>/1qb or /superflex is ISAF's ranking (ours: indexable
+# whatever the third-party switch says), ahead of DynastyProcess's values for that class and format. The class page
+# /dynasty/rookie-rankings/<class> is FantasyPros's consensus when FantasyPros carries the class, else ISAF's overview.
+RANK_COL = {"1qb": "rank_1qb", "sf": "rank_sf"}
+ISAF_SOURCE = ("isuckatfantasy's own rankings; college statistics from cfbfastR-data (sportsdataverse), CC BY 4.0")
+
+
+def _isaf(year: int | None = None) -> dict | None:
+    """The prospect board (prospects.answer through prospect_pages' loader) for ``year`` (None: the newest class), or
+    None when it cannot be read. Never raises."""
+    try:
+        from . import prospect_pages as PP
+        d = PP._board(year)                                            # noqa: SLF001 - the family's own cached loader
+    except Exception:  # noqa: BLE001
+        return None
+    return d if d and d.get("available") and d.get("rows") else None
+
+
+def _isaf_ranked(d: dict | None, fl: str) -> list[dict]:
+    """The class's rows with our rank in this format, in that order (ties: our overall rank, then the seed)."""
+    if not d:
+        return []
+    col = RANK_COL[fl]
+    rows = [r for r in d["rows"] if isinstance(r.get(col), int)]
+    return sorted(rows, key=lambda r: (r[col], r.get("our_rank") or 10**6, r.get("seed_rank") or 10**6))
+
+
+def _isaf_flavours(d: dict | None) -> list[str]:
+    return [fl for fl in DV.FLAVOURS if len(_isaf_ranked(d, fl)) >= MIN_CLASS_VALUES]
+
+
+def _isaf_year(d: dict | None) -> int | None:
+    return int(d["class_year"]) if d and d.get("class_year") and _isaf_flavours(d) else None
+
+
+def _isaf_updated(d: dict) -> str | None:
+    return _latest(d.get("ranked_at"), d.get("seeded_at"))
+
+
+def _isaf_cell(d: dict, r: dict) -> str:
+    """The prospect's name, linked to his profile when it is published (the prospect family's own rule)."""
+    try:
+        from . import prospect_pages as PP
+        if PP.published(r):
+            return M.link(PP.profile_path(int(d["class_year"]), r), r.get("name") or "")
+    except Exception:  # noqa: BLE001
+        pass
+    return M.esc(r.get("name"))
+
+
+def _isaf_line(r: dict) -> str:
+    try:
+        from . import prospect_pages as PP
+        return M.esc(PP.line(r))
+    except Exception:  # noqa: BLE001
+        return M.DASH
+
+
+def _isaf_table(d: dict, fl: str, rows: list[dict], caption: str) -> str:
+    counts: dict[str, int] = {}
+    out = []
+    for r in rows:
+        pos = r.get("position") or ""
+        counts[pos] = counts.get(pos, 0) + 1
+        out.append([M.num(r[RANK_COL[fl]]), _isaf_cell(d, r), M.esc(pos), M.esc(f"{pos}{counts[pos]}"), _text(r.get("school")),
+                    _text(r.get("tier")), _isaf_line(r)])
+    return M.table([("Rank", "num"), ("Player", "text"), ("Pos", "text"), ("Pos rank", "text"), ("School", "text"),
+                    ("Tier", "text"), ("Last college season", "text")], out, caption=caption)
+
+
+def _isaf_method(d: dict) -> str:
+    season = d.get("season")
+    return ("These are isuckatfantasy's own rookie rankings, set by hand for each league format: in a one-quarterback "
+            "(1QB) league a quarterback is worth less than in a superflex league, where a second quarterback can start, "
+            "so the two orders differ. Position rank counts within the position in this order. Tier is ours. The last "
+            f"college season line is the {season or 'latest'} season from the play-by-play data; it describes what each "
+            "player did, it is not the reason for the rank and not a projection. Before the NFL draft no rookie has a "
+            "team or draft capital; this page changes when our ranks do.")
+
+
+def _isaf_source(d: dict) -> str:
+    return M.source_line(ISAF_SOURCE, None, date=_isaf_updated(d))
+
+
+def _isaf_format(t: DV.ValueTable, b: RB.Board, d: dict, fl: str) -> Page:
+    year = int(d["class_year"])
+    path = _rookie_path(year, fl)
+    ranked = _isaf_ranked(d, fl)
+    shown = ranked[:MAX_ROWS]
+    other = "sf" if fl == "1qb" else "1qb"
+    variants = [M.link(_rookie_path(year), f"the {year} rookie rankings overview")]
+    if other in _isaf_flavours(d):
+        variants.append(M.link(_rookie_path(year, other), f"our {year} {LABEL[other]} rookie rankings"))
+    variants.append(M.link(f"/prospects/{year}", f"the {year} prospect board"))
+    by_pos = ", ".join(f"{pos} {n}" for pos in ("QB", "RB", "WR", "TE")
+                       if (n := sum(1 for r in ranked if r.get("position") == pos)))
+    intro = (f"Our {year} dynasty rookie rankings for {WORDS[fl]} leagues: {_plural(len(ranked), 'prospect')} ranked "
+             f"({by_pos}).")
+    body = (M.p(intro) + M.p_html(M.esc("See also: ") + M.esc(" · ").join(variants) + M.esc("."))
+            + _isaf_table(d, fl, shown, f"{year} dynasty rookie rankings, {LABEL[fl]}")
+            + M.section("Methodology", M.p(_isaf_method(d)), "methodology") + _isaf_source(d) + _related(t, b, path))
+    h1 = f"{year} dynasty rookie rankings — {LABEL[fl]}"
+    top = ranked[0]
+    desc = (f"Our {year} {LABEL[fl]} dynasty rookie rankings: {len(ranked)} prospects ranked for {WORDS[fl]} leagues. "
+            f"No. 1: {top.get('name')}, {top.get('position')}, {top.get('school')}.")
+    try:
+        from . import prospect_pages as PP
+        url_of = {id(r): PP.profile_path(year, r) for r in shown if PP.published(r)}
+    except Exception:  # noqa: BLE001
+        url_of = {}
+    items = [{"@type": "ListItem", "position": i, "name": r.get("name"),
+              **({"url": config.url(url_of[id(r)])} if id(r) in url_of else {})} for i, r in enumerate(shown, 1)]
+    return Page(path=path, family=FAMILY, title=_title(f"{year} Dynasty Rookie Rankings — {LABEL[fl]}"),
+                description=desc, h1=h1, body=body,
+                breadcrumbs=_crumbs((f"{year} rookie rankings", _rookie_path(year)), (LABEL[fl], path)),
+                jsonld=[{"@type": "ItemList", "name": h1, "numberOfItems": len(shown), "itemListElement": items}],
+                updated=_isaf_updated(d), indexable=True)
+
+
+def _isaf_class(t: DV.ValueTable, b: RB.Board, d: dict) -> Page:
+    """/dynasty/rookie-rankings/<class> while FantasyPros does not carry the class: our two formats side by side."""
+    year = int(d["class_year"])
+    path = _rookie_path(year)
+    fls = _isaf_flavours(d)
+    body = M.p(f"Our dynasty rookie rankings for the {year} class, in both league formats. The top {PREVIEW_ROWS} of each "
+               "are below; each full list is on its own page.")
+    for fl in fls:
+        ranked = _isaf_ranked(d, fl)
+        body += M.section(f"{LABEL[fl]} rookie rankings",
+                          _isaf_table(d, fl, ranked[:PREVIEW_ROWS], f"{year} {LABEL[fl]}, top {PREVIEW_ROWS}")
+                          + M.p_html(M.link(_rookie_path(year, fl), f"All {len(ranked)} {LABEL[fl]} rookie rankings")),
+                          f"r-{SLUG[fl]}")
+    body += (M.p_html(M.esc("Every prospect's college season: ") + M.link(f"/prospects/{year}", f"the {year} prospect board")
+                      + M.esc("."))
+             + M.section("Methodology", M.p(_isaf_method(d)), "methodology") + _isaf_source(d) + _related(t, b, path))
+    h1 = f"{year} dynasty rookie rankings"
+    tops = "; ".join(f"{LABEL[fl]} No. 1: {_isaf_ranked(d, fl)[0].get('name')}" for fl in fls)
+    desc = f"Our {year} dynasty rookie rankings for 1QB and superflex leagues. {tops}."
+    return Page(path=path, family=FAMILY, title=_title(f"{year} Dynasty Rookie Rankings — 1QB & Superflex"),
+                description=desc, h1=h1, body=body, breadcrumbs=_crumbs((f"{year} rookie rankings", path)),
+                updated=_isaf_updated(d), indexable=True)
+
+
+def _rookie_years(t: DV.ValueTable, b: RB.Board) -> tuple[int | None, int | None, dict | None]:
+    """(FantasyPros's class, ISAF's ranked class, ISAF's board) — either may be None."""
+    d = _isaf()
+    return _class(b), _isaf_year(d), d
+
+
 # ---- the family's interface ---------------------------------------------------------------------------------------
 def resolve(path: str, params: Mapping[str, str]) -> Page | None:
     p = "/" + path.strip("/")
@@ -419,15 +589,27 @@ def resolve(path: str, params: Mapping[str, str]) -> Page | None:
     if parts == ["draft-picks"]:
         return _picks(t, b)
     if parts[0] == "rookie-rankings":
-        year = _class(b)
-        if len(parts) == 1:
-            return _rookie_class(t, b, year) if year is not None else _rookie_unavailable(t, b)
-        if not _YEAR.fullmatch(parts[1]) or year is None or int(parts[1]) != year:
+        fp_year, isaf_year, d = _rookie_years(t, b)
+        if len(parts) == 1:                                   # the newest class with a page
+            newest = max((y for y in (fp_year, isaf_year) if y is not None), default=None)
+            if newest is None:
+                return _rookie_unavailable(t, b)
+            return _rookie_class(t, b, newest) if newest == fp_year else _isaf_class(t, b, d)
+        if not _YEAR.fullmatch(parts[1]):
             raise PageNotFound(p)
+        year = int(parts[1])
         if len(parts) == 2:
-            return _rookie_class(t, b, year)
+            if year == fp_year:
+                return _rookie_class(t, b, year)
+            if year == isaf_year:
+                return _isaf_class(t, b, d)
+            raise PageNotFound(p)
         if len(parts) == 3 and parts[2] in FLAVOUR_ALIASES:
-            return _rookie_values(t, b, year, FLAVOUR_ALIASES[parts[2]])
+            fl = FLAVOUR_ALIASES[parts[2]]
+            if year == isaf_year and fl in _isaf_flavours(d):          # ours first
+                return _isaf_format(t, b, d, fl)
+            if year == fp_year:
+                return _rookie_values(t, b, year, fl)
     raise PageNotFound(p)
 
 
@@ -439,8 +621,14 @@ def entries() -> list[Entry]:
         out += [Entry(RANKINGS[fl], FAMILY, t.scrape_date, ok) for fl in DV.FLAVOURS if t.ranked(fl)]
     if t.picks:
         out.append(Entry(PICKS, FAMILY, t.scrape_date, ok))
-    year = _class(b)
-    if year is not None:
-        out.append(Entry(_rookie_path(year), FAMILY, b.scrape_date, ok))
-        out += [Entry(_rookie_path(year, fl), FAMILY, t.scrape_date, ok) for fl in _class_flavours(t, year)]
+    fp_year, isaf_year, d = _rookie_years(t, b)
+    if fp_year is not None:
+        out.append(Entry(_rookie_path(fp_year), FAMILY, b.scrape_date, ok))
+        out += [Entry(_rookie_path(fp_year, fl), FAMILY, t.scrape_date, ok) for fl in _class_flavours(t, fp_year)
+                if not (fp_year == isaf_year and fl in _isaf_flavours(d))]
+    if isaf_year is not None:                                       # ours: indexable whatever the third-party switch
+        when = _isaf_updated(d)
+        if isaf_year != fp_year:
+            out.append(Entry(_rookie_path(isaf_year), FAMILY, when, True))
+        out += [Entry(_rookie_path(isaf_year, fl), FAMILY, when, True) for fl in _isaf_flavours(d)]
     return out

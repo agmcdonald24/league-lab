@@ -64,9 +64,10 @@ def _board(year: int | None = YEAR, stage: str = "pre_draft") -> RB.Board:
 
 @pytest.fixture
 def data(monkeypatch):
-    holder = {"t": _values(), "b": _board()}
+    holder = {"t": _values(), "b": _board(), "isaf": None}
     monkeypatch.setattr(DV, "table", lambda **_: holder["t"])
     monkeypatch.setattr(RB, "table", lambda **_: holder["b"])
+    monkeypatch.setattr(D, "_isaf", lambda year=None: holder["isaf"])      # SEO-1: our prospect board (none by default)
     monkeypatch.delenv("LEAGUE_LAB_PUBLIC_THIRD_PARTY", raising=False)
     registry.reset()
     yield holder
@@ -278,3 +279,66 @@ def test_http_404_and_noindex(data, client, monkeypatch):
     monkeypatch.setenv("LEAGUE_LAB_PUBLIC_THIRD_PARTY", "noindex")
     r = client.get("/dynasty/rankings/1qb", headers=HOST)
     assert r.status_code == 200 and r.headers.get("x-robots-tag") == "noindex" and "Vet Player 0" in r.text
+
+
+
+# ---------------------------------------------------------------- ISAF's own rookie rankings per format (rank_1qb / rank_sf)
+def _isaf_board(year: int = 2028, n_1qb: int = 12, n_sf: int = 12) -> dict:
+    """Our prospect board as prospects.answer() returns it: the newest class, with format ranks on some rows."""
+    rows = []
+    for i in range(30):
+        pos = ("QB", "RB", "WR", "TE")[i % 4]
+        rows.append({"athlete_id": str(5000 + i), "name": EVIL if i == 1 else f"Prospect {i}", "position": pos,
+                     "school": "State <U>" if i == 2 else "Ohio State", "level": "FBS", "eligible": "yes", "games": 12,
+                     "hidden": False, "our_rank": None, "tier": "1" if i < 3 else None, "seed_rank": i + 1,
+                     "seed_pos_rank": i // 4 + 1, "pass_yds": 3000, "pass_td": 25, "pass_int": 5, "rush_att": 100,
+                     "rush_yds": 500, "rush_td": 5, "rec": 40, "rec_yds": 600, "rec_td": 4,
+                     "rank_1qb": i + 1 if i < n_1qb else None,
+                     "rank_sf": (n_sf - i) if i < n_sf else None})          # superflex: a different order
+    return {"available": True, "class_year": year, "season": year - 1, "rows": rows, "ranked_at": "2026-12-20",
+            "seeded_at": "2026-12-18"}
+
+
+def test_our_format_rankings_publish_the_next_class_with_distinct_canonicals(data):
+    data["isaf"] = _isaf_board(2028)
+    one, sf = _r("/dynasty/rookie-rankings/2028/1qb"), _r("/dynasty/rookie-rankings/2028/superflex")
+    assert one.path == "/dynasty/rookie-rankings/2028/1qb" and sf.path == "/dynasty/rookie-rankings/2028/superflex"
+    assert one.title != sf.title and one.description != sf.description
+    assert one.indexable and sf.indexable and one.updated == "2026-12-20"
+    # the orders differ: 1QB No. 1 is row 0, superflex No. 1 is row 11
+    assert "No. 1: Prospect 0" in one.description and "No. 1: Prospect 11" in sf.description
+    assert "O&#x27;Neil" not in one.body and "O'Neil &lt;b&gt;Bold&lt;/b&gt;" in one.body and "State &lt;U&gt;" in one.body
+    # the class page: our overview while FantasyPros carries an older class
+    hub = _r("/dynasty/rookie-rankings/2028")
+    assert hub.path == "/dynasty/rookie-rankings/2028" and 'href="/dynasty/rookie-rankings/2028/superflex"' in hub.body
+    # the bare path goes to the newest class with a page
+    assert _r("/dynasty/rookie-rankings").path == "/dynasty/rookie-rankings/2028"
+    # in the sitemap, and linked from the other dynasty pages (no orphan)
+    paths = {e.path for e in D.entries()}
+    assert {"/dynasty/rookie-rankings/2028", "/dynasty/rookie-rankings/2028/1qb", "/dynasty/rookie-rankings/2028/superflex"} <= paths
+    assert 'href="/dynasty/rookie-rankings/2028/1qb"' in _r("/dynasty").body
+
+
+def test_our_format_rankings_need_ten_ranked(data):
+    data["isaf"] = _isaf_board(2028, n_1qb=9, n_sf=12)
+    with pytest.raises(PageNotFound):
+        _r("/dynasty/rookie-rankings/2028/1qb")
+    assert _r("/dynasty/rookie-rankings/2028/superflex").path.endswith("/superflex")
+    assert "/dynasty/rookie-rankings/2028/1qb" not in {e.path for e in D.entries()}
+    data["isaf"] = _isaf_board(2028, n_1qb=0, n_sf=0)                    # nothing ranked: no 2028 pages at all
+    with pytest.raises(PageNotFound):
+        _r("/dynasty/rookie-rankings/2028")
+    assert not any("/2028" in e.path for e in D.entries())
+
+
+def test_ours_win_over_the_values_for_the_same_class_and_stay_indexable_with_third_party_off(data, monkeypatch):
+    data["isaf"] = _isaf_board(YEAR)                                     # the same class FantasyPros carries
+    page = _r(f"/dynasty/rookie-rankings/{YEAR}/superflex")
+    assert "isuckatfantasy's own rankings" in page.body and "Rookie Value" not in page.body
+    assert _r(f"/dynasty/rookie-rankings/{YEAR}").title.endswith("Expert Consensus | isuckatfantasy")   # consensus stays
+    monkeypatch.setenv("LEAGUE_LAB_PUBLIC_THIRD_PARTY", "noindex")
+    registry.reset()
+    assert _r(f"/dynasty/rookie-rankings/{YEAR}/superflex").indexable is True
+    assert _r(f"/dynasty/rookie-rankings/{YEAR}").indexable is False
+    es = {e.path: e for e in D.entries()}
+    assert es[f"/dynasty/rookie-rankings/{YEAR}/1qb"].indexable is True and len([p for p in es if p.endswith("/1qb")]) == 2

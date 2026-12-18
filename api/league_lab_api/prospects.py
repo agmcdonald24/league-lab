@@ -46,19 +46,21 @@ ROWS_SQL = """
 select athlete_id, name, first_name, last_name, position, school, conference, level, year, year_word, eligible,
        height_in, weight_lb, headshot_url, season, games, pass_cmp, pass_att, pass_yds, pass_td, pass_int,
        rush_att, rush_yds, rush_td, rec, rec_yds, rec_td, points, ppg, seed_rank, seed_pos_rank, seeded_at,
-       our_rank, tier, notes, fp_id, sleeper_id, highlight_url, updated_at
+       our_rank, tier, notes, fp_id, sleeper_id, highlight_url, rank_1qb, rank_sf, updated_at
   from prospects.board
  where class_year = %s and not hidden
  order by our_rank nulls last, seed_rank
 """
 # the board as it shipped (2026-12-16, before the tapes): read when the table on Neon has no highlight_url yet — the
 # nightly's hosted_prospects.sql adds it; until then the page is right without the tapes rather than "not available"
-ROWS_SQL_BEFORE_TAPES = ROWS_SQL.replace(", highlight_url, updated_at", ", updated_at")
+# SEO-1: the format ranks (rank_1qb, rank_sf), added by the nightly's hosted_prospects.sql — read without them until then
+ROWS_SQL_BEFORE_FORMATS = ROWS_SQL.replace(", rank_1qb, rank_sf, updated_at", ", updated_at")
+ROWS_SQL_BEFORE_TAPES = ROWS_SQL_BEFORE_FORMATS.replace(", highlight_url, updated_at", ", updated_at")
 CLASS_SQL = "select max(class_year) as class_year from prospects.board"
 RUN_SQL = """
 select season, rows, seeded_at from prospects.seed_runs where class_year = %s order by seeded_at desc limit 1
 """
-db.not_kept(ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
+db.not_kept(ROWS_SQL, ROWS_SQL_BEFORE_FORMATS, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
 
 def _position(v: str | None) -> str:
@@ -149,6 +151,7 @@ def _row(d: dict, rank: int, pos_rank: int) -> dict:
          "points": _float(d.get("points")), "ppg": _float(d.get("ppg")),
          "seed_rank": _int(d.get("seed_rank")), "seed_pos_rank": _int(d.get("seed_pos_rank")),
          "our_rank": _int(d.get("our_rank")), "tier": _str(d.get("tier")), "notes": _str(d.get("notes")),
+         "rank_1qb": _int(d.get("rank_1qb")), "rank_sf": _int(d.get("rank_sf")),        # SEO-1: our format ranks
          "fp_id": _str(d.get("fp_id")), "sleeper_id": _str(d.get("sleeper_id")),
          "youtube_id": youtube_id(_str(d.get("highlight_url"))),
          "updated": _ts(d.get("updated_at")), "rank": rank, "pos_rank": pos_rank}
@@ -165,11 +168,16 @@ def build(class_year: int | None) -> dict:
             if class_year is None:
                 return {"available": False, "reason": "empty", "class_year": None, "words": EMPTY_WORDS.format(year="next"),
                         "source": P.SOURCE}
+        # the newest table first; an older one (the nightly's hosted_prospects.sql not run yet) without its new columns
         try:
             df = db.query(ROWS_SQL, (class_year,))
         except psycopg.errors.UndefinedColumn:
-            log.warning("prospects: the board has no highlight_url column yet (the sync's hosted_prospects.sql adds it); read without the tapes")
-            df = db.query(ROWS_SQL_BEFORE_TAPES, (class_year,))
+            log.warning("prospects: the board has no rank_1qb / rank_sf yet (the sync's hosted_prospects.sql adds them)")
+            try:
+                df = db.query(ROWS_SQL_BEFORE_FORMATS, (class_year,))
+            except psycopg.errors.UndefinedColumn:
+                log.warning("prospects: the board has no highlight_url column yet; read without the tapes")
+                df = db.query(ROWS_SQL_BEFORE_TAPES, (class_year,))
         run = db.query(RUN_SQL, (class_year,))
     except (psycopg.Error, db.DataNotReady) as exc:
         log.warning("prospects: the board is not readable (%s)", str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
