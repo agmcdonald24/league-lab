@@ -1165,8 +1165,10 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
     if public_routes.unknown(path):
         return HTMLResponse(public_routes.noindex_shell(player_share._index_text(index)), status_code=404,
                             headers={"Cache-Control": SHELL_CACHE, "X-Robots-Tag": "noindex"})
+    # a screen of the web app's own with no preview: its own canonical (never the home page's); a private one noindex
+    shell_text, shell_robots = public_routes.default_shell(player_share._index_text(index), path)
+    return HTMLResponse(shell_text, headers={"Cache-Control": SHELL_CACHE, **shell_robots})
     # ---- end SEO-1
-    return FileResponse(index, headers={"Cache-Control": SHELL_CACHE})
 
 
 # ---- IR-4 (Wave I-R): what is verified, with every analysis (league_lab_api/provenance.py; no route of its own)

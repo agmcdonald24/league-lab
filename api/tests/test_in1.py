@@ -158,8 +158,9 @@ def test_sitemap_lists_home_blog_posts_and_tools(folder, api):
         assert f"https://isuckatfantasy.io{tool}" in locs
 
 
-def test_robots_points_at_the_sitemap():
-    text = (ROOT / "web" / "public" / "robots.txt").read_text()
+def test_robots_points_at_the_sitemap(api):
+    # SEO-1: robots.txt is served by the API (host-aware; public/routes.py), no longer web/public/robots.txt
+    text = api.get("/robots.txt", headers={"host": "isuckatfantasy.io"}).text
     assert "Sitemap: https://isuckatfantasy.io/sitemap.xml" in text and "Disallow: /api/" in text
 
 

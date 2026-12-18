@@ -389,11 +389,16 @@ def _counting(monkeypatch) -> list:
 @needs_db
 def test_player_shell_is_the_default_card_when_nothing_is_held_and_reads_nothing(client, dist, monkeypatch):
     from league_lab_api import matchup_board
+    from league_lab_api.public import nfl_pages
+    from league_lab_api.public import routes as public_routes
     matchup_board.clear()
+    monkeypatch.setattr(nfl_pages, "data", lambda: None)    # SEO-1: the profile family has its own (6-hour) load
     queries = _counting(monkeypatch)
     calls = A.sleeper().calls
     t = client.get("/player/00-0039075").text
-    assert _meta(t, "og:title") == "isuckatfantasy" and t == (dist / "index.html").read_text()
+    # SEO-1: the plain shell, with the page's own canonical instead of the home page's (public/routes.default_shell)
+    plain, _ = public_routes.default_shell((dist / "index.html").read_text(), "/player/00-0039075")
+    assert _meta(t, "og:title") == "isuckatfantasy" and t == plain
     assert queries == [] and A.sleeper().calls == calls and len(matchup_board._cache) == 0   # nothing read, built or kept
     sm = client.get("/sitemap.xml").text
     assert "/player/" not in sm
@@ -409,6 +414,8 @@ def test_player_shell_carries_his_card_from_the_held_board(client, dist, monkeyp
     df = P.held_frame()
     assert df is not None and len(df) > 100
     top = df.sort_values("proj_points", ascending=False).iloc[0]
+    from league_lab_api.public import nfl_pages
+    monkeypatch.setattr(nfl_pages, "data", lambda: None)    # SEO-1: a published profile takes over (test_seo_nfl)
     queries = _counting(monkeypatch)
     calls = A.sleeper().calls
     t = client.get(f"/player/{top['gsis_id']}").text

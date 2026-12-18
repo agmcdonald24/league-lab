@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -74,6 +75,36 @@ def llms(request: Request) -> PlainTextResponse:
     if not config.host_indexable(request.headers.get("host")):
         lines.insert(0, f"# This host is not canonical; see {config.url('/llms.txt')}")
     return PlainTextResponse("\n".join(lines) + "\n", headers={"Cache-Control": TEXT_CACHE})
+
+
+CSV_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+@router.get("/data/{name}.csv", include_in_schema=False)
+def data_csv(name: str) -> Response:
+    """ISAF's own downloadable datasets (never a third party's numbers): ``prospects-<year>`` (prospect_pages) and the
+    research aggregates (research_pages). 404 for anything else."""
+    if not CSV_NAME.fullmatch(name or ""):
+        raise HTTPException(status_code=404)
+    text = None
+    try:
+        m = re.fullmatch(r"prospects-(\d{4})", name)
+        if m:
+            from . import prospect_pages
+            text = prospect_pages.csv_text(int(m.group(1)))
+        else:
+            from . import research_pages
+            text = research_pages.csv_text(name)
+    except ImportError:
+        text = None
+    except Exception:  # noqa: BLE001
+        log.exception("public: /data/%s.csv", name)
+        text = None
+    if not text:
+        raise HTTPException(status_code=404)
+    return Response(text, media_type="text/csv; charset=utf-8",
+                    headers={"Cache-Control": "public, max-age=3600",
+                             "Content-Disposition": f'inline; filename="{name}.csv"'})
 
 
 def key_file(key: str) -> Response:
@@ -155,10 +186,32 @@ def respond(index: Path, path: str, params: Mapping[str, str], host: str | None,
     return doc, 200, headers
 
 
+CANONICAL_TAG = re.compile(r'\s*<link rel="canonical" href="[^"]*" />')
+OG_URL_TAG = re.compile(r'(<meta property="og:url" content=")[^"]*(" />)')
+
+
 def noindex_shell(text: str) -> str:
+    """The shell for a page that is not for search engines (404, a league, a private screen): the robots meta, and no
+    canonical (the default block's canonical is the home page, which a 404 must not claim)."""
+    text = CANONICAL_TAG.sub("", text, count=1)
     if render.ROBOTS_NOINDEX in text or "</head>" not in text:
         return text
     return text.replace("</head>", f"  {render.ROBOTS_NOINDEX}\n  </head>", 1)
+
+
+def default_shell(text: str, path: str) -> tuple[str, dict[str, str]]:
+    """The plain shell for one of the web app's own screens that has no preview of its own. Before SEO-1 every such
+    path carried the default block's canonical (the home page), telling search engines /trends or /about was a copy of
+    the home page. Now: a public screen's canonical and og:url are its own path; a private screen is noindex."""
+    p = registry.normalize(path)
+    if spa.private(p):
+        return noindex_shell(text), {"X-Robots-Tag": "noindex"}
+    if p == "/":
+        return text, {}
+    u = config.url(p)
+    text = CANONICAL_TAG.sub(f'\n    <link rel="canonical" href="{u}" />', text, count=1)
+    text = OG_URL_TAG.sub(rf"\g<1>{u}\g<2>", text, count=1)
+    return text, {}
 
 
 def unknown(path: str) -> bool:

@@ -1,0 +1,1376 @@
+{
+ "analysis_date": "2026-12-16",
+ "built_from": {
+  "analysis/rookie_model/out/correlations.csv": {
+   "rows": 82,
+   "sha256": "e116df42a01cb841b40069b2f48c433c2d65c2e05ca9df2ba33b3da7c37b5577"
+  },
+  "analysis/rookie_model/out/dataset.csv": {
+   "rows": 958,
+   "sha256": "41e96c6e36fdf4f85a67ddc02d9d9073682e22e47cea606eb7612d122e4359db"
+  },
+  "analysis/rookie_model/out/models.csv": {
+   "rows": 16,
+   "sha256": "5c9432a34b87bf21330729271c289ce34b1df4d5246e1357566ba8b6ef703c16"
+  }
+ },
+ "hit_rates": {
+  "classes": [
+   2015,
+   2023
+  ],
+  "n_players": 715,
+  "rows": [
+   {
+    "bucket": "Round 1, picks 1–12",
+    "median_best_ppg": 17.76,
+    "n": 23,
+    "position": "QB",
+    "ppg_n": 23,
+    "small_sample": false,
+    "top12_hits": 11,
+    "top12_rate": 0.4783,
+    "top_hits": 11,
+    "top_rate": 0.4783
+   },
+   {
+    "bucket": "Round 1, picks 13 and later",
+    "median_best_ppg": 11.53,
+    "n": 6,
+    "position": "QB",
+    "ppg_n": 5,
+    "small_sample": true,
+    "top12_hits": 1,
+    "top12_rate": 0.1667,
+    "top_hits": 1,
+    "top_rate": 0.1667
+   },
+   {
+    "bucket": "Round 2",
+    "median_best_ppg": 12.83,
+    "n": 6,
+    "position": "QB",
+    "ppg_n": 4,
+    "small_sample": true,
+    "top12_hits": 1,
+    "top12_rate": 0.1667,
+    "top_hits": 1,
+    "top_rate": 0.1667
+   },
+   {
+    "bucket": "Round 3",
+    "median_best_ppg": 12.08,
+    "n": 14,
+    "position": "QB",
+    "ppg_n": 7,
+    "small_sample": false,
+    "top12_hits": 0,
+    "top12_rate": 0.0,
+    "top_hits": 0,
+    "top_rate": 0.0
+   },
+   {
+    "bucket": "Rounds 4–5",
+    "median_best_ppg": 6.92,
+    "n": 27,
+    "position": "QB",
+    "ppg_n": 9,
+    "small_sample": false,
+    "top12_hits": 1,
+    "top12_rate": 0.037,
+    "top_hits": 1,
+    "top_rate": 0.037
+   },
+   {
+    "bucket": "Rounds 6–7",
+    "median_best_ppg": 13.7,
+    "n": 25,
+    "position": "QB",
+    "ppg_n": 5,
+    "small_sample": false,
+    "top12_hits": 1,
+    "top12_rate": 0.04,
+    "top_hits": 1,
+    "top_rate": 0.04
+   },
+   {
+    "bucket": "Round 1, picks 1–12",
+    "median_best_ppg": 21.94,
+    "n": 7,
+    "position": "RB",
+    "ppg_n": 7,
+    "small_sample": true,
+    "top12_hits": 7,
+    "top12_rate": 1.0,
+    "top_hits": 7,
+    "top_rate": 1.0
+   },
+   {
+    "bucket": "Round 1, picks 13 and later",
+    "median_best_ppg": 15.42,
+    "n": 7,
+    "position": "RB",
+    "ppg_n": 7,
+    "small_sample": true,
+    "top12_hits": 4,
+    "top12_rate": 0.5714,
+    "top_hits": 5,
+    "top_rate": 0.7143
+   },
+   {
+    "bucket": "Round 2",
+    "median_best_ppg": 13.94,
+    "n": 20,
+    "position": "RB",
+    "ppg_n": 19,
+    "small_sample": false,
+    "top12_hits": 6,
+    "top12_rate": 0.3,
+    "top_hits": 15,
+    "top_rate": 0.75
+   },
+   {
+    "bucket": "Round 3",
+    "median_best_ppg": 12.89,
+    "n": 29,
+    "position": "RB",
+    "ppg_n": 27,
+    "small_sample": false,
+    "top12_hits": 9,
+    "top12_rate": 0.3103,
+    "top_hits": 14,
+    "top_rate": 0.4828
+   },
+   {
+    "bucket": "Rounds 4–5",
+    "median_best_ppg": 8.07,
+    "n": 68,
+    "position": "RB",
+    "ppg_n": 57,
+    "small_sample": false,
+    "top12_hits": 7,
+    "top12_rate": 0.1029,
+    "top_hits": 12,
+    "top_rate": 0.1765
+   },
+   {
+    "bucket": "Rounds 6–7",
+    "median_best_ppg": 4.59,
+    "n": 64,
+    "position": "RB",
+    "ppg_n": 29,
+    "small_sample": false,
+    "top12_hits": 1,
+    "top12_rate": 0.0156,
+    "top_hits": 2,
+    "top_rate": 0.0312
+   },
+   {
+    "bucket": "Round 1, picks 1–12",
+    "median_best_ppg": 14.49,
+    "n": 13,
+    "position": "WR",
+    "ppg_n": 12,
+    "small_sample": false,
+    "top12_hits": 5,
+    "top12_rate": 0.3846,
+    "top_hits": 8,
+    "top_rate": 0.6154
+   },
+   {
+    "bucket": "Round 1, picks 13 and later",
+    "median_best_ppg": 12.44,
+    "n": 24,
+    "position": "WR",
+    "ppg_n": 24,
+    "small_sample": false,
+    "top12_hits": 5,
+    "top12_rate": 0.2083,
+    "top_hits": 11,
+    "top_rate": 0.4583
+   },
+   {
+    "bucket": "Round 2",
+    "median_best_ppg": 10.99,
+    "n": 45,
+    "position": "WR",
+    "ppg_n": 45,
+    "small_sample": false,
+    "top12_hits": 6,
+    "top12_rate": 0.1333,
+    "top_hits": 12,
+    "top_rate": 0.2667
+   },
+   {
+    "bucket": "Round 3",
+    "median_best_ppg": 8.11,
+    "n": 39,
+    "position": "WR",
+    "ppg_n": 34,
+    "small_sample": false,
+    "top12_hits": 6,
+    "top12_rate": 0.1538,
+    "top_hits": 8,
+    "top_rate": 0.2051
+   },
+   {
+    "bucket": "Rounds 4–5",
+    "median_best_ppg": 6.58,
+    "n": 74,
+    "position": "WR",
+    "ppg_n": 51,
+    "small_sample": false,
+    "top12_hits": 4,
+    "top12_rate": 0.0541,
+    "top_hits": 6,
+    "top_rate": 0.0811
+   },
+   {
+    "bucket": "Rounds 6–7",
+    "median_best_ppg": 5.83,
+    "n": 87,
+    "position": "WR",
+    "ppg_n": 48,
+    "small_sample": false,
+    "top12_hits": 0,
+    "top12_rate": 0.0,
+    "top_hits": 0,
+    "top_rate": 0.0
+   },
+   {
+    "bucket": "Round 1, picks 1–12",
+    "median_best_ppg": 11.25,
+    "n": 2,
+    "position": "TE",
+    "ppg_n": 2,
+    "small_sample": true,
+    "top12_hits": 2,
+    "top12_rate": 1.0,
+    "top_hits": 2,
+    "top_rate": 1.0
+   },
+   {
+    "bucket": "Round 1, picks 13 and later",
+    "median_best_ppg": 10.51,
+    "n": 7,
+    "position": "TE",
+    "ppg_n": 7,
+    "small_sample": true,
+    "top12_hits": 5,
+    "top12_rate": 0.7143,
+    "top_hits": 5,
+    "top_rate": 0.7143
+   },
+   {
+    "bucket": "Round 2",
+    "median_best_ppg": 8.44,
+    "n": 16,
+    "position": "TE",
+    "ppg_n": 16,
+    "small_sample": false,
+    "top12_hits": 6,
+    "top12_rate": 0.375,
+    "top_hits": 6,
+    "top_rate": 0.375
+   },
+   {
+    "bucket": "Round 3",
+    "median_best_ppg": 5.75,
+    "n": 26,
+    "position": "TE",
+    "ppg_n": 21,
+    "small_sample": false,
+    "top12_hits": 4,
+    "top12_rate": 0.1538,
+    "top_hits": 4,
+    "top_rate": 0.1538
+   },
+   {
+    "bucket": "Rounds 4–5",
+    "median_best_ppg": 4.66,
+    "n": 50,
+    "position": "TE",
+    "ppg_n": 43,
+    "small_sample": false,
+    "top12_hits": 3,
+    "top12_rate": 0.06,
+    "top_hits": 3,
+    "top_rate": 0.06
+   },
+   {
+    "bucket": "Rounds 6–7",
+    "median_best_ppg": 3.72,
+    "n": 36,
+    "position": "TE",
+    "ppg_n": 16,
+    "small_sample": false,
+    "top12_hits": 0,
+    "top12_rate": 0.0,
+    "top_hits": 0,
+    "top_rate": 0.0
+   },
+   {
+    "bucket": "Round 1, picks 1–12",
+    "median_best_ppg": 17.29,
+    "n": 45,
+    "position": "ALL",
+    "ppg_n": 44,
+    "small_sample": false,
+    "top12_hits": 25,
+    "top12_rate": 0.5556,
+    "top_hits": 28,
+    "top_rate": 0.6222
+   },
+   {
+    "bucket": "Round 1, picks 13 and later",
+    "median_best_ppg": 11.72,
+    "n": 44,
+    "position": "ALL",
+    "ppg_n": 43,
+    "small_sample": false,
+    "top12_hits": 15,
+    "top12_rate": 0.3409,
+    "top_hits": 22,
+    "top_rate": 0.5
+   },
+   {
+    "bucket": "Round 2",
+    "median_best_ppg": 11.28,
+    "n": 87,
+    "position": "ALL",
+    "ppg_n": 84,
+    "small_sample": false,
+    "top12_hits": 19,
+    "top12_rate": 0.2184,
+    "top_hits": 34,
+    "top_rate": 0.3908
+   },
+   {
+    "bucket": "Round 3",
+    "median_best_ppg": 8.63,
+    "n": 108,
+    "position": "ALL",
+    "ppg_n": 89,
+    "small_sample": false,
+    "top12_hits": 19,
+    "top12_rate": 0.1759,
+    "top_hits": 26,
+    "top_rate": 0.2407
+   },
+   {
+    "bucket": "Rounds 4–5",
+    "median_best_ppg": 6.57,
+    "n": 219,
+    "position": "ALL",
+    "ppg_n": 160,
+    "small_sample": false,
+    "top12_hits": 15,
+    "top12_rate": 0.0685,
+    "top_hits": 22,
+    "top_rate": 0.1005
+   },
+   {
+    "bucket": "Rounds 6–7",
+    "median_best_ppg": 4.99,
+    "n": 212,
+    "position": "ALL",
+    "ppg_n": 98,
+    "small_sample": false,
+    "top12_hits": 2,
+    "top12_rate": 0.0094,
+    "top_hits": 3,
+    "top_rate": 0.0142
+   }
+  ],
+  "small_sample_below": 10,
+  "undrafted_in_data": false
+ },
+ "rm1": {
+  "classes": [
+   2018,
+   2023
+  ],
+  "correlations": [
+   {
+    "feature": "log_pick",
+    "label": "log_pick",
+    "n": 172,
+    "partial_after_pick": null,
+    "position": "WR",
+    "rho_hit": -0.4943,
+    "rho_outcome": -0.6013,
+    "rho_with_pick": null
+   },
+   {
+    "feature": "final_age",
+    "label": "age in the final college season",
+    "n": 172,
+    "partial_after_pick": -0.1303,
+    "position": "WR",
+    "rho_hit": -0.1603,
+    "rho_outcome": -0.3224,
+    "rho_with_pick": 0.3758
+   },
+   {
+    "feature": "draft_age",
+    "label": "age at the draft",
+    "n": 172,
+    "partial_after_pick": -0.1147,
+    "position": "WR",
+    "rho_hit": -0.1435,
+    "rho_outcome": -0.3099,
+    "rho_with_pick": 0.374
+   },
+   {
+    "feature": "early_declare",
+    "label": "left before his senior year",
+    "n": 172,
+    "partial_after_pick": 0.1649,
+    "position": "WR",
+    "rho_hit": 0.1492,
+    "rho_outcome": 0.3084,
+    "rho_with_pick": -0.3041
+   },
+   {
+    "feature": "college_seasons",
+    "label": "college seasons with stats",
+    "n": 172,
+    "partial_after_pick": -0.0479,
+    "position": "WR",
+    "rho_hit": -0.1143,
+    "rho_outcome": -0.141,
+    "rho_with_pick": 0.1719
+   },
+   {
+    "feature": "nfl_height",
+    "label": "height",
+    "n": 172,
+    "partial_after_pick": -0.0259,
+    "position": "WR",
+    "rho_hit": 0.0323,
+    "rho_outcome": -0.0866,
+    "rho_with_pick": 0.1098
+   },
+   {
+    "feature": "nfl_weight",
+    "label": "weight",
+    "n": 172,
+    "partial_after_pick": -0.0049,
+    "position": "WR",
+    "rho_hit": 0.0085,
+    "rho_outcome": -0.0585,
+    "rho_with_pick": 0.0909
+   },
+   {
+    "feature": "forty",
+    "label": "40-yard dash",
+    "n": 130,
+    "partial_after_pick": 0.1207,
+    "position": "WR",
+    "rho_hit": -0.0606,
+    "rho_outcome": -0.1387,
+    "rho_with_pick": 0.3842
+   },
+   {
+    "feature": "level_fbs",
+    "label": "final school in the FBS",
+    "n": 172,
+    "partial_after_pick": 0.1286,
+    "position": "WR",
+    "rho_hit": 0.0843,
+    "rho_outcome": 0.1788,
+    "rho_with_pick": -0.1279
+   },
+   {
+    "feature": "breakout_age_20",
+    "label": "age of first 20% yards-share season (missing = never)",
+    "n": 62,
+    "partial_after_pick": 0.0463,
+    "position": "WR",
+    "rho_hit": -0.1876,
+    "rho_outcome": -0.2049,
+    "rho_with_pick": 0.4053
+   },
+   {
+    "feature": "best_yds_share",
+    "label": "best share of the team's yards from scrimmage",
+    "n": 172,
+    "partial_after_pick": 0.0279,
+    "position": "WR",
+    "rho_hit": 0.0091,
+    "rho_outcome": 0.1074,
+    "rho_with_pick": -0.142
+   },
+   {
+    "feature": "rec_ypg",
+    "label": "receiving yards per game",
+    "n": 172,
+    "partial_after_pick": -0.0494,
+    "position": "WR",
+    "rho_hit": 0.1206,
+    "rho_outcome": 0.1292,
+    "rho_with_pick": -0.2779
+   },
+   {
+    "feature": "rec_pg",
+    "label": "catches per game",
+    "n": 172,
+    "partial_after_pick": 0.007,
+    "position": "WR",
+    "rho_hit": 0.0656,
+    "rho_outcome": 0.1591,
+    "rho_with_pick": -0.2556
+   },
+   {
+    "feature": "ypr",
+    "label": "yards per catch",
+    "n": 172,
+    "partial_after_pick": -0.1264,
+    "position": "WR",
+    "rho_hit": 0.077,
+    "rho_outcome": -0.0802,
+    "rho_with_pick": -0.0345
+   },
+   {
+    "feature": "rec_yds_share",
+    "label": "share of the team's receiving yards",
+    "n": 172,
+    "partial_after_pick": -0.0359,
+    "position": "WR",
+    "rho_hit": -0.0213,
+    "rho_outcome": 0.0728,
+    "rho_with_pick": -0.1682
+   },
+   {
+    "feature": "rec_share",
+    "label": "share of the team's catches",
+    "n": 172,
+    "partial_after_pick": 0.0054,
+    "position": "WR",
+    "rho_hit": 0.019,
+    "rho_outcome": 0.1359,
+    "rho_with_pick": -0.219
+   },
+   {
+    "feature": "yds_share",
+    "label": "share of the team's yards from scrimmage",
+    "n": 172,
+    "partial_after_pick": -0.0527,
+    "position": "WR",
+    "rho_hit": -0.0177,
+    "rho_outcome": 0.0702,
+    "rho_with_pick": -0.1855
+   },
+   {
+    "feature": "best_rec_yds_share",
+    "label": "best share of the team's receiving yards",
+    "n": 172,
+    "partial_after_pick": 0.0411,
+    "position": "WR",
+    "rho_hit": 0.0266,
+    "rho_outcome": 0.1286,
+    "rho_with_pick": -0.16
+   },
+   {
+    "feature": "rec_td",
+    "label": "receiving touchdowns credited (undercounted)",
+    "n": 172,
+    "partial_after_pick": -0.1153,
+    "position": "WR",
+    "rho_hit": 0.0854,
+    "rho_outcome": -0.0664,
+    "rho_with_pick": -0.0426
+   },
+   {
+    "feature": "career_rec_yds",
+    "label": "career receiving yards",
+    "n": 172,
+    "partial_after_pick": 0.1387,
+    "position": "WR",
+    "rho_hit": 0.1502,
+    "rho_outcome": 0.2644,
+    "rho_with_pick": -0.2618
+   },
+   {
+    "feature": "rush_ypg",
+    "label": "rushing yards per game",
+    "n": 172,
+    "partial_after_pick": 0.0508,
+    "position": "WR",
+    "rho_hit": -0.0301,
+    "rho_outcome": 0.0808,
+    "rho_with_pick": -0.067
+   },
+   {
+    "feature": "log_pick",
+    "label": "log_pick",
+    "n": 85,
+    "partial_after_pick": null,
+    "position": "TE",
+    "rho_hit": -0.5171,
+    "rho_outcome": -0.6169,
+    "rho_with_pick": null
+   },
+   {
+    "feature": "final_age",
+    "label": "age in the final college season",
+    "n": 85,
+    "partial_after_pick": -0.1184,
+    "position": "TE",
+    "rho_hit": -0.1043,
+    "rho_outcome": -0.2449,
+    "rho_with_pick": 0.2508
+   },
+   {
+    "feature": "draft_age",
+    "label": "age at the draft",
+    "n": 85,
+    "partial_after_pick": -0.1124,
+    "position": "TE",
+    "rho_hit": -0.0761,
+    "rho_outcome": -0.2298,
+    "rho_with_pick": 0.233
+   },
+   {
+    "feature": "early_declare",
+    "label": "left before his senior year",
+    "n": 85,
+    "partial_after_pick": -0.1165,
+    "position": "TE",
+    "rho_hit": 0.0513,
+    "rho_outcome": 0.0979,
+    "rho_with_pick": -0.3004
+   },
+   {
+    "feature": "college_seasons",
+    "label": "college seasons with stats",
+    "n": 85,
+    "partial_after_pick": 0.0066,
+    "position": "TE",
+    "rho_hit": -0.1862,
+    "rho_outcome": -0.1271,
+    "rho_with_pick": 0.2143
+   },
+   {
+    "feature": "nfl_height",
+    "label": "height",
+    "n": 85,
+    "partial_after_pick": -0.0297,
+    "position": "TE",
+    "rho_hit": 0.0559,
+    "rho_outcome": -0.0377,
+    "rho_with_pick": 0.0233
+   },
+   {
+    "feature": "nfl_weight",
+    "label": "weight",
+    "n": 85,
+    "partial_after_pick": -0.1127,
+    "position": "TE",
+    "rho_hit": -0.0258,
+    "rho_outcome": -0.0713,
+    "rho_with_pick": -0.0282
+   },
+   {
+    "feature": "forty",
+    "label": "40-yard dash",
+    "n": 60,
+    "partial_after_pick": -0.0129,
+    "position": "TE",
+    "rho_hit": -0.1419,
+    "rho_outcome": -0.2058,
+    "rho_with_pick": 0.3242
+   },
+   {
+    "feature": "level_fbs",
+    "label": "final school in the FBS",
+    "n": 85,
+    "partial_after_pick": -0.1247,
+    "position": "TE",
+    "rho_hit": -0.2341,
+    "rho_outcome": -0.1365,
+    "rho_with_pick": 0.0624
+   },
+   {
+    "feature": "best_yds_share",
+    "label": "best share of the team's yards from scrimmage",
+    "n": 85,
+    "partial_after_pick": 0.0358,
+    "position": "TE",
+    "rho_hit": 0.211,
+    "rho_outcome": 0.1887,
+    "rho_with_pick": -0.2618
+   },
+   {
+    "feature": "rec_ypg",
+    "label": "receiving yards per game",
+    "n": 85,
+    "partial_after_pick": 0.0129,
+    "position": "TE",
+    "rho_hit": 0.2435,
+    "rho_outcome": 0.2682,
+    "rho_with_pick": -0.4198
+   },
+   {
+    "feature": "rec_pg",
+    "label": "catches per game",
+    "n": 85,
+    "partial_after_pick": 0.0914,
+    "position": "TE",
+    "rho_hit": 0.2546,
+    "rho_outcome": 0.3063,
+    "rho_with_pick": -0.3891
+   },
+   {
+    "feature": "ypr",
+    "label": "yards per catch",
+    "n": 85,
+    "partial_after_pick": -0.1214,
+    "position": "TE",
+    "rho_hit": 0.0589,
+    "rho_outcome": 0.0458,
+    "rho_with_pick": -0.2252
+   },
+   {
+    "feature": "rec_yds_share",
+    "label": "share of the team's receiving yards",
+    "n": 85,
+    "partial_after_pick": 0.0422,
+    "position": "TE",
+    "rho_hit": 0.2551,
+    "rho_outcome": 0.2603,
+    "rho_with_pick": -0.372
+   },
+   {
+    "feature": "rec_share",
+    "label": "share of the team's catches",
+    "n": 85,
+    "partial_after_pick": 0.0752,
+    "position": "TE",
+    "rho_hit": 0.2858,
+    "rho_outcome": 0.2779,
+    "rho_with_pick": -0.361
+   },
+   {
+    "feature": "yds_share",
+    "label": "share of the team's yards from scrimmage",
+    "n": 85,
+    "partial_after_pick": 0.0408,
+    "position": "TE",
+    "rho_hit": 0.2551,
+    "rho_outcome": 0.2623,
+    "rho_with_pick": -0.377
+   },
+   {
+    "feature": "best_rec_yds_share",
+    "label": "best share of the team's receiving yards",
+    "n": 85,
+    "partial_after_pick": 0.0454,
+    "position": "TE",
+    "rho_hit": 0.2232,
+    "rho_outcome": 0.1888,
+    "rho_with_pick": -0.25
+   },
+   {
+    "feature": "rec_td",
+    "label": "receiving touchdowns credited (undercounted)",
+    "n": 85,
+    "partial_after_pick": -0.1148,
+    "position": "TE",
+    "rho_hit": -0.0604,
+    "rho_outcome": -0.0849,
+    "rho_with_pick": -0.0088
+   },
+   {
+    "feature": "career_rec_yds",
+    "label": "career receiving yards",
+    "n": 85,
+    "partial_after_pick": 0.1462,
+    "position": "TE",
+    "rho_hit": 0.1509,
+    "rho_outcome": 0.2236,
+    "rho_with_pick": -0.1791
+   },
+   {
+    "feature": "log_pick",
+    "label": "log_pick",
+    "n": 121,
+    "partial_after_pick": null,
+    "position": "RB",
+    "rho_hit": -0.562,
+    "rho_outcome": -0.6544,
+    "rho_with_pick": null
+   },
+   {
+    "feature": "final_age",
+    "label": "age in the final college season",
+    "n": 121,
+    "partial_after_pick": 0.0545,
+    "position": "RB",
+    "rho_hit": -0.1475,
+    "rho_outcome": -0.1872,
+    "rho_with_pick": 0.3452
+   },
+   {
+    "feature": "draft_age",
+    "label": "age at the draft",
+    "n": 121,
+    "partial_after_pick": 0.0621,
+    "position": "RB",
+    "rho_hit": -0.1553,
+    "rho_outcome": -0.1838,
+    "rho_with_pick": 0.3482
+   },
+   {
+    "feature": "early_declare",
+    "label": "left before his senior year",
+    "n": 121,
+    "partial_after_pick": 0.1044,
+    "position": "RB",
+    "rho_hit": 0.1849,
+    "rho_outcome": 0.1562,
+    "rho_with_pick": -0.119
+   },
+   {
+    "feature": "college_seasons",
+    "label": "college seasons with stats",
+    "n": 121,
+    "partial_after_pick": 0.0749,
+    "position": "RB",
+    "rho_hit": -0.1777,
+    "rho_outcome": -0.0705,
+    "rho_with_pick": 0.1926
+   },
+   {
+    "feature": "nfl_height",
+    "label": "height",
+    "n": 121,
+    "partial_after_pick": -0.0984,
+    "position": "RB",
+    "rho_hit": -0.045,
+    "rho_outcome": -0.0526,
+    "rho_with_pick": -0.0333
+   },
+   {
+    "feature": "nfl_weight",
+    "label": "weight",
+    "n": 121,
+    "partial_after_pick": -0.0298,
+    "position": "RB",
+    "rho_hit": 0.1114,
+    "rho_outcome": 0.1006,
+    "rho_with_pick": -0.1876
+   },
+   {
+    "feature": "forty",
+    "label": "40-yard dash",
+    "n": 90,
+    "partial_after_pick": -0.087,
+    "position": "RB",
+    "rho_hit": -0.158,
+    "rho_outcome": -0.1485,
+    "rho_with_pick": 0.1339
+   },
+   {
+    "feature": "level_fbs",
+    "label": "final school in the FBS",
+    "n": 121,
+    "partial_after_pick": -0.0359,
+    "position": "RB",
+    "rho_hit": 0.0777,
+    "rho_outcome": -0.0223,
+    "rho_with_pick": -0.0074
+   },
+   {
+    "feature": "breakout_age_20",
+    "label": "age of first 20% yards-share season (missing = never)",
+    "n": 91,
+    "partial_after_pick": -0.0604,
+    "position": "RB",
+    "rho_hit": -0.0485,
+    "rho_outcome": -0.1834,
+    "rho_with_pick": 0.2229
+   },
+   {
+    "feature": "best_yds_share",
+    "label": "best share of the team's yards from scrimmage",
+    "n": 121,
+    "partial_after_pick": 0.0948,
+    "position": "RB",
+    "rho_hit": 0.052,
+    "rho_outcome": 0.1264,
+    "rho_with_pick": -0.084
+   },
+   {
+    "feature": "rush_ypg",
+    "label": "rushing yards per game",
+    "n": 121,
+    "partial_after_pick": 0.0862,
+    "position": "RB",
+    "rho_hit": 0.1843,
+    "rho_outcome": 0.2224,
+    "rho_with_pick": -0.2432
+   },
+   {
+    "feature": "scrim_ypg",
+    "label": "yards from scrimmage per game",
+    "n": 121,
+    "partial_after_pick": 0.1342,
+    "position": "RB",
+    "rho_hit": 0.2479,
+    "rho_outcome": 0.2644,
+    "rho_with_pick": -0.254
+   },
+   {
+    "feature": "ypc",
+    "label": "yards per carry",
+    "n": 119,
+    "partial_after_pick": -0.1099,
+    "position": "RB",
+    "rho_hit": 0.075,
+    "rho_outcome": 0.0379,
+    "rho_with_pick": -0.1861
+   },
+   {
+    "feature": "rush_att",
+    "label": "carries",
+    "n": 121,
+    "partial_after_pick": 0.1176,
+    "position": "RB",
+    "rho_hit": 0.2178,
+    "rho_outcome": 0.2726,
+    "rho_with_pick": -0.2864
+   },
+   {
+    "feature": "rush_td",
+    "label": "rushing touchdowns",
+    "n": 121,
+    "partial_after_pick": 0.1746,
+    "position": "RB",
+    "rho_hit": 0.3309,
+    "rho_outcome": 0.4163,
+    "rho_with_pick": -0.4567
+   },
+   {
+    "feature": "rec_pg",
+    "label": "catches per game",
+    "n": 121,
+    "partial_after_pick": 0.1722,
+    "position": "RB",
+    "rho_hit": 0.1596,
+    "rho_outcome": 0.1633,
+    "rho_with_pick": -0.0507
+   },
+   {
+    "feature": "rec_ypg",
+    "label": "receiving yards per game",
+    "n": 121,
+    "partial_after_pick": 0.1902,
+    "position": "RB",
+    "rho_hit": 0.1894,
+    "rho_outcome": 0.2196,
+    "rho_with_pick": -0.1173
+   },
+   {
+    "feature": "rush_yds_share",
+    "label": "share of the team's rushing yards",
+    "n": 121,
+    "partial_after_pick": 0.0771,
+    "position": "RB",
+    "rho_hit": 0.1744,
+    "rho_outcome": 0.1907,
+    "rho_with_pick": -0.2042
+   },
+   {
+    "feature": "yds_share",
+    "label": "share of the team's yards from scrimmage",
+    "n": 121,
+    "partial_after_pick": 0.1187,
+    "position": "RB",
+    "rho_hit": 0.1583,
+    "rho_outcome": 0.2163,
+    "rho_with_pick": -0.196
+   },
+   {
+    "feature": "best_rush_yds_share",
+    "label": "best share of the team's rushing yards",
+    "n": 121,
+    "partial_after_pick": 0.0297,
+    "position": "RB",
+    "rho_hit": 0.0569,
+    "rho_outcome": 0.0905,
+    "rho_with_pick": -0.1041
+   },
+   {
+    "feature": "career_rush_yds",
+    "label": "career rushing yards",
+    "n": 121,
+    "partial_after_pick": 0.115,
+    "position": "RB",
+    "rho_hit": 0.1438,
+    "rho_outcome": 0.2637,
+    "rho_with_pick": -0.2753
+   },
+   {
+    "feature": "log_pick",
+    "label": "log_pick",
+    "n": 59,
+    "partial_after_pick": null,
+    "position": "QB",
+    "rho_hit": -0.3993,
+    "rho_outcome": -0.6148,
+    "rho_with_pick": null
+   },
+   {
+    "feature": "final_age",
+    "label": "age in the final college season",
+    "n": 59,
+    "partial_after_pick": -0.2292,
+    "position": "QB",
+    "rho_hit": -0.3422,
+    "rho_outcome": -0.438,
+    "rho_with_pick": 0.4498
+   },
+   {
+    "feature": "draft_age",
+    "label": "age at the draft",
+    "n": 59,
+    "partial_after_pick": -0.3068,
+    "position": "QB",
+    "rho_hit": -0.3847,
+    "rho_outcome": -0.535,
+    "rho_with_pick": 0.5385
+   },
+   {
+    "feature": "early_declare",
+    "label": "left before his senior year",
+    "n": 59,
+    "partial_after_pick": -0.0295,
+    "position": "QB",
+    "rho_hit": 0.0416,
+    "rho_outcome": 0.1852,
+    "rho_with_pick": -0.3368
+   },
+   {
+    "feature": "college_seasons",
+    "label": "college seasons with stats",
+    "n": 59,
+    "partial_after_pick": -0.0892,
+    "position": "QB",
+    "rho_hit": -0.1521,
+    "rho_outcome": -0.2869,
+    "rho_with_pick": 0.3599
+   },
+   {
+    "feature": "nfl_height",
+    "label": "height",
+    "n": 59,
+    "partial_after_pick": -0.0878,
+    "position": "QB",
+    "rho_hit": 0.0606,
+    "rho_outcome": 0.0674,
+    "rho_with_pick": -0.2195
+   },
+   {
+    "feature": "nfl_weight",
+    "label": "weight",
+    "n": 59,
+    "partial_after_pick": 0.1055,
+    "position": "QB",
+    "rho_hit": 0.0571,
+    "rho_outcome": 0.1824,
+    "rho_with_pick": -0.1632
+   },
+   {
+    "feature": "forty",
+    "label": "40-yard dash",
+    "n": 34,
+    "partial_after_pick": -0.0179,
+    "position": "QB",
+    "rho_hit": -0.2287,
+    "rho_outcome": -0.0587,
+    "rho_with_pick": 0.0807
+   },
+   {
+    "feature": "level_fbs",
+    "label": "final school in the FBS",
+    "n": 59,
+    "partial_after_pick": 0.1676,
+    "position": "QB",
+    "rho_hit": 0.0846,
+    "rho_outcome": 0.2642,
+    "rho_with_pick": -0.22
+   },
+   {
+    "feature": "best_yds_share",
+    "label": "best share of the team's yards from scrimmage",
+    "n": 59,
+    "partial_after_pick": 0.1312,
+    "position": "QB",
+    "rho_hit": 0.199,
+    "rho_outcome": 0.1074,
+    "rho_with_pick": -0.0064
+   },
+   {
+    "feature": "pass_ypg",
+    "label": "passing yards per game",
+    "n": 59,
+    "partial_after_pick": 0.1476,
+    "position": "QB",
+    "rho_hit": 0.2043,
+    "rho_outcome": 0.3761,
+    "rho_with_pick": -0.4418
+   },
+   {
+    "feature": "ypa",
+    "label": "yards per attempt",
+    "n": 59,
+    "partial_after_pick": 0.1417,
+    "position": "QB",
+    "rho_hit": 0.3714,
+    "rho_outcome": 0.4003,
+    "rho_with_pick": -0.4929
+   },
+   {
+    "feature": "cmp_pct",
+    "label": "completion rate",
+    "n": 59,
+    "partial_after_pick": 0.2071,
+    "position": "QB",
+    "rho_hit": 0.3064,
+    "rho_outcome": 0.3218,
+    "rho_with_pick": -0.2675
+   },
+   {
+    "feature": "td_rate",
+    "label": "touchdown rate",
+    "n": 59,
+    "partial_after_pick": 0.087,
+    "position": "QB",
+    "rho_hit": 0.2175,
+    "rho_outcome": 0.0575,
+    "rho_with_pick": 0.018
+   },
+   {
+    "feature": "int_rate",
+    "label": "interception rate",
+    "n": 59,
+    "partial_after_pick": 0.0555,
+    "position": "QB",
+    "rho_hit": 0.0809,
+    "rho_outcome": 0.0814,
+    "rho_with_pick": -0.0614
+   },
+   {
+    "feature": "pass_att",
+    "label": "pass attempts",
+    "n": 59,
+    "partial_after_pick": -0.0504,
+    "position": "QB",
+    "rho_hit": -0.1035,
+    "rho_outcome": -0.0078,
+    "rho_with_pick": -0.0519
+   },
+   {
+    "feature": "rush_ypg",
+    "label": "rushing yards per game",
+    "n": 59,
+    "partial_after_pick": 0.1353,
+    "position": "QB",
+    "rho_hit": 0.2626,
+    "rho_outcome": 0.1342,
+    "rho_with_pick": -0.0448
+   },
+   {
+    "feature": "rush_td",
+    "label": "rushing touchdowns",
+    "n": 59,
+    "partial_after_pick": 0.068,
+    "position": "QB",
+    "rho_hit": 0.1002,
+    "rho_outcome": 0.1338,
+    "rho_with_pick": -0.1312
+   },
+   {
+    "feature": "pass_yds_share",
+    "label": "share of the team's passing yards",
+    "n": 59,
+    "partial_after_pick": -0.2058,
+    "position": "QB",
+    "rho_hit": -0.0584,
+    "rho_outcome": -0.2763,
+    "rho_with_pick": 0.1902
+   },
+   {
+    "feature": "career_pass_yds",
+    "label": "career passing yards",
+    "n": 59,
+    "partial_after_pick": 0.0788,
+    "position": "QB",
+    "rho_hit": 0.0159,
+    "rho_outcome": -0.0081,
+    "rho_with_pick": 0.1136
+   }
+  ],
+  "models": [
+   {
+    "auc_hit_heldout": 0.8474,
+    "model": "draft pick only",
+    "n": 172,
+    "position": "WR",
+    "spearman_heldout": 0.5645,
+    "top5_hit_rate": 0.6333,
+    "top5_median_best_ppr": 224.36
+   },
+   {
+    "auc_hit_heldout": 0.5557,
+    "model": "college only",
+    "n": 172,
+    "position": "WR",
+    "spearman_heldout": 0.2816,
+    "top5_hit_rate": 0.3,
+    "top5_median_best_ppr": 152.65
+   },
+   {
+    "auc_hit_heldout": 0.7683,
+    "model": "pick + college",
+    "n": 172,
+    "position": "WR",
+    "spearman_heldout": 0.5591,
+    "top5_hit_rate": 0.5667,
+    "top5_median_best_ppr": 221.86
+   },
+   {
+    "auc_hit_heldout": 0.8232,
+    "model": "pick + a few (chosen in-sample)",
+    "n": 172,
+    "position": "WR",
+    "spearman_heldout": 0.6133,
+    "top5_hit_rate": 0.6333,
+    "top5_median_best_ppr": 224.36
+   },
+   {
+    "auc_hit_heldout": 0.856,
+    "model": "draft pick only",
+    "n": 85,
+    "position": "TE",
+    "spearman_heldout": 0.5719,
+    "top5_hit_rate": 0.4,
+    "top5_median_best_ppr": 87.95
+   },
+   {
+    "auc_hit_heldout": 0.5543,
+    "model": "college only",
+    "n": 85,
+    "position": "TE",
+    "spearman_heldout": 0.1493,
+    "top5_hit_rate": 0.3,
+    "top5_median_best_ppr": 74.4
+   },
+   {
+    "auc_hit_heldout": 0.6947,
+    "model": "pick + college",
+    "n": 85,
+    "position": "TE",
+    "spearman_heldout": 0.3368,
+    "top5_hit_rate": 0.4,
+    "top5_median_best_ppr": 81.0
+   },
+   {
+    "auc_hit_heldout": 0.8397,
+    "model": "pick + a few (chosen in-sample)",
+    "n": 85,
+    "position": "TE",
+    "spearman_heldout": 0.5477,
+    "top5_hit_rate": 0.4,
+    "top5_median_best_ppr": 81.0
+   },
+   {
+    "auc_hit_heldout": 0.8466,
+    "model": "draft pick only",
+    "n": 121,
+    "position": "RB",
+    "spearman_heldout": 0.6421,
+    "top5_hit_rate": 0.7,
+    "top5_median_best_ppr": 203.7
+   },
+   {
+    "auc_hit_heldout": 0.6921,
+    "model": "college only",
+    "n": 121,
+    "position": "RB",
+    "spearman_heldout": 0.3481,
+    "top5_hit_rate": 0.4,
+    "top5_median_best_ppr": 132.35
+   },
+   {
+    "auc_hit_heldout": 0.8223,
+    "model": "pick + college",
+    "n": 121,
+    "position": "RB",
+    "spearman_heldout": 0.5478,
+    "top5_hit_rate": 0.6,
+    "top5_median_best_ppr": 190.75
+   },
+   {
+    "auc_hit_heldout": 0.8522,
+    "model": "pick + a few (chosen in-sample)",
+    "n": 121,
+    "position": "RB",
+    "spearman_heldout": 0.638,
+    "top5_hit_rate": 0.7333,
+    "top5_median_best_ppr": 206.9
+   },
+   {
+    "auc_hit_heldout": 0.7939,
+    "model": "draft pick only",
+    "n": 59,
+    "position": "QB",
+    "spearman_heldout": 0.605,
+    "top5_hit_rate": 0.3,
+    "top5_median_best_ppr": 181.23
+   },
+   {
+    "auc_hit_heldout": 0.7163,
+    "model": "college only",
+    "n": 59,
+    "position": "QB",
+    "spearman_heldout": 0.3056,
+    "top5_hit_rate": 0.2333,
+    "top5_median_best_ppr": 157.61
+   },
+   {
+    "auc_hit_heldout": 0.7816,
+    "model": "pick + college",
+    "n": 59,
+    "position": "QB",
+    "spearman_heldout": 0.4846,
+    "top5_hit_rate": 0.3333,
+    "top5_median_best_ppr": 203.07
+   },
+   {
+    "auc_hit_heldout": 0.8286,
+    "model": "pick + a few (chosen in-sample)",
+    "n": 59,
+    "position": "QB",
+    "spearman_heldout": 0.6749,
+    "top5_hit_rate": 0.3333,
+    "top5_median_best_ppr": 217.51
+   }
+  ],
+  "n_by_position": {
+   "QB": 59,
+   "RB": 121,
+   "TE": 85,
+   "WR": 172
+  },
+  "n_players": 437
+ },
+ "vintage": {
+  "draft_classes": [
+   2015,
+   2026
+  ],
+  "last_nfl_season": 2025
+ }
+}
