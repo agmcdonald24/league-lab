@@ -130,8 +130,9 @@ test("Film Room on a phone: the player first, Browse film jumps to the list, one
 test("the NFL drawer and the full page: his latest game with film, a week picker of film weeks only, the line apart", async ({ page }, info) => {
   await page.goto(`/players?league=${TEST_LEAGUE}&team=3&pane=00-0034857`);
   await expect(page.getByTestId("pane")).toBeVisible();
-  await page.getByTestId("drawer-tab-gamelog").click();
-  const film = page.getByTestId("pane-film");
+  // on the card's first view (the Overview), no tab to find it under
+  await expect(page.getByTestId("drawer-overview")).toBeVisible();
+  const film = page.getByTestId("drawer-overview").getByTestId("pane-film");
   await expect(film).toBeVisible();
   await expect(page.getByTestId("pane-film-label")).toContainText("2026 Week 14 vs CIN");
   await oneFrame(page, "o0asGzaUTO8");

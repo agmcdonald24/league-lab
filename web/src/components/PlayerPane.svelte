@@ -278,6 +278,9 @@
       <SectionBox section={x.main} {ctx} testid={`pane-section-${x.key}`}><NewsLine card={d} testid="pane-news" /></SectionBox>
     {/each}
     {@render actionsRow()}
+    <!-- ---- DY-8b: his film on the card itself, wherever he is opened (nothing drawn when there is none; one frame:
+         it goes with the drawer, a new player or the larger view) -->
+    {#if d.position !== "DEF"}<div><PlayerFilm gsis={d.gsis_id} name={d.player_name} {league} season={d.season} {onauth} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} testid="pane-film" /></div>{/if}
     <!-- ---- end IP-4 -->
     <!-- ---- IX-2 (the review's § 3): the Overview is one forecast (the head), what it means here, the evidence, his
          status and the next action; the ratings move to Usage (without their plain average: not a graded player score)
@@ -356,8 +359,6 @@
       <P.PointsChart gsis={d.gsis_id} {league} season={d.season} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} schedule={d.schedule ?? []} position={d.position} testid="pane-points" />
     {/await}
     <GameLog gsis={d.gsis_id} {league} season={d.season} {onauth} leagueName={isRef(league) ? refScoringLabel(league) : d.league_name} /><!-- IN-2: the scoring -->
-    <!-- ---- DY-8b: his film (one frame; it goes with the drawer, a new player or the larger view) -->
-    <div class="mt-3"><PlayerFilm gsis={d.gsis_id} name={d.player_name} {league} season={d.season} {onauth} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} testid="pane-film" /></div>
     {/if}
   </div>
 {/snippet}
