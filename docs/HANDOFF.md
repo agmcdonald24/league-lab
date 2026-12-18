@@ -6,6 +6,17 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **DY-9, outside rookie rankings and the ISAF consensus, is in** (2026-12-18): snapshots in
+  `config/prospect_rankings/`, loaded nightly before the seed. /prospects opens on the consensus, top 50, in the
+  league's format. Providers' own ranks stay hidden until `ranking_sources.public_ok` (docs/PROSPECT_RANKINGS_TERMS.md).
+  Traps: `our_rank` is Andrew's and is never filled from the consensus; the row key on the page is `id` (an athlete id,
+  or `rk:<name|pos>` for a ranked player with no board row); `Prospects.svelte` has `fmt` (numbers) and `rf` (the
+  league format).
+* **DY-8, the film library's first slice, is in** (2026-12-17): YouTube film for the prospect board. The nightly
+  proposes, Andrew approves in DataGrip (`film.inbox`), and approved film plays on the prospect's sheet. It is off until
+  `LEAGUE_LAB_YOUTUBE_API_KEY` and `film.source` / `film.target` rows exist (HOSTING § "The film library"). The NFL
+  cards are DY-8b. Traps: a title match is only a proposal (rule 3 holds); `test_dy8_film.py`'s Postgres test needs
+  `LEAGUE_LAB_FILM_TEST_DSN` pointing at a scratch database it may drop schemas in.
 * **The ISAF redesign's sixth slice is in** (2026-12-17): league setup (the head, the step pills, the platform
   cards, Try again on a platform failure, the scoring-estimate line before the team choice) and the phone's
   one-control league + team picker — `docs/STATUS.md` § "sixth slice", `docs/DESIGN.md`. Still open from the brief:

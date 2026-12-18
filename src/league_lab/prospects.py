@@ -168,8 +168,13 @@ def aggregate(stats_path: Path):
     return out, confs
 
 
-def build(rosters_path: Path, stats_path: Path, *, season: int, min_points: float = MIN_POINTS) -> list[Prospect]:
-    """The seed: eligible QB/RB/WR/TE with at least ``min_points``, ranked by points (then yards, then name)."""
+def build(rosters_path: Path, stats_path: Path, *, season: int, min_points: float = MIN_POINTS,
+          keep: set[str] | frozenset[str] = frozenset()) -> list[Prospect]:
+    """The seed: eligible QB/RB/WR/TE with at least ``min_points``, ranked by points (then yards, then name).
+
+    ``keep`` (DY-9): athlete ids an outside ranking names (``prospects.ranking_identity``). They are seeded whatever
+    their production, even with no play row at all (an injured season), so a ranked prospect always has a board row.
+    The position and class-year rules still hold."""
     import polars as pl
 
     r = pl.read_parquet(rosters_path)
@@ -177,13 +182,17 @@ def build(rosters_path: Path, stats_path: Path, *, season: int, min_points: floa
          .with_columns(pl.col("athlete_id").cast(pl.Utf8))
          .unique(subset=["athlete_id"], keep="first"))
     stats, confs = aggregate(stats_path)
-    j = r.join(stats, on="athlete_id", how="inner").join(confs, on="team", how="left")
+    keep = {str(k) for k in keep}
+    how = "left" if keep else "inner"
+    j = r.join(stats, on="athlete_id", how=how).join(confs, on="team", how="left")
+    if keep:
+        j = j.filter(pl.col("games").is_not_null() | pl.col("athlete_id").is_in(list(keep)))
     out: list[Prospect] = []
     for d in j.iter_rows(named=True):
         counts = {k: int(d.get(k) or 0) for k in ("pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int", "rush_att",
                                                    "rush_yds", "rush_td", "rec", "rec_yds", "rec_td", "games")}
         pts = points_of(counts)
-        if pts < min_points:
+        if pts < min_points and str(d["athlete_id"]) not in keep:
             continue
         first = str(d.get("first_name") or "").strip()
         last = str(d.get("last_name") or "").strip()

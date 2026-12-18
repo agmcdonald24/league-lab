@@ -594,6 +594,18 @@ fi
 # rosters and play-level stats for the newest college season (downloaded into the cache once a week, ~65 MB), upserted
 # into the seed columns only — a hand column is never written. Both are the owner's; a failure never fails the publish.
 if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_prospects.sql; then
+  # ---- DY-9: the outside rookie rankings (config/prospect_rankings/*.csv) and the ISAF consensus, before the seed: the
+  # seed keeps every athlete they name. A repeat load inserts nothing; a consensus that does not reproduce the
+  # snapshot stops the load (nothing written). A failure is a warning: the board seeds as before.
+  if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_prospect_rankings.sql; then
+    if ! LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" uv run python scripts/prospect_rankings_load.py; then
+      echo "WARNING: scripts/prospect_rankings_load.py failed: the rankings keep their last load (the publish itself is fine)" >&2
+    fi
+    echo "rankings: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select count(*) || ' ranks, ' || count(distinct snapshot_date) || ' snapshot(s); identity: ' || (select string_agg(status || ' ' || n, ', ' order by status) from (select status, count(*) n from prospects.ranking_identity group by 1) x) from prospects.source_rankings" 2>/dev/null || echo '?')"
+  else
+    echo "WARNING: scripts/hosted_prospect_rankings.sql failed: no outside rankings until a sync applies it (the publish itself is fine)" >&2
+  fi
+  # ---- end DY-9
   if [ "${LEAGUE_LAB_PROSPECTS_SEED:-1}" = 1 ]; then
     if ! LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" uv run python scripts/prospects_seed.py; then
       echo "WARNING: scripts/prospects_seed.py failed: the prospect board keeps its last seed (the publish itself is fine)" >&2
@@ -604,6 +616,26 @@ else
   echo "WARNING: scripts/hosted_prospects.sql failed: the prospect board stays off until a sync applies it (the publish itself is fine)" >&2
 fi
 # ---- end DY-7
+
+# ---- DY-8 (Iteration 39): the film library — docs/HOSTING.md § "The film library". The `film` schema is never dropped
+# above; scripts/hosted_film.sql creates its tables and views if missing and grants the app role SELECT on the published
+# view only. Then the scan (scripts/film_scan.py): the approved channels' newest uploads, matched to the short list,
+# proposed as pending rows for the editor — only when the YouTube key is set (LEAGUE_LAB_YOUTUBE_API_KEY; never printed).
+# It runs after the board (it reads prospects.board, never writes it). A YouTube outage, a spent quota or a failed SQL
+# file is a warning: football data and the board are already published.
+if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_film.sql; then
+  if [ -n "${LEAGUE_LAB_YOUTUBE_API_KEY:-}" ] && [ "${LEAGUE_LAB_FILM_SCAN:-1}" = 1 ]; then
+    if ! LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" timeout 600 uv run python scripts/film_scan.py; then
+      echo "WARNING: scripts/film_scan.py failed: the film library keeps what it had (the publish itself is fine)" >&2
+    fi
+  else
+    echo "film: the scan is off (no LEAGUE_LAB_YOUTUBE_API_KEY, or LEAGUE_LAB_FILM_SCAN=0)"
+  fi
+  echo "film: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select (select count(*) from film.source where enabled) || ' sources, ' || (select count(*) from film.review where decision = 'pending') || ' pending, ' || (select count(*) from film.review where decision = 'approved') || ' approved, ' || (select count(*) from film.published_prospect) || ' playing, ' || (select count(*) from film.pin_check where not ok) || ' broken pins'" 2>/dev/null || echo '?')"
+else
+  echo "WARNING: scripts/hosted_film.sql failed: no film is shown until a sync applies it (the publish itself is fine)" >&2
+fi
+# ---- end DY-8
 
 echo "verifying ..."
 psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -At -c "
