@@ -1,6 +1,6 @@
 # Film Room — DY-8b (NFL film) and the Film Room screen
 
-Status: in progress (2026-12-18). The owner's brief ("ISAF Film Room · build brief for the coding agent") and setup
+Status: built on a branch, fixture-tested (2026-12-18); not yet run against YouTube or deployed. Additions beyond this contract made while building: coverage values `every_pass`, `passes_and_runs`, `every_snap`, `dropbacks_and_runs`; inbox `state` adds `reviewed`; `film.playable_video` (the shared publish rule; treats US region blocks as unplayable); FilmItem `checked`; `GET /api/film` returns `filters`. The owner's brief ("ISAF Film Room · build brief for the coding agent") and setup
 guide are uploads, not in the repository. This file is the contract the pieces are built against. DY-8's first slice
 (college prospects) is described in `docs/HOSTING.md` § "The film library" and `scripts/hosted_film.sql`.
 

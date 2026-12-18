@@ -6,6 +6,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **DY-8b, NFL film and the Film Room, is built on a branch** (2026-12-18): `docs/FILM_ROOM.md` is the contract,
+  HOSTING § "DY-8b" the owner's steps. Nothing is real yet: the provider check has never run against YouTube, and no
+  source or review exists on Neon. Traps: `film_api` must be imported after `league_lab_api.main` (circular import);
+  the api tests re-record `web/fixtures/prospect*.json`; the inbox lists every review (filter on `state`); no film view
+  may read `analytics` (the sync drops it with CASCADE).
 * **DY-10, the Rookie Big Board, is in** (2026-12-18): /prospects has three modes (Big Board, Prospect Explorer, ISAF
   Scouting Board when `our_rank` exists), and a prospect opens on his own page (`/prospects/<class>/<id>-<slug>`). Traps:
   the processing order (source over the whole class, then filters, then scope) is the point of the change, so keep it;

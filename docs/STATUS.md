@@ -23870,6 +23870,31 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-8b — NFL film and the Film Room (2026-12-18; lead + four agents, cloud sandbox)
+
+* **Task**: DY-8b (PROJECT_PLAN § Iteration 39), Andrew's "ISAF Film Room" brief and setup guide (uploads, not in the
+  repository). Contract: `docs/FILM_ROOM.md`. Owner steps: HOSTING § "DY-8b".
+* **Built**: `scripts/film_check.py` + `.github/workflows/film_check.yml` (manual, main only, read-only provider check;
+  opt-in disabled source import; pending-only pilot import); schema additions in `scripts/hosted_film.sql`
+  (NFL proposals with an immutable `proposed_gsis_id`, `film.video_source`, `film.nfl_target`, `film.nfl_player`,
+  `film.suppress`, `film.playable_video`, `film.published_nfl`, `film.published_pin`, inbox `state`); scanner fixes in
+  `scripts/film_scan.py` (level/enabled on both paths, memberships, consensus top-50 targets, NFL targets and week →
+  one game resolution, resumable cursors, `film: FAILED`, pin hydration, `--cleanup-only`); coverage words fixed in
+  `src/league_lab/film.py` (snaps and pass attempts are no longer dropbacks); `GET /api/film`,
+  `GET /api/player/{gsis}/film`, FilmItem everywhere (`api/league_lab_api/film_items.py`, `film_api.py`); `/film`
+  (Research → Film Room), shared film components, film in the NFL drawer and player page.
+* **Evidence (fixtures and a scratch Postgres 16 only; no YouTube call, no Neon)**: `uv run pytest tests -q` with
+  `LEAGUE_LAB_FILM_TEST_DSN` on a scratch DB: 1919 passed, 33 skipped. `make lint` and ruff on both scripts clean.
+  API film/prospect/SEO tests: 205 passed. Web: svelte-check 0/0, eslint clean, build ok; the web agent's fixture e2e
+  (dy8b spec, ib1, ix5, prospects) passed on a temporary local Chromium config. The merged SQL was applied twice to a
+  scratch DB and the real `film_api` queries were run against it as `league_lab_app`: one approved NFL row served with
+  credit, nocookie embed URL and the marker; the pending row was not served; `film.inbox` denied to the app role.
+* **Not done / not verified**: no real API result (the provider check has not run); no deployed check (playback on
+  isuckatfantasy.io, Error 153, referrer policy); no college game resolution (no college schedule data); no
+  `search.list` gap finder; marker game ids are not validated against the player's games; the pre-existing failures
+  and the `test_io4` hang in the full api suite were not touched (same on main). `/api/player/{gsis}/film` sits in
+  the `research` rate-limit bucket.
+
 ## DY-10 — the Rookie Big Board (2026-12-18; one developer with three helpers, cloud sandbox)
 
 * **Task**: DY-10 (PROJECT_PLAN § Iteration 39), Andrew's "Rookie Prospects UX Redesign" brief. A UX redesign and
