@@ -87,6 +87,98 @@ const json = (route: Route, status: number, body: string) =>
 const err = (route: Route, status: number, error: string) =>
   json(route, status, JSON.stringify({ error }));
 
+// ---- DY-8b round 3 · the player card (web/fixtures/film/card, made by make_card_fixtures.py; docs/FILM_ROOM.md "Round 3
+// contract"): Cook's and Purdy's card film (round-3 FilmItems: source_priority, playback), Cook's card and 2026 game rows,
+// the box score GET /api/player/{gsis}/film/line computed from the game rows the way the API does (the game's numbers,
+// the season average over his played games of that season and phase with the game included, null left out metric by
+// metric), and a search over the league's players where no search file was recorded. null → the files above answer.
+const LINE_METRICS: Record<string, [string, string][]> = {
+  QB: [["attempts", "Attempts"], ["passing_yards", "Passing yards"], ["passing_tds", "Passing TDs"], ["passing_interceptions", "Interceptions"], ["rushing_yards", "Rushing yards"]],
+  RB: [["carries", "Carries"], ["rushing_yards", "Rushing yards"], ["targets", "Targets"], ["receptions", "Catches"], ["receiving_yards", "Receiving yards"]],
+  WR: [["targets", "Targets"], ["receptions", "Catches"], ["receiving_yards", "Receiving yards"], ["target_share", "Target share"], ["offense_snap_pct", "Snap share"]],
+};
+LINE_METRICS.TE = LINE_METRICS.WR;
+type GameRowFx = Record<string, unknown> & { game_id?: string; season: number; season_type?: string; played?: boolean };
+function cardRows(league: string | null, gsis: string): GameRowFx[] | null {
+  const own = file(`film/card/games_${gsis}.json`);
+  if (own !== null) return JSON.parse(own) as GameRowFx[];
+  const all = JSON.parse(file(`games_${league}.json`) ?? "{}") as Record<string, GameRowFx[]>;
+  return all[gsis] ?? null;
+}
+function cardOf(league: string | null, gsis: string): { position?: string; league_name?: string } | null {
+  const raw = file(`player/${league}_${gsis}.json`) ?? file(`film/card/card_${gsis}.json`);
+  return raw === null ? null : (JSON.parse(raw) as { position?: string; league_name?: string });
+}
+function cardFixture(p: string, q: URLSearchParams): { status: number; body: string } | null {
+  let m: RegExpMatchArray | null;
+  const ok = (body: string | null) => (body === null ? null : { status: 200, body });
+  if ((m = p.match(/^\/api\/player\/([^/]+)\/film$/))) {
+    const raw = file(`film/card/player_${decodeURIComponent(m[1])}.json`);
+    if (raw === null) return null;
+    const d = JSON.parse(raw) as { items: { season: number }[]; season: number | null };
+    const season = Number(q.get("season")) || d.season;
+    return ok(JSON.stringify({ ...d, season, items: d.items.filter((f) => f.season === season) }));
+  }
+  if ((m = p.match(/^\/api\/player\/([^/]+)\/games$/))) {
+    const raw = file(`film/card/games_${decodeURIComponent(m[1])}.json`);
+    if (raw === null) return null;
+    const season = Number(q.get("season"));
+    const rows = JSON.parse(raw) as GameRowFx[];
+    return ok(JSON.stringify({ games: season ? rows.filter((r) => r.season === season) : rows }));
+  }
+  if ((m = p.match(/^\/api\/player\/([^/]+)\/film\/line$/))) {
+    const gsis = decodeURIComponent(m[1]);
+    const league = q.get("league");
+    const gameId = q.get("game_id");
+    const rows = cardRows(league, gsis);
+    const c = cardOf(league, gsis);
+    const game = rows?.find((r) => r.game_id === gameId && r.played !== false);
+    if (!rows || !c || !game) return { status: 404, body: "No line for this game." };
+    const pos = c.position ?? "";
+    const same = rows.filter((r) => r.season === game.season && (r.season_type ?? "REG") === (game.season_type ?? "REG") && r.played !== false);
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const avg = (k: string) => {
+      const xs = same.map((r) => num(r[k])).filter((v): v is number => v !== null);
+      return xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 1000) / 1000 : null;
+    };
+    const defs: [string, string][] = [...(LINE_METRICS[pos] ?? []), ["points", "Fantasy points"], ["expected_points", "Expected points"]];
+    return ok(
+      JSON.stringify({
+        position: pos,
+        scoring: c.league_name ?? null,
+        game_id: gameId,
+        season: game.season,
+        phase: (game.season_type ?? "REG") === "POST" ? "post" : "regular",
+        sample_n: same.length,
+        metrics: defs.map(([key, label]) => ({ key, label, game: num(game[key]), season_avg: avg(key) })),
+        words: null,
+      }),
+    );
+  }
+  if ((m = p.match(/^\/api\/player\/([^/]+)$/)) && file(`player/${q.get("league")}_${decodeURIComponent(m[1])}.json`) === null && q.get("league") === TEST_LEAGUE)
+    return ok(file(`film/card/card_${decodeURIComponent(m[1])}.json`));
+  if (p === "/api/search" && file(`search_${q.get("league")}.json`) === null) {
+    const all = JSON.parse(file(`players_${q.get("league")}.json`) ?? "{}") as { players?: { gsis_id: string; player_name: string; position: string; teams?: string; rostered_by_team?: string | null }[] };
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z ]/g, "");
+    const want = norm(q.get("q") ?? "");
+    const hits = (all.players ?? [])
+      .filter((r) => want.length > 1 && norm(r.player_name).includes(want))
+      .slice(0, 8)
+      .map((r) => ({
+        gsis_id: r.gsis_id,
+        player_name: r.player_name,
+        position: r.position,
+        nfl_team: r.teams ?? null,
+        rostered_by_team: r.rostered_by_team ?? null,
+        is_free_agent: !r.rostered_by_team,
+        label: [r.player_name, r.position, r.teams, r.rostered_by_team].filter(Boolean).join(" · "),
+      }));
+    return ok(JSON.stringify(hits));
+  }
+  return null;
+}
+// ---- end DY-8b round 3 · the player card
+
 /** Answer /api/* from the fixture files. `gate`: start signed out (the password screen first). */
 export async function serveFixtures(
   context: BrowserContext,
@@ -126,6 +218,10 @@ export async function serveFixtures(
       );
     let m: RegExpMatchArray | null;
     let body: string | null = null;
+    // ---- DY-8b round 3 · the player card: its own answers first (cardFixture below)
+    const card = cardFixture(p, q);
+    if (card) return card.status === 200 ? json(route, 200, card.body) : err(route, card.status, card.body);
+    // ---- end DY-8b round 3 · the player card
     if (p === "/api/leagues") {
       const u = q.get("username");
       if (u === null) body = file("leagues.json");

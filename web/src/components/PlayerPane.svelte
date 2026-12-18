@@ -6,7 +6,7 @@
   // Overview (the projection and its range, where he stands, the one-line reason, the actions) · Usage · Game log ·
   // News — an Expand control (a modal lightbox with every section open), Add to compare and Full player page. The
   // league and its scoring stay in the head. × / Escape / Back close it; focus returns to the control that opened it.
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { ApiError, Unauthorized, type NewsItem, type PlayerCard } from "../lib/api";
   import { ago, cardHeadLine, cardSections, paneSplit } from "../lib/card"; // IG-1: projLabel (IP-4: in the head)
   import { learnLeagueName } from "../lib/names.svelte";
@@ -18,19 +18,22 @@
     compareTray,
     drawer,
     drawerMounted,
-    DRAWER_SECTIONS,
     loadCard,
     openFullPage,
     removeFromCompare,
     restoreFocus,
     setExpanded,
     setSection,
+    parseSection,
+    sectionsFor,
     type DrawerSection,
   } from "../lib/player-drawer.svelte";
-  import { navigate } from "../lib/router.svelte";
+  import { navigate, route, setParams } from "../lib/router.svelte";
+  import { filmState, requestSelection, selectGame, selectionParams } from "../lib/film-selection.svelte"; // ---- DY-8b round 3
+  import WatchFilm from "./film/WatchFilm.svelte"; // ---- DY-8b round 3
   import { canWatch, isWatched, unwatch, watch } from "../lib/watchlist.svelte"; // ---- IL-5: Watch / Watching
   import GameLog from "./GameLog.svelte";
-  import PlayerFilm from "./film/PlayerFilm.svelte"; // ---- DY-8b: his film, the game's line beside it
+  import PlayerFilm from "./film/PlayerFilm.svelte"; // ---- DY-8b: his film (round 3: the Film tab), the game's line beside it
   import Situations from "./card/Situations.svelte"; // ---- IX-2
   import NewsLine from "./NewsLine.svelte"; // ---- N1
   import CardHead from "./card/CardHead.svelte"; // ---- IP-4
@@ -160,11 +163,11 @@
 
   // the tabs: arrows move between them (the ARIA tabs pattern), Home / End to the ends
   function tabKeys(e: KeyboardEvent, i: number) {
-    const n = DRAWER_SECTIONS.length;
+    const n = tabs.length;
     const to = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
     if (to < 0) return;
     e.preventDefault();
-    const k = DRAWER_SECTIONS[to].key;
+    const k = tabs[to].key;
     setSection(k);
     tick().then(() => document.getElementById(`drawer-tab-${k}`)?.focus());
   }
@@ -199,6 +202,45 @@
   const scoringHead = $derived(data ? (isRef(league) ? refLabel(league) : `${data.league_name} scoring`) : "");
   // ---- end IN-2
   const SEP = " · ";
+
+  // ---- DY-8b round 3 (the brief § 1): the Film tab — for every NFL skill player, not a team defense. The URL's
+  // `tab=film&vs=<game id>&v=<video>&t=<second>` opens it on that upload (validated against the player and the game);
+  // the selection is written back in place while the tab is on screen (never on /film, whose vs / v are the room's).
+  const tabs = $derived(sectionsFor(data?.position ?? null));
+  const hasFilm = $derived(!data || data.position !== "DEF");
+  const shownSection = $derived(section === "film" && !hasFilm ? "overview" : section);
+  const P = (k: string) => route.current.params.get(k);
+  $effect(() => {
+    const id = gsis;
+    const t = parseSection(P("tab"));
+    const vs = P("vs");
+    const v = P("v");
+    const at = Number(P("t")) || 0;
+    if (!id || t !== "film") return;
+    untrack(() => {
+      if (drawer.section !== "film") setSection("film");
+      requestSelection(id, vs, v, at);
+    });
+  });
+  $effect(() => {
+    const id = gsis;
+    if (!id || route.current.name === "film") return;
+    const onFilm = shownSection === "film";
+    if (onFilm && !(filmState.gsis === id && filmState.data)) return; // his film first: a deep link's keys stay until then
+    const want: Record<string, string | null> = onFilm ? { tab: "film", ...selectionParams() } : { tab: null, vs: null, v: null, t: null };
+    const p = route.current.params;
+    if (Object.entries(want).some(([k, val]) => (p.get(k) ?? null) !== val)) untrack(() => setParams(want));
+  });
+  function openFilm() {
+    setSection("film");
+    box?.scrollTo?.(0, 0);
+    tick().then(() => document.getElementById("drawer-tab-film")?.focus({ preventScroll: true }));
+  }
+  function watchGame(game: string) {
+    selectGame(game);
+    openFilm();
+  }
+  // ---- end DY-8b round 3
   const newsLabel = (n: NewsItem) => (n.about === "league" ? "League news" : "News");
 </script>
 
@@ -269,6 +311,8 @@
   <div class="space-y-3" data-testid="drawer-overview">
     <!-- ---- IP-4 (Wave I-P): the card's head (compact), then the ratings and the first chart, then the sections -->
     <CardHead d={d} line={headLine} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} compact testid="pane-card" />
+    <!-- ---- DY-8b round 3: the film on the first screen — one tap to the Film tab (the latest game with film named) -->
+    {#if d.position !== "DEF"}<WatchFilm gsis={d.gsis_id} season={d.season} {onauth} onwatch={openFilm} testid="pane-watch-film" />{/if}
     {#if d.why}
       <p class="text-sm leading-snug font-semibold text-ink-2" data-testid="pane-why">{d.why.sentence}</p>
     {/if}
@@ -278,9 +322,6 @@
       <SectionBox section={x.main} {ctx} testid={`pane-section-${x.key}`}><NewsLine card={d} testid="pane-news" /></SectionBox>
     {/each}
     {@render actionsRow()}
-    <!-- ---- DY-8b: his film on the card itself, wherever he is opened (nothing drawn when there is none; one frame:
-         it goes with the drawer, a new player or the larger view) -->
-    {#if d.position !== "DEF"}<div><PlayerFilm gsis={d.gsis_id} name={d.player_name} {league} season={d.season} {onauth} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} testid="pane-film" /></div>{/if}
     <!-- ---- end IP-4 -->
     <!-- ---- IX-2 (the review's § 3): the Overview is one forecast (the head), what it means here, the evidence, his
          status and the next action; the ratings move to Usage (without their plain average: not a graded player score)
@@ -358,8 +399,15 @@
     {#await panels() then P}
       <P.PointsChart gsis={d.gsis_id} {league} season={d.season} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} schedule={d.schedule ?? []} position={d.position} testid="pane-points" />
     {/await}
-    <GameLog gsis={d.gsis_id} {league} season={d.season} {onauth} leagueName={isRef(league) ? refScoringLabel(league) : d.league_name} /><!-- IN-2: the scoring -->
+    <GameLog gsis={d.gsis_id} {league} season={d.season} {onauth} leagueName={isRef(league) ? refScoringLabel(league) : d.league_name} onwatch={watchGame} /><!-- IN-2: the scoring; DY-8b round 3: Watch Week N -->
     {/if}
+  </div>
+{/snippet}
+
+{#snippet filmPanel(d: PlayerCard)}
+  <!-- ---- DY-8b round 3: his film (one frame: it goes with the drawer, a new player or the larger view) -->
+  <div data-testid="drawer-film">
+    <PlayerFilm gsis={d.gsis_id} name={d.player_name} {league} {team} season={d.season} {onauth} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} testid="pane-film" />
   </div>
 {/snippet}
 
@@ -414,6 +462,10 @@
         {@render usagePanel()}
         <h3 class="ll-label">Game log</h3>
         {@render gamelogPanel(data)}
+        {#if data.position !== "DEF"}
+          <h3 class="ll-label">Film</h3>
+          {@render filmPanel(data)}
+        {/if}
         <h3 class="ll-label">News</h3>
         {@render newsPanel(data)}
       </div>
@@ -424,6 +476,8 @@
     {@render usagePanel()}
   {:else if which === "gamelog"}
     {@render gamelogPanel(data)}
+  {:else if which === "film"}
+    {@render filmPanel(data)}
   {:else}
     {@render newsPanel(data)}
   {/if}
@@ -439,7 +493,7 @@
     data-testid="pane"
     data-gsis={gsis}
     data-from={from}
-    data-section={section}
+    data-section={shownSection}
   >
     <header class="sticky top-0 z-10 border-b border-line bg-page/95 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
       <div class="flex items-center gap-1">
@@ -467,16 +521,16 @@
           data-testid="pane-close">×</button
         >
       </div>
-      <div class="-mx-1 mt-1 flex gap-1 overflow-x-auto" role="tablist" aria-label="His sections" data-testid="drawer-tabs">
-        {#each DRAWER_SECTIONS as s, i (s.key)}
+      <div class="-mx-1 mt-1 flex gap-0.5 overflow-x-auto" role="tablist" aria-label="His sections" data-testid="drawer-tabs">
+        {#each tabs as s, i (s.key)}
           <button
             type="button"
             role="tab"
             id={`drawer-tab-${s.key}`}
-            aria-selected={section === s.key}
+            aria-selected={shownSection === s.key}
             aria-controls="drawer-panel"
-            tabindex={section === s.key ? 0 : -1}
-            class="min-h-11 shrink-0 border-b-2 px-2.5 text-sm font-semibold {section === s.key ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink'}"
+            tabindex={shownSection === s.key ? 0 : -1}
+            class="min-h-11 shrink-0 border-b-2 px-2 text-sm font-semibold {shownSection === s.key ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink'}"
             onclick={() => setSection(s.key)}
             onkeydown={(e) => tabKeys(e, i)}
             data-testid={`drawer-tab-${s.key}`}>{s.label}</button
@@ -485,11 +539,11 @@
       </div>
     </header>
 
-    <div class="space-y-3 px-4 pt-3 pb-6" role="tabpanel" id="drawer-panel" aria-labelledby={`drawer-tab-${section}`} tabindex="-1" data-testid="drawer-panel">
+    <div class="space-y-3 px-4 pt-3 pb-6" role="tabpanel" id="drawer-panel" aria-labelledby={`drawer-tab-${shownSection}`} tabindex="-1" data-testid="drawer-panel">
       {#if expanded}
         <p class="text-sm text-ink-3">Open in the larger view.</p>
       {:else}
-        {@render body(section)}
+        {@render body(shownSection)}
       {/if}
     </div>
   </aside>

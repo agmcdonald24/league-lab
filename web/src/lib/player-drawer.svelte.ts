@@ -8,8 +8,10 @@
 //   (browser Back closes the drawer before it leaves the screen); opening another player swaps in place.
 // * Focus: the drawer takes focus on open (its title); closing it (×, Escape, Back, Full page excepted) returns focus to
 //   the control that opened it.
-// * Sections: Overview · Usage · Game log · News (the choice sticks while players are swapped); "Expand" opens all of
-//   them in a modal lightbox (<dialog>, Escape collapses it back to the drawer).
+// * Sections: Overview · Usage · Game log · Film · News (the choice sticks while players are swapped); "Expand" opens all
+//   of them in a modal lightbox (<dialog>, Escape collapses it back to the drawer). DY-8b round 3: Film is a tab for
+//   every NFL skill player (not a team defense); `?tab=film&vs=<game id>&v=<video>&t=<second>` opens it on that upload
+//   (lib/film-selection.svelte.ts keeps the selection outside the panels).
 // * Cache: the card by player + league + team + season + data version (/api/status `updated_at`); a slower, older
 //   response never overwrites a newer selection (a request token).
 // * Analytics: `onPlayerOpen(fn)` — INF-1's `select_content` hook (ids only, never names).
@@ -23,13 +25,21 @@ import type { PaneContext, PaneFrom } from "./pane.svelte";
 import { navigate, route, setLinkHook, setParams, setPopHook } from "./router.svelte";
 import { track } from "./analytics"; // INF-1
 
-export type DrawerSection = "overview" | "usage" | "gamelog" | "news";
+export type DrawerSection = "overview" | "usage" | "gamelog" | "film" | "news";
 export const DRAWER_SECTIONS: { key: DrawerSection; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "usage", label: "Usage" },
   { key: "gamelog", label: "Game log" },
+  { key: "film", label: "Film" }, // ---- DY-8b round 3
   { key: "news", label: "News" },
 ];
+// ---- DY-8b round 3: the tabs a player has (a team defense has no film); the URL's `tab` (only Film is written to it)
+export const sectionsFor = (position: string | null | undefined) => DRAWER_SECTIONS.filter((s) => s.key !== "film" || position !== "DEF");
+export const FILM_KEYS = ["tab", "vs", "v", "t"] as const;
+export function parseSection(raw: string | null | undefined): DrawerSection | null {
+  return DRAWER_SECTIONS.some((s) => s.key === raw) ? (raw as DrawerSection) : null;
+}
+// ---- end DY-8b round 3
 const FROM: PaneFrom[] = ["lineup", "waiver", "trade", "search", "list"];
 
 export interface OpenPlayerOptions {
@@ -123,6 +133,14 @@ function emit(key: string, origin: string): void {
  *  not scroll). */
 export function openPlayer(key: string | null | undefined, opts: OpenPlayerOptions = {}): void {
   if (!key) return;
+  // ---- DY-8b round 3 (the brief § 1.6): on /player/<gsis> the drawer ignores `pane` — a search hit (or any other
+  // opener) there goes to the picked player's own page, so his name, numbers, URL and film replace the last one's
+  if (route.current.name === "player") {
+    const p = route.current.params;
+    const href = withContext(`/player/${encodeURIComponent(key)}`, { league: p.get("league"), team: p.get("team") });
+    if (location.pathname + location.search !== href) navigate(href, { top: true });
+    return;
+  }
   const from = opts.from ?? "list";
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy of the query string
   const qs = new URLSearchParams(location.search);
@@ -138,11 +156,15 @@ export function openPlayer(key: string | null | undefined, opts: OpenPlayerOptio
   if (open === key && (qs.get("from") ?? "list") === from) return; // already on screen: nothing to count
   emit(key, origin);
   track("select_content", { content_type: "player", item_id: key, origin, from }); // INF-1: counted once (the URL's pane= path dedupes)
+  // ---- DY-8b round 3: the last player's film keys go with him (on /film, vs / v are the Film Room's own)
+  const filmKeys: Record<string, null> = route.current.name === "film" ? { tab: null } : { tab: null, vs: null, v: null, t: null };
   if (open) {
-    setParams({ pane: key, from });
+    setParams({ pane: key, from, ...filmKeys });
     return;
   }
   ui.expanded = false;
+  ui.section = "overview"; // an ordinary open starts on the Overview (a swap keeps the tab)
+  for (const k of Object.keys(filmKeys)) qs.delete(k);
   qs.set("pane", key);
   qs.set("from", from);
   navigate(`${location.pathname}?${qs.toString()}`, { keepScroll: true, state: { pane: true } });
@@ -154,7 +176,8 @@ export function closePlayer(): void {
   ui.expanded = false;
   if (!route.current.params.get("pane")) return;
   if (history.state?.pane === true) history.back();
-  else setParams({ pane: null, from: null });
+  else if (route.current.name === "film") setParams({ pane: null, from: null, tab: null }); // the Film Room's own vs / v stay
+  else setParams({ pane: null, from: null, tab: null, vs: null, v: null, t: null });
 }
 
 /** Focus back to the control that opened the drawer (called once the drawer has left the screen). It never scrolls:
@@ -238,6 +261,9 @@ export function screenUnderDrawer(left: string, landed: string): string | null {
   if (a.pathname !== b.pathname || !a.searchParams.has("pane") || b.searchParams.has("pane")) return null;
   a.searchParams.delete("pane");
   a.searchParams.delete("from");
+  // ---- DY-8b round 3: the drawer's film keys are the drawer's (on /film, vs / v are the Film Room's own)
+  a.searchParams.delete("tab");
+  if (a.pathname !== "/film") for (const k of ["vs", "v", "t"]) a.searchParams.delete(k);
   const screen = a.pathname + a.search;
   return screen !== b.pathname + b.search ? screen : null;
 }
