@@ -5,10 +5,11 @@
 * ``/prospects/<class_year>``                      → the class board: our ranks first (if any), then the published
   college production leaders; the method, the board's own caveats, the source, the CSV.
 * ``/prospects/<class_year>/<athlete_id>-<slug>``  → one prospect: facts, the season's line, the points, his college
-  production rank at his position (never called a projection), our rank/tier/notes and our 1QB / Superflex rookie
-  ranks when the owner wrote them, and (published profiles) his college production comparisons.
+  production rank at his position (never called a projection), our rank/tier/notes, the ISAF Consensus 1QB /
+  Superflex rookie ranks when he has them, and (published profiles) his college production comparisons.
 
-**Format ranks**: ``rank_1qb`` / ``rank_sf`` are the owner's hand columns in ``prospects.board``. The board shows the
+**Format ranks**: ``rank_1qb`` / ``rank_sf`` are the ISAF Consensus (DY-9: the mean of outside dynasty rookie rankings,
+``prospects.consensus_rankings``), copied by ``_board`` from each row's ``rk`` block. The board shows the
 two columns only when a row of the class has one; the board and profiles link to
 ``/dynasty/rookie-rankings/<class>/1qb`` / ``/superflex`` only when ``format_counts`` says the class has at least
 ``FORMAT_MIN`` rows with that rank (the dynasty pages import the same helper).
@@ -47,6 +48,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from league_lab import prospect_rankings as PRK
 from league_lab import prospects as P
 
 from .. import blog
@@ -97,6 +99,11 @@ def _board(class_year: int | None) -> dict | None:
     except Exception:  # noqa: BLE001 - a broken read is the plain shell, not an error page
         log.exception("prospect pages: answer(%s)", class_year)
         return None
+    shown = config.third_party_indexable()             # the consensus is built from outside rankings: the same switch
+    for r in (d or {}).get("rows") or []:              # DY-9's consensus, per format, as the pages' two rank fields
+        rk = (r.get("rk") or {}) if shown else {}
+        r["rank_1qb"] = (rk.get("1qb") or {}).get("rank")
+        r["rank_sf"] = (rk.get("superflex") or {}).get("rank")
     return d
 
 
@@ -111,7 +118,7 @@ def published(r: Mapping[str, Any]) -> bool:
 
 
 def _ranked(r: Mapping[str, Any]) -> bool:
-    """Ranked by us in any form: the board rank or a format (1QB / Superflex) rank."""
+    """Ranked: our board rank, or an ISAF Consensus format (1QB / Superflex) rank."""
     return any(r.get(k) is not None for k in ("our_rank", "rank_1qb", "rank_sf"))
 
 
@@ -130,7 +137,7 @@ def format_path(class_year: int, fmt: str) -> str:
 def _format_links(cy: int, d: dict) -> list[str]:
     """Links to the class's 1QB / Superflex rookie rankings, each only when FORMAT_MIN rows carry that rank."""
     rows = d.get("rows") or []
-    return [M.link(format_path(cy, f), f"Our {cy} {w} rookie rankings") for f, k, w in FORMATS
+    return [M.link(format_path(cy, f), f"{cy} {w} rookie rankings (ISAF Consensus)") for f, k, w in FORMATS
             if sum(1 for r in rows if r.get(k) is not None) >= FORMAT_MIN]
 
 
@@ -203,17 +210,20 @@ def _source(d: dict) -> str:
     s = d.get("source") or P.SOURCE
     return M.source_line(s.get("name", P.SOURCE["name"]), s.get("url", P.SOURCE["url"]),
                          licence=s.get("licence", P.SOURCE["licence"]), date=d.get("seeded_at"),
-                         note=P.SOURCE["attribution"] + ". Ranks, tiers and notes are isuckatfantasy's own.")
+                         note=P.SOURCE["attribution"] + ". Our rank, tiers and notes are isuckatfantasy's own."
+                         + (" " + CONSENSUS_NOTE if any(r.get("rank_1qb") is not None or r.get("rank_sf") is not None
+                                                        for r in d.get("rows") or []) else ""))
 
 
 def _method(d: dict) -> str:
     caps = ", ".join(f"{k} {v}" for k, v in POS_CAP.items())
     pub = (f"Published here: prospects marked eligible (juniors and seniors), with at least {MIN_GAMES} games, who are "
-           f"either ranked by us (overall, 1QB or Superflex) or among the top FBS producers at their position ({caps}). Every other prospect is in "
+           f"either ranked (by us, or in the ISAF Consensus for 1QB or Superflex) or among the top FBS producers at their position ({caps}). Every other prospect is in "
            "the app's full board.")
     return (M.p(d.get("method_words") or "") + M.p(f"Points are {d.get('scoring_words') or P.SCORING_WORDS}.")
             + M.p(pub)
-            + M.p("College production order is not a prediction of NFL success. Only our hand ranks are a ranking."))
+            + M.p("College production order is not a prediction of NFL success. Only our hand ranks and the ISAF Consensus are "
+                 "rankings."))
 
 
 def _caveats(d: dict) -> str:
@@ -230,7 +240,14 @@ BOARD_COLS = [("Our rank", "num"), ("Player", "text"), ("Pos", "text"), ("School
               ("Class", "text"), ("Games", "num"), ("Season line", "text"), ("Half-PPR pts", "num"), ("PPG", "num")]
 
 
-FORMAT_COLS = [("1QB rank", "num"), ("SF rank", "num")]
+def _consensus_names(fmt: str) -> str:
+    names = [x.name for x in PRK.consensus_sources(fmt)]
+    return ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else "".join(names)
+
+
+CONSENSUS_NOTE = (f"The 1QB and Superflex ranks are the ISAF Consensus, the mean of outside dynasty rookie rankings "
+                  f"(1QB: {_consensus_names('1qb')}; Superflex: {_consensus_names('superflex')}). {PRK.DISCLOSURE}")
+FORMAT_COLS = [("Consensus 1QB", "num"), ("Consensus SF", "num")]
 
 
 def _cols(fmt: bool) -> list[tuple[str, str]]:
@@ -260,8 +277,8 @@ def board_page(d: dict) -> Page:
 
     parts = [M.breadcrumbs(_crumbs(cy)), f"<h1>{M.esc(f'{cy} NFL draft prospects')}</h1>"]
     if ranked:
-        intro = (f"isuckatfantasy's board for the {cy} NFL draft class: {len(ranked)} prospects ranked by us, then the "
-                 f"college production leaders from the {season} season.")
+        intro = (f"isuckatfantasy's board for the {cy} NFL draft class: {len(ranked)} ranked prospects (our ranks and the "
+                 f"ISAF Consensus), then the college production leaders from the {season} season.")
     else:
         intro = (f"isuckatfantasy has not ranked the {cy} class yet. This table is ordered by {season} college "
                  "production (half-PPR points), which is not a ranking or a projection of NFL success.")
@@ -270,8 +287,8 @@ def board_page(d: dict) -> Page:
                      f"on the full board."))
     csv_url = CSV_PATH.format(year=cy)
     if ranked:
-        parts.append(M.section("Our rankings", M.table(cols, (_board_row(cy, r, fmt) for r in shown_ranked),
-                                                         caption=f"{cy} class: ranked by isuckatfantasy"), "ranked"))
+        parts.append(M.section("Rankings", M.table(cols, (_board_row(cy, r, fmt) for r in shown_ranked),
+                                                         caption=f"{cy} class: ranked (ours and the ISAF Consensus)"), "ranked"))
     if shown_rest:
         cap = f"{cy} class: college production leaders, {season} season (not a ranking)"
         parts.append(M.section("College production leaders", M.table(cols, (_board_row(cy, r, fmt) for r in shown_rest),
@@ -289,7 +306,7 @@ def board_page(d: dict) -> Page:
     parts.append(_source(d))
 
     if ranked:
-        desc = (f"The {cy} NFL draft class: {len(ranked)} prospects ranked by isuckatfantasy plus the {season} "
+        desc = (f"The {cy} NFL draft class: {len(ranked)} ranked prospects (ISAF) plus the {season} "
                 f"college production leaders ({counts}), with half-PPR points and stats.")
         title = _title(f"{cy} NFL Draft Prospect Rankings and College Production")
     else:
@@ -363,7 +380,7 @@ def profile_page(d: dict, r: dict) -> Page:
              ("Draft eligibility", M.esc(r.get("eligible") or "—")), ("Height", _height(r)), ("Weight", _weight(r))]
     for _f, k, w in FORMATS:
         if r.get(k) is not None:
-            facts.append((f"Our {w} rookie rank", M.num(r.get(k))))
+            facts.append((f"ISAF Consensus {w} rookie rank", M.num(r.get(k))))
     parts = [M.breadcrumbs(crumbs), f"<h1>{M.esc(h1)}</h1>",
              M.p(f"{name} is a {cy} NFL draft prospect on isuckatfantasy's board. {season} college season: "
                  f"{line(r)} in {r.get('games')} games."),

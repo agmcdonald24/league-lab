@@ -282,7 +282,7 @@ def test_http_404_and_noindex(data, client, monkeypatch):
 
 
 
-# ---------------------------------------------------------------- ISAF's own rookie rankings per format (rank_1qb / rank_sf)
+# ---------------------------------------------------------------- the ISAF Consensus rookie rankings per format (DY-9's rk)
 def _isaf_board(year: int = 2028, n_1qb: int = 12, n_sf: int = 12) -> dict:
     """Our prospect board as prospects.answer() returns it: the newest class, with format ranks on some rows."""
     rows = []
@@ -293,10 +293,12 @@ def _isaf_board(year: int = 2028, n_1qb: int = 12, n_sf: int = 12) -> dict:
                      "hidden": False, "our_rank": None, "tier": "1" if i < 3 else None, "seed_rank": i + 1,
                      "seed_pos_rank": i // 4 + 1, "pass_yds": 3000, "pass_td": 25, "pass_int": 5, "rush_att": 100,
                      "rush_yds": 500, "rush_td": 5, "rec": 40, "rec_yds": 600, "rec_td": 4,
-                     "rank_1qb": i + 1 if i < n_1qb else None,
-                     "rank_sf": (n_sf - i) if i < n_sf else None})          # superflex: a different order
-    return {"available": True, "class_year": year, "season": year - 1, "rows": rows, "ranked_at": "2026-12-20",
-            "seeded_at": "2026-12-18"}
+                     "rk": {"1qb": {"rank": i + 1} if i < n_1qb else None,
+                            "superflex": {"rank": n_sf - i} if i < n_sf else None,   # superflex: a different order
+                            "nfl": None, "src": {}}})
+    return {"available": True, "class_year": year, "season": year - 1, "rows": rows, "ranked_at": "2026-12-19",
+            "seeded_at": "2026-12-18",
+            "rankings": {"available": True, "snapshot_date": "2026-12-20", "method_words": ["The mean of the sources."]}}
 
 
 def test_our_format_rankings_publish_the_next_class_with_distinct_canonicals(data):
@@ -331,14 +333,14 @@ def test_our_format_rankings_need_ten_ranked(data):
     assert not any("/2028" in e.path for e in D.entries())
 
 
-def test_ours_win_over_the_values_for_the_same_class_and_stay_indexable_with_third_party_off(data, monkeypatch):
+def test_the_consensus_wins_over_the_values_for_the_same_class_and_follows_the_third_party_switch(data, monkeypatch):
     data["isaf"] = _isaf_board(YEAR)                                     # the same class FantasyPros carries
     page = _r(f"/dynasty/rookie-rankings/{YEAR}/superflex")
-    assert "isuckatfantasy's own rankings" in page.body and "Rookie Value" not in page.body
+    assert "ISAF Consensus" in page.body and "Draft Sharks" in page.body and "Rookie Value" not in page.body
     assert _r(f"/dynasty/rookie-rankings/{YEAR}").title.endswith("Expert Consensus | isuckatfantasy")   # consensus stays
     monkeypatch.setenv("LEAGUE_LAB_PUBLIC_THIRD_PARTY", "noindex")
     registry.reset()
-    assert _r(f"/dynasty/rookie-rankings/{YEAR}/superflex").indexable is True
+    assert _r(f"/dynasty/rookie-rankings/{YEAR}/superflex").indexable is False   # built from outside rankings
     assert _r(f"/dynasty/rookie-rankings/{YEAR}").indexable is False
     es = {e.path: e for e in D.entries()}
-    assert es[f"/dynasty/rookie-rankings/{YEAR}/1qb"].indexable is True and len([p for p in es if p.endswith("/1qb")]) == 2
+    assert es[f"/dynasty/rookie-rankings/{YEAR}/1qb"].indexable is False and len([p for p in es if p.endswith("/1qb")]) == 2

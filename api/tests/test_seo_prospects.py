@@ -29,6 +29,23 @@ def _use(monkeypatch, rows=None, fail=None):
     f = FakeDB(rows=rows, fail=fail)
     monkeypatch.setattr(db, "query", f.query)
     monkeypatch.setattr(db, "scalar", f.scalar)
+    # DY-9's consensus per row (``rk``): the fixture rows' ``rank_1qb`` / ``rank_sf`` stand in for the consensus tables
+    ranks = {str(r["athlete_id"]): (r.get("rank_1qb"), r.get("rank_sf")) for r in rows or []
+             if r.get("rank_1qb") is not None or r.get("rank_sf") is not None}
+    real = PR._rankings
+
+    def rankings(class_year, out):
+        block = real(class_year, out)
+        if not ranks:
+            return block
+        for r in out:
+            a, b = ranks.get(str(r.get("athlete_id")), (None, None))
+            if a is not None or b is not None:
+                r["rk"] = {"1qb": {"rank": a} if a is not None else None,
+                           "superflex": {"rank": b} if b is not None else None, "nfl": None, "src": {}}
+        return {"available": True, "snapshot_date": "2026-12-17", "method_words": ["The mean of four sources."]}
+
+    monkeypatch.setattr(PR, "_rankings", rankings)
     PR.clear()
     return f
 
@@ -80,8 +97,8 @@ def test_board_with_ranks(fake):
     p = X.resolve("/prospects/2027", {})
     assert p.path == "/prospects/2027" and p.indexable and p.in_sitemap
     assert p.title.endswith(" | isuckatfantasy") and p.breadcrumbs[0] == ("Home", "/home")
-    assert "Our rankings" in p.body and "College production leaders" in p.body
-    assert p.body.index("Our rankings") < p.body.index("College production leaders")
+    assert 'id="ranked"' in p.body and "College production leaders" in p.body
+    assert p.body.index('id="ranked"') < p.body.index("College production leaders")
     assert p.body.count('href="/prospects/2027/') == 15
     for c in PR.answer(2027)["caveats"]:
         assert esc(c) in p.body
@@ -99,7 +116,7 @@ def test_board_with_ranks(fake):
 def test_board_says_plainly_when_nothing_is_ranked(unranked):
     p = X.resolve("/prospects/2027", {})
     assert "has not ranked the 2027 class yet" in p.body
-    assert "Our rankings" not in p.body and "Our rank" in p.body       # the column stays, every cell a dash
+    assert 'id="ranked"' not in p.body and "Our rank" in p.body       # the column stays, every cell a dash
     assert "Not yet ranked" in p.description and "Rankings" not in p.title
     assert not any(j["@type"] == "ItemList" for j in p.jsonld)
     assert "not a ranking" in p.body
@@ -207,7 +224,7 @@ def test_unreadable_board_is_the_plain_shell(monkeypatch):
         PR.clear()
 
 
-# ---- format ranks (rank_1qb / rank_sf) ----------------------------------------------------------------------------
+# ---- format ranks (rank_1qb / rank_sf: DY-9's consensus) ----------------------------------------------------------------------------
 
 
 def _with_formats(n_1qb: int, n_sf: int) -> list[dict]:
@@ -240,10 +257,11 @@ def test_format_rank_columns_only_when_present(monkeypatch):
     for r in rows:
         r["rank_1qb"] = r["rank_sf"] = None
     body = _board_html(monkeypatch, rows)
-    assert "1QB rank" not in body and "SF rank" not in body
+    assert "Consensus 1QB" not in body and "Consensus SF" not in body
     assert "/dynasty/rookie-rankings/2027/1qb" not in body and "/dynasty/rookie-rankings/2027/superflex" not in body
     body = _board_html(monkeypatch, _with_formats(1, 0))
-    assert '<th scope="col" class="num">1QB rank</th>' in body and '<th scope="col" class="num">SF rank</th>' in body
+    assert '<th scope="col" class="num">Consensus 1QB</th>' in body and '<th scope="col" class="num">Consensus SF</th>' in body
+    assert "ISAF Consensus" in body and "Draft Sharks" in body                # the consensus is attributed
     g = next(tr for tr in body.split("<tr>") if f'href="/prospects/2027/{GUTIERREZ}' in tr)
     cells = g.split("</t")
     assert 'class="na"' in cells[1] and 'class="na"' in cells[2]            # no 1QB / SF rank: dashes, never 0
@@ -284,7 +302,7 @@ def test_profile_format_facts_only_when_present(monkeypatch):
     _use(monkeypatch, rows=rows)
     try:
         facts = X.resolve(f"/prospects/2027/{GUTIERREZ}", {}).body.split('<dl class="facts">')[1].split("</dl>")[0]
-        assert "<dt>Our Superflex rookie rank</dt><dd>3</dd>" in facts and "Our 1QB rookie rank" not in facts
+        assert "<dt>ISAF Consensus Superflex rookie rank</dt><dd>3</dd>" in facts and "1QB rookie rank" not in facts
     finally:
         PR.clear()
 
@@ -410,3 +428,14 @@ def test_shipped_pool_is_sane_and_fresh():
     spec.loader.exec_module(mod)
     assert X.COMPS_DATA.read_text(encoding="utf-8") == mod.dumps(mod.comps()), \
         "stale: run `uv run python scripts/build_research_data.py` and commit the JSON"
+
+
+def test_the_consensus_follows_the_third_party_switch(monkeypatch):
+    _use(monkeypatch, rows=_with_formats(10, 10))
+    monkeypatch.setenv("LEAGUE_LAB_PUBLIC_THIRD_PARTY", "noindex")
+    try:
+        b = X.resolve("/prospects/2027", {}).body
+        assert "Consensus 1QB" not in b and "/dynasty/rookie-rankings/2027/1qb" not in b
+        assert X.format_counts(2027) == {"1qb": 0, "sf": 0}
+    finally:
+        PR.clear()

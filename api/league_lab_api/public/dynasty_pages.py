@@ -422,12 +422,17 @@ def _rookie_values(t: DV.ValueTable, b: RB.Board, year: int, fl: str) -> Page:
 
 
 # ---- ISAF's own rookie rankings per format (SEO-1, 2026-12-18) -------------------------------------------------------
-# The owner ranks the next class by hand in prospects.board (rank_1qb, rank_sf; scripts/hosted_prospects.sql). Ten or
-# more ranked rows in a format → /dynasty/rookie-rankings/<class>/1qb or /superflex is ISAF's ranking (ours: indexable
-# whatever the third-party switch says), ahead of DynastyProcess's values for that class and format. The class page
-# /dynasty/rookie-rankings/<class> is FantasyPros's consensus when FantasyPros carries the class, else ISAF's overview.
-RANK_COL = {"1qb": "rank_1qb", "sf": "rank_sf"}
-ISAF_SOURCE = ("isuckatfantasy's own rankings; college statistics from cfbfastR-data (sportsdataverse), CC BY 4.0")
+# The ISAF Consensus (DY-9: prospects.consensus_rankings, the mean of outside dynasty rookie rankings) for the newest
+# board class, through the prospect answer's per-row ``rk`` block. Ten or more ranked players in a format →
+# /dynasty/rookie-rankings/<class>/1qb or /superflex is that ranking, ahead of DynastyProcess's values for that class and
+# format. It is built from outside rankings, so it follows the third-party switch (noindex when it is off). The class
+# page /dynasty/rookie-rankings/<class> is FantasyPros's consensus when FantasyPros carries the class, else the overview.
+RK_FORMAT = {"1qb": "1qb", "sf": "superflex"}
+
+
+def _rank(r: dict, fl: str) -> int | None:
+    v = ((r.get("rk") or {}).get(RK_FORMAT[fl]) or {}).get("rank")
+    return v if isinstance(v, int) else None
 
 
 def _isaf(year: int | None = None) -> dict | None:
@@ -442,12 +447,11 @@ def _isaf(year: int | None = None) -> dict | None:
 
 
 def _isaf_ranked(d: dict | None, fl: str) -> list[dict]:
-    """The class's rows with our rank in this format, in that order (ties: our overall rank, then the seed)."""
+    """The class's rows with a consensus rank in this format, in that order (ties: the name)."""
     if not d:
         return []
-    col = RANK_COL[fl]
-    rows = [r for r in d["rows"] if isinstance(r.get(col), int)]
-    return sorted(rows, key=lambda r: (r[col], r.get("our_rank") or 10**6, r.get("seed_rank") or 10**6))
+    rows = [r for r in d["rows"] if _rank(r, fl) is not None]
+    return sorted(rows, key=lambda r: (_rank(r, fl), r.get("name") or ""))
 
 
 def _isaf_flavours(d: dict | None) -> list[str]:
@@ -459,7 +463,7 @@ def _isaf_year(d: dict | None) -> int | None:
 
 
 def _isaf_updated(d: dict) -> str | None:
-    return _latest(d.get("ranked_at"), d.get("seeded_at"))
+    return (d.get("rankings") or {}).get("snapshot_date") or d.get("seeded_at")
 
 
 def _isaf_cell(d: dict, r: dict) -> str:
@@ -487,7 +491,7 @@ def _isaf_table(d: dict, fl: str, rows: list[dict], caption: str) -> str:
     for r in rows:
         pos = r.get("position") or ""
         counts[pos] = counts.get(pos, 0) + 1
-        out.append([M.num(r[RANK_COL[fl]]), _isaf_cell(d, r), M.esc(pos), M.esc(f"{pos}{counts[pos]}"), _text(r.get("school")),
+        out.append([M.num(_rank(r, fl)), _isaf_cell(d, r), M.esc(pos), M.esc(f"{pos}{counts[pos]}"), _text(r.get("school")),
                     _text(r.get("tier")), _isaf_line(r)])
     return M.table([("Rank", "num"), ("Player", "text"), ("Pos", "text"), ("Pos rank", "text"), ("School", "text"),
                     ("Tier", "text"), ("Last college season", "text")], out, caption=caption)
@@ -495,16 +499,19 @@ def _isaf_table(d: dict, fl: str, rows: list[dict], caption: str) -> str:
 
 def _isaf_method(d: dict) -> str:
     season = d.get("season")
-    return ("These are isuckatfantasy's own rookie rankings, set by hand for each league format: in a one-quarterback "
+    words = " ".join((d.get("rankings") or {}).get("method_words") or [])
+    return ("The ISAF Consensus combines outside dynasty rookie rankings for each league format: in a one-quarterback "
             "(1QB) league a quarterback is worth less than in a superflex league, where a second quarterback can start, "
-            "so the two orders differ. Position rank counts within the position in this order. Tier is ours. The last "
-            f"college season line is the {season or 'latest'} season from the play-by-play data; it describes what each "
-            "player did, it is not the reason for the rank and not a projection. Before the NFL draft no rookie has a "
-            "team or draft capital; this page changes when our ranks do.")
+            f"so the two orders differ. {words} Position rank counts within the position in this order. Tier is "
+            f"isuckatfantasy's own. The last college season line is the {season or 'latest'} season from the "
+            "play-by-play data; it describes what each player did, it is not the reason for the rank and not a "
+            "projection. Before the NFL draft no rookie has a team or draft capital.")
 
 
 def _isaf_source(d: dict) -> str:
-    return M.source_line(ISAF_SOURCE, None, date=_isaf_updated(d))
+    from . import prospect_pages as PP
+    return M.source_line("ISAF Consensus", None, date=_isaf_updated(d),
+                         note=PP.CONSENSUS_NOTE + " College statistics: cfbfastR-data (sportsdataverse), CC BY 4.0.")
 
 
 def _isaf_format(t: DV.ValueTable, b: RB.Board, d: dict, fl: str) -> Page:
@@ -515,18 +522,18 @@ def _isaf_format(t: DV.ValueTable, b: RB.Board, d: dict, fl: str) -> Page:
     other = "sf" if fl == "1qb" else "1qb"
     variants = [M.link(_rookie_path(year), f"the {year} rookie rankings overview")]
     if other in _isaf_flavours(d):
-        variants.append(M.link(_rookie_path(year, other), f"our {year} {LABEL[other]} rookie rankings"))
+        variants.append(M.link(_rookie_path(year, other), f"the {year} {LABEL[other]} rookie rankings"))
     variants.append(M.link(f"/prospects/{year}", f"the {year} prospect board"))
     by_pos = ", ".join(f"{pos} {n}" for pos in ("QB", "RB", "WR", "TE")
                        if (n := sum(1 for r in ranked if r.get("position") == pos)))
-    intro = (f"Our {year} dynasty rookie rankings for {WORDS[fl]} leagues: {_plural(len(ranked), 'prospect')} ranked "
+    intro = (f"The ISAF Consensus {year} dynasty rookie rankings for {WORDS[fl]} leagues: {_plural(len(ranked), 'prospect')} ranked "
              f"({by_pos}).")
     body = (M.p(intro) + M.p_html(M.esc("See also: ") + M.esc(" · ").join(variants) + M.esc("."))
             + _isaf_table(d, fl, shown, f"{year} dynasty rookie rankings, {LABEL[fl]}")
             + M.section("Methodology", M.p(_isaf_method(d)), "methodology") + _isaf_source(d) + _related(t, b, path))
     h1 = f"{year} dynasty rookie rankings — {LABEL[fl]}"
     top = ranked[0]
-    desc = (f"Our {year} {LABEL[fl]} dynasty rookie rankings: {len(ranked)} prospects ranked for {WORDS[fl]} leagues. "
+    desc = (f"{year} {LABEL[fl]} dynasty rookie rankings (ISAF Consensus): {len(ranked)} prospects ranked for {WORDS[fl]} leagues. "
             f"No. 1: {top.get('name')}, {top.get('position')}, {top.get('school')}.")
     try:
         from . import prospect_pages as PP
@@ -539,7 +546,7 @@ def _isaf_format(t: DV.ValueTable, b: RB.Board, d: dict, fl: str) -> Page:
                 description=desc, h1=h1, body=body,
                 breadcrumbs=_crumbs((f"{year} rookie rankings", _rookie_path(year)), (LABEL[fl], path)),
                 jsonld=[{"@type": "ItemList", "name": h1, "numberOfItems": len(shown), "itemListElement": items}],
-                updated=_isaf_updated(d), indexable=True)
+                updated=_isaf_updated(d), indexable=config.third_party_indexable())
 
 
 def _isaf_class(t: DV.ValueTable, b: RB.Board, d: dict) -> Page:
@@ -547,7 +554,7 @@ def _isaf_class(t: DV.ValueTable, b: RB.Board, d: dict) -> Page:
     year = int(d["class_year"])
     path = _rookie_path(year)
     fls = _isaf_flavours(d)
-    body = M.p(f"Our dynasty rookie rankings for the {year} class, in both league formats. The top {PREVIEW_ROWS} of each "
+    body = M.p(f"The ISAF Consensus dynasty rookie rankings for the {year} class, in both league formats. The top {PREVIEW_ROWS} of each "
                "are below; each full list is on its own page.")
     for fl in fls:
         ranked = _isaf_ranked(d, fl)
@@ -560,10 +567,10 @@ def _isaf_class(t: DV.ValueTable, b: RB.Board, d: dict) -> Page:
              + M.section("Methodology", M.p(_isaf_method(d)), "methodology") + _isaf_source(d) + _related(t, b, path))
     h1 = f"{year} dynasty rookie rankings"
     tops = "; ".join(f"{LABEL[fl]} No. 1: {_isaf_ranked(d, fl)[0].get('name')}" for fl in fls)
-    desc = f"Our {year} dynasty rookie rankings for 1QB and superflex leagues. {tops}."
+    desc = f"{year} dynasty rookie rankings for 1QB and superflex leagues (ISAF Consensus). {tops}."
     return Page(path=path, family=FAMILY, title=_title(f"{year} Dynasty Rookie Rankings — 1QB & Superflex"),
                 description=desc, h1=h1, body=body, breadcrumbs=_crumbs((f"{year} rookie rankings", path)),
-                updated=_isaf_updated(d), indexable=True)
+                updated=_isaf_updated(d), indexable=config.third_party_indexable())
 
 
 def _rookie_years(t: DV.ValueTable, b: RB.Board) -> tuple[int | None, int | None, dict | None]:
@@ -626,9 +633,9 @@ def entries() -> list[Entry]:
         out.append(Entry(_rookie_path(fp_year), FAMILY, b.scrape_date, ok))
         out += [Entry(_rookie_path(fp_year, fl), FAMILY, t.scrape_date, ok) for fl in _class_flavours(t, fp_year)
                 if not (fp_year == isaf_year and fl in _isaf_flavours(d))]
-    if isaf_year is not None:                                       # ours: indexable whatever the third-party switch
+    if isaf_year is not None:                                       # the consensus: the third-party switch, like DP's
         when = _isaf_updated(d)
         if isaf_year != fp_year:
-            out.append(Entry(_rookie_path(isaf_year), FAMILY, when, True))
-        out += [Entry(_rookie_path(isaf_year, fl), FAMILY, when, True) for fl in _isaf_flavours(d)]
+            out.append(Entry(_rookie_path(isaf_year), FAMILY, when, ok))
+        out += [Entry(_rookie_path(isaf_year, fl), FAMILY, when, ok) for fl in _isaf_flavours(d)]
     return out

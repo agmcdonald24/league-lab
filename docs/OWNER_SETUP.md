@@ -104,22 +104,15 @@ needs no new secret (it uses `LEAGUE_LAB_HOSTED_ADMIN_URL`).
   2. change `DEFAULT_INDEXNOW_KEY` in `api/league_lab_api/public/config.py` and `scripts/seo_check.py` (a test keeps the
      two equal).
 
-## 8. Your 1QB and superflex rookie rankings (whenever they are ready)
+## 8. The 1QB and superflex rookie rankings
 
-The pages are built; they appear when the data does.
-
-1. Run nothing first. The first nightly after the merge adds two columns to `prospects.board` on Neon: `rank_1qb` and
-   `rank_sf` (whole numbers from 1; empty = not ranked; ties allowed).
-2. In DataGrip, as the database owner, fill them in for the 2027 class the same way as `our_rank`:
-   ```sql
-   update prospects.board set rank_1qb = 1, rank_sf = 1 where class_year = 2027 and name = '…';
-   ```
-   Check the row you hit (the `where` above is for you in DataGrip only; the site never matches players by name).
-3. Once **10** players in the class have a `rank_1qb`, the next nightly publishes
-   `https://isuckatfantasy.io/dynasty/rookie-rankings/2027/1qb`; the same for `rank_sf` and `…/superflex`. The
-   overview `…/rookie-rankings/2027` lists both. Every ranked player also gets a profile page. All of it joins the
-   sitemap and goes to Bing through IndexNow by itself. Google picks it up from the sitemap you submitted in § 3.
-4. Fewer than 10 in a format: no page and no link for that format, on purpose, so a half-done list is not published.
+`/dynasty/rookie-rankings/2027/1qb` and `…/superflex` are built from the ISAF Consensus (DY-9: the outside rookie
+rankings in `config/prospect_rankings/`). Nothing to fill in. They update when a new snapshot is loaded. Two things are
+yours:
+* The providers' terms (Draft Sharks, The Big Board, FantasyTrade Pro, FreeGM) are unchecked
+  (`docs/PROSPECT_RANKINGS_TERMS.md`). The pages name them and are indexed. To take them out of search, set
+  `LEAGUE_LAB_PUBLIC_THIRD_PARTY` = `noindex` (§ 2), which also covers the DynastyProcess pages.
+* `our_rank` is still yours alone; the consensus never fills it.
 
 ## 9. Optional, later
 

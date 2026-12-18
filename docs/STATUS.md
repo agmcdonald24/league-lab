@@ -24325,7 +24325,7 @@ Task SEO-1. Plan sections touched: none of MVP1's contracts; a new public layer 
 
 **Unresolved.**
 * No third-party 2027 rookie ranking exists until FantasyPros flips its rookie page (late January to early February).
-  ISAF's own 2027 1QB/superflex pages are built (below) and wait for `rank_1qb` / `rank_sf`.
+  The 2027 1QB/superflex pages come from the ISAF Consensus (DY-9; below).
 * FantasyPros's terms are unread (DYNASTY_TERMS); the dynasty pages carry a kill switch.
 * The licence for ISAF's CSV aggregates is not chosen.
 * Blog posts and the rankings and tools pages are still head-only (no body before JavaScript). The home page now has a
@@ -24380,3 +24380,11 @@ not hide them. For a class that is also FantasyPros's, ours replace the DynastyP
 * BreadcrumbList JSON-LD names `/` for the visible "Home" crumb, which links to `/home`, the canonical's alias. The
   visible links stay `/home`, because `/` opens a remembered league's week.
 * Gate passed again: api 188 / 0 failed.
+
+**Merged with DY-8/DY-9 (same day): the format rankings use the ISAF Consensus.** DY-9 landed with
+`prospects.consensus_rankings`, which holds 1QB and superflex ranks for 2027. The hand columns `rank_1qb` / `rank_sf` from the first
+addendum were never deployed and are removed (the `hosted_prospects.sql` change is reverted). `prospect_pages._board`
+copies each row's consensus `rk` into `rank_1qb` / `rank_sf`, and `dynasty_pages` reads `rk`. The consensus is built
+from outside rankings whose terms are unchecked, so it follows `LEAGUE_LAB_PUBLIC_THIRD_PARTY` like DynastyProcess. With
+the switch off, the prospect pages drop it and the dynasty format pages are noindex. Every page that shows it names the
+providers and carries DY-9's disclosure.
