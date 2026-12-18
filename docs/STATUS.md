@@ -23870,6 +23870,28 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-10 — the Rookie Big Board (2026-12-18; one developer with three helpers, cloud sandbox)
+
+* **Task**: DY-10 (PROJECT_PLAN § Iteration 39), Andrew's "Rookie Prospects UX Redesign" brief. A UX redesign and
+  ranking-order correction. No change to the prospect data or the ranking tables.
+* **Files**: `web/src/routes/Prospects.svelte` (rewritten), `web/src/components/prospects/ProspectProfile.svelte` (new),
+  `web/src/lib/api.ts` (`classes`), `api/league_lab_api/prospects.py` (`CLASSES_SQL`, `classes`),
+  `api/tests/test_dy7.py` (the fake answers it), `web/fixtures/prospects*.json` (re-recorded),
+  `web/e2e/fixtures.spec.ts` (3 Prospects tests rewritten), `web/e2e/seo1/fixtures.spec.ts` (a prospect's path opens his
+  page), `api/league_lab_api/public/prospect_pages.py`, `api/league_lab_api/public/dynasty_pages.py`,
+  `api/tests/test_seo_prospects.py`, `api/tests/test_seo_dynasty.py` (the public pages in the same terms),
+  `docs/PROSPECT_RANKINGS_TERMS.md` (the 2026-12-18 source check), `docs/HANDBACK_DY10_ROOKIE_BIG_BOARD.md` (new).
+* **The bug fixed**: the old comparison table sorted rows already cut to the consensus top 50. A provider column could
+  never surface that provider's own top 50. The e2e now requires Draft Sharks' 1QB #35, Omarion Miller (consensus 55),
+  on the Draft Sharks top 50.
+* **Evidence**: api `test_seo_*` + `test_dy7/8/9` 166 passed, ruff clean; svelte-check 0 errors, eslint clean; fixture
+  e2e "Prospects" 6 of 6 and `seo1` 10 of 10 (phone and desktop). Screenshots, before (live site) and after (live data
+  and fixtures), at 1440 px and iPhone 13 in light and dark, were reviewed by eye. They are not committed.
+* **Not verified**: the providers' terms (the sandbox cannot open their sites; three of the five names match no public
+  site). Headshots in the captures (ESPN's host is blocked here).
+* **Next**: the owner decisions in `docs/HANDBACK_DY10_ROOKIE_BIG_BOARD.md`, first where the snapshot came from; then
+  the seed's touchdown counting.
+
 ## DY-9 — outside rookie rankings and the ISAF consensus (2026-12-18; one developer, cloud sandbox)
 
 * **Task**: DY-9 (PROJECT_PLAN § Iteration 39, new row), from Andrew's brief and four CSVs. Only the all-candidates
