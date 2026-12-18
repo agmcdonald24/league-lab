@@ -1,0 +1,61 @@
+# DY-8b: the film provider check (scripts/film_check.py check; docs/FILM_ROOM.md). Manual, read-only, main only.
+# One videos.list batch for the reviewed samples in config/film/pilot_samples.json and one channels.list for their
+# uploaders (about 2 of the 10,000 daily units). The report lands in the run summary; the JSON result is an artifact
+# for `film_check.py import-sources`, which the owner runs against the database by hand. No database secret here.
+# The YouTube key reaches only the one step that calls the API, through `env:`; it is never in a URL that is printed.
+name: film check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: film-check
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Python environment (uv.lock)
+        run: uv sync --locked
+
+      # exit 2 = no key ("film check: skipped"): reported, not a failure of the job
+      - name: Provider check
+        env:
+          LEAGUE_LAB_YOUTUBE_API_KEY: ${{ secrets.LEAGUE_LAB_YOUTUBE_API_KEY }}
+        run: |
+          set +e
+          uv run python scripts/film_check.py check --json film_check.json
+          code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "film check: skipped — no LEAGUE_LAB_YOUTUBE_API_KEY" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Upload the result (no secret in it)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: film-check
+          path: film_check.json
+          retention-days: 7
+          if-no-files-found: ignore
