@@ -10,7 +10,7 @@
   import FilmCredit from "../film/FilmCredit.svelte"; // ---- DY-8b: the shared film pieces
   import FilmMarkers from "../film/FilmMarkers.svelte";
   import FilmPlayer from "../film/FilmPlayer.svelte";
-  import { validId } from "../../lib/film";
+  import { scrollBehavior, validId } from "../../lib/film";
 
   let {
     x,
@@ -111,6 +111,14 @@
     pick = f.video_id;
     start = at;
   };
+  // ---- DY-8b round 3: his footage in the Film Room by canonical id (class:athlete), every game and reel of his
+  const roomHref = $derived(x.athlete_id && /^[0-9A-Za-z]{1,20}$/.test(x.athlete_id) ? `/film?level=college&player=${classYear}:${x.athlete_id}` : null);
+  function toFilm(e: MouseEvent) {
+    e.preventDefault();
+    const h = document.getElementById("pr-film-h");
+    h?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    h?.focus({ preventScroll: true });
+  }
   const espn = $derived(x.athlete_id ? `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id)}` : null);
 </script>
 
@@ -135,6 +143,13 @@
       {#if x.tier || x.notes}
         <p class="mt-2 text-sm text-ink-2" data-testid="pr-profile-scouting">
           <span class="ll-label mr-1">ISAF Scouting Board</span>{x.our_rank ? `#${x.our_rank}` : ""}{x.tier ? ` · tier ${x.tier}` : ""}{x.notes ? ` — ${x.notes}` : ""}
+        </p>
+      {/if}
+      <!-- ---- DY-8b round 3: the way to his film from the first screen: the section below, and all of it in the Film Room -->
+      {#if playing || roomHref}
+        <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="pr-film-entry">
+          {#if playing}<a class="ll-link font-semibold" href="#pr-film-h" onclick={toFilm} data-testid="pr-film-jump">▶ Watch film</a>{/if}
+          {#if roomHref && (playing || (x.film ?? 0) > 0)}<a class="ll-link" href={roomHref} data-testid="pr-film-room-top">All his film in the Film Room ›</a>{/if}
         </p>
       {/if}
     </div>
@@ -237,7 +252,7 @@
 
   <!-- Film -->
   <section aria-labelledby="pr-film-h" data-testid="pr-film-section">
-    <h2 id="pr-film-h" class="mb-2 text-lg font-bold text-ink">Film</h2>
+    <h2 id="pr-film-h" tabindex="-1" class="mb-2 outline-none text-lg font-bold text-ink">Film</h2>
     {#if playing}
       <div data-testid="pr-film" class="max-w-3xl">
         <!-- ---- DY-8b: the shared player (one keyed frame: a new frame per pick, so Back steps the page, not the video),
@@ -277,7 +292,7 @@
           Videos made and posted by others; they play from YouTube, which sets its own cookies once you press play. Which player and game a video shows is
           our call; how much of the game it covers is the uploader's word unless marked verified.
         </p>
-        <p class="mt-1 text-sm"><a class="ll-link" href={`/film?level=college&q=${encodeURIComponent(x.name)}`} data-testid="pr-film-room">More college film in the Film Room ›</a></p>
+        {#if roomHref}<p class="mt-1 text-sm"><a class="ll-link" href={roomHref} data-testid="pr-film-room">All film of {x.name} in the Film Room ›</a></p>{/if}
       </div>
     {:else}
       <p class="text-sm text-ink-2" data-testid="pr-film-none">No film for {x.name} in our library yet.</p>

@@ -173,6 +173,15 @@ def bucket_for(method: str, path: str, query: str = "") -> str | None:
     if path.startswith("/api/player/") and path.endswith(("/projections", "/ratings")):
         return "read"
     # ---- end IP-4
+    # ---- DY-8b round 3: a player's film is a cached read of the published view (read); its box score prices the
+    # league's scoring (research); the grouped Film Room is a read, research when it names a league (a scope reads it)
+    if path.startswith("/api/player/") and path.endswith("/film"):
+        return "read"
+    if path.startswith("/api/player/") and path.endswith("/film/line"):
+        return "research"
+    if path == "/api/film/groups":
+        return "research" if league_of(query) else "read"
+    # ---- end DY-8b round 3
     if path in RESEARCH_EXACT or path.startswith(RESEARCH_PREFIX):
         return "research"
     # ---- IN-3 (Wave I-N): the matchup board prices the week and aggregates (matchup_board.py)

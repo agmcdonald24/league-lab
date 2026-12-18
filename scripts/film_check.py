@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The provider check and the pilot import — DY-8b (docs/FILM_ROOM.md; the owner's brief § 1).
 
-Three commands, each opt-in and owner-run:
+Four commands, each opt-in (the scan does the fourth's work by itself on every run):
 
 * ``check`` — read-only, no database. One ``videos.list`` batch (part=snippet,status,contentDetails) for every sample
   in ``config/film/pilot_samples.json``, then one ``channels.list`` (part=snippet,contentDetails) for the distinct
@@ -16,6 +16,13 @@ Three commands, each opt-in and owner-run:
   (30 days, as the scan does) and proposed as **pending** ``film.review`` rows only — college by the board key the
   manifest (or ``--athlete CLASS:ID``) gives, NFL by ``gsis_id`` (or ``--gsis``). Never ``approved``; a rerun proposes
   nothing twice (``on conflict do nothing`` on the unique indexes). Dry run by default; ``--apply`` writes.
+* ``resolve-candidates`` — round 3: the candidate NFL channels of ``config/film/candidate_channels.json``, known only by
+  sample uploads. One ``videos.list`` for every sample gives each one's uploader (a stable channel id; a handle is never
+  used to find a channel), one ``channels.list`` confirms the channel and its uploads playlist. A missing sample,
+  disagreeing uploaders or a contradicting handle skip that candidate with the reason; the rest continue. Prints the
+  table (and to ``$GITHUB_STEP_SUMMARY``); ``--json`` writes the resolved rows; ``--dsn ... --apply`` registers the
+  confirmed ones as enabled NFL sources, exactly as ``film_scan.py`` does each run (idempotent; an existing source —
+  disabled or re-prioritised — is never changed). About 2 API units.
 
 The key is ``LEAGUE_LAB_YOUTUBE_API_KEY``; without it every command says "skipped" and exits 2. It is sent to
 googleapis.com only, never printed, never in an error. Only video and channel ids are sent to Google.
@@ -25,6 +32,7 @@ googleapis.com only, never printed, never in an error. Only video and channel id
     uv run python scripts/film_check.py import-sources --from film_check.json --dsn "$DSN" --apply
     uv run python scripts/film_check.py import-pilot --dsn "$DSN" --athlete 2027:<athlete id>          # dry run
     uv run python scripts/film_check.py import-pilot --dsn "$DSN" --athlete 2027:<athlete id> --apply
+    uv run python scripts/film_check.py resolve-candidates --json film_candidates.json
 """
 
 from __future__ import annotations
@@ -600,6 +608,54 @@ def select_pilot(samples: list[Sample], videos: list[str], athlete: str | None, 
     return out
 
 
+# ------------------------------------------------------------------------------------------------- resolve-candidates
+
+def candidates_report(res: list[S.Resolved], units: int) -> str:
+    out = ["# Candidate NFL channels", "",
+           f"{len(res)} candidate(s), {sum(r.status == 'resolved' for r in res)} resolved; {units} API unit(s). "
+           "Identified by the uploader of each sample (channel id), never by a handle.", "",
+           "| candidate | tier | channel id | uploads playlist | sample | status | notes |",
+           "| --- | --- | --- | --- | --- | --- | --- |"]
+    for r in res:
+        status = ("resolved" + (f", source {r.source}" if r.source else "")) if r.status == "resolved" \
+            else f"SKIPPED: {md(r.reason, 200)}"
+        out.append(f"| {md(r.label, 60)} | {r.tier} | {f'`{r.channel_id}`' if r.channel_id else '—'} | "
+                   f"{f'`{r.uploads}`' if r.uploads else '—'} | {f'`{r.verified_video}`' if r.verified_video else '—'} | "
+                   f"{status} | {'; '.join(md(n) for n in r.notes or []) or '—'} |")
+    return "\n".join(out) + "\n"
+
+
+def cmd_resolve(a, key: str, red: Redactor, http=None, out=None) -> int:
+    out = out or sys.stdout
+    cands = S.candidate_channels(Path(a.manifest))
+    yt = S.YouTube(key, http=http, max_units=4)
+    try:
+        res = S.resolve_candidates(yt, cands)
+    except S.ApiError as exc:
+        print(f"film check: the API call failed: {red(exc)}", file=out)
+        return 1
+    if a.apply:
+        dsn = a.dsn or S.dsn_from_env()
+        if not dsn:
+            print("film check: --apply needs --dsn or LEAGUE_LAB_HOSTED_ADMIN_URL", file=sys.stderr)
+            return 2
+        import psycopg
+        with psycopg.connect(dsn, connect_timeout=15, application_name="league-lab-film-check") as conn:
+            n = S.register_candidates(conn, res)
+            conn.commit()
+        print(f"film check: {n} candidate source(s) added (enabled, priority {S.CANDIDATE_PRIORITY})", file=out)
+    text = red(candidates_report(res, yt.units))
+    print(text, file=out)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+    if a.json:
+        Path(a.json).write_text(red(json.dumps({"checked_at": F.now().isoformat(), "api_units": yt.units,
+                                                 "candidates": [r.row() for r in res]}, indent=2)) + "\n")
+    return 0
+
+
 # ------------------------------------------------------------------------------------------------- main
 
 def main(argv: list[str] | None = None, http=None) -> int:
@@ -620,16 +676,21 @@ def main(argv: list[str] | None = None, http=None) -> int:
     p.add_argument("--athlete", default=None, help="CLASS:ID on prospects.board for the college videos")
     p.add_argument("--gsis", default=None, help="the gsis_id for the NFL videos")
     p.add_argument("--apply", action="store_true", help="write (default: dry run)")
+    r = sub.add_parser("resolve-candidates", help="identify the candidate NFL channels by their sample uploads")
+    r.add_argument("--manifest", default=str(S.CANDIDATES_FILE))
+    r.add_argument("--json", default=None, help="also write the resolved rows here")
+    r.add_argument("--dsn", default=None)
+    r.add_argument("--apply", action="store_true", help="register the confirmed channels (default: report only)")
     a = ap.parse_args(argv)
 
     key = os.environ.get(KEY_ENV) or None
     red = Redactor(key)
-    if a.cmd == "check":
+    if a.cmd in ("check", "resolve-candidates"):
         if not key:
             print(SKIPPED)
             return 2
         try:
-            return cmd_check(a, key, red, http=http)
+            return (cmd_check if a.cmd == "check" else cmd_resolve)(a, key, red, http=http)
         except (ValueError, OSError) as exc:
             print(f"film check: {red(exc)}", file=sys.stderr)
             return 1

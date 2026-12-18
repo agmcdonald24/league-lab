@@ -240,6 +240,8 @@
       .replace(/^-|-$/g, "");
   const href = (x: Prospect) =>
     x.athlete_id && x.on_board !== false && cy ? `/prospects/${cy}/${x.athlete_id}${slug(x.name) ? `-${slug(x.name)}` : ""}` : `/prospects?${new URLSearchParams({ ...(cy ? { class: String(cy) } : {}), player: x.id ?? "" })}`;
+  // ---- DY-8b round 3: his footage in the Film Room, by canonical id (class:athlete); a row with no athlete id has none
+  const filmHref = (x: Prospect) => (cy && x.athlete_id && /^[0-9A-Za-z]{1,20}$/.test(x.athlete_id) ? `/film?level=college&player=${cy}:${x.athlete_id}` : null);
   const openId = $derived(p("player"));
   const open = $derived(openId ? ((d?.rows ?? []).find((x) => (x.id ?? x.athlete_id) === openId) ?? null) : null);
   const go = (x: Prospect, e: MouseEvent) => {
@@ -281,13 +283,31 @@
 {/snippet}
 
 {#snippet player(x: Prospect)}
-  <a href={href(x)} class="flex min-w-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-accent" data-testid="pr-link" onclick={(e) => go(x, e)}>
-    <Headshot url={x.headshot_url} name={x.name} size={32} />
-    <span class="min-w-0">
-      <span class="block truncate font-semibold text-ink hover:underline">{x.name}{#if hasFilm(x)}<span class="ml-1 text-xs text-accent sm:hidden" aria-label="Film available">▶</span>{/if}</span>
-      <span class="block truncate text-xs text-ink-3">{sub(x) || "—"}</span>
-    </span>
-  </a>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <a href={href(x)} class="flex min-w-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-accent" data-testid="pr-link" onclick={(e) => go(x, e)}>
+      <Headshot url={x.headshot_url} name={x.name} size={32} />
+      <span class="min-w-0">
+        <span class="block truncate font-semibold text-ink hover:underline">{x.name}</span>
+        <span class="block truncate text-xs text-ink-3">{sub(x) || "—"}</span>
+      </span>
+    </a>
+    <span class="shrink-0 sm:hidden">{@render tape(x, "pr-tape-phone")}</span>
+  </span>
+{/snippet}
+
+<!-- ---- DY-8b round 3: the film indicator is a way in — ▶ opens this prospect's footage in the Film Room (his canonical
+     id: CLASS:ATHLETE); Back returns to the board as it was (its format, filters and scroll are in its URL / entry) -->
+{#snippet tape(x: Prospect, testid = "pr-tape")}
+  {#if hasFilm(x)}
+    {@const fh = filmHref(x)}
+    {#if fh}
+      <a href={fh} class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent" title={`Film of ${x.name}`} data-testid={testid}
+        >▶<span class="sr-only"> Film of {x.name}</span></a
+      >
+    {:else}
+      <span class="text-accent" title="Film available" data-testid={testid}>▶<span class="sr-only">Film available</span></span>
+    {/if}
+  {/if}
 {/snippet}
 
 <main class="space-y-4" data-testid="prospects">
@@ -468,7 +488,7 @@
                   {/if}
                   <td class="tabnum hidden py-2 pr-3 text-right text-ink-3 sm:table-cell">{c?.rank ? `${c.n}/${c.of}` : "—"}</td>
                   <td class="hidden py-2 pr-3 text-xs text-ink-2 md:table-cell">{keyLine(x)}</td>
-                  <td class="hidden py-2 text-center sm:table-cell">{#if hasFilm(x)}<span class="text-accent" title="Film available" data-testid="pr-tape">▶<span class="sr-only">Film available</span></span>{/if}</td>
+                  <td class="hidden py-2 text-center sm:table-cell">{@render tape(x)}</td>
                 </tr>
               {/each}
             </tbody>
@@ -520,7 +540,7 @@
                   <td class="py-2 pr-3"><PosBadge pos={x.position} /></td>
                   {#if rk}<td class="tabnum py-2 pr-3 text-right font-semibold {x.rk?.[rf]?.rank ? 'text-accent' : 'text-ink-3'}">{x.rk?.[rf]?.rank ?? "—"}</td>{/if}
                   {#each statCols as c (c.key)}<td class="tabnum py-2 pr-3 text-right text-ink-2">{n0(c.get(x), c.digits ?? 0)}</td>{/each}
-                  <td class="hidden py-2 text-center sm:table-cell">{#if hasFilm(x)}<span class="text-accent" title="Film available" data-testid="pr-tape">▶<span class="sr-only">Film available</span></span>{/if}</td>
+                  <td class="hidden py-2 text-center sm:table-cell">{@render tape(x)}</td>
                 </tr>
               {/each}
             </tbody>

@@ -76,6 +76,147 @@ function filmList(q: URLSearchParams): string | null {
 }
 // ---- end DY-8b
 
+// ---- DY-8b round 3 · Film Room groups (the Film Room worker): GET /api/film/groups on fixtures — the level's raw catalog
+// (web/fixtures/film/film_<level>.json) filtered, then grouped (docs/FILM_ROOM.md § "Round 3 contract" keys), then
+// counted, then paged: never the first page of raw uploads collapsed. Scopes answer from fixed fixture memberships.
+interface RawFilm {
+  video_id: string;
+  level: string;
+  section: string;
+  title: string | null;
+  channel: string | null;
+  channel_id: string;
+  published: string | null;
+  season: number | null;
+  phase: string | null;
+  week: number | null;
+  game_id: string | null;
+  game_date: string | null;
+  opponent: string | null;
+  team: string | null;
+  scope: string | null;
+  coverage: string | null;
+  embed: boolean;
+  source_priority?: number;
+  playback?: string;
+  player: { gsis_id: string | null; class_year: number | null; athlete_id: string | null; name: string; position: string; team: string | null; school: string | null };
+}
+const SCOPE_MEMBERS: Record<string, string[]> = {
+  my_team: ["00-0034857", "00-0037248"], // Allen, Cook
+  watchlist: ["00-0037834"],
+  opponent: ["00-0037834"], // Purdy
+  free_agents: ["00-0099001", "00-0099002"],
+};
+const STAT_LINES: Record<string, string> = {
+  "n:00-0037834:2026:regular:2026_15_SF_LAC": "24 of 33 · 281 pass yds · 2 TD · 1 INT (fixture)",
+  "n:00-0037248:2026:regular:2026_12_KC_BUF": "19 carries · 104 rush yds · 3 catches (fixture)",
+};
+const filmKey = (p: RawFilm["player"]) => p.gsis_id ?? `${p.class_year}:${p.athlete_id}`;
+function groupKey(f: RawFilm): { key: string; kind: string } {
+  const who = filmKey(f.player);
+  if (f.scope === "game" && f.game_id)
+    return f.level === "nfl"
+      ? { key: `n:${who}:${f.season}:${f.phase}:${f.game_id}`, kind: "game" }
+      : { key: `c:${f.player.class_year}:${f.player.athlete_id}:${f.season}:${f.game_id}`, kind: "game" };
+  if (f.scope === "season" || f.scope === "multi_game") return { key: `s:${who}:${f.level}:${f.season}:${f.scope}`, kind: f.scope };
+  return { key: `v:${who}:${f.video_id}`, kind: "video" };
+}
+function filmGroups(q: URLSearchParams): string | null {
+  const level = q.get("level") === "college" ? "college" : "nfl";
+  const raw = file(`film/film_${level}.json`);
+  if (raw === null) return null;
+  const d = JSON.parse(raw) as { items: RawFilm[]; facets: Record<string, unknown>; latest: unknown };
+  const num = (k: string) => (q.get(k) ? Number(q.get(k)) : null);
+  const str = (k: string) => q.get(k) || null;
+  const text = (str("q") ?? "").trim().toLowerCase();
+  const player = str("player");
+  const scope = str("scope") ?? "all";
+  // an automatic week widens to the season when a player or a text search is asked
+  const widened = q.get("auto_week") === "1" && (!!player || !!text);
+  const season = num("season");
+  const week = widened ? null : num("week");
+  const members = scope !== "all" ? (SCOPE_MEMBERS[scope] ?? []) : null;
+  const items = d.items.filter(
+    (f) =>
+      (season === null || f.season === season) &&
+      (week === null || f.week === week) &&
+      (!str("position") || f.player.position === str("position")) &&
+      (!str("type") || f.section === str("type")) &&
+      (!str("channel") || f.channel_id === str("channel")) &&
+      (!player || filmKey(f.player) === player) &&
+      (!str("opponent") || f.opponent === str("opponent")) &&
+      (!str("school") || f.team === str("school")) &&
+      (num("class_year") === null || f.player.class_year === num("class_year")) &&
+      (!str("phase") || f.phase === str("phase")) &&
+      (!str("coverage") || f.coverage === str("coverage")) &&
+      (!members || members.includes(f.player.gsis_id ?? "")) &&
+      (!text || [f.title, f.channel, f.opponent, f.player.name].some((t) => (t ?? "").toLowerCase().includes(text))),
+  );
+  const byKey = new Map<string, { kind: string; items: RawFilm[] }>();
+  for (const f of items) {
+    const { key, kind } = groupKey(f);
+    if (!byKey.has(key)) byKey.set(key, { kind, items: [] });
+    if (!byKey.get(key)!.items.some((x) => x.video_id === f.video_id)) byKey.get(key)!.items.push(f);
+  }
+  const playable = (f: RawFilm) => f.embed && f.playback !== "restricted" && f.playback !== "unavailable";
+  const groups = [...byKey.entries()].map(([key, g]) => {
+    const sources = [...g.items].sort(
+      (a, b) =>
+        (a.source_priority ?? 50) - (b.source_priority ?? 50) ||
+        Number(playable(b)) - Number(playable(a)) ||
+        (b.published ?? "").localeCompare(a.published ?? "") ||
+        a.video_id.localeCompare(b.video_id),
+    );
+    const f = sources[0];
+    return {
+      key,
+      kind: g.kind,
+      player: f.player,
+      season: f.season,
+      phase: f.phase,
+      week: f.week,
+      game_id: f.game_id,
+      game_date: f.game_date,
+      team: f.team,
+      opponent: f.opponent,
+      stat_line: STAT_LINES[key] ?? null,
+      videos: sources.length,
+      lead: { ...f, group_key: key },
+      sources: sources.slice(0, 12).map((x) => ({ ...x, group_key: key })),
+    };
+  });
+  groups.sort(
+    (a, b) =>
+      (b.season ?? 0) - (a.season ?? 0) ||
+      (b.week ?? -1) - (a.week ?? -1) ||
+      a.player.name.localeCompare(b.player.name) ||
+      a.key.localeCompare(b.key),
+  );
+  const page = num("page") ?? 1;
+  const per = Math.min(num("per_page") ?? 20, 50);
+  const name = player ? d.items.find((f) => filmKey(f.player) === player)?.player.name : null;
+  const empty_hint =
+    !groups.length && player && week !== null && name ? { kind: "all_weeks", words: `No film of ${name} in Week ${week}.`, week: "all" } : null;
+  const inSeason = d.items.filter((f) => season === null || f.season === season);
+  return JSON.stringify({
+    available: true,
+    level,
+    groups: groups.slice((page - 1) * per, page * per),
+    total_groups: groups.length,
+    total_videos: new Set(items.map((f) => f.video_id)).size,
+    page,
+    per_page: per,
+    facets: { ...d.facets, weeks: [...new Set(inSeason.map((f) => f.week).filter((w) => w !== null))].sort((a, b) => a! - b!) },
+    latest: d.latest,
+    week_was_auto: q.get("auto_week") === "1" && !widened,
+    filters: Object.fromEntries(q.entries()),
+    empty_hint,
+    scope_week: scope !== "all" ? 15 : null,
+    words: null,
+  });
+}
+// ---- end DY-8b round 3 · Film Room groups
+
 const json = (route: Route, status: number, body: string) =>
   route.fulfill({
     status,
@@ -86,6 +227,98 @@ const json = (route: Route, status: number, body: string) =>
 
 const err = (route: Route, status: number, error: string) =>
   json(route, status, JSON.stringify({ error }));
+
+// ---- DY-8b round 3 · the player card (web/fixtures/film/card, made by make_card_fixtures.py; docs/FILM_ROOM.md "Round 3
+// contract"): Cook's and Purdy's card film (round-3 FilmItems: source_priority, playback), Cook's card and 2026 game rows,
+// the box score GET /api/player/{gsis}/film/line computed from the game rows the way the API does (the game's numbers,
+// the season average over his played games of that season and phase with the game included, null left out metric by
+// metric), and a search over the league's players where no search file was recorded. null → the files above answer.
+const LINE_METRICS: Record<string, [string, string][]> = {
+  QB: [["attempts", "Attempts"], ["passing_yards", "Passing yards"], ["passing_tds", "Passing TDs"], ["passing_interceptions", "Interceptions"], ["rushing_yards", "Rushing yards"]],
+  RB: [["carries", "Carries"], ["rushing_yards", "Rushing yards"], ["targets", "Targets"], ["receptions", "Catches"], ["receiving_yards", "Receiving yards"]],
+  WR: [["targets", "Targets"], ["receptions", "Catches"], ["receiving_yards", "Receiving yards"], ["target_share", "Target share"], ["offense_snap_pct", "Snap share"]],
+};
+LINE_METRICS.TE = LINE_METRICS.WR;
+type GameRowFx = Record<string, unknown> & { game_id?: string; season: number; season_type?: string; played?: boolean };
+function cardRows(league: string | null, gsis: string): GameRowFx[] | null {
+  const own = file(`film/card/games_${gsis}.json`);
+  if (own !== null) return JSON.parse(own) as GameRowFx[];
+  const all = JSON.parse(file(`games_${league}.json`) ?? "{}") as Record<string, GameRowFx[]>;
+  return all[gsis] ?? null;
+}
+function cardOf(league: string | null, gsis: string): { position?: string; league_name?: string } | null {
+  const raw = file(`player/${league}_${gsis}.json`) ?? file(`film/card/card_${gsis}.json`);
+  return raw === null ? null : (JSON.parse(raw) as { position?: string; league_name?: string });
+}
+function cardFixture(p: string, q: URLSearchParams): { status: number; body: string } | null {
+  let m: RegExpMatchArray | null;
+  const ok = (body: string | null) => (body === null ? null : { status: 200, body });
+  if ((m = p.match(/^\/api\/player\/([^/]+)\/film$/))) {
+    const raw = file(`film/card/player_${decodeURIComponent(m[1])}.json`);
+    if (raw === null) return null;
+    const d = JSON.parse(raw) as { items: { season: number }[]; season: number | null };
+    const season = Number(q.get("season")) || d.season;
+    return ok(JSON.stringify({ ...d, season, items: d.items.filter((f) => f.season === season) }));
+  }
+  if ((m = p.match(/^\/api\/player\/([^/]+)\/games$/))) {
+    const raw = file(`film/card/games_${decodeURIComponent(m[1])}.json`);
+    if (raw === null) return null;
+    const season = Number(q.get("season"));
+    const rows = JSON.parse(raw) as GameRowFx[];
+    return ok(JSON.stringify({ games: season ? rows.filter((r) => r.season === season) : rows }));
+  }
+  if ((m = p.match(/^\/api\/player\/([^/]+)\/film\/line$/))) {
+    const gsis = decodeURIComponent(m[1]);
+    const league = q.get("league");
+    const gameId = q.get("game_id");
+    const rows = cardRows(league, gsis);
+    const c = cardOf(league, gsis);
+    const game = rows?.find((r) => r.game_id === gameId && r.played !== false);
+    if (!rows || !c || !game) return { status: 404, body: "No line for this game." };
+    const pos = c.position ?? "";
+    const same = rows.filter((r) => r.season === game.season && (r.season_type ?? "REG") === (game.season_type ?? "REG") && r.played !== false);
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const avg = (k: string) => {
+      const xs = same.map((r) => num(r[k])).filter((v): v is number => v !== null);
+      return xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 1000) / 1000 : null;
+    };
+    const defs: [string, string][] = [...(LINE_METRICS[pos] ?? []), ["points", "Fantasy points"], ["expected_points", "Expected points"]];
+    return ok(
+      JSON.stringify({
+        position: pos,
+        scoring: c.league_name ?? null,
+        game_id: gameId,
+        season: game.season,
+        phase: (game.season_type ?? "REG") === "POST" ? "post" : "regular",
+        sample_n: same.length,
+        metrics: defs.map(([key, label]) => ({ key, label, game: num(game[key]), season_avg: avg(key) })),
+        words: null,
+      }),
+    );
+  }
+  if ((m = p.match(/^\/api\/player\/([^/]+)$/)) && file(`player/${q.get("league")}_${decodeURIComponent(m[1])}.json`) === null && q.get("league") === TEST_LEAGUE)
+    return ok(file(`film/card/card_${decodeURIComponent(m[1])}.json`));
+  if (p === "/api/search" && file(`search_${q.get("league")}.json`) === null) {
+    const all = JSON.parse(file(`players_${q.get("league")}.json`) ?? "{}") as { players?: { gsis_id: string; player_name: string; position: string; teams?: string; rostered_by_team?: string | null }[] };
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z ]/g, "");
+    const want = norm(q.get("q") ?? "");
+    const hits = (all.players ?? [])
+      .filter((r) => want.length > 1 && norm(r.player_name).includes(want))
+      .slice(0, 8)
+      .map((r) => ({
+        gsis_id: r.gsis_id,
+        player_name: r.player_name,
+        position: r.position,
+        nfl_team: r.teams ?? null,
+        rostered_by_team: r.rostered_by_team ?? null,
+        is_free_agent: !r.rostered_by_team,
+        label: [r.player_name, r.position, r.teams, r.rostered_by_team].filter(Boolean).join(" · "),
+      }));
+    return ok(JSON.stringify(hits));
+  }
+  return null;
+}
+// ---- end DY-8b round 3 · the player card
 
 /** Answer /api/* from the fixture files. `gate`: start signed out (the password screen first). */
 export async function serveFixtures(
@@ -126,6 +359,10 @@ export async function serveFixtures(
       );
     let m: RegExpMatchArray | null;
     let body: string | null = null;
+    // ---- DY-8b round 3 · the player card: its own answers first (cardFixture below)
+    const card = cardFixture(p, q);
+    if (card) return card.status === 200 ? json(route, 200, card.body) : err(route, card.status, card.body);
+    // ---- end DY-8b round 3 · the player card
     if (p === "/api/leagues") {
       const u = q.get("username");
       if (u === null) body = file("leagues.json");
@@ -205,6 +442,7 @@ export async function serveFixtures(
     else if (p === "/api/prospects/2027/5220473/film")
       body = file("prospect_film.json"); // ---- DY-8: one prospect's film recorded
     // ---- DY-8b: the Film Room's catalog (filtered here like the API) and a player's own film (web/fixtures/film)
+    else if (p === "/api/film/groups") body = filmGroups(q); // ---- DY-8b round 3 · Film Room groups
     else if (p === "/api/film") body = filmList(q);
     else if ((m = p.match(/^\/api\/player\/([^/]+)\/film$/))) {
       const raw = file(`film/player_${decodeURIComponent(m[1])}.json`);

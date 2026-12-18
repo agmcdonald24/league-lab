@@ -1032,6 +1032,11 @@ app.include_router(prospects_mod.router, dependencies=[Depends(require_auth)])
 from . import film_api as film_api_mod  # noqa: E402 - DY-8b: the Film Room (/api/film, /api/player/{gsis}/film)
 
 app.include_router(film_api_mod.router, dependencies=[Depends(require_auth)])
+from . import film_groups as film_groups_mod  # noqa: E402 - round 3: the grouped Film Room (/api/film/groups)
+from . import film_line as film_line_mod  # noqa: E402 - round 3: the box score (/api/player/{gsis}/film/line)
+
+app.include_router(film_groups_mod.router, dependencies=[Depends(require_auth)])
+app.include_router(film_line_mod.router, dependencies=[Depends(require_auth)])
 from . import recap as recap_mod  # noqa: E402 - DY-2 (Iteration 39): the season recap, on demand from Sleeper
 
 app.include_router(recap_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])

@@ -8,6 +8,10 @@
   import Expander from "../components/Expander.svelte";
   import GameLog from "../components/GameLog.svelte";
   import PlayerFilm from "../components/film/PlayerFilm.svelte"; // ---- DY-8b
+  import WatchFilm from "../components/film/WatchFilm.svelte"; // ---- DY-8b round 3: the first-screen action
+  import { requestSelection, selectGame, wantFilm } from "../lib/film-selection.svelte"; // ---- DY-8b round 3
+  import { scrollBehavior } from "../lib/film";
+  import { tick } from "svelte";
   import Md from "../components/Md.svelte";
   import NewsLine from "../components/NewsLine.svelte"; // ---- N1
   import CardHead from "../components/card/CardHead.svelte"; // ---- IP-4: the card's head, ratings and charts
@@ -40,6 +44,37 @@
   const wideScreen = $derived(innerW >= 900);
   const scoringWord = $derived(data ? (browsing ? refScoringLabel(league) : data.league_name) : "");
   // ---- end IP-4
+
+  // ---- DY-8b round 3 (the brief § 1.2, § 1.4): "Watch film" on the first screen jumps to the film section; Game log's
+  // "Watch Week N" selects that game there; `?vs=<game id>&v=<video>&t=<s>` (a link from the Film Room) opens that upload.
+  // The film is read once per player (lib/film-selection.svelte.ts): a new player here clears the last one's selection.
+  async function toFilm() {
+    await tick();
+    const el = document.getElementById("player-film-section");
+    if (!el) return;
+    el.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    const h = document.getElementById("player-film-h");
+    if (h) {
+      h.setAttribute("tabindex", "-1");
+      h.focus({ preventScroll: true });
+    }
+  }
+  function watchGame(game: string) {
+    selectGame(game);
+    void toFilm();
+  }
+  $effect(() => {
+    const id = gsis;
+    const s = data?.gsis_id === id ? data.season : null;
+    if (!s || data?.position === "DEF") return;
+    wantFilm(id, s, onauth);
+    const p = route.current.params;
+    if (p.get("vs") || p.get("v")) {
+      requestSelection(id, p.get("vs"), p.get("v"), Number(p.get("t")) || 0);
+      if (p.get("tab") === "film") void toFilm();
+    }
+  });
+  // ---- end DY-8b round 3
 
   $effect(() => {
     const id = gsis;
@@ -101,6 +136,7 @@
          projection and its range, his value), the ratings and the first chart, then every section the card had,
          reorganised: one column on a phone, two from 1024 px, three from 1280 px (lib/card.ts's sections, unchanged) -->
     <CardHead d={data} line={headLine} scoring={scoringWord} testid="player-header" />
+    {#if data.position !== "DEF"}<WatchFilm gsis={data.gsis_id} season={data.season} {onauth} onwatch={toFilm} testid="player-watch-film" />{/if}<!-- ---- DY-8b round 3 -->
     <!-- ---- IZ-3: what he means for this roster, then at most three reasons -->
     {#if data.roster_line?.words}<p class="text-base leading-snug font-semibold text-ink" data-testid="player-roster-line" data-kind={data.roster_line.kind}>{data.roster_line.words}</p>{/if}
     {#if data.dynasty?.words}<p class="text-sm leading-snug text-ink-2" data-testid="player-dynasty-line">{data.dynasty.words}</p>{/if}<!-- ---- DY-3 -->
@@ -119,6 +155,8 @@
         </div>
       {/if}
     </div>
+    <!-- ---- DY-8b round 3: his film, the same section as the drawer's Film tab, full width (the box score beside the clip) -->
+    {#if data.position !== "DEF"}<PlayerFilm gsis={data.gsis_id} name={data.player_name} {league} {team} season={data.season} {onauth} scoring={browsing ? refScoringLabel(league) : data.league_name} testid="player-film" />{/if}
     <div class="gap-3 wide:columns-2 xl:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid" data-testid="card-sections">
       {#each lead as x (x.key)}
         <SectionBox section={x.sec} {ctx} testid={`section-${x.key}`}>
@@ -157,9 +195,7 @@
       {#if league && RATED.includes(data.position)}{#await panels() then P}<P.RoleChart gsis={data.gsis_id} {league} season={data.season} position={data.position} />{/await}{/if}
       {#if data.situations}<Situations s={data.situations} testid="player-situations" />{/if}<!-- ---- IX-2 -->
       {#if data.expected_line?.words}<p class="text-sm leading-snug text-ink-2" data-testid="player-expected-line">{data.expected_line.words}</p>{/if}<!-- ---- JB-4 -->
-      {#if league && data.position !== "DEF"}<GameLog gsis={data.gsis_id} {league} season={data.season} {onauth} leagueName={browsing ? refScoringLabel(league) : data.league_name} />{/if}<!-- IN-2: the scoring -->
-      <!-- ---- DY-8b: his film, the same section as the drawer's -->
-      {#if data.position !== "DEF"}<PlayerFilm gsis={data.gsis_id} name={data.player_name} {league} season={data.season} {onauth} scoring={browsing ? refScoringLabel(league) : data.league_name} testid="player-film" />{/if}
+      {#if league && data.position !== "DEF"}<GameLog gsis={data.gsis_id} {league} season={data.season} {onauth} leagueName={browsing ? refScoringLabel(league) : data.league_name} onwatch={watchGame} />{/if}<!-- IN-2: the scoring; DY-8b round 3: Watch Week N -->
       {#each rest as x (x.key)}
         <SectionBox section={x.sec} {ctx} testid={`section-${x.key}`} />
       {/each}

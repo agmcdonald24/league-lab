@@ -228,6 +228,8 @@ test("the sections: Overview · Usage · Game log · News (tabs, arrow keys); Ex
   }
   // the tabs by keyboard: arrows move the selection
   await d.getByTestId("drawer-tab-news").focus();
+  await page.keyboard.press("ArrowLeft"); // DY-8b round 3: Film sits between Game log and News
+  await expect(d.getByTestId("drawer-tab-film")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowLeft");
   await expect(d.getByTestId("drawer-tab-gamelog")).toHaveAttribute("aria-selected", "true");
   await expect(d.getByTestId("drawer-tab-gamelog")).toBeFocused();

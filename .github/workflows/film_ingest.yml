@@ -67,6 +67,7 @@ jobs:
           LEAGUE_LAB_YOUTUBE_API_KEY: ${{ secrets.LEAGUE_LAB_YOUTUBE_API_KEY }}
           LEAGUE_LAB_FILM_AUTO: ${{ vars.LEAGUE_LAB_FILM_AUTO || '1' }}
           LEAGUE_LAB_FILM_SEARCH_UNITS: ${{ inputs.search_units || '2000' }}
+          LEAGUE_LAB_FILM_PROMOTE: ${{ vars.LEAGUE_LAB_FILM_PROMOTE || '1' }}
           FILM_MAX_UNITS: ${{ inputs.max_units || '5000' }}
         run: |
           case "$FILM_MAX_UNITS" in ''|*[!0-9]*) echo "max_units must be a number"; exit 1;; esac
@@ -84,7 +85,7 @@ jobs:
           if [ "${{ steps.scan.outcome }}" != "success" ]; then
             echo "**The scan did not finish cleanly** (see its log: \`$(grep -m1 'film: FAILED' logs/film_scan.log 2>/dev/null || echo 'no FAILED line')\`)" >> "$GITHUB_STEP_SUMMARY"
           fi
-          grep -E "^film: (verified|MISMATCH)" logs/film_scan.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          grep -E "^film: (verified|MISMATCH|candidate )" logs/film_scan.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           uv run python scripts/film_report.py --scan-stats logs/film_scan.json --json logs/film_report.json
 
       - name: Upload the logs (no secret in them)

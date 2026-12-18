@@ -83,3 +83,55 @@ Native `youtube-nocookie` iframe, one per screen, keyed so a change of video add
 `referrerpolicy="strict-origin-when-cross-origin"`, title, fullscreen; no autoplay, no overlay. Under every placement:
 the original title, **Uploaded by [channel] on YouTube** (linked to the channel), **Watch on YouTube ↗**. A
 non-embeddable item shows the credit and the link only. ISAF stats sit apart, labelled as ISAF data.
+
+## Round 3 contract (2026-12-18, the "Film Room implementation" brief: card, grouping, filters, box score, sources)
+
+All additive. Existing flat responses stay usable.
+
+**Pipeline → views (owner: pipeline).** `film.source.priority int` (lower leads; seeded once from
+`config/film/sources.json`, never overwritten: Curtain Call Replays `UC_hzY5r_WT4C5gi0Tl2u0yg` = 10, others 50, search
+uploaders 90). `film.review.angle text` (null | `all22` | `broadcast` | `endzone`), `film.review.tags text[]` (e.g.
+`{qb_concepts}`), coverage gains `every_route`. `film.playback (video_id pk, status, reason, checked_at)` with status
+`confirmed | untested | restricted | unavailable` (metadata: not embeddable → restricted; public+embeddable → untested;
+`confirmed` only from a trusted signal). `film.published_nfl` and `film.published_prospect` append: `source_priority`,
+`playback`, `angle`, `tags`, `channel_priority_rank` not needed — API sorts.
+
+**FilmItem gains** `source_priority`, `playback`, `angle`, `tags`, `group_key`.
+
+**Grouped endpoint (owner: API).** `GET /api/film/groups` — same filters as `/api/film` plus `player` (canonical id:
+gsis or `CLASS:ATHLETE`), `opponent` (exact normalised team/school), `school`, `class_year`, `phase`, `coverage`,
+`scope` (`all | my_team | watchlist | free_agents | opponent`, with `league`, `team`; private scopes never cached shared),
+`auto_week` (1 = the week was the automatic default; a player search widens it). Filters → eligibility → grouping →
+count → page. Group key: NFL `n:{gsis}:{season}:{phase}:{game_id}`; college game `c:{class}:{athlete}:{season}:{game_id}`;
+season/multi-game `s:{player}:{level}:{season}:{scope}`; unresolved `v:{player}:{video_id}`. Response:
+`{available, level, groups:[{key, kind ('game'|'season'|'multi_game'|'video'), player, season, phase, week, game_id,
+game_date, team, opponent, stat_line|null, videos (distinct count), lead (FilmItem), sources [FilmItem, ≤ 12, ordered:
+priority, playable first, coverage match, newest, video_id]}], total_groups, total_videos, page, per_page, facets
+{seasons, weeks, positions, channels, opponents, schools, class_years, coverages}, latest, week_was_auto, filters}`.
+
+**Box score (owner: API).** `GET /api/player/{gsis}/film/line?game_id=&league=` →
+`{position, scoring, game_id, season, phase, sample_n, metrics:[{key, label, game, season_avg}], words}` from the
+existing marts only (QB: attempts, pass yds, pass TD, INT, rush yds; RB: carries, rush yds, targets, catches, rec yds;
+WR/TE: targets, catches, rec yds, target share, snap share; all: fantasy points in the league's scoring, expected points
+when the mart has them). Null = unavailable (em dash), 0 = zero.
+
+### Round 3 as built (deltas from the contract above)
+
+* Source order in a group is **playable first, then priority** (Curtain Call 10 leads among playable sources), then
+  newest, then video id. A `coverage` filter applies before grouping, so it changes the lead and the count.
+* Extra fields: `/groups` `week_widened`, `scope_words`, `facets.players [{id, name, position, team_or_school}]`,
+  `empty_hint {all_weeks, words}`; `/film/line` `unit` and per-metric `n`, `sample_words`; `league` optional (reference
+  scoring). A restricted or unavailable item has `embed: false`.
+* The API never picks a week: the client applies `latest` and sends `auto_week=1` only with an explicit week.
+* Card URL keys: `tab=film`, `vs=<game_id or group key>`, `v=<video>`, `t=<chapter second>`; the Film Room uses the same
+  `who`/`vs`/`v`. `openPlayer(gsis, {section: "film"})` opens the drawer on its Film tab.
+* The iframe src carries `enablejsapi=1&origin=…`; YouTube's onError 100/101/150 (postMessage from the nocookie origin,
+  this frame only) turns a clip into a link card locally and offers the next source. Nothing is reported to the server.
+* Pipeline: `film.source.priority`, `film.review.angle`/`tags`, coverage `every_route`, `film.playback`,
+  `film.candidate_channel`, `search_log.team`, kind `nfl_discovery`; candidate channels from
+  `config/film/candidate_channels.json` are resolved and registered by every scan; promotion rule there
+  (≥ 5 auto-approved single-player uploads over ≥ 2 teams in 30 days → enabled source, priority 60;
+  `LEAGUE_LAB_FILM_PROMOTE=0` turns it off). `config/film/playback_confirmed.json` is the only way to mark `confirmed`.
+* NFL calendar: a title year newer than the newest NFL season, on a Jan–Jul upload, is the season before; an NFL
+  non-game row newer than the latest season stays pending; every scan puts back to pending any `auto` NFL row whose
+  season is newer than the data or whose game id's season differs (the cause of the 2027 option in the season filter).
