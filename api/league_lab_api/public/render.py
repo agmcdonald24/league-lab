@@ -53,6 +53,10 @@ STYLE = """<style>
 .ssr caption{text-align:left;font-weight:600;padding:4px 0}
 .ssr th,.ssr td{padding:5px 8px;border-bottom:1px solid var(--ll-line,#e5e5e5);text-align:left;white-space:nowrap}
 .ssr thead th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ll-ink-2,#555)}
+.ssr main ul{list-style:disc;padding-left:1.4em;margin:.4em 0}
+.ssr main ol{list-style:decimal;padding-left:1.4em}
+.ssr main li{margin:.2em 0}
+.ssr p{margin:.5em 0}
 .ssr .num{text-align:right;font-variant-numeric:tabular-nums}
 .ssr .na{color:var(--ll-ink-3,#999)}
 .ssr dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px}

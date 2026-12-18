@@ -46,7 +46,8 @@ SCREENS = frozenset({"week", "player", "leagues", "ros", "about", "trends", "mat
                      "compare", "waivers", "trades", "trade-calc", "team", "league"}
                     | {"account", "watchlist"}      # ---- IL-5: IK-4's account screen and the watchlist (were "other")
                     | {"home", "blog", "post", "dfs"}    # ---- IN-1: the home page, the blog, a post (+ IM-5's "dfs", missing)
-                    | {"rankings", "write"})             # ---- IQ-4: IP-2's Rankings and the blog editor (were "other")
+                    | {"rankings", "write"}              # ---- IQ-4: IP-2's Rankings and the blog editor (were "other")
+                    | {"public"})                        # ---- SEO-1: the server-rendered pages (research, NFL stats)
 PER_S, BURST = 1.0, 5    # per session: a token bucket (one a second, five at once)
 GLOBAL_PER_S = 20        # all sessions together
 MAX_BODY = 2048          # bytes; a bigger body counts the view with no league / team

@@ -44,7 +44,10 @@ export type RouteName =
   | "dynasty"
   | "rookies"
   | "prospects" // ---- DY-7: our prospect board
-  | "recap"; // ---- DY-2: the season recap
+  | "recap" // ---- DY-2: the season recap
+  // ---- SEO-1: a server-rendered public page shown in the frame ("/nfl…", "/research…", a rookie ranking per format,
+  // any other "/dynasty/…" or "/prospects/…" page the app has no screen for): routes/PublicPage.svelte
+  | "public";
 
 const NAMED: Record<string, RouteName> = {
   "/leagues": "leagues",
@@ -80,21 +83,48 @@ export interface Route {
   params: URLSearchParams;
   depth: number; // how many in-app pages are behind this one (0 = the app was opened here)
   slug: string | null; // ---- IN-1: a blog post's slug ("/blog/<slug>"), else null
+  path: string; // ---- SEO-1: the path on screen (trailing slash dropped): the public screen's page, the lit sub-tab
 }
+
+// ---- SEO-1: the public site's canonical paths (api/league_lab_api/public: the pages crawlers read) open the app's own
+// screens, with the parameters the path stands for; a query parameter still wins over the path's ("?flavour=1qb" on
+// the superflex path). `base` is the screen's own path: setParams goes there when a pick changes or clears one of the
+// path's parameters (a chip on "/dynasty/rankings/superflex" that picks one QB). Paths with no screen of their own are
+// the public screen (the server's page in the frame); `base: null` (no parameters).
+interface Canonical {
+  name: RouteName;
+  params: Record<string, string>;
+  base: string | null;
+}
+const PUBLIC = /^\/(?:(?:dynasty|prospects)\/.+|(?:nfl|research)(?:\/.+)?)$/; // api/league_lab_api/public/spa.py PUBLIC_PREFIXES
+export function canonical(path: string): Canonical | null {
+  let m: RegExpMatchArray | null;
+  if ((m = path.match(/^\/dynasty\/rankings\/(1qb|superflex)$/))) return { name: "dynasty", params: { flavour: m[1] === "1qb" ? "1qb" : "sf" }, base: "/dynasty" };
+  if (path === "/dynasty/draft-picks") return { name: "dynasty", params: { view: "picks" }, base: "/dynasty" };
+  if (/^\/dynasty\/rookie-rankings(\/\d{4})?$/.test(path)) return { name: "rookies", params: {}, base: "/rookies" };
+  if ((m = path.match(/^\/prospects\/(\d{4})$/))) return { name: "prospects", params: { class: m[1] }, base: "/prospects" };
+  if ((m = path.match(/^\/prospects\/(\d{4})\/([0-9A-Za-z]+)(?:-[^/]*)?$/))) return { name: "prospects", params: { class: m[1], player: m[2] }, base: "/prospects" };
+  if (PUBLIC.test(path)) return { name: "public", params: {}, base: null };
+  return null;
+}
+// ---- end SEO-1
 
 function parse(): Route {
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const m = path.match(/^\/player\/([^/]+)$/);
   const depth = typeof history.state?.depth === "number" ? history.state.depth : 0;
   const post = path.match(/^\/blog\/([a-z0-9-]{1,80})$/); // ---- IN-1: a post (the API checks the slug again)
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- set once here (the path's parameters); the route state is replaced whole
   const params = new URLSearchParams(location.search);
+  const canon = canonical(path); // ---- SEO-1: the path's own parameters, under the query's
+  if (canon) for (const [k, v] of Object.entries(canon.params)) if (!params.has(k)) params.set(k, v);
   // ---- IN-1: "/" is the home page when no league is in the URL nor remembered on this device (a returning manager's
   // "/" is his week); "/home" always is
   const home = path === "/" && !params.get("league") && !rememberedLeague();
   // ---- IO-3: "/blog/new" and "/blog/edit/<id>" are the editor, ahead of the post pattern ("new" is never a slug)
   const write = path === "/blog/new" ? "new" : (path.match(/^\/blog\/edit\/([0-9a-f-]{36})$/)?.[1] ?? null);
-  const name: RouteName = m ? "player" : write ? "write" : post ? "post" : home ? "home" : (NAMED[path] ?? "week");
-  return { name, gsis: m ? decodeURIComponent(m[1]) : null, params, depth, slug: write ?? (post ? post[1] : null) };
+  const name: RouteName = m ? "player" : write ? "write" : post ? "post" : home ? "home" : (NAMED[path] ?? canon?.name ?? "week");
+  return { name, gsis: m ? decodeURIComponent(m[1]) : null, params, depth, slug: write ?? (post ? post[1] : null), path };
 }
 
 // ---- IN-1: lib/prefs.ts's key, read here without importing prefs (the router stays free of the app's modules)
@@ -156,13 +186,26 @@ export function navigate(href: string, opts: NavigateOptions = {}): void {
 export function setParams(updates: Record<string, string | null>): void {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy; the route state is replaced below
   const qs = new URLSearchParams(location.search);
+  // ---- SEO-1: on a canonical path, a pick that changes or clears one of the path's parameters moves to the screen's
+  // own path with the path's other parameters in the query (else the path would put the old value back)
+  let path = location.pathname;
+  const canon = canonical(path.replace(/\/+$/, "") || "/");
+  if (canon?.base) {
+    const own = canon.params;
+    if (Object.entries(updates).some(([k, v]) => k in own && (v || null) !== own[k])) {
+      for (const [k, v] of Object.entries(own)) if (!qs.has(k)) qs.set(k, v);
+      path = canon.base;
+    }
+  }
+  // ---- end SEO-1
   for (const [k, v] of Object.entries(updates)) {
     if (v === null || v === "") qs.delete(k);
     else qs.set(k, v);
   }
   const s = qs.toString();
-  history.replaceState({ ...(history.state ?? {}) }, "", location.pathname + (s ? `?${s}` : ""));
+  history.replaceState({ ...(history.state ?? {}) }, "", path + (s ? `?${s}` : ""));
   lastHref = location.pathname + location.search; // ---- II-6
+  lastPath = location.pathname; // ---- SEO-1: a pick may leave a canonical path for the screen's own
   route.current = parse();
 }
 

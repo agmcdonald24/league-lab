@@ -1,0 +1,146 @@
+// SEO-1: the public site's canonical paths open the app's own screens (lib/router.svelte.ts `canonical`), and the
+// public screen (routes/PublicPage.svelte) shows a server page in the frame. On fixtures (serveFixtures): `vite preview`
+// has no server-rendered page, so the public screen reads `GET /api/public/page` (answered here); the first load's
+// server page (lib/ssr.ts) is checked against the real API by the SEO-1 browser check (the handoff names it).
+import { expect, test, type BrowserContext } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DYNASTY, FIXTURES, serveFixtures } from "../fixtures";
+
+const asked = (calls: string[], p: string) => calls.filter((c) => c.startsWith(p));
+
+test("the dynasty rankings' paths carry their flavour; a chip that changes it leaves the path", async ({ page, context }) => {
+  const api = await serveFixtures(context);
+  await page.goto(`/dynasty/rankings/1qb?league=${DYNASTY}`);
+  await expect(page.getByTestId("dynasty")).toBeVisible();
+  await expect(page.getByTestId("dynasty-flavour")).toBeVisible();
+  expect(asked(api.calls, "/api/dynasty").at(-1)).toContain("flavour=1qb");
+  expect(new URL(page.url()).pathname).toBe("/dynasty/rankings/1qb"); // the league written in the query, the path kept
+  // the league's own flavour (superflex here) clears the parameter: the screen's own path, never the 1QB path back
+  await page.getByTestId("dynasty-flavour-sf").click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/dynasty");
+  expect(new URL(page.url()).searchParams.get("flavour")).toBeNull();
+
+  await page.goto(`/dynasty/rankings/superflex?league=${DYNASTY}`);
+  await expect(page.getByTestId("dynasty-flavour")).toBeVisible();
+  expect(asked(api.calls, "/api/dynasty").at(-1)).toContain("flavour=sf");
+  // a query parameter wins over the path's
+  await page.goto(`/dynasty/rankings/superflex?league=${DYNASTY}&flavour=1qb`);
+  await expect(page.getByTestId("dynasty-flavour")).toBeVisible();
+  expect(asked(api.calls, "/api/dynasty").at(-1)).toContain("flavour=1qb");
+  await page.getByTestId("dynasty-flavour-1qb").click(); // one QB is not the league's: kept in the query, off the path
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/dynasty");
+  expect(new URL(page.url()).searchParams.get("flavour")).toBe("1qb");
+});
+
+test("a stranger (no league) landing on a canonical path sees the screen, on the reference league, never the sign-in", async ({ page, context }) => {
+  const api = await serveFixtures(context);
+  await page.goto("/dynasty/rankings/superflex");
+  await expect(page.getByTestId("dynasty")).toBeVisible();
+  await expect.poll(() => asked(api.calls, "/api/dynasty").at(-1) ?? "").toContain("league=ref%3Ahalf");
+  expect(asked(api.calls, "/api/dynasty").at(-1)).toContain("flavour=sf");
+  await page.goto("/prospects/2027");
+  await expect(page.getByTestId("prospects")).toBeVisible();
+  await page.goto("/dynasty/rookie-rankings");
+  await expect(page.getByTestId("rookies")).toBeVisible();
+});
+
+test("the draft-picks path opens Pick prices; the rookie rankings open Rookies", async ({ page, context }) => {
+  await serveFixtures(context);
+  await page.goto(`/dynasty/draft-picks?league=${DYNASTY}`);
+  await expect(page.getByTestId("dynasty-views-picks")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("dynasty-views-players").click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/dynasty");
+  await page.goto(`/dynasty/rookie-rankings?league=${DYNASTY}`);
+  await expect(page.getByTestId("rookies")).toBeVisible();
+  await expect(page.getByTestId("sub-rookies")).toHaveAttribute("aria-current", "page");
+});
+
+test("a prospect's path opens the board on his class with his sheet; closing it keeps the class", async ({ page, context }) => {
+  const api = await serveFixtures(context);
+  const board = JSON.parse(readFileSync(join(FIXTURES, "prospects.json"), "utf8")) as { class_year: number; rows: { athlete_id: string; name: string }[] };
+  const p = board.rows[0];
+  await page.goto(`/prospects/${board.class_year}/${p.athlete_id}-some-name?league=${DYNASTY}`);
+  await expect(page.getByTestId("pr-sheet")).toBeVisible();
+  await expect(page.getByTestId("pr-sheet")).toContainText(p.name);
+  expect(asked(api.calls, "/api/prospects").at(-1)).toContain(`class_year=${board.class_year}`);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("pr-sheet")).toBeHidden();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/prospects");
+  expect(new URL(page.url()).searchParams.get("class")).toBe(String(board.class_year));
+  expect(new URL(page.url()).searchParams.get("player")).toBeNull();
+});
+
+const PAGES: Record<string, unknown> = {
+  "/research": {
+    path: "/research",
+    title: "Fantasy football research | isuckatfantasy",
+    h1: "ISAF research",
+    body: '<p>Studies.</p><ul><li><a href="/research/hit-rates">Hit rates</a></li></ul><div class="tw"><table><thead><tr><th scope="col" class="text">Study</th><th scope="col" class="num">Players</th></tr></thead><tbody><tr><th scope="row" class="text">Hit rates &lt;b&gt;</th><td class="num">412</td></tr><tr><th scope="row" class="text">Unknown</th><td class="num na">—</td></tr></tbody></table></div><p class="src">Source: nflverse.</p>',
+    updated: "2026-12-01",
+    breadcrumbs: [
+      { name: "Home", path: "/home" },
+      { name: "Research", path: "/research" },
+    ],
+  },
+  "/research/hit-rates": {
+    path: "/research/hit-rates",
+    title: "Hit rates | isuckatfantasy",
+    h1: "Rookie hit rates",
+    body: '<p>Back to <a href="/research">research</a>.</p>',
+    updated: null,
+    breadcrumbs: [
+      { name: "Home", path: "/home" },
+      { name: "Research", path: "/research" },
+      { name: "Hit rates", path: "/research/hit-rates" },
+    ],
+  },
+};
+
+async function servePages(context: BrowserContext) {
+  const asks: string[] = [];
+  await context.route(/\/api\/public\/page\?/, (route) => {
+    const p = new URL(route.request().url()).searchParams.get("path") ?? "";
+    asks.push(p);
+    const hit = PAGES[p];
+    return route.fulfill({ status: hit ? 200 : 404, contentType: "application/json", body: JSON.stringify(hit ?? { detail: "no public page at that path" }) });
+  });
+  return asks;
+}
+
+test("the public screen: the page in the frame, links in place, a missing page says so", async ({ page, context }) => {
+  await serveFixtures(context);
+  const asks = await servePages(context);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(`/research?league=${DYNASTY}`);
+  await expect(page.getByTestId("public-title")).toHaveText("ISAF research");
+  await expect(page).toHaveTitle("Fantasy football research | isuckatfantasy");
+  await expect(page.getByTestId("public-updated")).toContainText("2026-12-01");
+  const body = page.getByTestId("public-body");
+  await expect(body.locator("table")).toBeVisible();
+  await expect(body.locator("tbody th").first()).toHaveText("Hit rates <b>"); // escaped by the server, shown as text
+  await expect(body.locator("td.na")).toHaveText("—");
+  await expect(page.locator("h1")).toHaveCount(1);
+  // a link inside the page: the app's navigation (no reload), the next page from the API
+  await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
+  await body.getByRole("link", { name: "Hit rates" }).click();
+  await expect(page.getByTestId("public-title")).toHaveText("Rookie hit rates");
+  await expect(page.getByTestId("public-crumbs")).toContainText("Research");
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
+  expect(new URL(page.url()).pathname).toBe("/research/hit-rates");
+  await page.goBack();
+  await expect(page.getByTestId("public-title")).toHaveText("ISAF research");
+  expect(asks).toEqual(["/research", "/research/hit-rates"]); // Back is the cached answer
+  // a page the API does not know
+  await page.goto(`/research/no-such-study?league=${DYNASTY}`);
+  await expect(page.getByTestId("public-missing")).toBeVisible();
+  // the ⋯ menu's Research and NFL stats (the one on screen marked); the Research tab lit
+  await page.goto(`/nfl?league=${DYNASTY}`);
+  await expect(page.getByTestId("tab-players")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("menu-research")).toHaveAttribute("href", "/research");
+  await expect(page.getByTestId("menu-nfl")).toHaveAttribute("aria-current", "page");
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(over).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});

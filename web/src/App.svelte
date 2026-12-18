@@ -32,6 +32,10 @@
   let blogChunk: ReturnType<typeof loadBlog> | null = null;
   const blogPage = () => (blogChunk ??= loadBlog());
   // ---- end IN-1
+  // ---- SEO-1: a public page the app has no screen for (the server's page in the frame; its own chunk)
+  const loadPublic = () => import("./routes/PublicPage.svelte");
+  let publicChunk: ReturnType<typeof loadPublic> | null = null;
+  const publicPage = () => (publicChunk ??= loadPublic());
   // ---- IO-3 (Wave I-O): the blog's editor (its own chunk; only an editor gets past its first call)
   const loadEditor = () => import("./routes/BlogEditor.svelte");
   let editorChunk: ReturnType<typeof loadEditor> | null = null;
@@ -95,7 +99,10 @@
   const r = $derived(route.current);
   // ---- IN-1: the screens anyone opens without a league — the home, the blog, a post: in the frame (the tabs, the search,
   // the drawer) on the league in the URL or remembered, else on the reference league (Half PPR)
-  const openDoor = $derived(r.name === "home" || r.name === "blog" || r.name === "post" || r.name === "write"); // ---- IO-3: + write
+  // ---- SEO-1: + the public pages and the screens their canonical paths open (Dynasty, Rookies, Prospects: a search
+  // result lands there, and a chip moves to the screen's own path): at once, on the reference league without one
+  const PUBLIC_DOORS: readonly string[] = ["public", "dynasty", "rookies", "prospects"];
+  const openDoor = $derived(r.name === "home" || r.name === "blog" || r.name === "post" || r.name === "write" || PUBLIC_DOORS.includes(r.name)); // ---- IO-3: + write
 
   // ---- IN-5 (Wave I-N): the boundaries below (a render error shows ErrorCard, never a blank screen) start again when
   // the screen changes (another tab, another player): a boundary that failed leaves its reset here
@@ -164,6 +171,7 @@
   $effect(() => {
     gaPause(phase === "login");
     void r.slug; // ---- IN-1: a post to another post is a new page (the same screen name)
+    void r.path; // ---- SEO-1: so is one public page to another
     if (phase === "ready") screenView(screenName, league, team);
   });
 
@@ -292,6 +300,13 @@
           <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
         {:then m}
           <m.default slug={r.slug} {league} />
+        {/await}
+      {:else if r.name === "public"}
+        <!-- ---- SEO-1: the server's public page (NFL stats, research, a rookie ranking per format) -->
+        {#await publicPage()}
+          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
+        {:then m}
+          <m.default path={r.path} />
         {/await}
       {:else if r.name === "write"}
         <!-- ---- IO-3: the blog's editor (its own chunk) -->

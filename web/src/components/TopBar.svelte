@@ -70,6 +70,7 @@
   // ---- end IN-2
   export function sectionOf(name: RouteName, browsing = false): Section | null {
     if (name === "receivers") return "players"; // ---- II-3: the role cards sit under Players
+    if (name === "public") return "players"; // ---- SEO-1: the public pages (NFL stats, research) sit under Research
     if (name === "rankings") return browsing ? "rankings" : "players"; // ---- IP-2: a tab browsing, a Players sub-tab with a league
     return SECTIONS.find((s) => s.screens.some((x) => x.name === name))?.key ?? null;
   }
@@ -131,6 +132,10 @@
 
   const ctx = $derived({ league, team });
   const here = $derived(route.current.name);
+  // ---- SEO-1: the public screen stands for several pages (lib/router.svelte.ts `canonical`): a rookie ranking per
+  // format lights Rookies; the menu's Research and NFL stats are lit by their paths. II-3: the role cards light Stats
+  const onPath = (p: string) => route.current.path === p || route.current.path.startsWith(`${p}/`);
+  const lit = (name: RouteName) => here === name || (here === "receivers" && name === "players") || (here === "public" && name === "rookies" && onPath("/dynasty/rookie-rankings"));
   const section = $derived.by(() => {
     const s = sectionOf(here, isRef(league)); // ---- IP-2: browsing
     if (s) lastSection = s;
@@ -375,6 +380,9 @@
         <!-- ---- IN-1 (Wave I-N): the home page and the blog (IN-2 lays out the tabs; these two live in the menu) -->
         <a href={href("/home")} role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'home' ? 'font-semibold text-accent' : ''}" data-testid="menu-home">Home</a>
         <a href="/blog" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'blog' || here === 'post' ? 'font-semibold text-accent' : ''}" data-testid="menu-blog">Blog</a>
+        <!-- ---- SEO-1: the public pages (research studies and their datasets; NFL player stats), beside the blog -->
+        <a href="/research" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/research') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/research") ? "page" : undefined} data-testid="menu-research">Research</a>
+        <a href="/nfl" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/nfl') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/nfl") ? "page" : undefined} data-testid="menu-nfl">NFL stats</a>
         <!-- ---- IX-5: DFS left the tabs (four destinations); its route is unchanged -->
         <a href={href("/dfs")} role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'dfs' ? 'font-semibold text-accent' : ''}" aria-current={here === "dfs" ? "page" : undefined} data-testid="menu-dfs">DFS</a>
         <!-- ---- end IN-1 -->
@@ -397,10 +405,10 @@
         {#each sub as s (s.name)}
           <a
             href={href(s.path)}
-            class="inline-flex min-h-9 shrink-0 items-center rounded-md border px-3.5 text-sm font-semibold {here === s.name || (here === 'receivers' && s.name === 'players')
+            class="inline-flex min-h-9 shrink-0 items-center rounded-md border px-3.5 text-sm font-semibold {lit(s.name)
               ? 'border-accent bg-accent-soft text-ink'
               : 'border-line-strong bg-page text-ink-2 hover:border-accent hover:text-ink'}"
-            aria-current={here === s.name || (here === "receivers" && s.name === "players") ? "page" : undefined}
+            aria-current={lit(s.name) ? "page" : undefined}
             data-testid={`sub-${s.name}`}>{s.label}</a
           >
         {/each}
