@@ -839,11 +839,21 @@ def latest_season(conn) -> int:
     return F.season_start(F.now().date()).year
 
 
+COLLEGE_REPAIR_SQL = """
+update film.review r
+   set decision = 'pending', reviewer = null,
+       reason = left('auto approval withdrawn: season ' || coalesce(r.season::text, '?') || ' has not been played', 500)
+ where r.reviewer = 'auto' and r.decision = 'approved' and r.athlete_id is not null and r.season > %(current)s
+"""
+
+
 def repair_seasons(conn) -> int:
     """Sets back to pending (scan-owned again: reviewer null) every automatic NFL approval whose season is newer than
     the newest NFL season, or whose game id's season is not its season — the "2027 in the NFL season list" rows the
     title-year rule made. A person's decision is never touched; the next match re-approves under the fixed rules."""
-    return conn.execute(REPAIR_SQL, {"latest": latest_season(conn)}).rowcount
+    n = conn.execute(REPAIR_SQL, {"latest": latest_season(conn)}).rowcount
+    # college: a reel's season is the season played, never the draft class's year
+    return n + conn.execute(COLLEGE_REPAIR_SQL, {"current": F.season_start(F.now().date()).year}).rowcount
 
 
 def pending_count(conn) -> int:

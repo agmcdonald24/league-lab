@@ -700,3 +700,34 @@ def test_pg_auto_approvals_off_the_nfl_calendar_go_back_to_pending():
     st = _run(CandTube([], {}), seeds=[], candidates=None)
     assert st["repaired"] == 0
     assert _q("select decision from film.review where video_id = 'future00001'") == [("pending",)]
+
+
+def test_a_college_title_year_ahead_of_the_football_season_stays_pending():
+    from tests.test_dy8b_film import SMITH
+    cur = F.season_start(F.now().date()).year
+    t = f"Jeremiah Smith {cur + 1} Season Highlights"          # the draft class's year, not a season played
+    (p,) = _scan().proposals_for([F.Video(video_id="abcdefghijk", title=t)], [SMITH], [])
+    assert p.hint_season == cur + 1 and F.auto_decision(p, t) is None
+    t = f"Jeremiah Smith {cur} Season Highlights"
+    (p,) = _scan().proposals_for([F.Video(video_id="abcdefghijk", title=t)], [SMITH], [])
+    assert F.auto_decision(p, t).season == cur
+
+
+@pg
+def test_pg_college_auto_approvals_for_an_unplayed_season_go_back_to_pending():
+    import psycopg
+    S = _scan()
+    _fresh()
+    cur = F.season_start(F.now().date()).year
+    _q("insert into film.target (class_year, athlete_id) values (2027, '5079720') on conflict do nothing")
+    for vid, season, who in (("college0001", cur + 1, "auto"), ("college0002", cur, "auto"),
+                             ("college0003", cur + 1, "andrew")):
+        _q("insert into film.review (video_id, proposed_class_year, proposed_athlete_id, class_year, athlete_id, "
+           "decision, season, scope, coverage, reviewer) values (%s, 2027, '5079720', 2027, '5079720', 'approved', "
+           "%s, 'season', 'highlights', %s)", vid, season, who)
+    with psycopg.connect(DSN) as conn:
+        assert S.repair_seasons(conn) == 1
+        conn.commit()
+    got = dict((v, (d, r)) for v, d, r in _q("select video_id, decision, reviewer from film.review"))
+    assert got["college0001"] == ("pending", None)
+    assert got["college0002"] == ("approved", "auto") and got["college0003"] == ("approved", "andrew")

@@ -608,6 +608,8 @@ def auto_decision(p: Proposal, title: str | None) -> AutoDecision | None:
         return None
     if p.gsis_id is not None and p.hint_game_id is None and p.hint_season > latest_nfl_season(p):
         return None                       # a season with no NFL games yet (a draft class's year, a typo): pending
+    if p.gsis_id is None and p.hint_season > season_start(now().date()).year:
+        return None                       # college: a draft class's year ("2027 NFL Draft prospect") is not a season played
     t = norm(title)
     scope = p.hint_scope or ("season" if p.gsis_id is None and _REEL.search(t) else "multi_game")
     coverage = p.hint_coverage or ("highlights" if re.search(r"\bhighlights?\b", t) else "other")
