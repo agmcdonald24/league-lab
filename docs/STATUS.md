@@ -24264,7 +24264,8 @@ Task SEO-1. Plan sections touched: none of MVP1's contracts; a new public layer 
   ISAF's own 2027 1QB/superflex pages are built (below) and wait for `rank_1qb` / `rank_sf`.
 * FantasyPros's terms are unread (DYNASTY_TERMS); the dynasty pages carry a kill switch.
 * The licence for ISAF's CSV aggregates is not chosen.
-* Blog posts and the home, rankings and tools pages are still head-only (no body before JavaScript).
+* Blog posts and the rankings and tools pages are still head-only (no body before JavaScript). The home page now has a
+  section-link body (addendum below).
 
 **Next:**
 * SEO-2 (low priority; the owner has no plans to write more posts): server-render the blog posts.
@@ -24307,3 +24308,11 @@ not hide them. For a class that is also FantasyPros's, ours replace the DynastyP
   post). The base commit has the same failure; it is one of its 14 database-dependent failures.
 
 **Not verified here.** No ranks exist yet, so the live 2027 pages have not been seen with real data.
+
+**Home page body and breadcrumb canonical (same day).**
+* `/` keeps IN-1's head; `#app` now holds a fixed body (`public/home.py`): one h1 and links to every public section.
+  With JavaScript off: 1 h1 and 23 links. With JavaScript on the app clears it, as on every server-rendered page. A
+  `?league=` link gets no body.
+* BreadcrumbList JSON-LD names `/` for the visible "Home" crumb, which links to `/home`, the canonical's alias. The
+  visible links stay `/home`, because `/` opens a remembered league's week.
+* Gate passed again: api 188 / 0 failed.

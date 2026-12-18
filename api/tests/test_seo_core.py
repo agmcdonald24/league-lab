@@ -238,3 +238,22 @@ def test_home_is_the_same_page_as_root_for_search_engines(dist, family, client):
     t = client.get("/home", headers=CANON).text
     assert '<link rel="canonical" href="https://isuckatfantasy.io/" />' in t
     assert "https://isuckatfantasy.io/home<" not in client.get("/sitemap.xml").text
+
+
+def test_the_home_page_carries_links_to_every_section_before_javascript(dist, client):
+    t = client.get("/", headers=CANON).text
+    assert "<title>isuckatfantasy</title>" in t                       # the image workflow's grep: the head is IN-1's
+    app = t.split('<div id="app">', 1)[1]
+    assert app.count("<h1>") == 1 and 'data-ssr="home"' in app
+    for p in ("/dynasty", "/dynasty/rookie-rankings", "/prospects", "/nfl", "/research", "/trade-calc"):
+        assert f'href="{p}"' in app
+    assert 'data-ssr="home"' not in client.get("/?league=x", headers=CANON).text      # a league's link: not for search
+    assert 'data-ssr="home"' not in client.get("/trends", headers=CANON).text        # the home page only
+
+
+def test_breadcrumb_structured_data_names_the_canonical_home():
+    from league_lab_api.public.page import Page
+    p = Page(path="/research", family="research", title="t", description="d", h1="h", body="",
+             breadcrumbs=[("Home", "/home"), ("Research", "/research")])
+    items = [b for b in p.structured() if b["@type"] == "BreadcrumbList"][0]["itemListElement"]
+    assert items[0]["item"] == "https://isuckatfantasy.io/" and items[1]["item"].endswith("/research")

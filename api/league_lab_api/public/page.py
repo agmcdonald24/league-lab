@@ -14,6 +14,9 @@ from typing import Any
 
 from . import config
 
+# The app's links say "/home" (on "/" a remembered league opens its week instead); search engines get the canonical.
+CANONICAL_ALIAS = {"/home": "/"}
+
 
 class PageNotFound(Exception):  # noqa: N818 - the family owns the path, and there is nothing at it: 404
     """A family's path with nothing behind it (an unknown player, a class with no board): the server answers 404."""
@@ -44,7 +47,7 @@ class Page:
         out = [{"@context": "https://schema.org", **d} for d in self.jsonld]
         if len(self.breadcrumbs) > 1:
             out.append({"@context": "https://schema.org", "@type": "BreadcrumbList",
-                        "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": config.url(p)}
+                        "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": config.url(CANONICAL_ALIAS.get(p, p))}
                                             for i, (n, p) in enumerate(self.breadcrumbs, 1)]})
         return out
 

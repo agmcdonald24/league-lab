@@ -1154,6 +1154,9 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
     # ---- IN-1 (Wave I-N): the link preview for this path (title, description, canonical, Open Graph, Twitter) in the
     # shell's head — a shared post or tool unfurls in iMessage / X / Reddit / Discord; an unknown post answers 404
     shaped = blog_mod.shell(index, path)
+    if shaped is not None and shaped[1] == 200 and not path.strip("/") and not league_q:   # ---- SEO-1: the home body
+        from .public import home as public_home
+        shaped = (public_home.inject(shaped[0]), shaped[1])
     if shaped is not None:
         unread = {"Cache-Control": "no-store", "Retry-After": "5"} if shaped[1] == 503 else {}   # ---- IY-3
         return HTMLResponse(player_share.noindex(shaped[0]) if league_q else shaped[0], status_code=shaped[1],

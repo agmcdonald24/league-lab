@@ -58,7 +58,7 @@ scroll their tables sideways inside `.tw` instead of overflowing the page.
 | `/research/rookie-hit-rates-by-draft-capital` | research | yes | ″ | 715 players, 2015–2023 drafts |
 | `/research/college-production-vs-draft-capital` | research | yes | ″ + cfbfastR-data | the RM-1 finding |
 | `/data/prospects-<class>.csv`, `/data/rookie-hit-rates-by-draft-capital.csv`, `/data/college-production-vs-draft-capital.csv` | — | — | ISAF's own data only | **no download of third-party numbers** |
-| `/`, `/home`, `/blog`, `/blog/<slug>`, `/rankings`, `/players`, `/matchups`, `/trade-calc`, `/dfs` | (existing) | yes | — | unchanged head previews (IN-1, IP-2) |
+| `/`, `/home`, `/blog`, `/blog/<slug>`, `/rankings`, `/players`, `/matchups`, `/trade-calc`, `/dfs` | (existing) | yes | — | unchanged head previews (IN-1, IP-2); `/` also gets a body of section links (`public/home.py`) |
 
 **Aliases.** These are the app's existing screens and they keep working. Their head carries the canonical of the page
 they show, so no redirect is needed:
