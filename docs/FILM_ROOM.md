@@ -1,0 +1,79 @@
+# Film Room — DY-8b (NFL film) and the Film Room screen
+
+Status: in progress (2026-12-18). The owner's brief ("ISAF Film Room · build brief for the coding agent") and setup
+guide are uploads, not in the repository. This file is the contract the pieces are built against. DY-8's first slice
+(college prospects) is described in `docs/HOSTING.md` § "The film library" and `scripts/hosted_film.sql`.
+
+Nothing here publishes without an editor's `approved`. Nothing here joins players by name (AGENTS.md rule 3): a title
+hit is a pending proposal only. No football fact or statistic is ever derived from YouTube metadata.
+
+## Pieces and who owns which files
+
+| Piece | Files |
+| --- | --- |
+| Provider check (manual Actions job) and pilot import | `scripts/film_check.py`, `config/film/pilot_samples.json`, `.github/workflows/film_check.yml`, `tests/test_film_check.py` |
+| Schema, rules, scanner | `scripts/hosted_film.sql`, `src/league_lab/film.py`, `scripts/film_scan.py`, `tests/test_dy8_film.py` (+ new `tests/test_dy8b_*.py`), the film section of `scripts/sync_to_hosted.sh` |
+| API | `api/league_lab_api/film_api.py` (new), `api/league_lab_api/film_items.py` (new, shared item builder), `api/league_lab_api/prospects.py`, `api/league_lab_api/player.py` (game id on game rows), `api/league_lab_api/main.py` (router), `api/league_lab_api/public/spa.py` (`/film`), `api/tests/` |
+| Web | `web/src/**` |
+
+## Schema additions (all additive and replayable; `film` is never dropped by the sync)
+
+* `film.review`: `proposed_gsis_id text` (immutable, like `proposed_athlete_id`), `week int`, `team text` (the
+  player's team at game time), `game_date date`, `hint_week int`, `hint_game_id text`, `hint_team text`,
+  `hint_opponent text`. Unique index `(video_id, proposed_gsis_id) where proposed_gsis_id is not null`. An approved
+  NFL row with `scope = 'game'` must carry `game_id`, `season` and `week`.
+* `film.video_source (video_id, source_id, first_seen_at)`: every source an upload was found on. The uploader is
+  always `video_cache.channel_id` (from `videos.list`), never the playlist owner.
+* `film.nfl_target (gsis_id pk, aliases text[], added_at)`: the keyed NFL watch list.
+* `film.nfl_player (gsis_id pk, name, position, team, updated_at)`: a private copy of identity written by the scan from
+  `analytics` so no film view depends on the nightly-rebuilt `analytics` schema.
+* `film.suppress (kind 'video'|'channel', ref, reason, created_at, reviewer)`: the removal path. A suppressed video or
+  channel disappears from every public view at once. Separate from `film.source.enabled` (stop scanning).
+* Coverage values gain `passes_and_runs` (and `every_pass` if needed). "Every snap" and "every pass attempt" are no
+  longer `every_dropback`.
+
+## Public projections (the only `film` relations `league_lab_app` may SELECT)
+
+Every one: decision approved; cache row present, `available`, `privacy = 'public'` (unlisted is omitted by default),
+`upload_status` processed, not expired; neither the video nor its channel in `film.suppress`.
+
+* `film.published_prospect` — existing columns kept, plus `week`, `game_id` in markers.
+* `film.published_nfl` — `gsis_id, name, position, team, season, phase, week, game_id, game_date, opponent, review_id,
+  video_id, scope, coverage, coverage_verified, featured_priority, title, channel_title, channel_id, published_at,
+  duration_s, embed, markers` (markers: `[{start_s, label, game_id}]`).
+* `film.published_pin` — `class_year, athlete_id, video_id, title, channel_title, channel_id, published_at,
+  duration_s, embed`: a board pin that the scan hydrated and that passes the same rules.
+
+## API (read Postgres only; no YouTube call on user traffic)
+
+A **FilmItem** (one shape on every surface; the existing prospect fields are kept):
+
+```
+video_id, kind ('film'|'pin'), section ('highlights'|'game'|'season'),
+title, channel, channel_id, channel_url ("https://www.youtube.com/channel/{channel_id}" or null),
+published, length, duration_s,
+level ('college'|'nfl'), player {gsis_id|null, class_year|null, athlete_id|null, name, position, team|school},
+season, phase, week, game_id, game_date, opponent, team,
+scope, coverage, coverage_words, verified,
+embed (bool), embed_url ("https://www.youtube-nocookie.com/embed/{id}" or null when not embeddable),
+watch_url ("https://www.youtube.com/watch?v={id}"),
+markers [{start_s, label, at, game_id, watch_url (with &t={s}s)}]
+```
+
+* `GET /api/film?level=nfl|college&season=&week=&position=&player=&q=&type=highlights|game|season&channel=&page=&per_page=`
+  (per_page ≤ 50) → `{available, level, items, total, page, per_page, facets {seasons, weeks, positions, channels
+  [{channel_id, channel}]}, latest {season, week} | null, words}`.
+* `GET /api/player/{gsis_id}/film?season=` → `{available, gsis_id, season, seasons, items, games {game_id:
+  [video_id]}, college {class_year, athlete_id, path} | null, words}`. `college` only through an unambiguous
+  confirmed `prospects.board.sleeper_id` ↔ `analytics.player_id_map` mapping.
+* `GET /api/prospects/{class_year}/{athlete_id}/film` — unchanged contract; items become FilmItems (additive), and a
+  pin's credit comes from `film.published_pin`. An unchecked pin is link-only (`embed: false`), never assumed
+  embeddable. Board counts, the With-film filter and the profile agree.
+* The NFL games response used by `GameLog` gains `game_id` on each row (additive).
+
+## Display rules
+
+Native `youtube-nocookie` iframe, one per screen, keyed so a change of video adds no history step;
+`referrerpolicy="strict-origin-when-cross-origin"`, title, fullscreen; no autoplay, no overlay. Under every placement:
+the original title, **Uploaded by [channel] on YouTube** (linked to the channel), **Watch on YouTube ↗**. A
+non-embeddable item shows the credit and the link only. ISAF stats sit apart, labelled as ISAF data.
