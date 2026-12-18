@@ -23870,6 +23870,20 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-8b automation — first production ingest (2026-12-18)
+
+Three `film ingest` runs on main against Neon (run 1 timed out at 20 minutes mid-backfill; the step now has 60). After
+run 3: 9 sources enabled; 18,748 videos cached; 4,622 matched to a player; 3,177 published by `auto` (186 prospect, 2,991
+NFL rows); 386 NFL players and 38 prospects with film; consensus top 50 with film 36/50 (1QB) and 38/50 (superflex);
+1,553 pending, 45 ambiguous, 0 broken; 51 uploaders credited (search results bring channels beyond the nine);
+2,603 API units logged in 24 h (run 1's were not logged: it was killed). Smith (2027/5079720) and Cook (00-0037248)
+verified in the workflow; 10 and 18 published rows. Weekly NFL coverage after run 2: weeks 3–14 have film of 143–182
+of ~300–360 players who played; weeks 1–2 are thin (15–32) until the backfill reaches them. Runs 2–3 added no source
+twice and changed no decision; NFL and ACC backfills are still in progress and continue nightly. Live checks (headless
+Chromium, YouTube hosts blocked from the sandbox, so the frame's playback itself is not verified here): the Film Room
+(desktop and 390 px), Jeremiah Smith's profile, an NFL player page and the player drawer's Overview each show one
+nocookie iframe, "Uploaded by … on YouTube" and the watch link.
+
 ## DY-8b — NFL film and the Film Room (2026-12-18; lead + four agents, cloud sandbox)
 
 * **Task**: DY-8b (PROJECT_PLAN § Iteration 39), Andrew's "ISAF Film Room" brief and setup guide (uploads, not in the
