@@ -1,6 +1,6 @@
 {
   "_comment": "DY-8b provider check and pilot import (scripts/film_check.py; docs/FILM_ROOM.md). A reviewed, fixed list of sample uploads from the owner's brief. Labels are the uploader's claims, not facts. Only 11-character ids are accepted.",
-  "_owner_fills": "class_year/athlete_id (college: prospects.board's key) and gsis_id (NFL) are filled by the owner after checking them; null means not yet known. `film_check.py import-pilot --athlete CLASS:ID` / `--gsis ID` override them on the command line. Nothing here is matched by name.",
+  "_owner_fills": "Jeremiah Smith is 2027/5079720 and James Cook 00-0037248 (the owner's; scripts/film_scan.py verifies both against the database every run and links those seeds directly). class_year/athlete_id (college: prospects.board's key) and gsis_id (NFL) are filled by the owner after checking them; null means not yet known. `film_check.py import-pilot --athlete CLASS:ID` / `--gsis ID` override them on the command line. Nothing here is matched by name.",
   "samples": [
     {
       "video_id": "_PMMwjYph0I",
@@ -12,8 +12,8 @@
       "material": "Targets",
       "pilot": true,
       "negative": false,
-      "class_year": null,
-      "athlete_id": null
+      "class_year": 2027,
+      "athlete_id": "5079720"
     },
     {
       "video_id": "MhacadRYgpQ",
@@ -25,8 +25,8 @@
       "material": "Highlights",
       "pilot": true,
       "negative": false,
-      "class_year": null,
-      "athlete_id": null
+      "class_year": 2027,
+      "athlete_id": "5079720"
     },
     {
       "video_id": "ZarO7uyPdwQ",
@@ -104,7 +104,7 @@
       "pilot": true,
       "negative": false,
       "gsis_id": "00-0037248",
-      "gsis_note": "to confirm: from the owner's notes, not verified against analytics.player_id_map"
+      "gsis_note": "the scan verifies it against the database every run (film: verified James Cook 00-0037248)"
     },
     {
       "video_id": "o0asGzaUTO8",

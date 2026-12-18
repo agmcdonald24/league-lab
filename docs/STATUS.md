@@ -24435,3 +24435,19 @@ copies each row's consensus `rk` into `rank_1qb` / `rank_sf`, and `dynasty_pages
 from outside rankings whose terms are unchecked, so it follows `LEAGUE_LAB_PUBLIC_THIRD_PARTY` like DynastyProcess. With
 the switch off, the prospect pages drop it and the dynasty format pages are noindex. Every page that shows it names the
 providers and carries DY-9's disclosure.
+
+## DY-8b automation — the film library runs itself (2026-12-18; cloud sandbox)
+
+* **Task**: owner's decision (supersedes editor approval): discovery → matching → publication with no manual step.
+* **Built**: `config/film/sources.json` (9 verified channels, upserted every scan, never overriding a disabled row);
+  seeds (14 positive samples; Smith 2027/5079720 and Cook 00-0037248 verified against the database and linked directly);
+  per-source season backfill across runs (`film.source.backfill_done_at`); quota-aware search for missing film
+  (`film.search_log`); auto-approval as reviewer `auto` (`LEAGUE_LAB_FILM_AUTO`, default on); "Week N" with no year →
+  season only within 14 days after that week's game; opponent nickname → game; same-name tie-breaks by school / team /
+  channel / position; rejected rows survive cache expiry; `film.scan_log`; `scripts/film_report.py` (read-only counts);
+  `.github/workflows/film_ingest.yml` (manual, main only, nightly concurrency group).
+* **Tests**: `tests/test_film_auto.py` (16, 8 against the scratch Postgres); `tests/test_dy8_film.py` expiry test updated
+  (rejected rows stay); `tests/test_film_check.py` manifest test updated (Smith's key).
+* **Not done here**: the production run. It needs the merge to `main`, then GitHub → Actions → film ingest (the
+  sandbox cannot reach YouTube or the hosted database). The acceptance counts come from that run's summary.
+

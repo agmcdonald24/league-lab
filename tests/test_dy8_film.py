@@ -319,11 +319,14 @@ def test_against_postgres():
         c.execute("update prospects.board set hidden = false where athlete_id = '5079720'")
         c.execute("update film.video_cache set expires_at = now() - interval '1 second' where video_id = '_PMMwjYph0I'")
         assert q("select count(*) from film.published_prospect")[0][0] == 0
-        # the scan's expiry: past 30 days the cache row goes, pending and rejected with it; the approved stays (broken)
+        # the scan's expiry: past 30 days the cache row goes, pending proposals with it; the approved stays (broken) and
+        # so do the rejected (a rejection outlives the cache, or a later automatic scan would approve the match again)
         c.execute("update film.video_cache set checked_at = now() - interval '40 days', expires_at = now() - interval '10 days'")
         with psycopg.connect(DSN) as conn:
             gone, stale = S.expire(conn)
             conn.commit()
-        assert gone == 5 and stale == 4
-        assert q("select video_id, athlete_id, decision from film.review") == [("_PMMwjYph0I", "5079720", "approved")]
-        assert q("select playback from film.inbox") == [("not checked",)]
+        assert gone == 5 and stale == 2
+        assert q("select video_id, athlete_id, decision from film.review order by 1, 2") == [
+            ("_PMMwjYph0I", "5079720", "approved"), ("_PMMwjYph0I", "9999999", "rejected"),
+            ("oldupload01", "9999999", "rejected")]
+        assert q("select distinct playback from film.inbox") == [("not checked",)]

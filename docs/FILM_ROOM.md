@@ -4,8 +4,14 @@ Status: built on a branch, fixture-tested (2026-12-18); not yet run against YouT
 guide are uploads, not in the repository. This file is the contract the pieces are built against. DY-8's first slice
 (college prospects) is described in `docs/HOSTING.md` § "The film library" and `scripts/hosted_film.sql`.
 
-Nothing here publishes without an editor's `approved`. Nothing here joins players by name (AGENTS.md rule 3): a title
-hit is a pending proposal only. No football fact or statistic is ever derived from YouTube metadata.
+**Automation (2026-12-18, the owner's decision; supersedes "nothing publishes without an editor").** The scan approves
+unambiguous matches itself as reviewer `auto` (`league_lab.film.auto_decision`; HOSTING § "DY-8b" lists the rules),
+adds the channels of `config/film/sources.json`, backfills new sources to the start of their seasons, hydrates the
+seeds and searches for missing film. Ambiguous matches stay pending. Kill switch: `LEAGUE_LAB_FILM_AUTO=0` (or
+`--no-auto`). Undo: `decision = 'rejected'` (or `hidden` / `channel_hidden`) in `film.inbox`; a human decision is never
+changed by a scan, and rejected rows outlive the cache. Identity still resolves only to a target's own key (board key or
+gsis_id): a title never creates a player (AGENTS.md rule 3). No football fact or statistic is ever derived from YouTube
+metadata. Production counts: `scripts/film_report.py` (the **film ingest** workflow's summary).
 
 ## Pieces and who owns which files
 

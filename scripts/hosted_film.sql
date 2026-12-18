@@ -67,6 +67,10 @@ create table if not exists film.source (
 alter table film.source add column if not exists cursor_token   text;          -- the next page of the capped window
 alter table film.source add column if not exists cursor_since   timestamptz;   -- the window's fixed lower bound
 alter table film.source add column if not exists cursor_started timestamptz;   -- the window's fixed upper bound (its run's start)
+-- 2026-12-18 (automation): a new source first reads back to the start of its seasons (college: the season before the
+-- current one, for the draft class's reels; NFL: the current season), across as many runs as needed (the cursor above);
+-- backfill_done_at is set once that window is complete. Afterwards the nightly windows are incremental.
+alter table film.source add column if not exists backfill_done_at timestamptz;
 
 create table if not exists film.target (
   class_year  int not null,
@@ -272,6 +276,31 @@ create table if not exists film.pin_check (
 );
 -- DY-8b: the board value the check read (a pin edited since is not published until the next check)
 alter table film.pin_check add column if not exists highlight_url text;
+
+-- 2026-12-18 (automation): the searches the scan ran (search.list costs 100 units: a query is not repeated while it is
+-- recent), and one row per scan with its counts and the API units it used (scripts/film_report.py reads them).
+create table if not exists film.search_log (
+  search_id   bigserial primary key,
+  query       text not null,
+  kind        text not null,                     -- prospect | nfl_game
+  class_year  int,
+  athlete_id  text,
+  gsis_id     text,
+  game_id     text,
+  ran_at      timestamptz not null default now(),
+  results     int,                               -- uploads search.list returned
+  proposed    int,                               -- proposals they made (new rows)
+  constraint search_kind check (kind in ('prospect', 'nfl_game'))
+);
+create index if not exists search_log_query on film.search_log (query, ran_at);
+
+create table if not exists film.scan_log (
+  run_id      bigserial primary key,
+  started_at  timestamptz not null,
+  finished_at timestamptz not null default now(),
+  units       int not null,                      -- YouTube Data API units this run used
+  stats       jsonb not null                     -- the scan's counts (no key, no URL)
+);
 
 -- ---- what may be shown at all: cached, current, public, processed, not region-blocked here, not suppressed ----------
 -- (private: the published views below read it as the owner)

@@ -3,15 +3,18 @@ short list of players, and the uploader's own words turned into hints for the ed
 
 Nothing here talks to YouTube or the database (scripts/film_scan.py does; the tables are scripts/hosted_film.sql).
 
-**A name match is a proposal, never a link.** AGENTS.md rule 3 (never join players by name) holds: a title that
-contains a target's name puts one *pending* row in ``film.review``; only the editor's ``approved`` publishes it, and the
-editor can correct the identity first. Two targets with the same name both get a proposal, each saying so.
+**A name match resolves only to a target's own key.** AGENTS.md rule 3 (never join players by name) holds for
+identity: a title that contains a target's name proposes that target's canonical key (prospects.board's key or the
+gsis_id), never a new identity. Since 2026-12-18 (the owner's decision) an unambiguous proposal approves itself
+(``auto_decision``: reviewer 'auto'); anything ambiguous stays pending, and a wrong auto match is rejected in film.inbox
+and stays rejected. Two targets with the same name both get a pending proposal, each saying so, unless the school / team
+/ position beside the name tells them apart.
 
 **Hints are the uploader's wording, not facts.** "Every target" in a title is what the uploader claims; the hint fills
 an empty ``coverage`` on approval, and ``coverage_verified`` stays false until the editor has watched it. A year in the
-title is the season hint only when exactly one plausible year appears; the upload date is never used (a 2026 game can
-be posted in 2027). "Week 12" / "Wk 12" is a week hint only; a week with no year in the title gives no season hint (it is
-never defaulted to the current season), and a weekly NFL hint becomes a game hint only when the schedule gives exactly
+title is the season hint only when exactly one plausible year appears; the upload date alone never gives one (a 2026 game can
+be posted in 2027). "Week 12" / "Wk 12" is a week hint only; a week with no year in the title gives a season only when
+the upload came within 14 days after the player's game that week this season (``infer_season``), and a weekly NFL hint becomes a game hint only when the schedule gives exactly
 one played game (``resolve_game``). No football statistic is ever derived from YouTube.
 """
 
@@ -21,6 +24,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
+from functools import lru_cache
 from urllib.parse import parse_qs, urlparse
 
 CACHE_DAYS = 30            # YouTube's developer policies: refresh or delete cached API data within 30 days
@@ -174,6 +178,11 @@ def name_forms(name: str, aliases: list[str] | None = None) -> list[str]:
     return forms
 
 
+@lru_cache(maxsize=8192)
+def _forms(name: str, aliases: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(name_forms(name, list(aliases)))
+
+
 SKIP = re.compile(
     r"\b(reacts?|reaction|reacting|madden|ncaa ?(football )?\d\d|college football \d\d|cfb ?\d\d|preview|predictions?|"
     r"mock draft|podcast|live ?stream|rewind|top \d+ (plays|players)|fantasy (football )?(advice|start|sit)|start sit)\b"
@@ -225,6 +234,7 @@ class Proposal:
     hint_opponent: str | None = None
     hint_phase: str | None = None
     hint_game_date: date | None = None
+    hits: int = 1                          # how many targets the title named (auto-approval needs exactly one)
 
     @property
     def level(self) -> str:
@@ -232,37 +242,101 @@ class Proposal:
 
 
 def _contains(hay: str, form: str) -> bool:
+    if form not in hay:                  # the cheap test first: a scan matches thousands of titles to hundreds of names
+        return False
     return re.search(rf"(?<![a-z0-9]){re.escape(form)}(?![a-z0-9])", hay) is not None
+
+
+# NFL team nicknames (nflverse codes; the Rams are LA there). Nicknames only: a two-letter code in a title ("NO", "SF")
+# is too often an ordinary word.
+NFL_TEAMS = {
+    "ARI": ("cardinals",), "ATL": ("falcons",), "BAL": ("ravens",), "BUF": ("bills",), "CAR": ("panthers",),
+    "CHI": ("bears",), "CIN": ("bengals",), "CLE": ("browns",), "DAL": ("cowboys",), "DEN": ("broncos",),
+    "DET": ("lions",), "GB": ("packers",), "HOU": ("texans",), "IND": ("colts",), "JAX": ("jaguars", "jags"),
+    "KC": ("chiefs",), "LA": ("rams",), "LAC": ("chargers",), "LV": ("raiders",), "MIA": ("dolphins",),
+    "MIN": ("vikings",), "NE": ("patriots",), "NO": ("saints",), "NYG": ("giants",), "NYJ": ("jets",),
+    "PHI": ("eagles",), "PIT": ("steelers",), "SEA": ("seahawks",), "SF": ("49ers", "niners"),
+    "TB": ("buccaneers", "bucs"), "TEN": ("titans",), "WAS": ("commanders",),
+}
+_TEAM_ALIASES = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}
+_POSITIONS = {"QB": ("qb", "quarterback"), "RB": ("rb", "running back"), "WR": ("wr", "wide receiver"),
+              "TE": ("te", "tight end")}
+
+
+def team_code(team: str | None) -> str | None:
+    if not team:
+        return None
+    t = team.upper()
+    return _TEAM_ALIASES.get(t, t)
+
+
+def team_mentions(text: str | None) -> set[str]:
+    """The NFL teams a title or channel name names by nickname ("San Francisco 49ers" → {'SF'})."""
+    t = norm(text)
+    return {code for code, nicks in NFL_TEAMS.items() if any(_contains(t, n) for n in nicks)}
+
+
+def _tiebreak(tg: Target | NflTarget, title: str, channel: str) -> int:
+    """How strongly the title (or the uploader's channel) points at this one of several same-named targets: the school
+    or the team (2), the position (1). Words beside the name only: the identity stays the target's key."""
+    score = 0
+    if isinstance(tg, Target):
+        sch = norm(tg.school)
+        if sch and (_contains(title, sch) or _contains(channel, sch)):
+            score += 2
+    else:
+        code = team_code(tg.team)
+        if code and (code in team_mentions(title) or code in team_mentions(channel)):
+            score += 2
+    pos = _POSITIONS.get((tg.position or "").upper())
+    if pos and any(_contains(title, w) for w in pos):
+        score += 1
+    return score
 
 
 def match(video: Video, targets: list[Target | NflTarget]) -> list[Proposal]:
     """Every target (college or NFL) whose name (or alias) is in the upload's **title**. The description is not
     searched: a cutup's description lists teammates and opponents. A skipped upload proposes nothing; a missing match is
-    a normal outcome. Two targets with the same name (in either list) are both proposed, each saying so."""
+    a normal outcome. Two targets with the same name (in either list) are both proposed, each saying so — unless the
+    title or the uploader's channel names the school / team (or the position) of exactly one of them: then only that
+    one is proposed ("same name: told apart by ...")."""
     if not video.available or skip_reason(video.title):
         return []
     t = norm(video.title)
     hits: list[tuple[Target | NflTarget, str]] = []
     for tg in targets:
-        for f in name_forms(tg.name, list(tg.aliases)):
+        for f in _forms(tg.name, tuple(tg.aliases)):
             if _contains(t, f):
                 hits.append((tg, f))
                 break
     if not hits:
         return []
+    chan = norm(video.channel_title)
+    told_apart: set[str] = set()
+    for f in {h[1] for h in hits}:
+        group = [h for h in hits if h[1] == f]
+        if len(group) < 2:
+            continue
+        scores = [_tiebreak(tg, t, chan) for tg, _ in group]
+        best = max(scores)
+        if best > 0 and scores.count(best) == 1:
+            keep = group[scores.index(best)]
+            hits = [h for h in hits if h[1] != f or h is keep]
+            told_apart.add(f)
     names = [h[1] for h in hits]
     season, scope, coverage = hints(video.title, video.description)
     week, rnd = week_hint(video.title)
     out = []
     for tg, f in hits:
         same = names.count(f) > 1
-        words = f"title: {f}" + (" (same name as another target: check the school)" if same else "")
+        words = f"title: {f}" + (" (same name as another target: check the school)" if same else
+                                 " (same name: told apart by school / team / position)" if f in told_apart else "")
         if isinstance(tg, NflTarget):
             out.append(Proposal(video.video_id, None, None, words, season, scope, coverage, gsis_id=tg.gsis_id,
-                                hint_week=week, hint_round=rnd))
+                                hint_week=week, hint_round=rnd, hits=len(hits)))
         else:
             out.append(Proposal(video.video_id, tg.class_year, tg.athlete_id, words, season, scope, coverage,
-                                hint_week=week, hint_round=rnd))
+                                hint_week=week, hint_round=rnd, hits=len(hits)))
     return out
 
 
@@ -365,6 +439,26 @@ def resolve_game(games: list[GameRow], gsis_id: str, season: int | None, week: i
     return cand[0] if len(cand) == 1 else None
 
 
+def resolve_by_opponent(games: list[GameRow], p: Proposal, title: str | None,
+                        published_at: datetime | None) -> GameRow | None:
+    """The game a title with no week means ("Josh Allen highlights vs Bengals"), or None: the current season's one game
+    the player played against a team the title names by nickname, 0–14 days before the upload. Used only when the title
+    gives neither a week nor a postseason round."""
+    if (p.gsis_id is None or p.hint_week is not None or p.hint_round is not None or published_at is None
+            or not games or p.hint_scope not in (None, "game")):
+        return None
+    named = team_mentions(title)
+    if not named:
+        return None
+    cur = max(g.season for g in games)
+    if p.hint_season is not None and p.hint_season != cur:
+        return None
+    up = published_at.astimezone(UTC).date()
+    cand = [g for g in games if g.gsis_id == p.gsis_id and g.season == cur and team_code(g.opponent) in named
+            and g.game_date is not None and g.game_date <= up <= g.game_date + timedelta(days=INFER_DAYS)]
+    return cand[0] if len(cand) == 1 else None
+
+
 def with_game(p: Proposal, g: GameRow | None) -> Proposal:
     """The proposal with the resolved game's hints (the season becomes the game's football season)."""
     if g is None:
@@ -372,6 +466,67 @@ def with_game(p: Proposal, g: GameRow | None) -> Proposal:
     return replace(p, hint_season=g.season, hint_scope=p.hint_scope or "game", hint_week=g.week, hint_game_id=g.game_id,
                    hint_team=g.team, hint_opponent=g.opponent,
                    hint_phase="post" if g.season_type == "POST" else "regular", hint_game_date=g.game_date)
+
+
+INFER_DAYS = 14   # a "Week N" title with no year names the current season only when uploaded this soon after that game
+
+
+def infer_season(p: Proposal, published_at: datetime | None, games: list[GameRow]) -> int | None:
+    """The season of an NFL "Week N" title that writes no year, or None. Only the current season (the newest one in the
+    game index), only when the player played exactly one game that week and the upload came 0–14 days after it: a
+    weekly cutup posted the same week. An archive re-uploaded years later ("Ja'Marr Chase Week 7") gets none."""
+    if p.gsis_id is None or p.hint_season is not None or p.hint_week is None or published_at is None or not games:
+        return None
+    cur = max(g.season for g in games)
+    up = published_at.astimezone(UTC).date()
+    cand = [g for g in games if g.gsis_id == p.gsis_id and g.season == cur and g.week == p.hint_week
+            and g.game_date is not None and g.game_date <= up <= g.game_date + timedelta(days=INFER_DAYS)]
+    return cur if len(cand) == 1 else None
+
+
+# ---------------------------------------------------------------------------------------------- auto-approval
+
+@dataclass(frozen=True)
+class AutoDecision:
+    """What an automatic approval writes (the owner's default since 2026-12-18: no editor in the loop; a wrong match is
+    rejected in film.inbox afterwards and stays rejected)."""
+    season: int
+    scope: str
+    coverage: str
+    reason: str
+    game_id: str | None = None
+    week: int | None = None
+    team: str | None = None
+    opponent: str | None = None
+    phase: str | None = None
+    game_date: date | None = None
+
+
+_REEL = re.compile(r"\b(season|highlights?)\b")
+
+
+def auto_decision(p: Proposal, title: str | None) -> AutoDecision | None:
+    """The approval a proposal gets without an editor, or None (it stays pending). Needs exactly one target named in
+    the title (no same-name), film words (no skip), a season; the scope is the title's, else 'season' for a college
+    reel titled "season"/"highlights", else 'multi_game'; the coverage is the title's, else 'other'. An NFL game title
+    needs the one played game the week resolved to. Playability and the decision's owner are checked by the scan."""
+    if p.hits != 1 or "same name as another" in (p.matched_on or "") or skip_reason(title) or p.hint_season is None:
+        return None
+    t = norm(title)
+    scope = p.hint_scope or ("season" if p.gsis_id is None and _REEL.search(t) else "multi_game")
+    coverage = p.hint_coverage or ("highlights" if re.search(r"\bhighlights?\b", t) else "other")
+    reason = f"auto: {p.matched_on}"[:500]
+    if p.gsis_id is not None and scope == "game":
+        if p.hint_game_id is None or p.hint_week is None:
+            return None
+        return AutoDecision(p.hint_season, scope, coverage, reason, p.hint_game_id, p.hint_week, p.hint_team,
+                            p.hint_opponent, p.hint_phase, p.hint_game_date)
+    return AutoDecision(p.hint_season, scope, coverage, reason)
+
+
+def season_start(today: date) -> date:
+    """1 August of the current football season (January to July belong to the season before)."""
+    return date(today.year if today.month >= 8 else today.year - 1, 8, 1)
 
 
 COVERAGE_WORDS = {
