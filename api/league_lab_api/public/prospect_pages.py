@@ -5,7 +5,22 @@
 * ``/prospects/<class_year>``                      → the class board: our ranks first (if any), then the published
   college production leaders; the method, the board's own caveats, the source, the CSV.
 * ``/prospects/<class_year>/<athlete_id>-<slug>``  → one prospect: facts, the season's line, the points, his college
-  production rank at his position (never called a projection), our rank/tier/notes when the owner wrote them.
+  production rank at his position (never called a projection), our rank/tier/notes and our 1QB / Superflex rookie
+  ranks when the owner wrote them, and (published profiles) his college production comparisons.
+
+**Format ranks**: ``rank_1qb`` / ``rank_sf`` are the owner's hand columns in ``prospects.board``. The board shows the
+two columns only when a row of the class has one; the board and profiles link to
+``/dynasty/rookie-rankings/<class>/1qb`` / ``/superflex`` only when ``format_counts`` says the class has at least
+``FORMAT_MIN`` rows with that rank (the dynasty pages import the same helper).
+
+**College production comparisons** (published profiles): the ``COMPS`` drafted players of the same position from the
+2015–2023 classes whose final college season, per game, is nearest the prospect's season. Pool and features come from
+``research_data/prospect_comps.json`` (scripts/build_research_data.py ``comps()`` over
+analysis/rookie_model/out/dataset.csv; both sides are ``league_lab.prospects.aggregate`` over cfbfastR-data's play
+file, games = distinct games with a stat row). Each feature is z-scored with the pool's mean and population standard
+deviation; the distance is Euclidean over those z-scores, ties broken by gsis_id. Receiving touchdowns are left out
+(the play file credits a touchdown catch to the passer only, on both sides). Statistical neighbours, never a
+projection, and the page says draft capital explains NFL outcomes far better (ISAF's own research).
 
 Data: ``league_lab_api.prospects.answer(class_year)`` only (one cached bulk read, five minutes). The seed order is
 college production, not talent (docs/ROOKIE_MODEL.md): only ``our_rank`` — the owner's hand column — is a ranking,
@@ -23,9 +38,13 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import logging
+import math
 import re
 from collections.abc import Mapping
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from league_lab import prospects as P
@@ -51,6 +70,14 @@ CSV_COLUMNS = ("class_year", "espn_athlete_id", "name", "position", "school", "c
                "height_in", "weight_lb", "season", "games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int",
                "rush_att", "rush_yds", "rush_td", "rec", "rec_yds", "rec_td", "half_ppr_points", "ppg",
                "production_rank", "production_pos_rank", "our_rank", "tier", "sleeper_id", "fp_id", "profile_url")
+FORMAT_MIN = 10                                                      # rows with a format rank before we link its page
+FORMATS = (("1qb", "rank_1qb", "1QB"), ("sf", "rank_sf", "Superflex"))
+ROOKIES = "/dynasty/rookie-rankings"
+FORMAT_SLUG = {"1qb": "1qb", "sf": "superflex"}
+COMPS = 3
+COMPS_DATA = Path(__file__).with_name("research_data") / "prospect_comps.json"
+RM1_PATH = "/research/college-production-vs-draft-capital"
+NFLVERSE = "https://github.com/nflverse/nflverse-data"
 _SEG = re.compile(r"^(\d{1,12})(?:-([a-z0-9-]*))?$")
 _YEAR = re.compile(r"^\d{4}$")
 
@@ -76,11 +103,35 @@ def _board(class_year: int | None) -> dict | None:
 def published(r: Mapping[str, Any]) -> bool:
     if r.get("eligible") != "yes" or (r.get("games") or 0) < MIN_GAMES:
         return False
-    if r.get("our_rank") is not None:
+    if _ranked(r):
         return True
     cap = POS_CAP.get(r.get("position") or "")
     spr = r.get("seed_pos_rank")
     return r.get("level") == "FBS" and cap is not None and spr is not None and spr <= cap
+
+
+def _ranked(r: Mapping[str, Any]) -> bool:
+    """Ranked by us in any form: the board rank or a format (1QB / Superflex) rank."""
+    return any(r.get(k) is not None for k in ("our_rank", "rank_1qb", "rank_sf"))
+
+
+def format_counts(class_year: int | None) -> dict[str, int]:
+    """{"1qb": n, "sf": n}: the rows of the class (hidden ones never reach the answer) with that format rank, from the
+    cached answer; zeros when the board is not readable."""
+    d = _board(class_year)
+    rows = (d.get("rows") or []) if d and d.get("available") else []
+    return {f: sum(1 for r in rows if r.get(k) is not None) for f, k, _w in FORMATS}
+
+
+def format_path(class_year: int, fmt: str) -> str:
+    return f"{ROOKIES}/{class_year}/{FORMAT_SLUG[fmt]}"
+
+
+def _format_links(cy: int, d: dict) -> list[str]:
+    """Links to the class's 1QB / Superflex rookie rankings, each only when FORMAT_MIN rows carry that rank."""
+    rows = d.get("rows") or []
+    return [M.link(format_path(cy, f), f"Our {cy} {w} rookie rankings") for f, k, w in FORMATS
+            if sum(1 for r in rows if r.get(k) is not None) >= FORMAT_MIN]
 
 
 def _pub(d: dict) -> list[dict]:
@@ -88,9 +139,12 @@ def _pub(d: dict) -> list[dict]:
 
 
 def _order(rows: list[dict]) -> tuple[list[dict], list[dict]]:
-    ranked = sorted((r for r in rows if r.get("our_rank") is not None),
-                    key=lambda r: (r["our_rank"], r.get("seed_rank") or 10**9))
-    rest = sorted((r for r in rows if r.get("our_rank") is None), key=lambda r: r.get("seed_rank") or 10**9)
+    def k(r: dict, key: str) -> int:
+        return r[key] if r.get(key) is not None else 10**9
+
+    ranked = sorted((r for r in rows if _ranked(r)),
+                    key=lambda r: (k(r, "our_rank"), k(r, "rank_1qb"), k(r, "rank_sf"), k(r, "seed_rank")))
+    rest = sorted((r for r in rows if not _ranked(r)), key=lambda r: k(r, "seed_rank"))
     return ranked, rest
 
 
@@ -155,7 +209,7 @@ def _source(d: dict) -> str:
 def _method(d: dict) -> str:
     caps = ", ".join(f"{k} {v}" for k, v in POS_CAP.items())
     pub = (f"Published here: prospects marked eligible (juniors and seniors), with at least {MIN_GAMES} games, who are "
-           f"either ranked by us or among the top FBS producers at their position ({caps}). Every other prospect is in "
+           f"either ranked by us (overall, 1QB or Superflex) or among the top FBS producers at their position ({caps}). Every other prospect is in "
            "the app's full board.")
     return (M.p(d.get("method_words") or "") + M.p(f"Points are {d.get('scoring_words') or P.SCORING_WORDS}.")
             + M.p(pub)
@@ -176,8 +230,16 @@ BOARD_COLS = [("Our rank", "num"), ("Player", "text"), ("Pos", "text"), ("School
               ("Class", "text"), ("Games", "num"), ("Season line", "text"), ("Half-PPR pts", "num"), ("PPG", "num")]
 
 
-def _board_row(cy: int, r: dict) -> list[str]:
-    return [M.num(r.get("our_rank")), M.link(profile_path(cy, r), r.get("name") or ""), M.esc(r.get("position")),
+FORMAT_COLS = [("1QB rank", "num"), ("SF rank", "num")]
+
+
+def _cols(fmt: bool) -> list[tuple[str, str]]:
+    return BOARD_COLS[:1] + (FORMAT_COLS if fmt else []) + BOARD_COLS[1:]
+
+
+def _board_row(cy: int, r: dict, fmt: bool = False) -> list[str]:
+    ranks = [M.num(r.get("rank_1qb")), M.num(r.get("rank_sf"))] if fmt else []
+    return [M.num(r.get("our_rank")), *ranks, M.link(profile_path(cy, r), r.get("name") or ""), M.esc(r.get("position")),
             M.esc(r.get("school")), M.esc(r.get("level") or "—"), M.esc(_class_words(r)), M.num(r.get("games")),
             M.esc(line(r)), M.num(r.get("points"), 1), M.num(r.get("ppg"), 1)]
 
@@ -191,6 +253,8 @@ def board_page(d: dict) -> Page:
     updated = _max_date(d.get("seeded_at"), d.get("ranked_at"))
     shown_ranked = ranked[:MAX_ROWS]
     shown_rest = rest[:max(0, MAX_ROWS - len(shown_ranked))]
+    fmt = any(r.get("rank_1qb") is not None or r.get("rank_sf") is not None for r in d.get("rows") or [])
+    cols = _cols(fmt)
     by_pos = {p: sum(1 for r in pub if r.get("position") == p) for p in POS_CAP}
     counts = ", ".join(f"{n} {p}" for p, n in by_pos.items() if n)
 
@@ -206,11 +270,11 @@ def board_page(d: dict) -> Page:
                      f"on the full board."))
     csv_url = CSV_PATH.format(year=cy)
     if ranked:
-        parts.append(M.section("Our rankings", M.table(BOARD_COLS, (_board_row(cy, r) for r in shown_ranked),
+        parts.append(M.section("Our rankings", M.table(cols, (_board_row(cy, r, fmt) for r in shown_ranked),
                                                          caption=f"{cy} class: ranked by isuckatfantasy"), "ranked"))
     if shown_rest:
         cap = f"{cy} class: college production leaders, {season} season (not a ranking)"
-        parts.append(M.section("College production leaders", M.table(BOARD_COLS, (_board_row(cy, r) for r in shown_rest),
+        parts.append(M.section("College production leaders", M.table(cols, (_board_row(cy, r, fmt) for r in shown_rest),
                                                                         caption=cap), "production"))
     if len(shown_ranked) + len(shown_rest) < len(pub):
         parts.append(M.p(f"Top {len(shown_ranked) + len(shown_rest)} shown; the full list is in the app."))
@@ -219,7 +283,7 @@ def board_page(d: dict) -> Page:
     parts.append(M.section("Download", M.p_html(
         f"{M.link(csv_url, f'The published {cy} prospects as CSV')} (college stats, school, ids; "
         f"{M.ext_link(LICENSE_URL, 'CC BY 4.0')}, attribute cfbfastR-data and isuckatfantasy)."), "download"))
-    parts.append(M.section("More", M.ul([M.link("/dynasty/rookie-rankings", "Rookie rankings"),
+    parts.append(M.section("More", M.ul([*_format_links(cy, d), M.link(ROOKIES, "Rookie rankings"),
                                          M.link("/research", "Research"),
                                          M.link("/dynasty", "Dynasty hub")]), "more"))
     parts.append(_source(d))
@@ -242,12 +306,13 @@ def board_page(d: dict) -> Page:
         "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": config.url(csv_url)}],
     }]
     jsonld[0] = {k: v for k, v in jsonld[0].items() if v is not None}
-    if ranked:
+    if any(r.get("our_rank") is not None for r in shown_ranked):
         jsonld.append({"@type": "ItemList", "name": f"{cy} NFL draft prospects ranked by isuckatfantasy",
                        "itemListOrder": "https://schema.org/ItemListOrderAscending",
                        "itemListElement": [{"@type": "ListItem", "position": i, "name": r.get("name"),
                                             "url": config.url(profile_path(cy, r))}
-                                           for i, r in enumerate(shown_ranked, 1)]})
+                                           for i, r in enumerate(
+                                               (x for x in shown_ranked if x.get("our_rank") is not None), 1)]})
     return Page(path=path, family=FAMILY, title=title, description=desc, h1=f"{cy} NFL draft prospects",
                 body="".join(parts), breadcrumbs=_crumbs(cy), jsonld=jsonld, updated=updated, indexable=True)
 
@@ -296,6 +361,9 @@ def profile_page(d: dict, r: dict) -> Page:
              ("School", M.esc(school or "—")), ("Conference", M.esc(r.get("conference") or "—")),
              ("Level", M.esc(r.get("level") or "—")), ("Class", M.esc(_class_words(r))),
              ("Draft eligibility", M.esc(r.get("eligible") or "—")), ("Height", _height(r)), ("Weight", _weight(r))]
+    for _f, k, w in FORMATS:
+        if r.get(k) is not None:
+            facts.append((f"Our {w} rookie rank", M.num(r.get(k))))
     parts = [M.breadcrumbs(crumbs), f"<h1>{M.esc(h1)}</h1>",
              M.p(f"{name} is a {cy} NFL draft prospect on isuckatfantasy's board. {season} college season: "
                  f"{line(r)} in {r.get('games')} games."),
@@ -326,8 +394,12 @@ def profile_page(d: dict, r: dict) -> Page:
         parts.append(M.section(f"Other {cy} {pos} producers", M.ul(
             M.link(profile_path(cy, x), x.get("name") or "") + M.esc(
                 f" — {x.get('school')}, production rank {x.get('seed_pos_rank')} at {pos}") for x in near), "nearby"))
-    parts.append(M.section("More", M.ul([M.link(board_path(cy), f"The {cy} prospect board"),
-                                         M.link("/dynasty/rookie-rankings", "Rookie rankings"),
+    if is_pub:
+        comp = comps_section(r)
+        if comp:
+            parts.append(comp)
+    parts.append(M.section("More", M.ul([M.link(board_path(cy), f"The {cy} prospect board"), *_format_links(cy, d),
+                                         M.link(ROOKIES, "Rookie rankings"),
                                          M.link("/research", "Research")]), "more"))
     parts.append(_caveats(d))
     parts.append(_source(d))
@@ -344,6 +416,121 @@ def profile_page(d: dict, r: dict) -> Page:
     return Page(path=path, family=FAMILY, title=_title(f"{name}, {pos}, {school}: {cy} NFL Draft Prospect"),
                 description=desc, h1=h1, body="".join(parts), breadcrumbs=crumbs, jsonld=jsonld, updated=updated,
                 indexable=is_pub, og_type="profile", in_sitemap=is_pub)
+
+
+# ---------------------------------------------------------------------------------------------------- comparisons
+
+
+@lru_cache(maxsize=1)
+def _comps_cached(path: str, mtime: float) -> dict | None:  # noqa: ARG001 - mtime keys the cache
+    try:
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) and isinstance(d.get("positions"), dict) else None
+    except (OSError, ValueError):
+        log.exception("prospect pages: cannot read %s", path)
+        return None
+
+
+def comps_data() -> dict | None:
+    """The historical pool (research_data/prospect_comps.json), or None when it is not readable."""
+    try:
+        mtime = COMPS_DATA.stat().st_mtime
+    except OSError:
+        return None
+    return _comps_cached(str(COMPS_DATA), mtime)
+
+
+def prospect_features(r: Mapping[str, Any], features: list) -> dict[str, float] | None:
+    """The prospect's per-game values of ``features`` ([key, label, count column]); None when any is unknown."""
+    g = r.get("games")
+    if not isinstance(g, int | float) or isinstance(g, bool) or g <= 0:
+        return None
+    out = {}
+    for key, _label, col in features:
+        v = r.get(col)
+        if not isinstance(v, int | float) or isinstance(v, bool) or v != v:
+            return None
+        out[key] = v / g
+    return out
+
+
+def nearest_comps(r: Mapping[str, Any], data: dict | None = None, n: int = COMPS) -> tuple[dict, dict, list] | None:
+    """(the position's pool block, the prospect's per-game values, [(distance, player)] nearest first), or None when
+    the position has no pool or the prospect has no comparable line. Distance: Euclidean over z-scores with the pool's
+    mean and population standard deviation (a feature with no spread is skipped); ties by gsis_id."""
+    data = comps_data() if data is None else data
+    block = ((data or {}).get("positions") or {}).get(r.get("position") or "")
+    if not block or not block.get("players"):
+        return None
+    feats = block["features"]
+    me = prospect_features(r, feats)
+    if me is None:
+        return None
+    keys = [k for k, _l, _c in feats if (block["sd"].get(k) or 0) > 0]
+    if not keys:
+        return None
+
+    def dist(p: dict) -> float:
+        return math.sqrt(sum(((me[k] - p["pg"][k]) / block["sd"][k]) ** 2 for k in keys))
+
+    ranked = sorted(((dist(p), p) for p in block["players"]), key=lambda t: (t[0], t[1]["gsis_id"]))
+    return block, me, ranked[:n]
+
+
+def _pg(v: Any, key: str) -> str:
+    return M.num(v, 0 if key.endswith("ypg") else 2)
+
+
+def _slot(p: dict) -> str:
+    pick = f", pick {p['draft_pick']}" if p.get("draft_pick") is not None else ""
+    return f"{p['draft_year']} round {p['draft_round']}{pick}"
+
+
+def comps_section(r: Mapping[str, Any], data: dict | None = None) -> str:
+    """The "College production comparisons" section, or "" when there is nothing comparable (never an empty table)."""
+    data = comps_data() if data is None else data
+    got = nearest_comps(r, data)
+    if got is None:
+        return ""
+    block, me, near = got
+    pos, name, season = r.get("position") or "", r.get("name") or "", r.get("season")
+    feats = block["features"]
+    lo, hi = data.get("classes") or [2015, 2023]
+    min_g = data.get("min_games") or MIN_GAMES
+    labels = ", ".join(label for _k, label, _c in feats)
+    cols = ([("Player", "text"), ("Final college season", "text"), ("Games", "num")]
+            + [(label, "num") for _k, label, _c in feats]
+            + [("Drafted", "text"), ("Best PPR/game, first 3 NFL seasons", "num"),
+               ("Top-12 PPR season, first 3 NFL seasons", "text"), ("Distance", "num")])
+    rows = [[M.esc(f"{name} (prospect)"), M.esc(f"{season or '—'}, {r.get('school') or '—'}"), M.num(r.get("games"))]
+            + [_pg(me[k], k) for k, _l, _c in feats] + [M.DASH, M.DASH, M.DASH, M.DASH]]
+    for dd, p in near:
+        rows.append([M.link(f"/player/{p['gsis_id']}", p.get("name") or ""),
+                     M.esc(f"{p.get('final_season')}, {p.get('school') or '—'}"), M.num(p.get("games"))]
+                    + [_pg(p["pg"].get(k), k) for k, _l, _c in feats]
+                    + [M.esc(_slot(p)) if p.get("draft_round") is not None else M.DASH, M.num(p.get("best_ppg_3"), 1), M.esc("yes" if p.get("hit_top12") else "no"),
+                       M.num(dd, 2)])
+    pos_word = POS_WORDS.get(pos, pos)
+    intro = M.p(f"The {len(near)} drafted {pos_word}s from the {lo}–{hi} draft classes whose final college season, per "
+                f"game, was closest to {name}'s {season} season ({labels}).")
+    warn = M.p_html(M.esc("These are statistical neighbours in one college season, not projections. isuckatfantasy's "
+                          "own research found that draft capital explains NFL outcomes far better than college "
+                          "production: ") + M.link(RM1_PATH, "college production vs draft capital") + ".")
+    tds = (" Receiving touchdowns are left out: the play file credits a touchdown catch to the passer only, so "
+           "receivers' touchdown counts are incomplete on the board and in the historical seasons alike."
+           if pos in ("WR", "TE", "RB") else "")
+    method = M.p(f"Method: each per-game stat is turned into a z-score with the mean and standard deviation of the "
+                 f"{block.get('n', len(block['players']))} drafted {pos_word}s in the pool ({lo}–{hi} classes, at least "
+                 f"{min_g} games in the final college season); the distance is the Euclidean distance across those "
+                 f"z-scores, smaller is closer. Per game = the season's total divided by games with a stat row, the "
+                 f"same count on both sides.{tds} Best PPR/game is his best season of at least 6 games in his first "
+                 f"three NFL seasons; a top-12 PPR season is a top-12 finish at his position in any of them.")
+    cap = f"{name}'s {season} season and his nearest college production comparisons (not projections)"
+    src = M.source_line("nflverse", NFLVERSE, note="College seasons: cfbfastR-data (sportsdataverse, CC BY 4.0). "
+                        f"NFL seasons through {data.get('last_nfl_season') or '—'}. Comparison: isuckatfantasy.")
+    return M.section("College production comparisons",
+                     intro + warn + M.table(cols, rows, caption=cap, row_header=0) + method + src, "comps")
 
 
 # ---------------------------------------------------------------------------------------------------- family

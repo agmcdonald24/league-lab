@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """SEO-1 research pages: build ``api/league_lab_api/public/research_data/rookie_research.json`` from the rookie-model
-outputs (``analysis/rookie_model/out/dataset.csv``, ``models.csv``, ``correlations.csv``; docs/ROOKIE_MODEL.md).
+outputs (``analysis/rookie_model/out/dataset.csv``, ``models.csv``, ``correlations.csv``; docs/ROOKIE_MODEL.md), and
+``research_data/prospect_comps.json`` (the historical pool for the prospect profiles' college production comparisons:
+``comps()`` below; read by ``league_lab_api/public/prospect_pages.py``).
 
 The API image does not contain ``analysis/`` (.dockerignore), so the public research pages read this committed,
-generated file. It is deterministic: sorted keys, rounded numbers, no build timestamp. ``built_from`` carries each
+generated files. They are deterministic: sorted keys, rounded numbers, no build timestamp. ``built_from`` carries each
 input's sha256 and row count, ``analysis_date`` is the date the analysis outputs were last committed (git), and
 ``vintage`` the data's own coverage (draft classes, the last NFL season observed). ``api/tests/test_seo_research.py``
-fails when the committed JSON differs from a fresh build of the committed CSVs — regenerate with:
+(and ``test_seo_prospects.py`` for the comparisons) fail when a committed JSON differs from a fresh build of the
+committed CSVs — regenerate with:
 
     uv run python scripts/build_research_data.py            # write
     uv run python scripts/build_research_data.py --check    # exit 1 when the committed file is stale
@@ -29,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "analysis" / "rookie_model" / "out"
 OUT = ROOT / "api" / "league_lab_api" / "public" / "research_data" / "rookie_research.json"
+COMPS_OUT = OUT.with_name("prospect_comps.json")
 INPUTS = ("dataset.csv", "models.csv", "correlations.csv")
 POSITIONS = ("QB", "RB", "WR", "TE")
 # the outcome window is three NFL seasons; RM-1 (analyze.py CLASSES) used 2018–2023 with a matched college record
@@ -129,6 +133,70 @@ def build(src: Path = SRC, analysis_date: str | None = None) -> dict:
     }
 
 
+# ---- prospect comparisons ------------------------------------------------------------------------------------------
+# Per position, the per-game features of the final college season that the similarity uses: (key, label, numerator).
+# Receiving touchdowns are left out on purpose: the play file credits a touchdown catch to the passer only
+# (league_lab.prospects CAVEATS), in the historical seasons and on the board alike (both come from
+# league_lab.prospects.aggregate over cfbfastR-data's play file), so receiver touchdown counts are incomplete.
+COMP_FEATURES: dict[str, tuple[tuple[str, str, str], ...]] = {
+    "QB": (("pass_ypg", "Pass yds/g", "pass_yds"), ("pass_tdpg", "Pass TD/g", "pass_td"),
+           ("int_pg", "INT/g", "pass_int"), ("rush_ypg", "Rush yds/g", "rush_yds")),
+    "RB": (("rush_ypg", "Rush yds/g", "rush_yds"), ("rush_tdpg", "Rush TD/g", "rush_td"),
+           ("rec_pg", "Rec/g", "rec"), ("rec_ypg", "Rec yds/g", "rec_yds")),
+    "WR": (("rec_pg", "Rec/g", "rec"), ("rec_ypg", "Rec yds/g", "rec_yds")),
+    "TE": (("rec_pg", "Rec/g", "rec"), ("rec_ypg", "Rec yds/g", "rec_yds")),
+}
+COMP_CLASSES = (2015, 2023)          # three full NFL seasons observed (through 2025)
+COMP_MIN_GAMES = 6
+COMP_COLLEGE_POSITIONS = {"QB", "RB", "WR", "TE", "FB"}   # a final season at an offensive skill position
+
+
+def _comp_player(r: dict[str, str], feats: tuple[tuple[str, str, str], ...]) -> dict | None:
+    games = _f(r["final_games"])
+    if r["college_matched"] != "true" or games is None or games < COMP_MIN_GAMES:
+        return None
+    if r["college_position"] not in COMP_COLLEGE_POSITIONS:
+        return None
+    pg = {}
+    for key, _label, src in feats:
+        v = _f(r[src])
+        if v is None:
+            return None
+        pg[key] = _r(v / games, 3)
+    rnd, pick, fin = _f(r["draft_round"]), _f(r["draft_pick"]), _f(r["best_finish_3"])
+    return {"gsis_id": r["gsis_id"], "name": r["display_name"], "school": r["final_school"] or None,
+            "final_season": int(r["final_season"]), "games": int(games), "draft_year": int(r["draft_year"]),
+            "draft_round": int(rnd) if rnd is not None else None, "draft_pick": int(pick) if pick is not None else None,
+            "pg": pg, "best_ppg_3": _r(_f(r["best_ppg_3"]), 2), "hit_top12": r["hit_top12"] == "true",
+            "best_finish_3": int(fin) if fin is not None else None}
+
+
+def comps(src: Path = SRC) -> dict:
+    """The historical pool: drafted players of ``COMP_CLASSES`` with a matched final college season of at least
+    ``COMP_MIN_GAMES`` games, per (NFL) position, with the per-game features and the pool's mean and (population)
+    standard deviation of each, so a page can z-score a prospect against the same pool."""
+    path = src / "dataset.csv"
+    ds = _rows(path)
+    lo, hi = COMP_CLASSES
+    out: dict = {}
+    for pos, feats in COMP_FEATURES.items():
+        players = []
+        for r in ds:
+            if r["position"] == pos and lo <= int(r["draft_year"]) <= hi and r["window_seasons"] == "3":
+                p = _comp_player(r, feats)
+                if p is not None:
+                    players.append(p)
+        players.sort(key=lambda p: (p["draft_year"], p["draft_pick"] or 10**4, p["gsis_id"]))
+        mean = {k: _r(statistics.fmean(p["pg"][k] for p in players)) for k, _l, _s in feats}
+        sd = {k: _r(statistics.pstdev(p["pg"][k] for p in players)) for k, _l, _s in feats}
+        out[pos] = {"features": [[k, label, s] for k, label, s in feats], "mean": mean, "sd": sd, "n": len(players),
+                    "players": players}
+    return {"built_from": {"analysis/rookie_model/out/dataset.csv": {"rows": len(ds), "sha256": _sha256(path)}},
+            "classes": list(COMP_CLASSES), "min_games": COMP_MIN_GAMES, "last_nfl_season": max(int(r["draft_year"]) + int(r["window_seasons"]) - 1 for r in ds
+                                   if int(r["window_seasons"] or 0) > 0),
+            "positions": out}
+
+
 def committed_date(src: Path = SRC) -> str:
     """The date the analysis outputs were last committed; today when they have uncommitted changes (the commit that
     carries them and the regenerated JSON is then today's)."""
@@ -153,14 +221,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true", help="exit 1 if the committed JSON is stale")
     a = ap.parse_args(argv)
-    text = dumps(build())
+    files = ((OUT, dumps(build())), (COMPS_OUT, dumps(comps())))
     if a.check:
-        ok = OUT.exists() and OUT.read_text(encoding="utf-8") == text
-        print("research data up to date" if ok else f"stale: regenerate {OUT.relative_to(ROOT)}")
-        return 0 if ok else 1
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text, encoding="utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)}")
+        stale = [p for p, text in files if not p.exists() or p.read_text(encoding="utf-8") != text]
+        for p in stale:
+            print(f"stale: regenerate {p.relative_to(ROOT)}")
+        if not stale:
+            print("research data up to date")
+        return 1 if stale else 0
+    for p, text in files:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+        print(f"wrote {p.relative_to(ROOT)}")
     return 0
 
 

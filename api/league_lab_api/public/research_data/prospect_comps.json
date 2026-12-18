@@ -1,0 +1,7534 @@
+{
+ "built_from": {
+  "analysis/rookie_model/out/dataset.csv": {
+   "rows": 958,
+   "sha256": "41e96c6e36fdf4f85a67ddc02d9d9073682e22e47cea606eb7612d122e4359db"
+  }
+ },
+ "classes": [
+  2015,
+  2023
+ ],
+ "last_nfl_season": 2025,
+ "min_games": 6,
+ "positions": {
+  "QB": {
+   "features": [
+    [
+     "pass_ypg",
+     "Pass yds/g",
+     "pass_yds"
+    ],
+    [
+     "pass_tdpg",
+     "Pass TD/g",
+     "pass_td"
+    ],
+    [
+     "int_pg",
+     "INT/g",
+     "pass_int"
+    ],
+    [
+     "rush_ypg",
+     "Rush yds/g",
+     "rush_yds"
+    ]
+   ],
+   "mean": {
+    "int_pg": 0.4904,
+    "pass_tdpg": 1.3352,
+    "pass_ypg": 256.1694,
+    "rush_ypg": 32.932
+   },
+   "n": 59,
+   "players": [
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 26.07,
+     "draft_pick": 10,
+     "draft_round": 1,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033873",
+     "hit_top12": true,
+     "name": "Patrick Mahomes",
+     "pg": {
+      "int_pg": 0.833,
+      "pass_tdpg": 1.333,
+      "pass_ypg": 401.0,
+      "rush_ypg": 43.667
+     },
+     "school": "Texas Tech"
+    },
+    {
+     "best_finish_3": 4,
+     "best_ppg_3": 24.12,
+     "draft_pick": 12,
+     "draft_round": 1,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 13,
+     "gsis_id": "00-0033537",
+     "hit_top12": true,
+     "name": "Deshaun Watson",
+     "pg": {
+      "int_pg": 1.0,
+      "pass_tdpg": 1.0,
+      "pass_ypg": 283.846,
+      "rush_ypg": 44.615
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 25,
+     "best_ppg_3": 11.71,
+     "draft_pick": 52,
+     "draft_round": 2,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033899",
+     "hit_top12": false,
+     "name": "DeShone Kizer",
+     "pg": {
+      "int_pg": 0.75,
+      "pass_tdpg": 1.5,
+      "pass_ypg": 243.25,
+      "rush_ypg": 50.583
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 215,
+     "draft_round": 6,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033585",
+     "hit_top12": false,
+     "name": "Brad Kaaya",
+     "pg": {
+      "int_pg": 0.583,
+      "pass_tdpg": 0.917,
+      "pass_ypg": 260.083,
+      "rush_ypg": 3.083
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 27,
+     "best_ppg_3": 14.55,
+     "draft_pick": 3,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 13,
+     "gsis_id": "00-0034869",
+     "hit_top12": false,
+     "name": "Sam Darnold",
+     "pg": {
+      "int_pg": 0.846,
+      "pass_tdpg": 0.923,
+      "pass_ypg": 273.308,
+      "rush_ypg": 19.692
+     },
+     "school": "USC"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 24.75,
+     "draft_pick": 7,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 10,
+     "gsis_id": "00-0034857",
+     "hit_top12": true,
+     "name": "Josh Allen",
+     "pg": {
+      "int_pg": 0.6,
+      "pass_tdpg": 1.0,
+      "pass_ypg": 165.8,
+      "rush_ypg": 33.0
+     },
+     "school": "Wyoming"
+    },
+    {
+     "best_finish_3": 34,
+     "best_ppg_3": 8.07,
+     "draft_pick": 10,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034343",
+     "hit_top12": false,
+     "name": "Josh Rosen",
+     "pg": {
+      "int_pg": 0.909,
+      "pass_tdpg": 0.545,
+      "pass_ypg": 337.091,
+      "rush_ypg": 9.727
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 27.71,
+     "draft_pick": 32,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034796",
+     "hit_top12": true,
+     "name": "Lamar Jackson",
+     "pg": {
+      "int_pg": 0.417,
+      "pass_tdpg": 1.5,
+      "pass_ypg": 288.417,
+      "rush_ypg": 128.75
+     },
+     "school": "Louisville"
+    },
+    {
+     "best_finish_3": 30,
+     "best_ppg_3": 10.88,
+     "draft_pick": 76,
+     "draft_round": 3,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034771",
+     "hit_top12": false,
+     "name": "Mason Rudolph",
+     "pg": {
+      "int_pg": 0.583,
+      "pass_tdpg": 1.417,
+      "pass_ypg": 349.583,
+      "rush_ypg": 10.667
+     },
+     "school": "Oklahoma State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 220,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034732",
+     "hit_top12": false,
+     "name": "Alex McGough",
+     "pg": {
+      "int_pg": 0.667,
+      "pass_tdpg": 1.167,
+      "pass_ypg": 229.333,
+      "rush_ypg": 33.917
+     },
+     "school": "Florida International"
+    },
+    {
+     "best_finish_3": 3,
+     "best_ppg_3": 23.67,
+     "draft_pick": 1,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035228",
+     "hit_top12": true,
+     "name": "Kyler Murray",
+     "pg": {
+      "int_pg": 0.538,
+      "pass_tdpg": 2.231,
+      "pass_ypg": 298.538,
+      "rush_ypg": 75.538
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 24,
+     "best_ppg_3": 16.69,
+     "draft_pick": 6,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0035710",
+     "hit_top12": false,
+     "name": "Daniel Jones",
+     "pg": {
+      "int_pg": 0.7,
+      "pass_tdpg": 0.3,
+      "pass_ypg": 222.6,
+      "rush_ypg": 48.7
+     },
+     "school": "Duke"
+    },
+    {
+     "best_finish_3": 35,
+     "best_ppg_3": 9.74,
+     "draft_pick": 15,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035232",
+     "hit_top12": false,
+     "name": "Dwayne Haskins",
+     "pg": {
+      "int_pg": 0.615,
+      "pass_tdpg": 0.462,
+      "pass_ypg": 315.462,
+      "rush_ypg": 16.385
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 23,
+     "best_ppg_3": 13.95,
+     "draft_pick": 42,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035704",
+     "hit_top12": false,
+     "name": "Drew Lock",
+     "pg": {
+      "int_pg": 0.667,
+      "pass_tdpg": 1.083,
+      "pass_ypg": 258.75,
+      "rush_ypg": 19.75
+     },
+     "school": "Missouri"
+    },
+    {
+     "best_finish_3": 55,
+     "best_ppg_3": null,
+     "draft_pick": 133,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035264",
+     "hit_top12": false,
+     "name": "Jarrett Stidham",
+     "pg": {
+      "int_pg": 0.417,
+      "pass_tdpg": 0.583,
+      "pass_ypg": 194.5,
+      "rush_ypg": 13.833
+     },
+     "school": "Auburn"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 167,
+     "draft_round": 5,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035283",
+     "hit_top12": false,
+     "name": "Clayton Thorson",
+     "pg": {
+      "int_pg": 1.077,
+      "pass_tdpg": 1.154,
+      "pass_ypg": 226.154,
+      "rush_ypg": 9.923
+     },
+     "school": "Northwestern"
+    },
+    {
+     "best_finish_3": 20,
+     "best_ppg_3": 17.85,
+     "draft_pick": 178,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035289",
+     "hit_top12": false,
+     "name": "Gardner Minshew",
+     "pg": {
+      "int_pg": 0.667,
+      "pass_tdpg": 2.417,
+      "pass_ypg": 367.167,
+      "rush_ypg": 14.833
+     },
+     "school": "Washington State"
+    },
+    {
+     "best_finish_3": 60,
+     "best_ppg_3": null,
+     "draft_pick": 197,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035146",
+     "hit_top12": false,
+     "name": "Trace McSorley",
+     "pg": {
+      "int_pg": 0.5,
+      "pass_tdpg": 1.083,
+      "pass_ypg": 178.917,
+      "rush_ypg": 71.167
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 4,
+     "best_ppg_3": 21.92,
+     "draft_pick": 1,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036442",
+     "hit_top12": true,
+     "name": "Joe Burrow",
+     "pg": {
+      "int_pg": 0.462,
+      "pass_tdpg": 2.308,
+      "pass_ypg": 335.769,
+      "rush_ypg": 35.692
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 15,
+     "best_ppg_3": 17.76,
+     "draft_pick": 5,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 9,
+     "gsis_id": "00-0036212",
+     "hit_top12": false,
+     "name": "Tua Tagovailoa",
+     "pg": {
+      "int_pg": 0.333,
+      "pass_tdpg": 0.111,
+      "pass_ypg": 253.889,
+      "rush_ypg": 9.0
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 2,
+     "best_ppg_3": 22.52,
+     "draft_pick": 6,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036355",
+     "hit_top12": true,
+     "name": "Justin Herbert",
+     "pg": {
+      "int_pg": 0.385,
+      "pass_tdpg": 1.615,
+      "pass_ypg": 256.0,
+      "rush_ypg": 13.615
+     },
+     "school": "Oregon"
+    },
+    {
+     "best_finish_3": 52,
+     "best_ppg_3": 3.52,
+     "draft_pick": 26,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036264",
+     "hit_top12": false,
+     "name": "Jordan Love",
+     "pg": {
+      "int_pg": 1.333,
+      "pass_tdpg": 1.0,
+      "pass_ypg": 257.083,
+      "rush_ypg": 20.75
+     },
+     "school": "Utah State"
+    },
+    {
+     "best_finish_3": 3,
+     "best_ppg_3": 25.2,
+     "draft_pick": 53,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036389",
+     "hit_top12": true,
+     "name": "Jalen Hurts",
+     "pg": {
+      "int_pg": 0.538,
+      "pass_tdpg": 1.538,
+      "pass_ypg": 258.308,
+      "rush_ypg": 107.077
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 79,
+     "best_ppg_3": null,
+     "draft_pick": 122,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036226",
+     "hit_top12": false,
+     "name": "Jacob Eason",
+     "pg": {
+      "int_pg": 0.75,
+      "pass_tdpg": 1.417,
+      "pass_ypg": 243.083,
+      "rush_ypg": 6.0
+     },
+     "school": "Washington"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 125,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036301",
+     "hit_top12": false,
+     "name": "James Morgan",
+     "pg": {
+      "int_pg": 0.273,
+      "pass_tdpg": 0.909,
+      "pass_ypg": 203.818,
+      "rush_ypg": 2.636
+     },
+     "school": "Florida International"
+    },
+    {
+     "best_finish_3": 60,
+     "best_ppg_3": null,
+     "draft_pick": 167,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036197",
+     "hit_top12": false,
+     "name": "Jake Fromm",
+     "pg": {
+      "int_pg": 0.385,
+      "pass_tdpg": 0.846,
+      "pass_ypg": 199.538,
+      "rush_ypg": 6.462
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 46,
+     "best_ppg_3": null,
+     "draft_pick": 189,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036312",
+     "hit_top12": false,
+     "name": "Jake Luton",
+     "pg": {
+      "int_pg": 0.273,
+      "pass_tdpg": 2.455,
+      "pass_ypg": 245.273,
+      "rush_ypg": 7.545
+     },
+     "school": "Oregon State"
+    },
+    {
+     "best_finish_3": 65,
+     "best_ppg_3": null,
+     "draft_pick": 231,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2017,
+     "games": 10,
+     "gsis_id": "00-0036384",
+     "hit_top12": false,
+     "name": "Ben DiNucci",
+     "pg": {
+      "int_pg": 0.5,
+      "pass_tdpg": 0.2,
+      "pass_ypg": 109.1,
+      "rush_ypg": 23.3
+     },
+     "school": "Pittsburgh"
+    },
+    {
+     "best_finish_3": 107,
+     "best_ppg_3": null,
+     "draft_pick": 240,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 8,
+     "gsis_id": "00-0036433",
+     "hit_top12": false,
+     "name": "Tommy Stevens",
+     "pg": {
+      "int_pg": 0.625,
+      "pass_tdpg": 1.125,
+      "pass_ypg": 116.75,
+      "rush_ypg": 48.0
+     },
+     "school": "Mississippi State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 244,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036279",
+     "hit_top12": false,
+     "name": "Nate Stanley",
+     "pg": {
+      "int_pg": 0.583,
+      "pass_tdpg": 1.167,
+      "pass_ypg": 228.167,
+      "rush_ypg": 17.833
+     },
+     "school": "Iowa"
+    },
+    {
+     "best_finish_3": 7,
+     "best_ppg_3": 17.39,
+     "draft_pick": 1,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 8,
+     "gsis_id": "00-0036971",
+     "hit_top12": true,
+     "name": "Trevor Lawrence",
+     "pg": {
+      "int_pg": 0.25,
+      "pass_tdpg": 1.0,
+      "pass_ypg": 291.125,
+      "rush_ypg": 24.75
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 29,
+     "best_ppg_3": 11.68,
+     "draft_pick": 2,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0037013",
+     "hit_top12": false,
+     "name": "Zach Wilson",
+     "pg": {
+      "int_pg": 0.3,
+      "pass_tdpg": 1.7,
+      "pass_ypg": 238.2,
+      "rush_ypg": 26.8
+     },
+     "school": "BYU"
+    },
+    {
+     "best_finish_3": 18,
+     "best_ppg_3": 13.23,
+     "draft_pick": 15,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036972",
+     "hit_top12": false,
+     "name": "Mac Jones",
+     "pg": {
+      "int_pg": 0.3,
+      "pass_tdpg": 1.4,
+      "pass_ypg": 292.7,
+      "rush_ypg": 4.9
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 76,
+     "best_ppg_3": null,
+     "draft_pick": 64,
+     "draft_round": 2,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036928",
+     "hit_top12": false,
+     "name": "Kyle Trask",
+     "pg": {
+      "int_pg": 0.3,
+      "pass_tdpg": 3.5,
+      "pass_ypg": 377.5,
+      "rush_ypg": 15.5
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 73,
+     "best_ppg_3": null,
+     "draft_pick": 66,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 8,
+     "gsis_id": "00-0036946",
+     "hit_top12": false,
+     "name": "Kellen Mond",
+     "pg": {
+      "int_pg": 0.25,
+      "pass_tdpg": 1.875,
+      "pass_ypg": 242.25,
+      "rush_ypg": 27.25
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 67,
+     "best_ppg_3": null,
+     "draft_pick": 133,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036929",
+     "hit_top12": false,
+     "name": "Ian Book",
+     "pg": {
+      "int_pg": 0.2,
+      "pass_tdpg": 0.5,
+      "pass_ypg": 215.5,
+      "rush_ypg": 54.2
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 50,
+     "best_ppg_3": null,
+     "draft_pick": 218,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036879",
+     "hit_top12": false,
+     "name": "Sam Ehlinger",
+     "pg": {
+      "int_pg": 0.556,
+      "pass_tdpg": 1.889,
+      "pass_ypg": 252.667,
+      "rush_ypg": 55.778
+     },
+     "school": "Texas"
+    },
+    {
+     "best_finish_3": 28,
+     "best_ppg_3": 11.53,
+     "draft_pick": 20,
+     "draft_round": 1,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0038102",
+     "hit_top12": false,
+     "name": "Kenny Pickett",
+     "pg": {
+      "int_pg": 0.231,
+      "pass_tdpg": 1.769,
+      "pass_ypg": 302.538,
+      "rush_ypg": 31.077
+     },
+     "school": "Pittsburgh"
+    },
+    {
+     "best_finish_3": 22,
+     "best_ppg_3": 12.08,
+     "draft_pick": 74,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0038122",
+     "hit_top12": false,
+     "name": "Desmond Ridder",
+     "pg": {
+      "int_pg": 0.615,
+      "pass_tdpg": 1.615,
+      "pass_ypg": 230.385,
+      "rush_ypg": 39.154
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 44,
+     "best_ppg_3": 8.63,
+     "draft_pick": 86,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0038128",
+     "hit_top12": false,
+     "name": "Malik Willis",
+     "pg": {
+      "int_pg": 0.273,
+      "pass_tdpg": 1.909,
+      "pass_ypg": 205.0,
+      "rush_ypg": 91.909
+     },
+     "school": "Liberty"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 94,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0038132",
+     "hit_top12": false,
+     "name": "Matt Corral",
+     "pg": {
+      "int_pg": 0.25,
+      "pass_tdpg": 1.25,
+      "pass_ypg": 263.583,
+      "rush_ypg": 58.75
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": 39,
+     "best_ppg_3": 6.92,
+     "draft_pick": 137,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0038108",
+     "hit_top12": false,
+     "name": "Bailey Zappe",
+     "pg": {
+      "int_pg": 0.636,
+      "pass_tdpg": 3.818,
+      "pass_ypg": 419.636,
+      "rush_ypg": 10.273
+     },
+     "school": "Western Kentucky"
+    },
+    {
+     "best_finish_3": 13,
+     "best_ppg_3": 15.15,
+     "draft_pick": 144,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037077",
+     "hit_top12": false,
+     "name": "Sam Howell",
+     "pg": {
+      "int_pg": 0.636,
+      "pass_tdpg": 1.182,
+      "pass_ypg": 243.636,
+      "rush_ypg": 95.545
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 58,
+     "best_ppg_3": 2.49,
+     "draft_pick": 247,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 8,
+     "gsis_id": "00-0037327",
+     "hit_top12": false,
+     "name": "Skylar Thompson",
+     "pg": {
+      "int_pg": 0.25,
+      "pass_tdpg": 1.0,
+      "pass_ypg": 188.625,
+      "rush_ypg": 13.5
+     },
+     "school": "Kansas State"
+    },
+    {
+     "best_finish_3": 6,
+     "best_ppg_3": 18.48,
+     "draft_pick": 262,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037834",
+     "hit_top12": true,
+     "name": "Brock Purdy",
+     "pg": {
+      "int_pg": 0.273,
+      "pass_tdpg": 1.0,
+      "pass_ypg": 237.545,
+      "rush_ypg": 30.636
+     },
+     "school": "Iowa State"
+    },
+    {
+     "best_finish_3": 19,
+     "best_ppg_3": 13.93,
+     "draft_pick": 1,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039150",
+     "hit_top12": false,
+     "name": "Bryce Young",
+     "pg": {
+      "int_pg": 0.636,
+      "pass_tdpg": 0.091,
+      "pass_ypg": 256.182,
+      "rush_ypg": 28.0
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 9,
+     "best_ppg_3": 18.33,
+     "draft_pick": 2,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039163",
+     "hit_top12": true,
+     "name": "C.J. Stroud",
+     "pg": {
+      "int_pg": 0.417,
+      "pass_tdpg": 1.5,
+      "pass_ypg": 270.583,
+      "rush_ypg": 11.333
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 25,
+     "best_ppg_3": 14.85,
+     "draft_pick": 4,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039164",
+     "hit_top12": false,
+     "name": "Anthony Richardson",
+     "pg": {
+      "int_pg": 0.333,
+      "pass_tdpg": 0.75,
+      "pass_ypg": 205.917,
+      "rush_ypg": 60.833
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 30,
+     "best_ppg_3": 11.34,
+     "draft_pick": 33,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039152",
+     "hit_top12": false,
+     "name": "Will Levis",
+     "pg": {
+      "int_pg": 0.545,
+      "pass_tdpg": 1.455,
+      "pass_ypg": 217.455,
+      "rush_ypg": 11.455
+     },
+     "school": "Kentucky"
+    },
+    {
+     "best_finish_3": 67,
+     "best_ppg_3": null,
+     "draft_pick": 68,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038550",
+     "hit_top12": false,
+     "name": "Hendon Hooker",
+     "pg": {
+      "int_pg": 0.182,
+      "pass_tdpg": 1.818,
+      "pass_ypg": 259.818,
+      "rush_ypg": 50.364
+     },
+     "school": "Tennessee"
+    },
+    {
+     "best_finish_3": 59,
+     "best_ppg_3": 1.66,
+     "draft_pick": 127,
+     "draft_round": 4,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 8,
+     "gsis_id": "00-0038998",
+     "hit_top12": false,
+     "name": "Jake Haener",
+     "pg": {
+      "int_pg": 0.0,
+      "pass_tdpg": 1.375,
+      "pass_ypg": 275.875,
+      "rush_ypg": 6.625
+     },
+     "school": "Fresno State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 128,
+     "draft_round": 4,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0039107",
+     "hit_top12": false,
+     "name": "Stetson Bennett",
+     "pg": {
+      "int_pg": 0.462,
+      "pass_tdpg": 1.231,
+      "pass_ypg": 254.077,
+      "rush_ypg": 18.385
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 28,
+     "best_ppg_3": 11.44,
+     "draft_pick": 135,
+     "draft_round": 4,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038579",
+     "hit_top12": false,
+     "name": "Aidan O'Connell",
+     "pg": {
+      "int_pg": 0.25,
+      "pass_tdpg": 1.0,
+      "pass_ypg": 281.0,
+      "rush_ypg": 6.667
+     },
+     "school": "Purdue"
+    },
+    {
+     "best_finish_3": 65,
+     "best_ppg_3": 1.25,
+     "draft_pick": 139,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038582",
+     "hit_top12": false,
+     "name": "Clayton Tune",
+     "pg": {
+      "int_pg": 0.083,
+      "pass_tdpg": 2.833,
+      "pass_ypg": 309.833,
+      "rush_ypg": 51.0
+     },
+     "school": "Houston"
+    },
+    {
+     "best_finish_3": 55,
+     "best_ppg_3": 3.16,
+     "draft_pick": 140,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038583",
+     "hit_top12": false,
+     "name": "Dorian Thompson-Robinson",
+     "pg": {
+      "int_pg": 0.417,
+      "pass_tdpg": 1.25,
+      "pass_ypg": 239.0,
+      "rush_ypg": 59.167
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 73,
+     "best_ppg_3": null,
+     "draft_pick": 149,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038391",
+     "hit_top12": false,
+     "name": "Sean Clifford",
+     "pg": {
+      "int_pg": 0.583,
+      "pass_tdpg": 1.75,
+      "pass_ypg": 211.083,
+      "rush_ypg": 22.0
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 71,
+     "best_ppg_3": null,
+     "draft_pick": 164,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038598",
+     "hit_top12": false,
+     "name": "Jaren Hall",
+     "pg": {
+      "int_pg": 0.333,
+      "pass_tdpg": 2.167,
+      "pass_ypg": 256.167,
+      "rush_ypg": 35.333
+     },
+     "school": "BYU"
+    },
+    {
+     "best_finish_3": 49,
+     "best_ppg_3": null,
+     "draft_pick": 188,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038400",
+     "hit_top12": false,
+     "name": "Tanner McKee",
+     "pg": {
+      "int_pg": 0.333,
+      "pass_tdpg": 0.0,
+      "pass_ypg": 237.0,
+      "rush_ypg": 9.833
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 239,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0038637",
+     "hit_top12": false,
+     "name": "Max Duggan",
+     "pg": {
+      "int_pg": 0.231,
+      "pass_tdpg": 0.846,
+      "pass_ypg": 238.538,
+      "rush_ypg": 46.231
+     },
+     "school": "TCU"
+    }
+   ],
+   "sd": {
+    "int_pg": 0.248,
+    "pass_tdpg": 0.7389,
+    "pass_ypg": 58.101,
+    "rush_ypg": 27.265
+   }
+  },
+  "RB": {
+   "features": [
+    [
+     "rush_ypg",
+     "Rush yds/g",
+     "rush_yds"
+    ],
+    [
+     "rush_tdpg",
+     "Rush TD/g",
+     "rush_td"
+    ],
+    [
+     "rec_pg",
+     "Rec/g",
+     "rec"
+    ],
+    [
+     "rec_ypg",
+     "Rec yds/g",
+     "rec_yds"
+    ]
+   ],
+   "mean": {
+    "rec_pg": 1.9313,
+    "rec_ypg": 17.3859,
+    "rush_tdpg": 0.9617,
+    "rush_ypg": 91.92
+   },
+   "n": 117,
+   "players": [
+    {
+     "best_finish_3": 32,
+     "best_ppg_3": 8.92,
+     "draft_pick": 136,
+     "draft_round": 4,
+     "draft_year": 2016,
+     "final_season": 2015,
+     "games": 10,
+     "gsis_id": "00-0032972",
+     "hit_top12": false,
+     "name": "Devontae Booker",
+     "pg": {
+      "rec_pg": 3.7,
+      "rec_ypg": 31.6,
+      "rush_tdpg": 1.1,
+      "rush_ypg": 125.8
+     },
+     "school": "Utah"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 29.45,
+     "draft_pick": 8,
+     "draft_round": 1,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 11,
+     "gsis_id": "00-0033280",
+     "hit_top12": true,
+     "name": "Christian McCaffrey",
+     "pg": {
+      "rec_pg": 3.364,
+      "rec_ypg": 28.273,
+      "rush_tdpg": 1.182,
+      "rush_ypg": 145.091
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 6,
+     "best_ppg_3": 20.89,
+     "draft_pick": 41,
+     "draft_round": 2,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033893",
+     "hit_top12": true,
+     "name": "Dalvin Cook",
+     "pg": {
+      "rec_pg": 2.417,
+      "rec_ypg": 29.75,
+      "rush_tdpg": 1.5,
+      "rush_ypg": 133.75
+     },
+     "school": "Florida State"
+    },
+    {
+     "best_finish_3": 10,
+     "best_ppg_3": 17.39,
+     "draft_pick": 48,
+     "draft_round": 2,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 11,
+     "gsis_id": "00-0033897",
+     "hit_top12": true,
+     "name": "Joe Mixon",
+     "pg": {
+      "rec_pg": 2.636,
+      "rec_ypg": 30.455,
+      "rush_tdpg": 0.727,
+      "rush_ypg": 108.182
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 75,
+     "best_ppg_3": 6.33,
+     "draft_pick": 89,
+     "draft_round": 3,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 11,
+     "gsis_id": "00-0033925",
+     "hit_top12": false,
+     "name": "D'Onta Foreman",
+     "pg": {
+      "rec_pg": 0.636,
+      "rec_ypg": 6.818,
+      "rush_tdpg": 1.273,
+      "rush_ypg": 180.182
+     },
+     "school": "Texas"
+    },
+    {
+     "best_finish_3": 43,
+     "best_ppg_3": 8.35,
+     "draft_pick": 114,
+     "draft_round": 4,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 9,
+     "gsis_id": "00-0033526",
+     "hit_top12": false,
+     "name": "Samaje Perine",
+     "pg": {
+      "rec_pg": 1.111,
+      "rec_ypg": 11.778,
+      "rush_tdpg": 1.222,
+      "rush_ypg": 108.222
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 121,
+     "draft_round": 4,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 8,
+     "gsis_id": "00-0033286",
+     "hit_top12": false,
+     "name": "Joe Williams",
+     "pg": {
+      "rec_pg": 1.0,
+      "rec_ypg": 6.375,
+      "rush_tdpg": 1.125,
+      "rush_ypg": 147.25
+     },
+     "school": "Utah"
+    },
+    {
+     "best_finish_3": 21,
+     "best_ppg_3": 14.84,
+     "draft_pick": 143,
+     "draft_round": 4,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 10,
+     "gsis_id": "00-0033951",
+     "hit_top12": false,
+     "name": "Marlon Mack",
+     "pg": {
+      "rec_pg": 2.5,
+      "rec_ypg": 20.7,
+      "rush_tdpg": 1.3,
+      "rush_ypg": 98.1
+     },
+     "school": "South Florida"
+    },
+    {
+     "best_finish_3": 64,
+     "best_ppg_3": 6.72,
+     "draft_pick": 156,
+     "draft_round": 5,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033567",
+     "hit_top12": false,
+     "name": "Brian Hill",
+     "pg": {
+      "rec_pg": 0.5,
+      "rec_ypg": 2.917,
+      "rush_tdpg": 1.5,
+      "rush_ypg": 123.167
+     },
+     "school": "Wyoming"
+    },
+    {
+     "best_finish_3": 135,
+     "best_ppg_3": null,
+     "draft_pick": 162,
+     "draft_round": 5,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033955",
+     "hit_top12": false,
+     "name": "Jeremy McNichols",
+     "pg": {
+      "rec_pg": 2.583,
+      "rec_ypg": 31.0,
+      "rush_tdpg": 1.917,
+      "rush_ypg": 136.833
+     },
+     "school": "Boise State"
+    },
+    {
+     "best_finish_3": 12,
+     "best_ppg_3": 15.51,
+     "draft_pick": 249,
+     "draft_round": 7,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 8,
+     "gsis_id": "00-0033594",
+     "hit_top12": true,
+     "name": "Chris Carson",
+     "pg": {
+      "rec_pg": 1.625,
+      "rec_ypg": 16.0,
+      "rush_tdpg": 1.0,
+      "rush_ypg": 62.125
+     },
+     "school": "Oklahoma State"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 24.11,
+     "draft_pick": 2,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034844",
+     "hit_top12": true,
+     "name": "Saquon Barkley",
+     "pg": {
+      "rec_pg": 3.833,
+      "rec_ypg": 37.833,
+      "rush_tdpg": 1.333,
+      "rush_ypg": 94.417
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 58,
+     "best_ppg_3": 8.37,
+     "draft_pick": 27,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034750",
+     "hit_top12": false,
+     "name": "Rashaad Penny",
+     "pg": {
+      "rec_pg": 1.5,
+      "rec_ypg": 11.833,
+      "rush_tdpg": 1.583,
+      "rush_ypg": 172.5
+     },
+     "school": "San Diego State"
+    },
+    {
+     "best_finish_3": 34,
+     "best_ppg_3": 13.94,
+     "draft_pick": 43,
+     "draft_round": 2,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034349",
+     "hit_top12": false,
+     "name": "Kerryon Johnson",
+     "pg": {
+      "rec_pg": 2.0,
+      "rec_ypg": 12.091,
+      "rush_tdpg": 1.455,
+      "rush_ypg": 119.818
+     },
+     "school": "Auburn"
+    },
+    {
+     "best_finish_3": 69,
+     "best_ppg_3": null,
+     "draft_pick": 59,
+     "draft_round": 2,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034358",
+     "hit_top12": false,
+     "name": "Derrius Guice",
+     "pg": {
+      "rec_pg": 1.364,
+      "rec_ypg": 9.091,
+      "rush_tdpg": 1.0,
+      "rush_ypg": 104.818
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 8.89,
+     "draft_pick": 71,
+     "draft_round": 3,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034838",
+     "hit_top12": false,
+     "name": "Royce Freeman",
+     "pg": {
+      "rec_pg": 1.167,
+      "rec_ypg": 13.667,
+      "rush_tdpg": 1.333,
+      "rush_ypg": 122.917
+     },
+     "school": "Oregon"
+    },
+    {
+     "best_finish_3": 15,
+     "best_ppg_3": 12.07,
+     "draft_pick": 104,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034367",
+     "hit_top12": false,
+     "name": "Nyheim Hines",
+     "pg": {
+      "rec_pg": 2.083,
+      "rec_ypg": 10.333,
+      "rush_tdpg": 0.75,
+      "rush_ypg": 86.333
+     },
+     "school": "NC State"
+    },
+    {
+     "best_finish_3": 51,
+     "best_ppg_3": 7.52,
+     "draft_pick": 126,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034378",
+     "hit_top12": false,
+     "name": "Ito Smith",
+     "pg": {
+      "rec_pg": 3.0,
+      "rec_ypg": 30.417,
+      "rush_tdpg": 1.083,
+      "rush_ypg": 110.0
+     },
+     "school": "Southern Miss"
+    },
+    {
+     "best_finish_3": 52,
+     "best_ppg_3": 8.54,
+     "draft_pick": 131,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034799",
+     "hit_top12": false,
+     "name": "Kalen Ballage",
+     "pg": {
+      "rec_pg": 1.583,
+      "rec_ypg": 6.75,
+      "rush_tdpg": 0.5,
+      "rush_ypg": 54.75
+     },
+     "school": "Arizona State"
+    },
+    {
+     "best_finish_3": 103,
+     "best_ppg_3": null,
+     "draft_pick": 176,
+     "draft_round": 6,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034808",
+     "hit_top12": false,
+     "name": "John Kelly",
+     "pg": {
+      "rec_pg": 3.364,
+      "rec_ypg": 27.182,
+      "rush_tdpg": 0.818,
+      "rush_ypg": 70.545
+     },
+     "school": "Tennessee"
+    },
+    {
+     "best_finish_3": 78,
+     "best_ppg_3": 7.2,
+     "draft_pick": 236,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034432",
+     "hit_top12": false,
+     "name": "Bo Scarbrough",
+     "pg": {
+      "rec_pg": 1.167,
+      "rec_ypg": 7.667,
+      "rush_tdpg": 0.667,
+      "rush_ypg": 45.75
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 237,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 9,
+     "gsis_id": "00-0034433",
+     "hit_top12": false,
+     "name": "Nick Bawden",
+     "pg": {
+      "rec_pg": 1.556,
+      "rec_ypg": 11.222,
+      "rush_tdpg": 0.0,
+      "rush_ypg": 0.0
+     },
+     "school": "San Diego State"
+    },
+    {
+     "best_finish_3": 68,
+     "best_ppg_3": 8.16,
+     "draft_pick": 251,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034440",
+     "hit_top12": false,
+     "name": "Justin Jackson",
+     "pg": {
+      "rec_pg": 3.917,
+      "rec_ypg": 24.417,
+      "rush_tdpg": 0.75,
+      "rush_ypg": 102.0
+     },
+     "school": "Northwestern"
+    },
+    {
+     "best_finish_3": 8,
+     "best_ppg_3": 15.42,
+     "draft_pick": 24,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035700",
+     "hit_top12": true,
+     "name": "Josh Jacobs",
+     "pg": {
+      "rec_pg": 0.909,
+      "rec_ypg": 9.091,
+      "rush_tdpg": 0.909,
+      "rush_ypg": 43.364
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 15,
+     "best_ppg_3": 14.2,
+     "draft_pick": 53,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035243",
+     "hit_top12": false,
+     "name": "Miles Sanders",
+     "pg": {
+      "rec_pg": 1.833,
+      "rec_ypg": 11.0,
+      "rush_tdpg": 0.75,
+      "rush_ypg": 102.167
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 27,
+     "best_ppg_3": 13.62,
+     "draft_pick": 70,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035664",
+     "hit_top12": false,
+     "name": "Darrell Henderson",
+     "pg": {
+      "rec_pg": 1.462,
+      "rec_ypg": 22.692,
+      "rush_tdpg": 1.692,
+      "rush_ypg": 146.846
+     },
+     "school": "Memphis"
+    },
+    {
+     "best_finish_3": 4,
+     "best_ppg_3": 17.65,
+     "draft_pick": 73,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0035685",
+     "hit_top12": true,
+     "name": "David Montgomery",
+     "pg": {
+      "rec_pg": 1.8,
+      "rec_ypg": 10.2,
+      "rush_tdpg": 1.2,
+      "rush_ypg": 99.7
+     },
+     "school": "Iowa State"
+    },
+    {
+     "best_finish_3": 18,
+     "best_ppg_3": 12.33,
+     "draft_pick": 74,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035250",
+     "hit_top12": false,
+     "name": "Devin Singletary",
+     "pg": {
+      "rec_pg": 0.545,
+      "rec_ypg": 3.273,
+      "rush_tdpg": 1.909,
+      "rush_ypg": 114.273
+     },
+     "school": "Florida Atlantic"
+    },
+    {
+     "best_finish_3": 14,
+     "best_ppg_3": 14.01,
+     "draft_pick": 87,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035657",
+     "hit_top12": false,
+     "name": "Damien Harris",
+     "pg": {
+      "rec_pg": 1.545,
+      "rec_ypg": 14.727,
+      "rush_tdpg": 0.636,
+      "rush_ypg": 57.0
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 39,
+     "best_ppg_3": 7.87,
+     "draft_pick": 102,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0034972",
+     "hit_top12": false,
+     "name": "Alexander Mattison",
+     "pg": {
+      "rec_pg": 2.083,
+      "rec_ypg": 14.083,
+      "rush_tdpg": 1.333,
+      "rush_ypg": 110.583
+     },
+     "school": "Boise State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 112,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0035256",
+     "hit_top12": false,
+     "name": "Bryce Love",
+     "pg": {
+      "rec_pg": 2.0,
+      "rec_ypg": 9.9,
+      "rush_tdpg": 0.6,
+      "rush_ypg": 73.9
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 75,
+     "best_ppg_3": 3.3,
+     "draft_pick": 113,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0034975",
+     "hit_top12": false,
+     "name": "Justice Hill",
+     "pg": {
+      "rec_pg": 1.3,
+      "rec_ypg": 6.8,
+      "rush_tdpg": 0.9,
+      "rush_ypg": 87.7
+     },
+     "school": "Oklahoma State"
+    },
+    {
+     "best_finish_3": 61,
+     "best_ppg_3": 5.26,
+     "draft_pick": 122,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035217",
+     "hit_top12": false,
+     "name": "Benny Snell",
+     "pg": {
+      "rec_pg": 1.455,
+      "rec_ypg": 9.091,
+      "rush_tdpg": 1.182,
+      "rush_ypg": 110.455
+     },
+     "school": "Kentucky"
+    },
+    {
+     "best_finish_3": 28,
+     "best_ppg_3": 10.84,
+     "draft_pick": 128,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035261",
+     "hit_top12": false,
+     "name": "Tony Pollard",
+     "pg": {
+      "rec_pg": 3.0,
+      "rec_ypg": 35.231,
+      "rush_tdpg": 0.385,
+      "rush_ypg": 34.077
+     },
+     "school": "Memphis"
+    },
+    {
+     "best_finish_3": 72,
+     "best_ppg_3": 3.66,
+     "draft_pick": 140,
+     "draft_round": 5,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0035268",
+     "hit_top12": false,
+     "name": "Ryquell Armstead",
+     "pg": {
+      "rec_pg": 0.8,
+      "rec_ypg": 5.2,
+      "rush_tdpg": 1.3,
+      "rush_ypg": 109.8
+     },
+     "school": "Temple"
+    },
+    {
+     "best_finish_3": 88,
+     "best_ppg_3": 5.12,
+     "draft_pick": 152,
+     "draft_round": 5,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035273",
+     "hit_top12": false,
+     "name": "Qadree Ollison",
+     "pg": {
+      "rec_pg": 0.846,
+      "rec_ypg": 5.077,
+      "rush_tdpg": 0.846,
+      "rush_ypg": 89.538
+     },
+     "school": "Pittsburgh"
+    },
+    {
+     "best_finish_3": 128,
+     "best_ppg_3": null,
+     "draft_pick": 154,
+     "draft_round": 5,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035275",
+     "hit_top12": false,
+     "name": "Jordan Scarlett",
+     "pg": {
+      "rec_pg": 0.833,
+      "rec_ypg": 7.0,
+      "rush_tdpg": 0.333,
+      "rush_ypg": 59.75
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 100,
+     "best_ppg_3": 3.62,
+     "draft_pick": 182,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035291",
+     "hit_top12": false,
+     "name": "Trayveon Williams",
+     "pg": {
+      "rec_pg": 2.083,
+      "rec_ypg": 22.083,
+      "rush_tdpg": 1.25,
+      "rush_ypg": 127.0
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 46,
+     "best_ppg_3": 7.8,
+     "draft_pick": 186,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 9,
+     "gsis_id": "00-0035537",
+     "hit_top12": false,
+     "name": "Ty Johnson",
+     "pg": {
+      "rec_pg": 0.667,
+      "rec_ypg": 2.444,
+      "rush_tdpg": 0.333,
+      "rush_ypg": 56.222
+     },
+     "school": "Maryland"
+    },
+    {
+     "best_finish_3": 126,
+     "best_ppg_3": null,
+     "draft_pick": 194,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 8,
+     "gsis_id": "00-0034995",
+     "hit_top12": false,
+     "name": "Dexter Williams",
+     "pg": {
+      "rec_pg": 1.5,
+      "rec_ypg": 11.875,
+      "rush_tdpg": 1.5,
+      "rush_ypg": 117.625
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 68,
+     "best_ppg_3": 5.15,
+     "draft_pick": 204,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035594",
+     "hit_top12": false,
+     "name": "Travis Homer",
+     "pg": {
+      "rec_pg": 1.333,
+      "rec_ypg": 14.333,
+      "rush_tdpg": 0.333,
+      "rush_ypg": 80.833
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 85,
+     "best_ppg_3": 3.21,
+     "draft_pick": 214,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035148",
+     "hit_top12": false,
+     "name": "Darwin Thompson",
+     "pg": {
+      "rec_pg": 1.833,
+      "rec_ypg": 28.0,
+      "rush_tdpg": 1.167,
+      "rush_ypg": 79.75
+     },
+     "school": "Utah State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 218,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035303",
+     "hit_top12": false,
+     "name": "Mike Weber",
+     "pg": {
+      "rec_pg": 1.5,
+      "rec_ypg": 7.667,
+      "rush_tdpg": 0.417,
+      "rush_ypg": 71.5
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 220,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 6,
+     "gsis_id": "00-0035304",
+     "hit_top12": false,
+     "name": "Cullen Gillaspia",
+     "pg": {
+      "rec_pg": 0.833,
+      "rec_ypg": 8.667,
+      "rush_tdpg": 0.0,
+      "rush_ypg": 2.167
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 100,
+     "best_ppg_3": 2.35,
+     "draft_pick": 222,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035596",
+     "hit_top12": false,
+     "name": "Kerrith Whyte",
+     "pg": {
+      "rec_pg": 0.545,
+      "rec_ypg": 6.455,
+      "rush_tdpg": 0.727,
+      "rush_ypg": 75.364
+     },
+     "school": "Florida Atlantic"
+    },
+    {
+     "best_finish_3": 22,
+     "best_ppg_3": 13.54,
+     "draft_pick": 32,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036360",
+     "hit_top12": false,
+     "name": "Clyde Edwards-Helaire",
+     "pg": {
+      "rec_pg": 3.769,
+      "rec_ypg": 29.692,
+      "rush_tdpg": 1.231,
+      "rush_ypg": 99.615
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 15,
+     "best_ppg_3": 16.07,
+     "draft_pick": 35,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036275",
+     "hit_top12": false,
+     "name": "D'Andre Swift",
+     "pg": {
+      "rec_pg": 1.846,
+      "rec_ypg": 16.615,
+      "rush_tdpg": 0.538,
+      "rush_ypg": 93.538
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 21.95,
+     "draft_pick": 41,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036223",
+     "hit_top12": true,
+     "name": "Jonathan Taylor",
+     "pg": {
+      "rec_pg": 1.615,
+      "rec_ypg": 10.231,
+      "rush_tdpg": 1.615,
+      "rush_ypg": 146.846
+     },
+     "school": "Wisconsin"
+    },
+    {
+     "best_finish_3": 35,
+     "best_ppg_3": 9.42,
+     "draft_pick": 52,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036414",
+     "hit_top12": false,
+     "name": "Cam Akers",
+     "pg": {
+      "rec_pg": 2.727,
+      "rec_ypg": 19.818,
+      "rush_tdpg": 1.273,
+      "rush_ypg": 104.182
+     },
+     "school": "Florida State"
+    },
+    {
+     "best_finish_3": 24,
+     "best_ppg_3": 11.23,
+     "draft_pick": 55,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036158",
+     "hit_top12": false,
+     "name": "J.K. Dobbins",
+     "pg": {
+      "rec_pg": 1.308,
+      "rec_ypg": 15.385,
+      "rush_tdpg": 1.538,
+      "rush_ypg": 140.538
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 23,
+     "best_ppg_3": 10.92,
+     "draft_pick": 62,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036265",
+     "hit_top12": false,
+     "name": "AJ Dillon",
+     "pg": {
+      "rec_pg": 1.0,
+      "rec_ypg": 12.75,
+      "rush_tdpg": 1.167,
+      "rush_ypg": 139.75
+     },
+     "school": "Boston College"
+    },
+    {
+     "best_finish_3": 10,
+     "best_ppg_3": 14.44,
+     "draft_pick": 66,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036328",
+     "hit_top12": true,
+     "name": "Antonio Gibson",
+     "pg": {
+      "rec_pg": 2.583,
+      "rec_ypg": 51.5,
+      "rush_tdpg": 0.333,
+      "rush_ypg": 29.167
+     },
+     "school": "Memphis"
+    },
+    {
+     "best_finish_3": 89,
+     "best_ppg_3": 6.1,
+     "draft_pick": 76,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036450",
+     "hit_top12": false,
+     "name": "Ke'Shawn Vaughn",
+     "pg": {
+      "rec_pg": 2.333,
+      "rec_ypg": 22.5,
+      "rush_tdpg": 0.75,
+      "rush_ypg": 85.667
+     },
+     "school": "Vanderbilt"
+    },
+    {
+     "best_finish_3": 46,
+     "best_ppg_3": 8.09,
+     "draft_pick": 86,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036251",
+     "hit_top12": false,
+     "name": "Zack Moss",
+     "pg": {
+      "rec_pg": 2.083,
+      "rec_ypg": 25.333,
+      "rush_tdpg": 1.25,
+      "rush_ypg": 113.333
+     },
+     "school": "Utah"
+    },
+    {
+     "best_finish_3": 111,
+     "best_ppg_3": null,
+     "draft_pick": 93,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036297",
+     "hit_top12": false,
+     "name": "Darrynton Evans",
+     "pg": {
+      "rec_pg": 1.385,
+      "rec_ypg": 14.846,
+      "rush_tdpg": 1.308,
+      "rush_ypg": 101.308
+     },
+     "school": "App State"
+    },
+    {
+     "best_finish_3": 59,
+     "best_ppg_3": 6.25,
+     "draft_pick": 112,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036370",
+     "hit_top12": false,
+     "name": "Joshua Kelley",
+     "pg": {
+      "rec_pg": 0.909,
+      "rec_ypg": 5.182,
+      "rush_tdpg": 1.091,
+      "rush_ypg": 96.818
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 77,
+     "best_ppg_3": 5.83,
+     "draft_pick": 120,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036269",
+     "hit_top12": false,
+     "name": "La'Mical Perine",
+     "pg": {
+      "rec_pg": 2.833,
+      "rec_ypg": 18.167,
+      "rush_tdpg": 0.333,
+      "rush_ypg": 44.917
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 98,
+     "best_ppg_3": 2.06,
+     "draft_pick": 124,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036336",
+     "hit_top12": false,
+     "name": "Anthony McFarland",
+     "pg": {
+      "rec_pg": 1.545,
+      "rec_ypg": 11.455,
+      "rush_tdpg": 0.727,
+      "rush_ypg": 55.818
+     },
+     "school": "Maryland"
+    },
+    {
+     "best_finish_3": 70,
+     "best_ppg_3": 7.11,
+     "draft_pick": 144,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 10,
+     "gsis_id": "00-0036425",
+     "hit_top12": false,
+     "name": "DeeJay Dallas",
+     "pg": {
+      "rec_pg": 1.4,
+      "rec_ypg": 14.0,
+      "rush_tdpg": 0.8,
+      "rush_ypg": 68.7
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 127,
+     "best_ppg_3": null,
+     "draft_pick": 172,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036278",
+     "hit_top12": false,
+     "name": "Jason Huntley",
+     "pg": {
+      "rec_pg": 3.25,
+      "rec_ypg": 15.667,
+      "rush_tdpg": 0.75,
+      "rush_ypg": 89.25
+     },
+     "school": "New Mexico State"
+    },
+    {
+     "best_finish_3": 50,
+     "best_ppg_3": 7.47,
+     "draft_pick": 222,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036383",
+     "hit_top12": false,
+     "name": "Eno Benjamin",
+     "pg": {
+      "rec_pg": 3.583,
+      "rec_ypg": 30.083,
+      "rush_tdpg": 0.833,
+      "rush_ypg": 89.833
+     },
+     "school": "Arizona State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 245,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036435",
+     "hit_top12": false,
+     "name": "Raymond Calais",
+     "pg": {
+      "rec_pg": 0.615,
+      "rec_ypg": 5.308,
+      "rush_tdpg": 0.462,
+      "rush_ypg": 67.846
+     },
+     "school": "Louisiana"
+    },
+    {
+     "best_finish_3": 96,
+     "best_ppg_3": 3.09,
+     "draft_pick": 246,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036245",
+     "hit_top12": false,
+     "name": "Malcolm Perry",
+     "pg": {
+      "rec_pg": 0.0,
+      "rec_ypg": 0.0,
+      "rush_tdpg": 1.75,
+      "rush_ypg": 155.583
+     },
+     "school": "Navy"
+    },
+    {
+     "best_finish_3": 3,
+     "best_ppg_3": 17.69,
+     "draft_pick": 24,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036893",
+     "hit_top12": true,
+     "name": "Najee Harris",
+     "pg": {
+      "rec_pg": 2.7,
+      "rec_ypg": 24.9,
+      "rush_tdpg": 2.2,
+      "rush_ypg": 108.0
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 3,
+     "best_ppg_3": 16.61,
+     "draft_pick": 25,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036973",
+     "hit_top12": true,
+     "name": "Travis Etienne",
+     "pg": {
+      "rec_pg": 3.9,
+      "rec_ypg": 47.3,
+      "rush_tdpg": 1.2,
+      "rush_ypg": 76.8
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 17,
+     "best_ppg_3": 12.05,
+     "draft_pick": 35,
+     "draft_round": 2,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 11,
+     "gsis_id": "00-0036997",
+     "hit_top12": false,
+     "name": "Javonte Williams",
+     "pg": {
+      "rec_pg": 2.273,
+      "rec_ypg": 27.727,
+      "rush_tdpg": 1.727,
+      "rush_ypg": 103.636
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 29,
+     "best_ppg_3": 11.03,
+     "draft_pick": 107,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 11,
+     "gsis_id": "00-0036924",
+     "hit_top12": false,
+     "name": "Michael Carter",
+     "pg": {
+      "rec_pg": 2.273,
+      "rec_ypg": 24.273,
+      "rush_tdpg": 0.818,
+      "rush_ypg": 113.182
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 102,
+     "best_ppg_3": 3.83,
+     "draft_pick": 119,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036842",
+     "hit_top12": false,
+     "name": "Kene Nwangwu",
+     "pg": {
+      "rec_pg": 0.333,
+      "rec_ypg": 2.444,
+      "rush_tdpg": 0.444,
+      "rush_ypg": 31.444
+     },
+     "school": "Iowa State"
+    },
+    {
+     "best_finish_3": 27,
+     "best_ppg_3": 10.74,
+     "draft_pick": 126,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 7,
+     "gsis_id": "00-0036555",
+     "hit_top12": false,
+     "name": "Chuba Hubbard",
+     "pg": {
+      "rec_pg": 1.0,
+      "rec_ypg": 6.714,
+      "rush_tdpg": 0.714,
+      "rush_ypg": 89.0
+     },
+     "school": "Oklahoma State"
+    },
+    {
+     "best_finish_3": 41,
+     "best_ppg_3": 7.71,
+     "draft_pick": 150,
+     "draft_round": 5,
+     "draft_year": 2021,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036919",
+     "hit_top12": false,
+     "name": "Kenny Gainwell",
+     "pg": {
+      "rec_pg": 3.385,
+      "rec_ypg": 40.923,
+      "rush_tdpg": 0.923,
+      "rush_ypg": 109.538
+     },
+     "school": "Memphis"
+    },
+    {
+     "best_finish_3": 26,
+     "best_ppg_3": 15.0,
+     "draft_pick": 194,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036567",
+     "hit_top12": false,
+     "name": "Elijah Mitchell",
+     "pg": {
+      "rec_pg": 1.556,
+      "rec_ypg": 12.0,
+      "rush_tdpg": 0.778,
+      "rush_ypg": 83.333
+     },
+     "school": "Louisiana"
+    },
+    {
+     "best_finish_3": 111,
+     "best_ppg_3": 1.95,
+     "draft_pick": 198,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036650",
+     "hit_top12": false,
+     "name": "Larry Rountree III",
+     "pg": {
+      "rec_pg": 1.556,
+      "rec_ypg": 10.778,
+      "rush_tdpg": 1.333,
+      "rush_ypg": 92.889
+     },
+     "school": "Missouri"
+    },
+    {
+     "best_finish_3": 81,
+     "best_ppg_3": 5.53,
+     "draft_pick": 202,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 6,
+     "gsis_id": "00-0036857",
+     "hit_top12": false,
+     "name": "Chris Evans",
+     "pg": {
+      "rec_pg": 1.333,
+      "rec_ypg": 13.667,
+      "rush_tdpg": 0.167,
+      "rush_ypg": 12.167
+     },
+     "school": "Michigan"
+    },
+    {
+     "best_finish_3": 78,
+     "best_ppg_3": 4.59,
+     "draft_pick": 211,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 6,
+     "gsis_id": "00-0036654",
+     "hit_top12": false,
+     "name": "Demetric Felton",
+     "pg": {
+      "rec_pg": 3.667,
+      "rec_ypg": 26.5,
+      "rush_tdpg": 0.833,
+      "rush_ypg": 111.333
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 41,
+     "best_ppg_3": 9.38,
+     "draft_pick": 217,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036906",
+     "hit_top12": false,
+     "name": "Khalil Herbert",
+     "pg": {
+      "rec_pg": 1.0,
+      "rec_ypg": 17.9,
+      "rush_tdpg": 0.8,
+      "rush_ypg": 118.3
+     },
+     "school": "Virginia Tech"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 244,
+     "draft_round": 7,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 8,
+     "gsis_id": "00-0036578",
+     "hit_top12": false,
+     "name": "Gerrid Doaks",
+     "pg": {
+      "rec_pg": 1.625,
+      "rec_ypg": 23.625,
+      "rush_tdpg": 0.875,
+      "rush_ypg": 83.875
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 2,
+     "best_ppg_3": 17.09,
+     "draft_pick": 36,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0038120",
+     "hit_top12": true,
+     "name": "Breece Hall",
+     "pg": {
+      "rec_pg": 2.818,
+      "rec_ypg": 24.455,
+      "rush_tdpg": 1.727,
+      "rush_ypg": 129.0
+     },
+     "school": "Iowa State"
+    },
+    {
+     "best_finish_3": 18,
+     "best_ppg_3": 16.47,
+     "draft_pick": 41,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0038134",
+     "hit_top12": false,
+     "name": "Kenneth Walker III",
+     "pg": {
+      "rec_pg": 1.083,
+      "rec_ypg": 8.25,
+      "rush_tdpg": 1.417,
+      "rush_ypg": 132.917
+     },
+     "school": "Michigan State"
+    },
+    {
+     "best_finish_3": 8,
+     "best_ppg_3": 16.67,
+     "draft_pick": 63,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0037248",
+     "hit_top12": true,
+     "name": "James Cook",
+     "pg": {
+      "rec_pg": 1.615,
+      "rec_ypg": 12.077,
+      "rush_tdpg": 0.538,
+      "rush_ypg": 47.615
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 107,
+     "best_ppg_3": 4.22,
+     "draft_pick": 71,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037745",
+     "hit_top12": false,
+     "name": "Velus Jones Jr.",
+     "pg": {
+      "rec_pg": 4.727,
+      "rec_ypg": 65.636,
+      "rush_tdpg": 0.0,
+      "rush_ypg": 1.364
+     },
+     "school": "Tennessee"
+    },
+    {
+     "best_finish_3": 4,
+     "best_ppg_3": 15.76,
+     "draft_pick": 91,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037256",
+     "hit_top12": true,
+     "name": "Rachaad White",
+     "pg": {
+      "rec_pg": 3.273,
+      "rec_ypg": 36.545,
+      "rush_tdpg": 1.364,
+      "rush_ypg": 85.818
+     },
+     "school": "Arizona State"
+    },
+    {
+     "best_finish_3": 116,
+     "best_ppg_3": null,
+     "draft_pick": 93,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037827",
+     "hit_top12": false,
+     "name": "Tyrion Davis-Price",
+     "pg": {
+      "rec_pg": 0.833,
+      "rec_ypg": 5.333,
+      "rush_tdpg": 0.5,
+      "rush_ypg": 85.25
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 21,
+     "best_ppg_3": 13.21,
+     "draft_pick": 98,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037746",
+     "hit_top12": false,
+     "name": "Brian Robinson",
+     "pg": {
+      "rec_pg": 2.583,
+      "rec_ypg": 22.333,
+      "rush_tdpg": 1.167,
+      "rush_ypg": 89.25
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 27,
+     "best_ppg_3": 12.8,
+     "draft_pick": 107,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037258",
+     "hit_top12": false,
+     "name": "Dameon Pierce",
+     "pg": {
+      "rec_pg": 1.417,
+      "rec_ypg": 17.167,
+      "rush_tdpg": 1.0,
+      "rush_ypg": 42.917
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 56,
+     "best_ppg_3": 5.68,
+     "draft_pick": 122,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0038040",
+     "hit_top12": false,
+     "name": "Zamir White",
+     "pg": {
+      "rec_pg": 0.538,
+      "rec_ypg": 5.0,
+      "rush_tdpg": 0.769,
+      "rush_ypg": 55.231
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 91,
+     "best_ppg_3": 2.11,
+     "draft_pick": 123,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0038045",
+     "hit_top12": false,
+     "name": "Isaiah Spiller",
+     "pg": {
+      "rec_pg": 2.083,
+      "rec_ypg": 15.75,
+      "rush_tdpg": 0.5,
+      "rush_ypg": 84.5
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 80,
+     "best_ppg_3": 3.71,
+     "draft_pick": 131,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0037617",
+     "hit_top12": false,
+     "name": "Hassan Haskins",
+     "pg": {
+      "rec_pg": 1.231,
+      "rec_ypg": 8.923,
+      "rush_tdpg": 1.538,
+      "rush_ypg": 98.615
+     },
+     "school": "Michigan"
+    },
+    {
+     "best_finish_3": 29,
+     "best_ppg_3": 9.96,
+     "draft_pick": 151,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037263",
+     "hit_top12": false,
+     "name": "Tyler Allgeier",
+     "pg": {
+      "rec_pg": 2.091,
+      "rec_ypg": 15.0,
+      "rush_tdpg": 1.545,
+      "rush_ypg": 108.727
+     },
+     "school": "BYU"
+    },
+    {
+     "best_finish_3": 113,
+     "best_ppg_3": null,
+     "draft_pick": 154,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037265",
+     "hit_top12": false,
+     "name": "Snoop Conner",
+     "pg": {
+      "rec_pg": 0.917,
+      "rec_ypg": 6.25,
+      "rush_tdpg": 1.083,
+      "rush_ypg": 48.833
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": 16,
+     "best_ppg_3": 12.54,
+     "draft_pick": 156,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037267",
+     "hit_top12": false,
+     "name": "Jerome Ford",
+     "pg": {
+      "rec_pg": 1.5,
+      "rec_ypg": 17.417,
+      "rush_tdpg": 1.583,
+      "rush_ypg": 103.167
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 7,
+     "best_ppg_3": 21.25,
+     "draft_pick": 164,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037840",
+     "hit_top12": true,
+     "name": "Kyren Williams",
+     "pg": {
+      "rec_pg": 3.5,
+      "rec_ypg": 29.917,
+      "rush_tdpg": 1.167,
+      "rush_ypg": 83.333
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 48,
+     "best_ppg_3": 7.77,
+     "draft_pick": 169,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037276",
+     "hit_top12": false,
+     "name": "Ty Chandler",
+     "pg": {
+      "rec_pg": 1.083,
+      "rec_ypg": 17.333,
+      "rush_tdpg": 1.083,
+      "rush_ypg": 88.917
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 87,
+     "best_ppg_3": null,
+     "draft_pick": 183,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037286",
+     "hit_top12": false,
+     "name": "Kevin Harris",
+     "pg": {
+      "rec_pg": 1.091,
+      "rec_ypg": 9.0,
+      "rush_tdpg": 0.273,
+      "rush_ypg": 44.636
+     },
+     "school": "South Carolina"
+    },
+    {
+     "best_finish_3": 105,
+     "best_ppg_3": null,
+     "draft_pick": 196,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037085",
+     "hit_top12": false,
+     "name": "Tyler Badie",
+     "pg": {
+      "rec_pg": 4.5,
+      "rec_ypg": 27.5,
+      "rush_tdpg": 1.167,
+      "rush_ypg": 134.417
+     },
+     "school": "Missouri"
+    },
+    {
+     "best_finish_3": 100,
+     "best_ppg_3": 2.0,
+     "draft_pick": 201,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037299",
+     "hit_top12": false,
+     "name": "Keaontay Ingram",
+     "pg": {
+      "rec_pg": 1.9,
+      "rec_ypg": 13.9,
+      "rush_tdpg": 0.5,
+      "rush_ypg": 88.4
+     },
+     "school": "USC"
+    },
+    {
+     "best_finish_3": 122,
+     "best_ppg_3": 1.17,
+     "draft_pick": 203,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037087",
+     "hit_top12": false,
+     "name": "Trestan Ebner",
+     "pg": {
+      "rec_pg": 2.0,
+      "rec_ypg": 22.833,
+      "rush_tdpg": 0.167,
+      "rush_ypg": 64.917
+     },
+     "school": "Baylor"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 250,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037329",
+     "hit_top12": false,
+     "name": "Brittain Brown",
+     "pg": {
+      "rec_pg": 1.8,
+      "rec_ypg": 13.2,
+      "rush_tdpg": 0.7,
+      "rush_ypg": 61.7
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 15,
+     "best_ppg_3": 15.28,
+     "draft_pick": 251,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037197",
+     "hit_top12": false,
+     "name": "Isiah Pacheco",
+     "pg": {
+      "rec_pg": 1.167,
+      "rec_ypg": 2.917,
+      "rush_tdpg": 0.417,
+      "rush_ypg": 57.917
+     },
+     "school": "Rutgers"
+    },
+    {
+     "best_finish_3": 102,
+     "best_ppg_3": 2.33,
+     "draft_pick": 260,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 7,
+     "gsis_id": "00-0037331",
+     "hit_top12": false,
+     "name": "Zander Horvath",
+     "pg": {
+      "rec_pg": 2.286,
+      "rec_ypg": 12.429,
+      "rush_tdpg": 0.286,
+      "rush_ypg": 38.714
+     },
+     "school": "Purdue"
+    },
+    {
+     "best_finish_3": 2,
+     "best_ppg_3": 21.81,
+     "draft_pick": 8,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038542",
+     "hit_top12": true,
+     "name": "Bijan Robinson",
+     "pg": {
+      "rec_pg": 1.583,
+      "rec_ypg": 26.167,
+      "rush_tdpg": 1.5,
+      "rush_ypg": 131.417
+     },
+     "school": "Texas"
+    },
+    {
+     "best_finish_3": 2,
+     "best_ppg_3": 21.58,
+     "draft_pick": 12,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039139",
+     "hit_top12": true,
+     "name": "Jahmyr Gibbs",
+     "pg": {
+      "rec_pg": 3.636,
+      "rec_ypg": 30.364,
+      "rush_tdpg": 0.636,
+      "rush_ypg": 77.273
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 24,
+     "best_ppg_3": 11.34,
+     "draft_pick": 52,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0039165",
+     "hit_top12": false,
+     "name": "Zach Charbonnet",
+     "pg": {
+      "rec_pg": 3.9,
+      "rec_ypg": 33.6,
+      "rush_tdpg": 1.4,
+      "rush_ypg": 136.8
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 70,
+     "best_ppg_3": 6.19,
+     "draft_pick": 71,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0038551",
+     "hit_top12": false,
+     "name": "Kendre Miller",
+     "pg": {
+      "rec_pg": 1.231,
+      "rec_ypg": 9.231,
+      "rush_tdpg": 1.308,
+      "rush_ypg": 103.615
+     },
+     "school": "TCU"
+    },
+    {
+     "best_finish_3": 34,
+     "best_ppg_3": 9.47,
+     "draft_pick": 81,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0039032",
+     "hit_top12": false,
+     "name": "Tyjae Spears",
+     "pg": {
+      "rec_pg": 1.615,
+      "rec_ypg": 17.769,
+      "rush_tdpg": 1.154,
+      "rush_ypg": 103.769
+     },
+     "school": "Tulane"
+    },
+    {
+     "best_finish_3": 5,
+     "best_ppg_3": 20.18,
+     "draft_pick": 84,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0039040",
+     "hit_top12": true,
+     "name": "De'Von Achane",
+     "pg": {
+      "rec_pg": 3.5,
+      "rec_ypg": 17.1,
+      "rush_tdpg": 0.8,
+      "rush_ypg": 110.2
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 8.6,
+     "draft_pick": 88,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038555",
+     "hit_top12": false,
+     "name": "Tank Bigsby",
+     "pg": {
+      "rec_pg": 2.333,
+      "rec_ypg": 14.0,
+      "rush_tdpg": 0.833,
+      "rush_ypg": 76.417
+     },
+     "school": "Auburn"
+    },
+    {
+     "best_finish_3": 47,
+     "best_ppg_3": 6.81,
+     "draft_pick": 115,
+     "draft_round": 4,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039021",
+     "hit_top12": false,
+     "name": "Roschon Johnson",
+     "pg": {
+      "rec_pg": 1.083,
+      "rec_ypg": 11.25,
+      "rush_tdpg": 0.417,
+      "rush_ypg": 46.333
+     },
+     "school": "Texas"
+    },
+    {
+     "best_finish_3": 93,
+     "best_ppg_3": 3.05,
+     "draft_pick": 143,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038389",
+     "hit_top12": false,
+     "name": "Israel Abanikanda",
+     "pg": {
+      "rec_pg": 1.182,
+      "rec_ypg": 14.636,
+      "rush_tdpg": 1.818,
+      "rush_ypg": 127.909
+     },
+     "school": "Pittsburgh"
+    },
+    {
+     "best_finish_3": 7,
+     "best_ppg_3": 16.62,
+     "draft_pick": 163,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038597",
+     "hit_top12": true,
+     "name": "Chase Brown",
+     "pg": {
+      "rec_pg": 2.167,
+      "rec_ypg": 18.5,
+      "rush_tdpg": 0.833,
+      "rush_ypg": 127.833
+     },
+     "school": "Illinois"
+    },
+    {
+     "best_finish_3": 97,
+     "best_ppg_3": 1.93,
+     "draft_pick": 172,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038396",
+     "hit_top12": false,
+     "name": "Eric Gray",
+     "pg": {
+      "rec_pg": 2.182,
+      "rec_ypg": 15.545,
+      "rush_tdpg": 0.636,
+      "rush_ypg": 111.636
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 114,
+     "best_ppg_3": 1.07,
+     "draft_pick": 176,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038397",
+     "hit_top12": false,
+     "name": "Evan Hull",
+     "pg": {
+      "rec_pg": 4.583,
+      "rec_ypg": 41.917,
+      "rush_tdpg": 0.333,
+      "rush_ypg": 79.417
+     },
+     "school": "Northwestern"
+    },
+    {
+     "best_finish_3": 51,
+     "best_ppg_3": 7.67,
+     "draft_pick": 193,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 8,
+     "gsis_id": "00-0038611",
+     "hit_top12": false,
+     "name": "Chris Rodriguez Jr.",
+     "pg": {
+      "rec_pg": 0.625,
+      "rec_ypg": 5.125,
+      "rush_tdpg": 0.75,
+      "rush_ypg": 112.375
+     },
+     "school": "Kentucky"
+    },
+    {
+     "best_finish_3": 97,
+     "best_ppg_3": 2.5,
+     "draft_pick": 212,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0038622",
+     "hit_top12": false,
+     "name": "Deuce Vaughn",
+     "pg": {
+      "rec_pg": 3.231,
+      "rec_ypg": 29.538,
+      "rush_tdpg": 0.615,
+      "rush_ypg": 111.462
+     },
+     "school": "Kansas State"
+    },
+    {
+     "best_finish_3": 128,
+     "best_ppg_3": null,
+     "draft_pick": 215,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039136",
+     "hit_top12": false,
+     "name": "Zach Evans",
+     "pg": {
+      "rec_pg": 0.727,
+      "rec_ypg": 8.455,
+      "rush_tdpg": 0.727,
+      "rush_ypg": 82.273
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 222,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039046",
+     "hit_top12": false,
+     "name": "DeWayne McBride",
+     "pg": {
+      "rec_pg": 0.182,
+      "rec_ypg": 0.909,
+      "rush_tdpg": 1.364,
+      "rush_ypg": 149.727
+     },
+     "school": "UAB"
+    },
+    {
+     "best_finish_3": 139,
+     "best_ppg_3": null,
+     "draft_pick": 235,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 8,
+     "gsis_id": "00-0038409",
+     "hit_top12": false,
+     "name": "Lew Nichols III",
+     "pg": {
+      "rec_pg": 2.625,
+      "rec_ypg": 16.0,
+      "rush_tdpg": 0.75,
+      "rush_ypg": 77.125
+     },
+     "school": "Central Michigan"
+    },
+    {
+     "best_finish_3": 94,
+     "best_ppg_3": 3.2,
+     "draft_pick": 237,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0038636",
+     "hit_top12": false,
+     "name": "Kenny McIntosh",
+     "pg": {
+      "rec_pg": 2.846,
+      "rec_ypg": 34.538,
+      "rush_tdpg": 0.769,
+      "rush_ypg": 54.538
+     },
+     "school": "Georgia"
+    }
+   ],
+   "sd": {
+    "rec_pg": 1.0468,
+    "rec_ypg": 11.4139,
+    "rush_tdpg": 0.46,
+    "rush_ypg": 35.3408
+   }
+  },
+  "TE": {
+   "features": [
+    [
+     "rec_pg",
+     "Rec/g",
+     "rec"
+    ],
+    [
+     "rec_ypg",
+     "Rec yds/g",
+     "rec_yds"
+    ]
+   ],
+   "mean": {
+    "rec_pg": 3.4953,
+    "rec_ypg": 45.9792
+   },
+   "n": 74,
+   "players": [
+    {
+     "best_finish_3": 9,
+     "best_ppg_3": 9.59,
+     "draft_pick": 29,
+     "draft_round": 1,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 11,
+     "gsis_id": "00-0033885",
+     "hit_top12": true,
+     "name": "David Njoku",
+     "pg": {
+      "rec_pg": 3.455,
+      "rec_ypg": 59.545
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 23,
+     "best_ppg_3": 7.48,
+     "draft_pick": 44,
+     "draft_round": 2,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033895",
+     "hit_top12": false,
+     "name": "Gerald Everett",
+     "pg": {
+      "rec_pg": 4.0,
+      "rec_ypg": 53.083
+     },
+     "school": "South Alabama"
+    },
+    {
+     "best_finish_3": 10,
+     "best_ppg_3": 9.32,
+     "draft_pick": 25,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034830",
+     "hit_top12": true,
+     "name": "Hayden Hurst",
+     "pg": {
+      "rec_pg": 3.333,
+      "rec_ypg": 39.917
+     },
+     "school": "South Carolina"
+    },
+    {
+     "best_finish_3": 7,
+     "best_ppg_3": 10.62,
+     "draft_pick": 42,
+     "draft_round": 2,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034829",
+     "hit_top12": true,
+     "name": "Mike Gesicki",
+     "pg": {
+      "rec_pg": 4.417,
+      "rec_ypg": 42.5
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 5,
+     "best_ppg_3": 13.81,
+     "draft_pick": 86,
+     "draft_round": 3,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 13,
+     "gsis_id": "00-0034753",
+     "hit_top12": true,
+     "name": "Mark Andrews",
+     "pg": {
+      "rec_pg": 4.308,
+      "rec_ypg": 68.846
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 25,
+     "best_ppg_3": 6.44,
+     "draft_pick": 98,
+     "draft_round": 3,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 10,
+     "gsis_id": "00-0034364",
+     "hit_top12": false,
+     "name": "Jordan Akins",
+     "pg": {
+      "rec_pg": 3.0,
+      "rec_ypg": 45.9
+     },
+     "school": "UCF"
+    },
+    {
+     "best_finish_3": 25,
+     "best_ppg_3": 8.13,
+     "draft_pick": 101,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 9,
+     "gsis_id": "00-0034365",
+     "hit_top12": false,
+     "name": "Ian Thomas",
+     "pg": {
+      "rec_pg": 2.556,
+      "rec_ypg": 39.556
+     },
+     "school": "Indiana"
+    },
+    {
+     "best_finish_3": 17,
+     "best_ppg_3": 8.09,
+     "draft_pick": 107,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034766",
+     "hit_top12": false,
+     "name": "Chris Herndon",
+     "pg": {
+      "rec_pg": 3.545,
+      "rec_ypg": 38.727
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 38,
+     "best_ppg_3": 12.32,
+     "draft_pick": 120,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 9,
+     "gsis_id": "00-0034159",
+     "hit_top12": false,
+     "name": "Will Dissly",
+     "pg": {
+      "rec_pg": 2.0,
+      "rec_ypg": 24.778
+     },
+     "school": "Washington"
+    },
+    {
+     "best_finish_3": 11,
+     "best_ppg_3": 9.16,
+     "draft_pick": 137,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 10,
+     "gsis_id": "00-0034383",
+     "hit_top12": true,
+     "name": "Dalton Schultz",
+     "pg": {
+      "rec_pg": 1.9,
+      "rec_ypg": 18.7
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 50,
+     "best_ppg_3": 6.34,
+     "draft_pick": 157,
+     "draft_round": 5,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 7,
+     "gsis_id": "00-0034270",
+     "hit_top12": false,
+     "name": "Tyler Conklin",
+     "pg": {
+      "rec_pg": 4.0,
+      "rec_ypg": 58.0
+     },
+     "school": "Central Michigan"
+    },
+    {
+     "best_finish_3": 62,
+     "best_ppg_3": 3.09,
+     "draft_pick": 250,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 8,
+     "gsis_id": "00-0034439",
+     "hit_top12": false,
+     "name": "Ryan Izzo",
+     "pg": {
+      "rec_pg": 1.625,
+      "rec_ypg": 30.375
+     },
+     "school": "Florida State"
+    },
+    {
+     "best_finish_3": 5,
+     "best_ppg_3": 12.11,
+     "draft_pick": 8,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035229",
+     "hit_top12": true,
+     "name": "T.J. Hockenson",
+     "pg": {
+      "rec_pg": 3.667,
+      "rec_ypg": 53.667
+     },
+     "school": "Iowa"
+    },
+    {
+     "best_finish_3": 8,
+     "best_ppg_3": 10.66,
+     "draft_pick": 20,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035644",
+     "hit_top12": true,
+     "name": "Noah Fant",
+     "pg": {
+      "rec_pg": 3.167,
+      "rec_ypg": 40.833
+     },
+     "school": "Iowa"
+    },
+    {
+     "best_finish_3": 51,
+     "best_ppg_3": 5.84,
+     "draft_pick": 32,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035624",
+     "hit_top12": false,
+     "name": "N'Keal Harry",
+     "pg": {
+      "rec_pg": 6.083,
+      "rec_ypg": 91.0
+     },
+     "school": "Arizona State"
+    },
+    {
+     "best_finish_3": 22,
+     "best_ppg_3": 8.21,
+     "draft_pick": 50,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0034970",
+     "hit_top12": false,
+     "name": "Irv Smith",
+     "pg": {
+      "rec_pg": 2.909,
+      "rec_ypg": 48.818
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 30,
+     "best_ppg_3": 4.93,
+     "draft_pick": 52,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 9,
+     "gsis_id": "00-0035631",
+     "hit_top12": false,
+     "name": "Drew Sample",
+     "pg": {
+      "rec_pg": 2.333,
+      "rec_ypg": 25.444
+     },
+     "school": "Washington"
+    },
+    {
+     "best_finish_3": 80,
+     "best_ppg_3": 1.56,
+     "draft_pick": 69,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035249",
+     "hit_top12": false,
+     "name": "Josh Oliver",
+     "pg": {
+      "rec_pg": 4.667,
+      "rec_ypg": 59.083
+     },
+     "school": "San José State"
+    },
+    {
+     "best_finish_3": 64,
+     "best_ppg_3": 3.67,
+     "draft_pick": 75,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035671",
+     "hit_top12": false,
+     "name": "Jace Sternberger",
+     "pg": {
+      "rec_pg": 3.833,
+      "rec_ypg": 65.75
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 96,
+     "best_ppg_3": null,
+     "draft_pick": 86,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 9,
+     "gsis_id": "00-0035660",
+     "hit_top12": false,
+     "name": "Kahale Warring",
+     "pg": {
+      "rec_pg": 3.444,
+      "rec_ypg": 41.333
+     },
+     "school": "San Diego State"
+    },
+    {
+     "best_finish_3": 11,
+     "best_ppg_3": 10.91,
+     "draft_pick": 96,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 9,
+     "gsis_id": "00-0035689",
+     "hit_top12": true,
+     "name": "Dawson Knox",
+     "pg": {
+      "rec_pg": 1.667,
+      "rec_ypg": 31.556
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": 216,
+     "best_ppg_3": null,
+     "draft_pick": 103,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035529",
+     "hit_top12": false,
+     "name": "Hakeem Butler",
+     "pg": {
+      "rec_pg": 4.091,
+      "rec_ypg": 85.545
+     },
+     "school": "Iowa State"
+    },
+    {
+     "best_finish_3": 95,
+     "best_ppg_3": null,
+     "draft_pick": 121,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 9,
+     "gsis_id": "00-0035259",
+     "hit_top12": false,
+     "name": "Trevon Wesco",
+     "pg": {
+      "rec_pg": 2.556,
+      "rec_ypg": 35.556
+     },
+     "school": "West Virginia"
+    },
+    {
+     "best_finish_3": 25,
+     "best_ppg_3": 7.11,
+     "draft_pick": 137,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 9,
+     "gsis_id": "00-0034981",
+     "hit_top12": false,
+     "name": "Foster Moreau",
+     "pg": {
+      "rec_pg": 2.222,
+      "rec_ypg": 27.778
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 60,
+     "best_ppg_3": 3.57,
+     "draft_pick": 141,
+     "draft_round": 5,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035222",
+     "hit_top12": false,
+     "name": "Zach Gentry",
+     "pg": {
+      "rec_pg": 2.727,
+      "rec_ypg": 43.182
+     },
+     "school": "Michigan"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 10.83,
+     "draft_pick": 176,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 9,
+     "gsis_id": "00-0034988",
+     "hit_top12": false,
+     "name": "Kaden Smith",
+     "pg": {
+      "rec_pg": 5.222,
+      "rec_ypg": 70.556
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 107,
+     "best_ppg_3": null,
+     "draft_pick": 224,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035539",
+     "hit_top12": false,
+     "name": "Isaac Nauta",
+     "pg": {
+      "rec_pg": 2.333,
+      "rec_ypg": 35.25
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 71,
+     "best_ppg_3": 2.77,
+     "draft_pick": 228,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035308",
+     "hit_top12": false,
+     "name": "Tommy Sweeney",
+     "pg": {
+      "rec_pg": 2.909,
+      "rec_ypg": 31.636
+     },
+     "school": "Boston College"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 231,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035309",
+     "hit_top12": false,
+     "name": "Alize Mack",
+     "pg": {
+      "rec_pg": 2.909,
+      "rec_ypg": 29.818
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 254,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0035320",
+     "hit_top12": false,
+     "name": "Caleb Wilson",
+     "pg": {
+      "rec_pg": 5.7,
+      "rec_ypg": 94.6
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 8,
+     "best_ppg_3": 8.66,
+     "draft_pick": 43,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 9,
+     "gsis_id": "00-0036290",
+     "hit_top12": true,
+     "name": "Cole Kmet",
+     "pg": {
+      "rec_pg": 4.333,
+      "rec_ypg": 51.889
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 81,
+     "best_ppg_3": null,
+     "draft_pick": 91,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036194",
+     "hit_top12": false,
+     "name": "Devin Asiasi",
+     "pg": {
+      "rec_pg": 3.818,
+      "rec_ypg": 52.818
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 40,
+     "best_ppg_3": 5.12,
+     "draft_pick": 94,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036332",
+     "hit_top12": false,
+     "name": "Josiah Deguara",
+     "pg": {
+      "rec_pg": 2.917,
+      "rec_ypg": 39.667
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 101,
+     "best_ppg_3": null,
+     "draft_pick": 101,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 8,
+     "gsis_id": "00-0036225",
+     "hit_top12": false,
+     "name": "Dalton Keene",
+     "pg": {
+      "rec_pg": 2.375,
+      "rec_ypg": 28.75
+     },
+     "school": "Virginia Tech"
+    },
+    {
+     "best_finish_3": 38,
+     "best_ppg_3": 5.15,
+     "draft_pick": 115,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036232",
+     "hit_top12": false,
+     "name": "Harrison Bryant",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 77.231
+     },
+     "school": "Florida Atlantic"
+    },
+    {
+     "best_finish_3": 29,
+     "best_ppg_3": 5.85,
+     "draft_pick": 118,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 9,
+     "gsis_id": "00-0036423",
+     "hit_top12": false,
+     "name": "Albert Okwuegbunam",
+     "pg": {
+      "rec_pg": 2.889,
+      "rec_ypg": 34.0
+     },
+     "school": "Missouri"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 4.94,
+     "draft_pick": 133,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036244",
+     "hit_top12": false,
+     "name": "Colby Parkinson",
+     "pg": {
+      "rec_pg": 4.364,
+      "rec_ypg": 53.545
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 83,
+     "best_ppg_3": 2.56,
+     "draft_pick": 136,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036424",
+     "hit_top12": false,
+     "name": "Brycen Hopkins",
+     "pg": {
+      "rec_pg": 5.545,
+      "rec_ypg": 75.455
+     },
+     "school": "Purdue"
+    },
+    {
+     "best_finish_3": 88,
+     "best_ppg_3": null,
+     "draft_pick": 190,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 6,
+     "gsis_id": "00-0036429",
+     "hit_top12": false,
+     "name": "Charlie Woerner",
+     "pg": {
+      "rec_pg": 1.5,
+      "rec_ypg": 13.0
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 94,
+     "best_ppg_3": null,
+     "draft_pick": 206,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 10,
+     "gsis_id": "00-0036250",
+     "hit_top12": false,
+     "name": "Tyler Davis",
+     "pg": {
+      "rec_pg": 1.7,
+      "rec_ypg": 14.8
+     },
+     "school": "Georgia Tech"
+    },
+    {
+     "best_finish_3": 6,
+     "best_ppg_3": 10.39,
+     "draft_pick": 4,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 7,
+     "gsis_id": "00-0036970",
+     "hit_top12": true,
+     "name": "Kyle Pitts",
+     "pg": {
+      "rec_pg": 5.429,
+      "rec_ypg": 94.857
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 114,
+     "best_ppg_3": null,
+     "draft_pick": 81,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0037004",
+     "hit_top12": false,
+     "name": "Hunter Long",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 59.2
+     },
+     "school": "Boston College"
+    },
+    {
+     "best_finish_3": 39,
+     "best_ppg_3": 4.65,
+     "draft_pick": 83,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0037005",
+     "hit_top12": false,
+     "name": "Tommy Tremble",
+     "pg": {
+      "rec_pg": 1.778,
+      "rec_ypg": 18.778
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 33,
+     "best_ppg_3": 4.87,
+     "draft_pick": 127,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036876",
+     "hit_top12": false,
+     "name": "Kylen Granson",
+     "pg": {
+      "rec_pg": 3.5,
+      "rec_ypg": 53.6
+     },
+     "school": "SMU"
+    },
+    {
+     "best_finish_3": 43,
+     "best_ppg_3": 6.97,
+     "draft_pick": 147,
+     "draft_round": 5,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 7,
+     "gsis_id": "00-0036556",
+     "hit_top12": false,
+     "name": "Brevin Jordan",
+     "pg": {
+      "rec_pg": 4.286,
+      "rec_ypg": 68.571
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 35,
+     "best_ppg_3": 4.41,
+     "draft_pick": 162,
+     "draft_round": 5,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 8,
+     "gsis_id": "00-0036637",
+     "hit_top12": false,
+     "name": "Noah Gray",
+     "pg": {
+      "rec_pg": 2.875,
+      "rec_ypg": 27.125
+     },
+     "school": "Duke"
+    },
+    {
+     "best_finish_3": 2,
+     "best_ppg_3": 15.24,
+     "draft_pick": 55,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037744",
+     "hit_top12": true,
+     "name": "Trey McBride",
+     "pg": {
+      "rec_pg": 6.9,
+      "rec_ypg": 88.4
+     },
+     "school": "Colorado State"
+    },
+    {
+     "best_finish_3": 34,
+     "best_ppg_3": 6.18,
+     "draft_pick": 73,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037755",
+     "hit_top12": false,
+     "name": "Jelani Woods",
+     "pg": {
+      "rec_pg": 3.909,
+      "rec_ypg": 53.727
+     },
+     "school": "Virginia"
+    },
+    {
+     "best_finish_3": 29,
+     "best_ppg_3": 8.61,
+     "draft_pick": 80,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037252",
+     "hit_top12": false,
+     "name": "Greg Dulcich",
+     "pg": {
+      "rec_pg": 3.818,
+      "rec_ypg": 65.545
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 62,
+     "best_ppg_3": 3.11,
+     "draft_pick": 101,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 9,
+     "gsis_id": "00-0037805",
+     "hit_top12": false,
+     "name": "Jeremy Ruckert",
+     "pg": {
+      "rec_pg": 2.222,
+      "rec_ypg": 27.667
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 14,
+     "best_ppg_3": 10.04,
+     "draft_pick": 106,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 7,
+     "gsis_id": "00-0038129",
+     "hit_top12": false,
+     "name": "Cade Otton",
+     "pg": {
+      "rec_pg": 2.714,
+      "rec_ypg": 23.429
+     },
+     "school": "Washington"
+    },
+    {
+     "best_finish_3": 33,
+     "best_ppg_3": 6.82,
+     "draft_pick": 112,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 7,
+     "gsis_id": "00-0038115",
+     "hit_top12": false,
+     "name": "Daniel Bellinger",
+     "pg": {
+      "rec_pg": 3.429,
+      "rec_ypg": 29.429
+     },
+     "school": "San Diego State"
+    },
+    {
+     "best_finish_3": 63,
+     "best_ppg_3": 4.04,
+     "draft_pick": 128,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 9,
+     "gsis_id": "00-0038046",
+     "hit_top12": false,
+     "name": "Charlie Kolar",
+     "pg": {
+      "rec_pg": 4.444,
+      "rec_ypg": 53.111
+     },
+     "school": "Iowa State"
+    },
+    {
+     "best_finish_3": 9,
+     "best_ppg_3": 10.42,
+     "draft_pick": 129,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0038041",
+     "hit_top12": true,
+     "name": "Jake Ferguson",
+     "pg": {
+      "rec_pg": 3.455,
+      "rec_ypg": 35.909
+     },
+     "school": "Wisconsin"
+    },
+    {
+     "best_finish_3": 16,
+     "best_ppg_3": 8.25,
+     "draft_pick": 139,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037838",
+     "hit_top12": false,
+     "name": "Isaiah Likely",
+     "pg": {
+      "rec_pg": 4.2,
+      "rec_ypg": 60.5
+     },
+     "school": "Coastal Carolina"
+    },
+    {
+     "best_finish_3": 21,
+     "best_ppg_3": 7.1,
+     "draft_pick": 143,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037809",
+     "hit_top12": false,
+     "name": "Chig Okonkwo",
+     "pg": {
+      "rec_pg": 4.5,
+      "rec_ypg": 36.8
+     },
+     "school": "Maryland"
+    },
+    {
+     "best_finish_3": 73,
+     "best_ppg_3": 3.29,
+     "draft_pick": 149,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037078",
+     "hit_top12": false,
+     "name": "Cole Turner",
+     "pg": {
+      "rec_pg": 5.7,
+      "rec_ypg": 63.5
+     },
+     "school": "Nevada"
+    },
+    {
+     "best_finish_3": 64,
+     "best_ppg_3": 4.33,
+     "draft_pick": 170,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 8,
+     "gsis_id": "00-0037277",
+     "hit_top12": false,
+     "name": "Teagan Quitoriano",
+     "pg": {
+      "rec_pg": 1.625,
+      "rec_ypg": 17.875
+     },
+     "school": "Oregon State"
+    },
+    {
+     "best_finish_3": 41,
+     "best_ppg_3": 4.6,
+     "draft_pick": 198,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037086",
+     "hit_top12": false,
+     "name": "Grant Calcaterra",
+     "pg": {
+      "rec_pg": 3.636,
+      "rec_ypg": 44.909
+     },
+     "school": "SMU"
+    },
+    {
+     "best_finish_3": 105,
+     "best_ppg_3": null,
+     "draft_pick": 213,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 6,
+     "gsis_id": "00-0037306",
+     "hit_top12": false,
+     "name": "John FitzPatrick",
+     "pg": {
+      "rec_pg": 1.0,
+      "rec_ypg": 13.833
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 103,
+     "best_ppg_3": null,
+     "draft_pick": 227,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037317",
+     "hit_top12": false,
+     "name": "Nick Muse",
+     "pg": {
+      "rec_pg": 1.727,
+      "rec_ypg": 19.818
+     },
+     "school": "South Carolina"
+    },
+    {
+     "best_finish_3": 11,
+     "best_ppg_3": 10.51,
+     "draft_pick": 25,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038933",
+     "hit_top12": true,
+     "name": "Dalton Kincaid",
+     "pg": {
+      "rec_pg": 5.333,
+      "rec_ypg": 67.917
+     },
+     "school": "Utah"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 14.08,
+     "draft_pick": 34,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039065",
+     "hit_top12": true,
+     "name": "Sam LaPorta",
+     "pg": {
+      "rec_pg": 4.727,
+      "rec_ypg": 57.727
+     },
+     "school": "Iowa"
+    },
+    {
+     "best_finish_3": 35,
+     "best_ppg_3": 5.95,
+     "draft_pick": 35,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039066",
+     "hit_top12": false,
+     "name": "Michael Mayer",
+     "pg": {
+      "rec_pg": 5.083,
+      "rec_ypg": 57.25
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 43,
+     "best_ppg_3": 5.71,
+     "draft_pick": 58,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0038547",
+     "hit_top12": false,
+     "name": "Luke Schoonmaker",
+     "pg": {
+      "rec_pg": 3.4,
+      "rec_ypg": 38.6
+     },
+     "school": "Michigan"
+    },
+    {
+     "best_finish_3": 23,
+     "best_ppg_3": 9.83,
+     "draft_pick": 61,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038935",
+     "hit_top12": false,
+     "name": "Brenton Strange",
+     "pg": {
+      "rec_pg": 2.333,
+      "rec_ypg": 28.167
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 39,
+     "best_ppg_3": 5.65,
+     "draft_pick": 93,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038558",
+     "hit_top12": false,
+     "name": "Darnell Washington",
+     "pg": {
+      "rec_pg": 2.364,
+      "rec_ypg": 37.909
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 124,
+     "best_ppg_3": 0.0,
+     "draft_pick": 101,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 9,
+     "gsis_id": "00-0038564",
+     "hit_top12": false,
+     "name": "Cameron Latu",
+     "pg": {
+      "rec_pg": 2.444,
+      "rec_ypg": 33.222
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 40,
+     "best_ppg_3": 4.34,
+     "draft_pick": 147,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0038589",
+     "hit_top12": false,
+     "name": "Josh Whyle",
+     "pg": {
+      "rec_pg": 2.9,
+      "rec_ypg": 28.8
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 54,
+     "best_ppg_3": 3.52,
+     "draft_pick": 162,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0038394",
+     "hit_top12": false,
+     "name": "Will Mallory",
+     "pg": {
+      "rec_pg": 4.1,
+      "rec_ypg": 53.8
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 57,
+     "best_ppg_3": 1.8,
+     "draft_pick": 171,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039050",
+     "hit_top12": false,
+     "name": "Payne Durham",
+     "pg": {
+      "rec_pg": 3.833,
+      "rec_ypg": 37.5
+     },
+     "school": "Purdue"
+    },
+    {
+     "best_finish_3": 43,
+     "best_ppg_3": 4.19,
+     "draft_pick": 175,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039074",
+     "hit_top12": false,
+     "name": "Davis Allen",
+     "pg": {
+      "rec_pg": 2.833,
+      "rec_ypg": 30.167
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 45,
+     "best_ppg_3": 4.03,
+     "draft_pick": 197,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039041",
+     "hit_top12": false,
+     "name": "Elijah Higgins",
+     "pg": {
+      "rec_pg": 4.833,
+      "rec_ypg": 58.833
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 115,
+     "best_ppg_3": 0.0,
+     "draft_pick": 247,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0038643",
+     "hit_top12": false,
+     "name": "Brayden Willis",
+     "pg": {
+      "rec_pg": 3.3,
+      "rec_ypg": 43.5
+     },
+     "school": "Oklahoma"
+    }
+   ],
+   "sd": {
+    "rec_pg": 1.2401,
+    "rec_ypg": 19.7793
+   }
+  },
+  "WR": {
+   "features": [
+    [
+     "rec_pg",
+     "Rec/g",
+     "rec"
+    ],
+    [
+     "rec_ypg",
+     "Rec yds/g",
+     "rec_yds"
+    ]
+   ],
+   "mean": {
+    "rec_pg": 5.1426,
+    "rec_ypg": 75.3244
+   },
+   "n": 164,
+   "players": [
+    {
+     "best_finish_3": 154,
+     "best_ppg_3": 1.12,
+     "draft_pick": 206,
+     "draft_round": 6,
+     "draft_year": 2016,
+     "final_season": 2015,
+     "games": 12,
+     "gsis_id": "00-0033114",
+     "hit_top12": false,
+     "name": "Mike Thomas",
+     "pg": {
+      "rec_pg": 5.083,
+      "rec_ypg": 99.667
+     },
+     "school": "Southern Miss"
+    },
+    {
+     "best_finish_3": 8,
+     "best_ppg_3": 18.56,
+     "draft_pick": 62,
+     "draft_round": 2,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033857",
+     "hit_top12": true,
+     "name": "JuJu Smith-Schuster",
+     "pg": {
+      "rec_pg": 5.167,
+      "rec_ypg": 64.833
+     },
+     "school": "USC"
+    },
+    {
+     "best_finish_3": 2,
+     "best_ppg_3": 19.72,
+     "draft_pick": 84,
+     "draft_round": 3,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033921",
+     "hit_top12": true,
+     "name": "Chris Godwin Jr.",
+     "pg": {
+      "rec_pg": 3.917,
+      "rec_ypg": 58.667
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 32,
+     "best_ppg_3": 11.34,
+     "draft_pick": 110,
+     "draft_round": 4,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033839",
+     "hit_top12": false,
+     "name": "Dede Westbrook",
+     "pg": {
+      "rec_pg": 5.833,
+      "rec_ypg": 109.417
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 96,
+     "best_ppg_3": 9.08,
+     "draft_pick": 172,
+     "draft_round": 5,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 11,
+     "gsis_id": "00-0033466",
+     "hit_top12": false,
+     "name": "Isaiah McKenzie",
+     "pg": {
+      "rec_pg": 3.364,
+      "rec_ypg": 44.0
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 110,
+     "best_ppg_3": 6.06,
+     "draft_pick": 237,
+     "draft_round": 7,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 12,
+     "gsis_id": "00-0033471",
+     "hit_top12": false,
+     "name": "Isaiah Ford",
+     "pg": {
+      "rec_pg": 5.917,
+      "rec_ypg": 83.333
+     },
+     "school": "Virginia Tech"
+    },
+    {
+     "best_finish_3": 167,
+     "best_ppg_3": 1.04,
+     "draft_pick": 239,
+     "draft_round": 7,
+     "draft_year": 2017,
+     "final_season": 2016,
+     "games": 11,
+     "gsis_id": "00-0033591",
+     "hit_top12": false,
+     "name": "Noah Brown",
+     "pg": {
+      "rec_pg": 2.273,
+      "rec_ypg": 28.091
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 16,
+     "best_ppg_3": 15.37,
+     "draft_pick": 24,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034827",
+     "hit_top12": false,
+     "name": "DJ Moore",
+     "pg": {
+      "rec_pg": 6.667,
+      "rec_ypg": 86.083
+     },
+     "school": "Maryland"
+    },
+    {
+     "best_finish_3": 5,
+     "best_ppg_3": 18.77,
+     "draft_pick": 26,
+     "draft_round": 1,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034837",
+     "hit_top12": true,
+     "name": "Calvin Ridley",
+     "pg": {
+      "rec_pg": 4.417,
+      "rec_ypg": 64.75
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 19,
+     "best_ppg_3": 13.9,
+     "draft_pick": 40,
+     "draft_round": 2,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034348",
+     "hit_top12": false,
+     "name": "Courtland Sutton",
+     "pg": {
+      "rec_pg": 5.167,
+      "rec_ypg": 84.75
+     },
+     "school": "SMU"
+    },
+    {
+     "best_finish_3": 70,
+     "best_ppg_3": 11.5,
+     "draft_pick": 44,
+     "draft_round": 2,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034860",
+     "hit_top12": false,
+     "name": "Dante Pettis",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 57.083
+     },
+     "school": "Washington"
+    },
+    {
+     "best_finish_3": 38,
+     "best_ppg_3": 12.85,
+     "draft_pick": 47,
+     "draft_round": 2,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034775",
+     "hit_top12": false,
+     "name": "Christian Kirk",
+     "pg": {
+      "rec_pg": 4.833,
+      "rec_ypg": 60.833
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 54,
+     "best_ppg_3": 8.9,
+     "draft_pick": 60,
+     "draft_round": 2,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034676",
+     "hit_top12": false,
+     "name": "James Washington",
+     "pg": {
+      "rec_pg": 5.167,
+      "rec_ypg": 96.75
+     },
+     "school": "Oklahoma State"
+    },
+    {
+     "best_finish_3": 23,
+     "best_ppg_3": 15.19,
+     "draft_pick": 81,
+     "draft_round": 3,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034764",
+     "hit_top12": false,
+     "name": "Michael Gallup",
+     "pg": {
+      "rec_pg": 7.833,
+      "rec_ypg": 112.083
+     },
+     "school": "Colorado State"
+    },
+    {
+     "best_finish_3": 72,
+     "best_ppg_3": 7.93,
+     "draft_pick": 91,
+     "draft_round": 3,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034765",
+     "hit_top12": false,
+     "name": "Tre'Quan Smith",
+     "pg": {
+      "rec_pg": 4.333,
+      "rec_ypg": 88.667
+     },
+     "school": "UCF"
+    },
+    {
+     "best_finish_3": 87,
+     "best_ppg_3": 11.12,
+     "draft_pick": 103,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034366",
+     "hit_top12": false,
+     "name": "Keke Coutee",
+     "pg": {
+      "rec_pg": 6.75,
+      "rec_ypg": 103.0
+     },
+     "school": "Texas Tech"
+    },
+    {
+     "best_finish_3": 55,
+     "best_ppg_3": 8.27,
+     "draft_pick": 105,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2016,
+     "games": 11,
+     "gsis_id": "00-0034772",
+     "hit_top12": false,
+     "name": "Antonio Callaway",
+     "pg": {
+      "rec_pg": 4.0,
+      "rec_ypg": 57.364
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 205,
+     "best_ppg_3": null,
+     "draft_pick": 132,
+     "draft_round": 4,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034267",
+     "hit_top12": false,
+     "name": "Jaleel Scott",
+     "pg": {
+      "rec_pg": 6.545,
+      "rec_ypg": 91.182
+     },
+     "school": "New Mexico State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 162,
+     "draft_round": 5,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 8,
+     "gsis_id": "00-0034271",
+     "hit_top12": false,
+     "name": "Jordan Lasley",
+     "pg": {
+      "rec_pg": 7.625,
+      "rec_ypg": 142.0
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 126,
+     "best_ppg_3": 4.22,
+     "draft_pick": 175,
+     "draft_round": 6,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034273",
+     "hit_top12": false,
+     "name": "Damion Ratley",
+     "pg": {
+      "rec_pg": 2.273,
+      "rec_ypg": 53.909
+     },
+     "school": "Texas A&M"
+    },
+    {
+     "best_finish_3": 145,
+     "best_ppg_3": 1.95,
+     "draft_pick": 185,
+     "draft_round": 6,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 13,
+     "gsis_id": "00-0034406",
+     "hit_top12": false,
+     "name": "Deon Cain",
+     "pg": {
+      "rec_pg": 3.846,
+      "rec_ypg": 44.538
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 135,
+     "best_ppg_3": 3.11,
+     "draft_pick": 187,
+     "draft_round": 6,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034407",
+     "hit_top12": false,
+     "name": "Ray-Ray McCloud",
+     "pg": {
+      "rec_pg": 3.75,
+      "rec_ypg": 39.667
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 113,
+     "best_ppg_3": 4.94,
+     "draft_pick": 207,
+     "draft_round": 6,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034279",
+     "hit_top12": false,
+     "name": "Equanimeous St. Brown",
+     "pg": {
+      "rec_pg": 2.636,
+      "rec_ypg": 33.364
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 118,
+     "best_ppg_3": 5.16,
+     "draft_pick": 208,
+     "draft_round": 6,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 13,
+     "gsis_id": "00-0034418",
+     "hit_top12": false,
+     "name": "Cedrick Wilson Jr.",
+     "pg": {
+      "rec_pg": 5.462,
+      "rec_ypg": 92.231
+     },
+     "school": "Boise State"
+    },
+    {
+     "best_finish_3": 81,
+     "best_ppg_3": 7.48,
+     "draft_pick": 210,
+     "draft_round": 6,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034419",
+     "hit_top12": false,
+     "name": "Braxton Berrios",
+     "pg": {
+      "rec_pg": 3.833,
+      "rec_ypg": 45.583
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 119,
+     "best_ppg_3": 3.87,
+     "draft_pick": 224,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 12,
+     "gsis_id": "00-0034426",
+     "hit_top12": false,
+     "name": "Javon Wims",
+     "pg": {
+      "rec_pg": 3.0,
+      "rec_ypg": 48.083
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 68,
+     "best_ppg_3": 8.46,
+     "draft_pick": 253,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 11,
+     "gsis_id": "00-0034686",
+     "hit_top12": false,
+     "name": "Auden Tate",
+     "pg": {
+      "rec_pg": 2.909,
+      "rec_ypg": 38.273
+     },
+     "school": "Florida State"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 255,
+     "draft_round": 7,
+     "draft_year": 2018,
+     "final_season": 2017,
+     "games": 6,
+     "gsis_id": "00-0034442",
+     "hit_top12": false,
+     "name": "Austin Proehl",
+     "pg": {
+      "rec_pg": 3.333,
+      "rec_ypg": 51.5
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 22,
+     "best_ppg_3": 14.14,
+     "draft_pick": 25,
+     "draft_round": 1,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035662",
+     "hit_top12": false,
+     "name": "Marquise Brown",
+     "pg": {
+      "rec_pg": 5.917,
+      "rec_ypg": 97.25
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 3,
+     "best_ppg_3": 21.18,
+     "draft_pick": 36,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035719",
+     "hit_top12": true,
+     "name": "Deebo Samuel Sr.",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 64.917
+     },
+     "school": "South Carolina"
+    },
+    {
+     "best_finish_3": 12,
+     "best_ppg_3": 17.68,
+     "draft_pick": 51,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035676",
+     "hit_top12": true,
+     "name": "A.J. Brown",
+     "pg": {
+      "rec_pg": 7.0,
+      "rec_ypg": 109.5
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": 48,
+     "best_ppg_3": 8.29,
+     "draft_pick": 56,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035140",
+     "hit_top12": false,
+     "name": "Mecole Hardman",
+     "pg": {
+      "rec_pg": 2.5,
+      "rec_ypg": 36.333
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 134,
+     "best_ppg_3": 4.11,
+     "draft_pick": 57,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035246",
+     "hit_top12": false,
+     "name": "J.J. Arcega-Whiteside",
+     "pg": {
+      "rec_pg": 5.364,
+      "rec_ypg": 86.364
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 124,
+     "best_ppg_3": 5.44,
+     "draft_pick": 59,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035639",
+     "hit_top12": false,
+     "name": "Parris Campbell",
+     "pg": {
+      "rec_pg": 5.923,
+      "rec_ypg": 70.154
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 113,
+     "best_ppg_3": 4.98,
+     "draft_pick": 62,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035527",
+     "hit_top12": false,
+     "name": "Andy Isabella",
+     "pg": {
+      "rec_pg": 8.417,
+      "rec_ypg": 141.583
+     },
+     "school": "Massachusetts"
+    },
+    {
+     "best_finish_3": 7,
+     "best_ppg_3": 17.08,
+     "draft_pick": 64,
+     "draft_round": 2,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 7,
+     "gsis_id": "00-0035640",
+     "hit_top12": true,
+     "name": "DK Metcalf",
+     "pg": {
+      "rec_pg": 3.714,
+      "rec_ypg": 81.286
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": 8,
+     "best_ppg_3": 17.15,
+     "draft_pick": 66,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035216",
+     "hit_top12": true,
+     "name": "Diontae Johnson",
+     "pg": {
+      "rec_pg": 3.583,
+      "rec_ypg": 55.25
+     },
+     "school": "Toledo"
+    },
+    {
+     "best_finish_3": 20,
+     "best_ppg_3": 14.92,
+     "draft_pick": 76,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035659",
+     "hit_top12": false,
+     "name": "Terry McLaurin",
+     "pg": {
+      "rec_pg": 2.818,
+      "rec_ypg": 50.091
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 100,
+     "best_ppg_3": 5.35,
+     "draft_pick": 93,
+     "draft_round": 3,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035703",
+     "hit_top12": false,
+     "name": "Miles Boykin",
+     "pg": {
+      "rec_pg": 4.167,
+      "rec_ypg": 61.583
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 120,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035589",
+     "hit_top12": false,
+     "name": "Gary Jennings",
+     "pg": {
+      "rec_pg": 4.636,
+      "rec_ypg": 70.636
+     },
+     "school": "West Virginia"
+    },
+    {
+     "best_finish_3": 159,
+     "best_ppg_3": null,
+     "draft_pick": 126,
+     "draft_round": 4,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035590",
+     "hit_top12": false,
+     "name": "Riley Ridley",
+     "pg": {
+      "rec_pg": 2.833,
+      "rec_ypg": 35.583
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": 10,
+     "best_ppg_3": 15.24,
+     "draft_pick": 149,
+     "draft_round": 5,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0034983",
+     "hit_top12": true,
+     "name": "Hunter Renfrow",
+     "pg": {
+      "rec_pg": 3.308,
+      "rec_ypg": 36.308
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 37,
+     "best_ppg_3": 12.14,
+     "draft_pick": 171,
+     "draft_round": 5,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0035535",
+     "hit_top12": false,
+     "name": "Darius Slayton",
+     "pg": {
+      "rec_pg": 3.1,
+      "rec_ypg": 45.8
+     },
+     "school": "Auburn"
+    },
+    {
+     "best_finish_3": 116,
+     "best_ppg_3": 4.6,
+     "draft_pick": 174,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035287",
+     "hit_top12": false,
+     "name": "KeeSean Johnson",
+     "pg": {
+      "rec_pg": 7.154,
+      "rec_ypg": 100.538
+     },
+     "school": "Fresno State"
+    },
+    {
+     "best_finish_3": 66,
+     "best_ppg_3": 9.66,
+     "draft_pick": 184,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035592",
+     "hit_top12": false,
+     "name": "Travis Fulgham",
+     "pg": {
+      "rec_pg": 5.455,
+      "rec_ypg": 95.545
+     },
+     "school": "Old Dominion"
+    },
+    {
+     "best_finish_3": 174,
+     "best_ppg_3": null,
+     "draft_pick": 187,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 7,
+     "gsis_id": "00-0035593",
+     "hit_top12": false,
+     "name": "Juwann Winfree",
+     "pg": {
+      "rec_pg": 4.0,
+      "rec_ypg": 46.286
+     },
+     "school": "Colorado"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 203,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035296",
+     "hit_top12": false,
+     "name": "Marcus Green",
+     "pg": {
+      "rec_pg": 4.167,
+      "rec_ypg": 70.917
+     },
+     "school": "UL Monroe"
+    },
+    {
+     "best_finish_3": 92,
+     "best_ppg_3": 5.15,
+     "draft_pick": 206,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035297",
+     "hit_top12": false,
+     "name": "Kelvin Harmon",
+     "pg": {
+      "rec_pg": 6.727,
+      "rec_ypg": 98.727
+     },
+     "school": "NC State"
+    },
+    {
+     "best_finish_3": 73,
+     "best_ppg_3": 7.32,
+     "draft_pick": 208,
+     "draft_round": 6,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035298",
+     "hit_top12": false,
+     "name": "Scott Miller",
+     "pg": {
+      "rec_pg": 6.273,
+      "rec_ypg": 102.727
+     },
+     "school": "Bowling Green"
+    },
+    {
+     "best_finish_3": 206,
+     "best_ppg_3": null,
+     "draft_pick": 236,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 13,
+     "gsis_id": "00-0035597",
+     "hit_top12": false,
+     "name": "John Ursua",
+     "pg": {
+      "rec_pg": 6.769,
+      "rec_ypg": 102.0
+     },
+     "school": "Hawai'i"
+    },
+    {
+     "best_finish_3": 194,
+     "best_ppg_3": null,
+     "draft_pick": 237,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 10,
+     "gsis_id": "00-0035313",
+     "hit_top12": false,
+     "name": "Terry Godwin",
+     "pg": {
+      "rec_pg": 1.7,
+      "rec_ypg": 29.0
+     },
+     "school": "Georgia"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 239,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 12,
+     "gsis_id": "00-0035002",
+     "hit_top12": false,
+     "name": "Dillon Mitchell",
+     "pg": {
+      "rec_pg": 5.75,
+      "rec_ypg": 92.833
+     },
+     "school": "Oregon"
+    },
+    {
+     "best_finish_3": 86,
+     "best_ppg_3": 6.08,
+     "draft_pick": 247,
+     "draft_round": 7,
+     "draft_year": 2019,
+     "final_season": 2018,
+     "games": 11,
+     "gsis_id": "00-0035006",
+     "hit_top12": false,
+     "name": "Bisi Johnson",
+     "pg": {
+      "rec_pg": 4.909,
+      "rec_ypg": 72.909
+     },
+     "school": "Colorado State"
+    },
+    {
+     "best_finish_3": 86,
+     "best_ppg_3": 12.07,
+     "draft_pick": 12,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036357",
+     "hit_top12": false,
+     "name": "Henry Ruggs III",
+     "pg": {
+      "rec_pg": 3.182,
+      "rec_ypg": 53.273
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 22,
+     "best_ppg_3": 13.61,
+     "draft_pick": 15,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036407",
+     "hit_top12": false,
+     "name": "Jerry Jeudy",
+     "pg": {
+      "rec_pg": 5.583,
+      "rec_ypg": 73.25
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 5,
+     "best_ppg_3": 17.74,
+     "draft_pick": 17,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036358",
+     "hit_top12": true,
+     "name": "CeeDee Lamb",
+     "pg": {
+      "rec_pg": 4.333,
+      "rec_ypg": 81.583
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 90,
+     "best_ppg_3": 7.93,
+     "draft_pick": 21,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036387",
+     "hit_top12": false,
+     "name": "Jalen Reagor",
+     "pg": {
+      "rec_pg": 3.583,
+      "rec_ypg": 50.917
+     },
+     "school": "TCU"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 21.69,
+     "draft_pick": 22,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036322",
+     "hit_top12": true,
+     "name": "Justin Jefferson",
+     "pg": {
+      "rec_pg": 6.462,
+      "rec_ypg": 88.615
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 15,
+     "best_ppg_3": 15.38,
+     "draft_pick": 25,
+     "draft_round": 1,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036261",
+     "hit_top12": false,
+     "name": "Brandon Aiyuk",
+     "pg": {
+      "rec_pg": 5.417,
+      "rec_ypg": 99.333
+     },
+     "school": "Arizona State"
+    },
+    {
+     "best_finish_3": 19,
+     "best_ppg_3": 15.78,
+     "draft_pick": 33,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036410",
+     "hit_top12": false,
+     "name": "Tee Higgins",
+     "pg": {
+      "rec_pg": 3.923,
+      "rec_ypg": 80.692
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 17,
+     "best_ppg_3": 14.04,
+     "draft_pick": 34,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036252",
+     "hit_top12": false,
+     "name": "Michael Pittman",
+     "pg": {
+      "rec_pg": 7.667,
+      "rec_ypg": 95.083
+     },
+     "school": "USC"
+    },
+    {
+     "best_finish_3": 46,
+     "best_ppg_3": 11.22,
+     "draft_pick": 42,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036268",
+     "hit_top12": false,
+     "name": "Laviska Shenault Jr.",
+     "pg": {
+      "rec_pg": 4.909,
+      "rec_ypg": 66.091
+     },
+     "school": "Colorado"
+    },
+    {
+     "best_finish_3": 86,
+     "best_ppg_3": 7.51,
+     "draft_pick": 46,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036412",
+     "hit_top12": false,
+     "name": "KJ Hamler",
+     "pg": {
+      "rec_pg": 4.5,
+      "rec_ypg": 71.5
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 23,
+     "best_ppg_3": 13.43,
+     "draft_pick": 49,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036326",
+     "hit_top12": false,
+     "name": "Chase Claypool",
+     "pg": {
+      "rec_pg": 4.833,
+      "rec_ypg": 71.167
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 9.89,
+     "draft_pick": 57,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036415",
+     "hit_top12": false,
+     "name": "Van Jefferson",
+     "pg": {
+      "rec_pg": 3.909,
+      "rec_ypg": 48.0
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 106,
+     "best_ppg_3": 6.74,
+     "draft_pick": 59,
+     "draft_round": 2,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036255",
+     "hit_top12": false,
+     "name": "Denzel Mims",
+     "pg": {
+      "rec_pg": 4.833,
+      "rec_ypg": 73.583
+     },
+     "school": "Baylor"
+    },
+    {
+     "best_finish_3": 114,
+     "best_ppg_3": 5.95,
+     "draft_pick": 80,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036364",
+     "hit_top12": false,
+     "name": "Lynn Bowden",
+     "pg": {
+      "rec_pg": 2.417,
+      "rec_ypg": 28.0
+     },
+     "school": "Kentucky"
+    },
+    {
+     "best_finish_3": 66,
+     "best_ppg_3": 6.82,
+     "draft_pick": 81,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 10,
+     "gsis_id": "00-0036365",
+     "hit_top12": false,
+     "name": "Bryan Edwards",
+     "pg": {
+      "rec_pg": 7.1,
+      "rec_ypg": 81.6
+     },
+     "school": "South Carolina"
+    },
+    {
+     "best_finish_3": 59,
+     "best_ppg_3": 8.29,
+     "draft_pick": 92,
+     "draft_round": 3,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036331",
+     "hit_top12": false,
+     "name": "Devin Duvernay",
+     "pg": {
+      "rec_pg": 8.5,
+      "rec_ypg": 107.0
+     },
+     "school": "Texas"
+    },
+    {
+     "best_finish_3": 35,
+     "best_ppg_3": 11.44,
+     "draft_pick": 128,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036196",
+     "hit_top12": false,
+     "name": "Gabe Davis",
+     "pg": {
+      "rec_pg": 5.667,
+      "rec_ypg": 96.833
+     },
+     "school": "UCF"
+    },
+    {
+     "best_finish_3": 200,
+     "best_ppg_3": null,
+     "draft_pick": 142,
+     "draft_round": 4,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036340",
+     "hit_top12": false,
+     "name": "Antonio Gandy-Golden",
+     "pg": {
+      "rec_pg": 6.167,
+      "rec_ypg": 111.083
+     },
+     "school": "Liberty"
+    },
+    {
+     "best_finish_3": 185,
+     "best_ppg_3": null,
+     "draft_pick": 151,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036377",
+     "hit_top12": false,
+     "name": "Joe Reed",
+     "pg": {
+      "rec_pg": 5.833,
+      "rec_ypg": 52.5
+     },
+     "school": "Virginia"
+    },
+    {
+     "best_finish_3": 108,
+     "best_ppg_3": 5.92,
+     "draft_pick": 165,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 6,
+     "gsis_id": "00-0036254",
+     "hit_top12": false,
+     "name": "Collin Johnson",
+     "pg": {
+      "rec_pg": 5.5,
+      "rec_ypg": 78.333
+     },
+     "school": "Texas"
+    },
+    {
+     "best_finish_3": 102,
+     "best_ppg_3": 6.08,
+     "draft_pick": 166,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036277",
+     "hit_top12": false,
+     "name": "Quintez Cephus",
+     "pg": {
+      "rec_pg": 3.923,
+      "rec_ypg": 61.154
+     },
+     "school": "Wisconsin"
+    },
+    {
+     "best_finish_3": 146,
+     "best_ppg_3": 2.88,
+     "draft_pick": 168,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036398",
+     "hit_top12": false,
+     "name": "John Hightower",
+     "pg": {
+      "rec_pg": 3.615,
+      "rec_ypg": 66.769
+     },
+     "school": "Boise State"
+    },
+    {
+     "best_finish_3": 23,
+     "best_ppg_3": 12.92,
+     "draft_pick": 173,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036309",
+     "hit_top12": false,
+     "name": "Darnell Mooney",
+     "pg": {
+      "rec_pg": 3.667,
+      "rec_ypg": 51.833
+     },
+     "school": "Tulane"
+    },
+    {
+     "best_finish_3": 40,
+     "best_ppg_3": 9.32,
+     "draft_pick": 176,
+     "draft_round": 5,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036345",
+     "hit_top12": false,
+     "name": "K.J. Osborn",
+     "pg": {
+      "rec_pg": 3.75,
+      "rec_ypg": 40.917
+     },
+     "school": "Miami"
+    },
+    {
+     "best_finish_3": 39,
+     "best_ppg_3": 9.83,
+     "draft_pick": 187,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 10,
+     "gsis_id": "00-0036233",
+     "hit_top12": false,
+     "name": "Donovan Peoples-Jones",
+     "pg": {
+      "rec_pg": 3.1,
+      "rec_ypg": 39.1
+     },
+     "school": "Michigan"
+    },
+    {
+     "best_finish_3": 61,
+     "best_ppg_3": 6.82,
+     "draft_pick": 200,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 10,
+     "gsis_id": "00-0036271",
+     "hit_top12": false,
+     "name": "Quez Watkins",
+     "pg": {
+      "rec_pg": 5.5,
+      "rec_ypg": 102.4
+     },
+     "school": "Southern Miss"
+    },
+    {
+     "best_finish_3": 132,
+     "best_ppg_3": 5.17,
+     "draft_pick": 201,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036133",
+     "hit_top12": false,
+     "name": "James Proche",
+     "pg": {
+      "rec_pg": 8.25,
+      "rec_ypg": 92.0
+     },
+     "school": "SMU"
+    },
+    {
+     "best_finish_3": 74,
+     "best_ppg_3": 11.13,
+     "draft_pick": 207,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036165",
+     "hit_top12": false,
+     "name": "Isaiah Hodgins",
+     "pg": {
+      "rec_pg": 7.167,
+      "rec_ypg": 97.583
+     },
+     "school": "Oregon State"
+    },
+    {
+     "best_finish_3": 179,
+     "best_ppg_3": null,
+     "draft_pick": 212,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036228",
+     "hit_top12": false,
+     "name": "Dezmon Patmon",
+     "pg": {
+      "rec_pg": 4.5,
+      "rec_ypg": 61.167
+     },
+     "school": "Washington State"
+    },
+    {
+     "best_finish_3": 83,
+     "best_ppg_3": 5.41,
+     "draft_pick": 214,
+     "draft_round": 6,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 9,
+     "gsis_id": "00-0036247",
+     "hit_top12": false,
+     "name": "Freddie Swain",
+     "pg": {
+      "rec_pg": 3.778,
+      "rec_ypg": 54.0
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 90,
+     "best_ppg_3": 6.32,
+     "draft_pick": 217,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036259",
+     "hit_top12": false,
+     "name": "Jauan Jennings",
+     "pg": {
+      "rec_pg": 4.583,
+      "rec_ypg": 77.0
+     },
+     "school": "Tennessee"
+    },
+    {
+     "best_finish_3": 168,
+     "best_ppg_3": null,
+     "draft_pick": 220,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 13,
+     "gsis_id": "00-0036382",
+     "hit_top12": false,
+     "name": "K.J. Hill",
+     "pg": {
+      "rec_pg": 3.615,
+      "rec_ypg": 39.308
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 173,
+     "best_ppg_3": null,
+     "draft_pick": 252,
+     "draft_round": 7,
+     "draft_year": 2020,
+     "final_season": 2019,
+     "games": 10,
+     "gsis_id": "00-0036439",
+     "hit_top12": false,
+     "name": "Tyrie Cleveland",
+     "pg": {
+      "rec_pg": 2.2,
+      "rec_ypg": 30.0
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 5,
+     "best_ppg_3": 20.2,
+     "draft_pick": 5,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2019,
+     "games": 12,
+     "gsis_id": "00-0036900",
+     "hit_top12": true,
+     "name": "Ja'Marr Chase",
+     "pg": {
+      "rec_pg": 5.583,
+      "rec_ypg": 106.417
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 9,
+     "best_ppg_3": 14.98,
+     "draft_pick": 10,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036912",
+     "hit_top12": true,
+     "name": "DeVonta Smith",
+     "pg": {
+      "rec_pg": 7.7,
+      "rec_ypg": 104.3
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 89,
+     "best_ppg_3": 9.15,
+     "draft_pick": 20,
+     "draft_round": 1,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036913",
+     "hit_top12": false,
+     "name": "Kadarius Toney",
+     "pg": {
+      "rec_pg": 6.3,
+      "rec_ypg": 80.2
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 50,
+     "best_ppg_3": 12.56,
+     "draft_pick": 34,
+     "draft_round": 2,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 8,
+     "gsis_id": "00-0036980",
+     "hit_top12": false,
+     "name": "Elijah Moore",
+     "pg": {
+      "rec_pg": 10.875,
+      "rec_ypg": 149.125
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": 146,
+     "best_ppg_3": 3.54,
+     "draft_pick": 56,
+     "draft_round": 2,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 6,
+     "gsis_id": "00-0036620",
+     "hit_top12": false,
+     "name": "Dee Eskridge",
+     "pg": {
+      "rec_pg": 5.333,
+      "rec_ypg": 123.333
+     },
+     "school": "Western Michigan"
+    },
+    {
+     "best_finish_3": 62,
+     "best_ppg_3": 8.03,
+     "draft_pick": 57,
+     "draft_round": 2,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036849",
+     "hit_top12": false,
+     "name": "Tutu Atwell",
+     "pg": {
+      "rec_pg": 5.111,
+      "rec_ypg": 69.444
+     },
+     "school": "Louisville"
+    },
+    {
+     "best_finish_3": 88,
+     "best_ppg_3": 6.38,
+     "draft_pick": 59,
+     "draft_round": 2,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 7,
+     "gsis_id": "00-0036955",
+     "hit_top12": false,
+     "name": "Terrace Marshall Jr.",
+     "pg": {
+      "rec_pg": 6.286,
+      "rec_ypg": 92.143
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 10.67,
+     "draft_pick": 77,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036988",
+     "hit_top12": false,
+     "name": "Josh Palmer",
+     "pg": {
+      "rec_pg": 3.333,
+      "rec_ypg": 46.667
+     },
+     "school": "Tennessee"
+    },
+    {
+     "best_finish_3": 133,
+     "best_ppg_3": 4.69,
+     "draft_pick": 82,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 11,
+     "gsis_id": "00-0036626",
+     "hit_top12": false,
+     "name": "Dyami Brown",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 99.909
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 122,
+     "best_ppg_3": 4.79,
+     "draft_pick": 85,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036991",
+     "hit_top12": false,
+     "name": "Amari Rodgers",
+     "pg": {
+      "rec_pg": 5.9,
+      "rec_ypg": 82.8
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 12,
+     "best_ppg_3": 17.36,
+     "draft_pick": 89,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2019,
+     "games": 11,
+     "gsis_id": "00-0036554",
+     "hit_top12": true,
+     "name": "Nico Collins",
+     "pg": {
+      "rec_pg": 2.909,
+      "rec_ypg": 60.455
+     },
+     "school": "Michigan"
+    },
+    {
+     "best_finish_3": 137,
+     "best_ppg_3": 3.13,
+     "draft_pick": 91,
+     "draft_round": 3,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036999",
+     "hit_top12": false,
+     "name": "Anthony Schwartz",
+     "pg": {
+      "rec_pg": 5.4,
+      "rec_ypg": 65.2
+     },
+     "school": "Auburn"
+    },
+    {
+     "best_finish_3": 164,
+     "best_ppg_3": null,
+     "draft_pick": 109,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 11,
+     "gsis_id": "00-0036627",
+     "hit_top12": false,
+     "name": "Dez Fitzpatrick",
+     "pg": {
+      "rec_pg": 3.909,
+      "rec_ypg": 75.636
+     },
+     "school": "Louisville"
+    },
+    {
+     "best_finish_3": 175,
+     "best_ppg_3": 1.63,
+     "draft_pick": 129,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036877",
+     "hit_top12": false,
+     "name": "Jaelon Darden",
+     "pg": {
+      "rec_pg": 8.111,
+      "rec_ypg": 131.556
+     },
+     "school": "North Texas"
+    },
+    {
+     "best_finish_3": 179,
+     "best_ppg_3": null,
+     "draft_pick": 131,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 8,
+     "gsis_id": "00-0036630",
+     "hit_top12": false,
+     "name": "Tylan Wallace",
+     "pg": {
+      "rec_pg": 6.25,
+      "rec_ypg": 103.125
+     },
+     "school": "Oklahoma State"
+    },
+    {
+     "best_finish_3": 212,
+     "best_ppg_3": null,
+     "draft_pick": 141,
+     "draft_round": 4,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036918",
+     "hit_top12": false,
+     "name": "Jacob Harris",
+     "pg": {
+      "rec_pg": 2.556,
+      "rec_ypg": 42.222
+     },
+     "school": "UCF"
+    },
+    {
+     "best_finish_3": 138,
+     "best_ppg_3": 4.64,
+     "draft_pick": 157,
+     "draft_round": 5,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 7,
+     "gsis_id": "00-0036635",
+     "hit_top12": false,
+     "name": "Ihmir Smith-Marsette",
+     "pg": {
+      "rec_pg": 3.571,
+      "rec_ypg": 49.286
+     },
+     "school": "Iowa"
+    },
+    {
+     "best_finish_3": null,
+     "best_ppg_3": null,
+     "draft_pick": 181,
+     "draft_round": 5,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036647",
+     "hit_top12": false,
+     "name": "Cornell Powell",
+     "pg": {
+      "rec_pg": 4.0,
+      "rec_ypg": 65.9
+     },
+     "school": "Clemson"
+    },
+    {
+     "best_finish_3": 103,
+     "best_ppg_3": 4.11,
+     "draft_pick": 204,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 9,
+     "gsis_id": "00-0036572",
+     "hit_top12": false,
+     "name": "Shi Smith",
+     "pg": {
+      "rec_pg": 6.333,
+      "rec_ypg": 70.333
+     },
+     "school": "South Carolina"
+    },
+    {
+     "best_finish_3": 209,
+     "best_ppg_3": null,
+     "draft_pick": 209,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 8,
+     "gsis_id": "00-0036858",
+     "hit_top12": false,
+     "name": "Jalen Camp",
+     "pg": {
+      "rec_pg": 3.0,
+      "rec_ypg": 46.375
+     },
+     "school": "Georgia Tech"
+    },
+    {
+     "best_finish_3": 203,
+     "best_ppg_3": null,
+     "draft_pick": 219,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036657",
+     "hit_top12": false,
+     "name": "Seth Williams",
+     "pg": {
+      "rec_pg": 4.2,
+      "rec_ypg": 67.1
+     },
+     "school": "Auburn"
+    },
+    {
+     "best_finish_3": 205,
+     "best_ppg_3": null,
+     "draft_pick": 221,
+     "draft_round": 6,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 11,
+     "gsis_id": "00-0036907",
+     "hit_top12": false,
+     "name": "Dazz Newsome",
+     "pg": {
+      "rec_pg": 4.364,
+      "rec_ypg": 56.0
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 86,
+     "best_ppg_3": 6.02,
+     "draft_pick": 249,
+     "draft_round": 7,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 7,
+     "gsis_id": "00-0036862",
+     "hit_top12": false,
+     "name": "Ben Skowronek",
+     "pg": {
+      "rec_pg": 2.571,
+      "rec_ypg": 33.429
+     },
+     "school": "Notre Dame"
+    },
+    {
+     "best_finish_3": 156,
+     "best_ppg_3": 2.24,
+     "draft_pick": 258,
+     "draft_round": 7,
+     "draft_year": 2021,
+     "final_season": 2020,
+     "games": 10,
+     "gsis_id": "00-0036671",
+     "hit_top12": false,
+     "name": "Dax Milne",
+     "pg": {
+      "rec_pg": 5.3,
+      "rec_ypg": 93.1
+     },
+     "school": "BYU"
+    },
+    {
+     "best_finish_3": 5,
+     "best_ppg_3": 16.52,
+     "draft_pick": 8,
+     "draft_round": 1,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 7,
+     "gsis_id": "00-0037238",
+     "hit_top12": true,
+     "name": "Drake London",
+     "pg": {
+      "rec_pg": 11.857,
+      "rec_ypg": 144.857
+     },
+     "school": "USC"
+    },
+    {
+     "best_finish_3": 10,
+     "best_ppg_3": 14.82,
+     "draft_pick": 10,
+     "draft_round": 1,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037740",
+     "hit_top12": true,
+     "name": "Garrett Wilson",
+     "pg": {
+      "rec_pg": 6.182,
+      "rec_ypg": 88.182
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 16,
+     "best_ppg_3": 14.46,
+     "draft_pick": 11,
+     "draft_round": 1,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037239",
+     "hit_top12": false,
+     "name": "Chris Olave",
+     "pg": {
+      "rec_pg": 5.455,
+      "rec_ypg": 68.545
+     },
+     "school": "Ohio State"
+    },
+    {
+     "best_finish_3": 22,
+     "best_ppg_3": 14.15,
+     "draft_pick": 12,
+     "draft_round": 1,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0037240",
+     "hit_top12": false,
+     "name": "Jameson Williams",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 104.308
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 51,
+     "best_ppg_3": 10.88,
+     "draft_pick": 16,
+     "draft_round": 1,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037741",
+     "hit_top12": false,
+     "name": "Jahan Dotson",
+     "pg": {
+      "rec_pg": 7.583,
+      "rec_ypg": 87.333
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 81,
+     "best_ppg_3": 8.01,
+     "draft_pick": 18,
+     "draft_round": 1,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037742",
+     "hit_top12": false,
+     "name": "Treylon Burks",
+     "pg": {
+      "rec_pg": 5.545,
+      "rec_ypg": 97.182
+     },
+     "school": "Arkansas"
+    },
+    {
+     "best_finish_3": 35,
+     "best_ppg_3": 10.75,
+     "draft_pick": 43,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0038117",
+     "hit_top12": false,
+     "name": "Wan'Dale Robinson",
+     "pg": {
+      "rec_pg": 7.833,
+      "rec_ypg": 97.333
+     },
+     "school": "Kentucky"
+    },
+    {
+     "best_finish_3": 110,
+     "best_ppg_3": 5.54,
+     "draft_pick": 44,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0037614",
+     "hit_top12": false,
+     "name": "John Metchie III",
+     "pg": {
+      "rec_pg": 7.231,
+      "rec_ypg": 83.385
+     },
+     "school": "Alabama"
+    },
+    {
+     "best_finish_3": 98,
+     "best_ppg_3": 5.52,
+     "draft_pick": 50,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0038104",
+     "hit_top12": false,
+     "name": "Tyquan Thornton",
+     "pg": {
+      "rec_pg": 4.667,
+      "rec_ypg": 74.333
+     },
+     "school": "Baylor"
+    },
+    {
+     "best_finish_3": 43,
+     "best_ppg_3": 10.09,
+     "draft_pick": 53,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 13,
+     "gsis_id": "00-0037664",
+     "hit_top12": false,
+     "name": "Alec Pierce",
+     "pg": {
+      "rec_pg": 3.538,
+      "rec_ypg": 61.231
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 107,
+     "best_ppg_3": 4.13,
+     "draft_pick": 54,
+     "draft_round": 2,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0038090",
+     "hit_top12": false,
+     "name": "Skyy Moore",
+     "pg": {
+      "rec_pg": 7.818,
+      "rec_ypg": 103.545
+     },
+     "school": "Western Michigan"
+    },
+    {
+     "best_finish_3": 45,
+     "best_ppg_3": 8.94,
+     "draft_pick": 88,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037666",
+     "hit_top12": false,
+     "name": "Jalen Tolbert",
+     "pg": {
+      "rec_pg": 6.545,
+      "rec_ypg": 120.0
+     },
+     "school": "South Alabama"
+    },
+    {
+     "best_finish_3": 113,
+     "best_ppg_3": 5.41,
+     "draft_pick": 99,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037257",
+     "hit_top12": false,
+     "name": "David Bell",
+     "pg": {
+      "rec_pg": 8.273,
+      "rec_ypg": 115.727
+     },
+     "school": "Purdue"
+    },
+    {
+     "best_finish_3": 204,
+     "best_ppg_3": null,
+     "draft_pick": 105,
+     "draft_round": 3,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037828",
+     "hit_top12": false,
+     "name": "Danny Gray",
+     "pg": {
+      "rec_pg": 5.1,
+      "rec_ypg": 86.5
+     },
+     "school": "SMU"
+    },
+    {
+     "best_finish_3": 196,
+     "best_ppg_3": null,
+     "draft_pick": 125,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0038092",
+     "hit_top12": false,
+     "name": "Erik Ezukanma",
+     "pg": {
+      "rec_pg": 4.273,
+      "rec_ypg": 64.455
+     },
+     "school": "Texas Tech"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 10.26,
+     "draft_pick": 132,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037816",
+     "hit_top12": false,
+     "name": "Romeo Doubs",
+     "pg": {
+      "rec_pg": 7.5,
+      "rec_ypg": 103.7
+     },
+     "school": "Nevada"
+    },
+    {
+     "best_finish_3": 68,
+     "best_ppg_3": 7.11,
+     "draft_pick": 138,
+     "draft_round": 4,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037837",
+     "hit_top12": false,
+     "name": "Calvin Austin III",
+     "pg": {
+      "rec_pg": 5.909,
+      "rec_ypg": 76.727
+     },
+     "school": "Memphis"
+    },
+    {
+     "best_finish_3": 36,
+     "best_ppg_3": 12.17,
+     "draft_pick": 148,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037261",
+     "hit_top12": false,
+     "name": "Khalil Shakir",
+     "pg": {
+      "rec_pg": 6.333,
+      "rec_ypg": 90.25
+     },
+     "school": "Boise State"
+    },
+    {
+     "best_finish_3": 136,
+     "best_ppg_3": 4.14,
+     "draft_pick": 163,
+     "draft_round": 5,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 11,
+     "gsis_id": "00-0037273",
+     "hit_top12": false,
+     "name": "Kyle Philips",
+     "pg": {
+      "rec_pg": 5.273,
+      "rec_ypg": 66.455
+     },
+     "school": "UCLA"
+    },
+    {
+     "best_finish_3": 77,
+     "best_ppg_3": 7.0,
+     "draft_pick": 191,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 7,
+     "gsis_id": "00-0037291",
+     "hit_top12": false,
+     "name": "Jalen Nailor",
+     "pg": {
+      "rec_pg": 4.429,
+      "rec_ypg": 84.429
+     },
+     "school": "Michigan State"
+    },
+    {
+     "best_finish_3": 164,
+     "best_ppg_3": 1.5,
+     "draft_pick": 202,
+     "draft_round": 6,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 8,
+     "gsis_id": "00-0037300",
+     "hit_top12": false,
+     "name": "Mike Woods",
+     "pg": {
+      "rec_pg": 3.375,
+      "rec_ypg": 39.0
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 116,
+     "best_ppg_3": 2.05,
+     "draft_pick": 229,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 10,
+     "gsis_id": "00-0037091",
+     "hit_top12": false,
+     "name": "Bo Melton",
+     "pg": {
+      "rec_pg": 5.4,
+      "rec_ypg": 62.8
+     },
+     "school": "Rutgers"
+    },
+    {
+     "best_finish_3": 148,
+     "best_ppg_3": 2.23,
+     "draft_pick": 258,
+     "draft_round": 7,
+     "draft_year": 2022,
+     "final_season": 2021,
+     "games": 12,
+     "gsis_id": "00-0037098",
+     "hit_top12": false,
+     "name": "Samori Toure",
+     "pg": {
+      "rec_pg": 3.083,
+      "rec_ypg": 63.833
+     },
+     "school": "Nebraska"
+    },
+    {
+     "best_finish_3": 35,
+     "best_ppg_3": 13.17,
+     "draft_pick": 21,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038544",
+     "hit_top12": false,
+     "name": "Quentin Johnston",
+     "pg": {
+      "rec_pg": 4.636,
+      "rec_ypg": 72.091
+     },
+     "school": "TCU"
+    },
+    {
+     "best_finish_3": 7,
+     "best_ppg_3": 14.31,
+     "draft_pick": 22,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039064",
+     "hit_top12": true,
+     "name": "Zay Flowers",
+     "pg": {
+      "rec_pg": 6.333,
+      "rec_ypg": 82.333
+     },
+     "school": "Boston College"
+    },
+    {
+     "best_finish_3": 21,
+     "best_ppg_3": 14.17,
+     "draft_pick": 23,
+     "draft_round": 1,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038994",
+     "hit_top12": false,
+     "name": "Jordan Addison",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 70.091
+     },
+     "school": "USC"
+    },
+    {
+     "best_finish_3": 81,
+     "best_ppg_3": 5.65,
+     "draft_pick": 39,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039062",
+     "hit_top12": false,
+     "name": "Jonathan Mingo",
+     "pg": {
+      "rec_pg": 4.0,
+      "rec_ypg": 68.091
+     },
+     "school": "Ole Miss"
+    },
+    {
+     "best_finish_3": 25,
+     "best_ppg_3": 13.57,
+     "draft_pick": 50,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0039146",
+     "hit_top12": false,
+     "name": "Jayden Reed",
+     "pg": {
+      "rec_pg": 4.909,
+      "rec_ypg": 55.364
+     },
+     "school": "Michigan State"
+    },
+    {
+     "best_finish_3": 27,
+     "best_ppg_3": 18.76,
+     "draft_pick": 55,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039067",
+     "hit_top12": false,
+     "name": "Rashee Rice",
+     "pg": {
+      "rec_pg": 7.25,
+      "rec_ypg": 99.917
+     },
+     "school": "SMU"
+    },
+    {
+     "best_finish_3": 57,
+     "best_ppg_3": 8.09,
+     "draft_pick": 63,
+     "draft_round": 2,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038976",
+     "hit_top12": false,
+     "name": "Marvin Mims Jr.",
+     "pg": {
+      "rec_pg": 4.182,
+      "rec_ypg": 71.909
+     },
+     "school": "Oklahoma"
+    },
+    {
+     "best_finish_3": 39,
+     "best_ppg_3": 16.5,
+     "draft_pick": 69,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038977",
+     "hit_top12": false,
+     "name": "Tank Dell",
+     "pg": {
+      "rec_pg": 8.333,
+      "rec_ypg": 110.75
+     },
+     "school": "Houston"
+    },
+    {
+     "best_finish_3": 100,
+     "best_ppg_3": 4.64,
+     "draft_pick": 73,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038938",
+     "hit_top12": false,
+     "name": "Jalin Hyatt",
+     "pg": {
+      "rec_pg": 5.0,
+      "rec_ypg": 79.583
+     },
+     "school": "Tennessee"
+    },
+    {
+     "best_finish_3": 91,
+     "best_ppg_3": 8.93,
+     "draft_pick": 74,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 6,
+     "gsis_id": "00-0038979",
+     "hit_top12": false,
+     "name": "Cedric Tillman",
+     "pg": {
+      "rec_pg": 6.167,
+      "rec_ypg": 69.667
+     },
+     "school": "Tennessee"
+    },
+    {
+     "best_finish_3": 37,
+     "best_ppg_3": 13.01,
+     "draft_pick": 79,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038997",
+     "hit_top12": false,
+     "name": "Josh Downs",
+     "pg": {
+      "rec_pg": 8.364,
+      "rec_ypg": 90.909
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 10,
+     "best_ppg_3": 12.98,
+     "draft_pick": 94,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 6,
+     "gsis_id": "00-0038559",
+     "hit_top12": true,
+     "name": "Michael Wilson",
+     "pg": {
+      "rec_pg": 4.333,
+      "rec_ypg": 69.667
+     },
+     "school": "Stanford"
+    },
+    {
+     "best_finish_3": 38,
+     "best_ppg_3": 9.51,
+     "draft_pick": 100,
+     "draft_round": 3,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038563",
+     "hit_top12": false,
+     "name": "Tre Tucker",
+     "pg": {
+      "rec_pg": 4.727,
+      "rec_ypg": 61.273
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 119,
+     "best_ppg_3": 3.65,
+     "draft_pick": 125,
+     "draft_round": 4,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038573",
+     "hit_top12": false,
+     "name": "Derius Davis",
+     "pg": {
+      "rec_pg": 2.917,
+      "rec_ypg": 35.333
+     },
+     "school": "TCU"
+    },
+    {
+     "best_finish_3": 159,
+     "best_ppg_3": 0.43,
+     "draft_pick": 131,
+     "draft_round": 4,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0038576",
+     "hit_top12": false,
+     "name": "Charlie Jones",
+     "pg": {
+      "rec_pg": 8.0,
+      "rec_ypg": 98.462
+     },
+     "school": "Purdue"
+    },
+    {
+     "best_finish_3": 131,
+     "best_ppg_3": 2.76,
+     "draft_pick": 133,
+     "draft_round": 4,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0038941",
+     "hit_top12": false,
+     "name": "Tyler Scott",
+     "pg": {
+      "rec_pg": 5.3,
+      "rec_ypg": 87.7
+     },
+     "school": "Cincinnati"
+    },
+    {
+     "best_finish_3": 124,
+     "best_ppg_3": null,
+     "draft_pick": 150,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 9,
+     "gsis_id": "00-0038590",
+     "hit_top12": false,
+     "name": "Justin Shorter",
+     "pg": {
+      "rec_pg": 3.222,
+      "rec_ypg": 64.111
+     },
+     "school": "Florida"
+    },
+    {
+     "best_finish_3": 58,
+     "best_ppg_3": 7.98,
+     "draft_pick": 159,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 8,
+     "gsis_id": "00-0038393",
+     "hit_top12": false,
+     "name": "Dontayvion Wicks",
+     "pg": {
+      "rec_pg": 3.25,
+      "rec_ypg": 47.125
+     },
+     "school": "Virginia"
+    },
+    {
+     "best_finish_3": 1,
+     "best_ppg_3": 23.44,
+     "draft_pick": 177,
+     "draft_round": 5,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 9,
+     "gsis_id": "00-0039075",
+     "hit_top12": true,
+     "name": "Puka Nacua",
+     "pg": {
+      "rec_pg": 5.333,
+      "rec_ypg": 69.444
+     },
+     "school": "BYU"
+    },
+    {
+     "best_finish_3": 27,
+     "best_ppg_3": 11.54,
+     "draft_pick": 185,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 10,
+     "gsis_id": "00-0038606",
+     "hit_top12": false,
+     "name": "Parker Washington",
+     "pg": {
+      "rec_pg": 4.6,
+      "rec_ypg": 61.1
+     },
+     "school": "Penn State"
+    },
+    {
+     "best_finish_3": 51,
+     "best_ppg_3": 8.86,
+     "draft_pick": 187,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038608",
+     "hit_top12": false,
+     "name": "Kayshon Boutte",
+     "pg": {
+      "rec_pg": 4.273,
+      "rec_ypg": 48.455
+     },
+     "school": "LSU"
+    },
+    {
+     "best_finish_3": 72,
+     "best_ppg_3": 5.63,
+     "draft_pick": 191,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0039052",
+     "hit_top12": false,
+     "name": "Trey Palmer",
+     "pg": {
+      "rec_pg": 5.833,
+      "rec_ypg": 88.583
+     },
+     "school": "Nebraska"
+    },
+    {
+     "best_finish_3": 99,
+     "best_ppg_3": 7.58,
+     "draft_pick": 195,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038612",
+     "hit_top12": false,
+     "name": "A.T. Perry",
+     "pg": {
+      "rec_pg": 5.833,
+      "rec_ypg": 81.083
+     },
+     "school": "Wake Forest"
+    },
+    {
+     "best_finish_3": 64,
+     "best_ppg_3": 6.12,
+     "draft_pick": 205,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038618",
+     "hit_top12": false,
+     "name": "Xavier Hutchinson",
+     "pg": {
+      "rec_pg": 9.545,
+      "rec_ypg": 96.182
+     },
+     "school": "Iowa State"
+    },
+    {
+     "best_finish_3": 69,
+     "best_ppg_3": 7.05,
+     "draft_pick": 206,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 8,
+     "gsis_id": "00-0038619",
+     "hit_top12": false,
+     "name": "Andrei Iosivas",
+     "pg": {
+      "rec_pg": 7.375,
+      "rec_ypg": 106.375
+     },
+     "school": "Princeton"
+    },
+    {
+     "best_finish_3": 47,
+     "best_ppg_3": 9.23,
+     "draft_pick": 210,
+     "draft_round": 6,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038621",
+     "hit_top12": false,
+     "name": "DeMario Douglas",
+     "pg": {
+      "rec_pg": 6.0,
+      "rec_ypg": 82.5
+     },
+     "school": "Liberty"
+    },
+    {
+     "best_finish_3": 201,
+     "best_ppg_3": null,
+     "draft_pick": 219,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 9,
+     "gsis_id": "00-0038627",
+     "hit_top12": false,
+     "name": "Antoine Green",
+     "pg": {
+      "rec_pg": 4.556,
+      "rec_ypg": 86.667
+     },
+     "school": "North Carolina"
+    },
+    {
+     "best_finish_3": 200,
+     "best_ppg_3": null,
+     "draft_pick": 228,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 9,
+     "gsis_id": "00-0038632",
+     "hit_top12": false,
+     "name": "Colton Dowell",
+     "pg": {
+      "rec_pg": 6.222,
+      "rec_ypg": 89.111
+     },
+     "school": "UT Martin"
+    },
+    {
+     "best_finish_3": 124,
+     "best_ppg_3": 2.98,
+     "draft_pick": 244,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 12,
+     "gsis_id": "00-0038640",
+     "hit_top12": false,
+     "name": "Jalen Brooks",
+     "pg": {
+      "rec_pg": 2.75,
+      "rec_ypg": 42.0
+     },
+     "school": "South Carolina"
+    },
+    {
+     "best_finish_3": 140,
+     "best_ppg_3": 3.85,
+     "draft_pick": 253,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 13,
+     "gsis_id": "00-0038647",
+     "hit_top12": false,
+     "name": "Ronnie Bell",
+     "pg": {
+      "rec_pg": 4.231,
+      "rec_ypg": 55.769
+     },
+     "school": "Michigan"
+    },
+    {
+     "best_finish_3": 199,
+     "best_ppg_3": null,
+     "draft_pick": 256,
+     "draft_round": 7,
+     "draft_year": 2023,
+     "final_season": 2022,
+     "games": 11,
+     "gsis_id": "00-0038507",
+     "hit_top12": false,
+     "name": "Grant DuBose",
+     "pg": {
+      "rec_pg": 4.727,
+      "rec_ypg": 57.909
+     },
+     "school": "Charlotte"
+    }
+   ],
+   "sd": {
+    "rec_pg": 1.7465,
+    "rec_ypg": 25.4024
+   }
+  }
+ }
+}
