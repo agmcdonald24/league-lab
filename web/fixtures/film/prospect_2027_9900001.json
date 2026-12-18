@@ -1,0 +1,106 @@
+{
+ "available": true,
+ "class_year": 2027,
+ "athlete_id": "9900001",
+ "items": [
+  {
+   "video_id": "_PMMwjYph0I",
+   "kind": "film",
+   "section": "game",
+   "title": "Jeremiah Smith vs Texas, every target (fixture title)",
+   "channel": "DF Cutups",
+   "channel_id": "UCfixtureDFCutups0000000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureDFCutups0000000",
+   "published": "2026-09-02",
+   "length": "7:35",
+   "duration_s": 455,
+   "level": "college",
+   "player": {
+    "gsis_id": null,
+    "class_year": 2027,
+    "athlete_id": "9900001",
+    "name": "Jeremiah Smith",
+    "position": "WR",
+    "team": null,
+    "school": "Ohio State"
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": null,
+   "game_id": null,
+   "game_date": null,
+   "opponent": "Texas",
+   "team": "Ohio State",
+   "scope": "game",
+   "coverage": "every_target",
+   "coverage_words": "Every target, as the uploader describes it",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/_PMMwjYph0I",
+   "watch_url": "https://www.youtube.com/watch?v=_PMMwjYph0I",
+   "markers": [
+    {
+     "start_s": 28,
+     "label": "Third down",
+     "at": "0:28",
+     "game_id": null,
+     "watch_url": "https://www.youtube.com/watch?v=_PMMwjYph0I&t=28s"
+    },
+    {
+     "start_s": 231,
+     "label": "Touchdown",
+     "at": "3:51",
+     "game_id": null,
+     "watch_url": "https://www.youtube.com/watch?v=_PMMwjYph0I&t=231s"
+    },
+    {
+     "start_s": 331,
+     "label": "Deep catch",
+     "at": "5:31",
+     "game_id": null,
+     "watch_url": "https://www.youtube.com/watch?v=_PMMwjYph0I&t=331s"
+    }
+   ]
+  },
+  {
+   "video_id": "MhacadRYgpQ",
+   "kind": "film",
+   "section": "highlights",
+   "title": "Jeremiah Smith 2025 season highlights (fixture title)",
+   "channel": "CFB ON FOX",
+   "channel_id": "UCfixtureCFBonFOX0000000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureCFBonFOX0000000",
+   "published": "2026-01-20",
+   "length": "10:11",
+   "duration_s": 611,
+   "level": "college",
+   "player": {
+    "gsis_id": null,
+    "class_year": 2027,
+    "athlete_id": "9900001",
+    "name": "Jeremiah Smith",
+    "position": "WR",
+    "team": null,
+    "school": "Ohio State"
+   },
+   "season": 2025,
+   "phase": "regular",
+   "week": null,
+   "game_id": null,
+   "game_date": null,
+   "opponent": null,
+   "team": null,
+   "scope": "season",
+   "coverage": "highlights",
+   "coverage_words": "Highlights",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/MhacadRYgpQ",
+   "watch_url": "https://www.youtube.com/watch?v=MhacadRYgpQ",
+   "markers": []
+  }
+ ],
+ "highlights": 1,
+ "game": 1,
+ "words": null
+}

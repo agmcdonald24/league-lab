@@ -45,6 +45,7 @@ export type RouteName =
   | "rookies"
   | "prospects" // ---- DY-7: our prospect board
   | "recap" // ---- DY-2: the season recap
+  | "film" // ---- DY-8b: the Film Room (/film)
   // ---- SEO-1: a server-rendered public page shown in the frame ("/nfl…", "/research…", a rookie ranking per format,
   // any other "/dynasty/…" or "/prospects/…" page the app has no screen for): routes/PublicPage.svelte
   | "public";
@@ -75,6 +76,7 @@ const NAMED: Record<string, RouteName> = {
   "/rookies": "rookies", // ---- DY-5
   "/prospects": "prospects", // ---- DY-7
   "/recap": "recap", // ---- DY-2
+  "/film": "film", // ---- DY-8b
 };
 
 export interface Route {

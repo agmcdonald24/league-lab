@@ -4330,11 +4330,13 @@ export interface FilmMarker {
   start_s: number;
   label: string;
   at: string; // "3:51"
+  game_id?: string | null; // DY-8b: the game a chapter of a multi-game upload shows
+  watch_url?: string | null; // DY-8b: the watch link at this second (&t={s}s)
 }
 export interface FilmItem {
   video_id: string;
   kind: "pin" | "film"; // pin: the board's hand-picked tape, always first
-  section: "highlights" | "game";
+  section: "highlights" | "game" | "season"; // DY-8b: + season (a season reel or cut that is not highlights)
   title: string | null; // the uploader's title (null for a pin the library has not seen)
   channel: string | null;
   channel_url: string | null;
@@ -4350,6 +4352,25 @@ export interface FilmItem {
   embed: boolean; // false: a link to YouTube only, never an iframe
   watch_url: string;
   markers: FilmMarker[];
+  // ---- DY-8b (docs/FILM_ROOM.md: one FilmItem on every surface; additive, so the prospect answer still fits)
+  channel_id?: string | null;
+  duration_s?: number | null;
+  level?: "college" | "nfl";
+  player?: FilmPlayerRef;
+  week?: number | null;
+  game_id?: string | null;
+  game_date?: string | null;
+  team?: string | null; // the player's team at game time (NFL) or school (college)
+  embed_url?: string | null;
+}
+export interface FilmPlayerRef {
+  gsis_id: string | null;
+  class_year: number | null;
+  athlete_id: string | null;
+  name: string;
+  position: string | null;
+  team?: string | null;
+  school?: string | null;
 }
 export interface ProspectFilm {
   available: boolean;
@@ -4364,6 +4385,65 @@ export interface ProspectFilm {
 export const prospectFilmPath = (classYear: number, athleteId: string) =>
   `/api/prospects/${classYear}/${encodeURIComponent(athleteId)}/film`;
 // ---- end DY-8
+
+// ---- DY-8b: the Film Room (GET /api/film) and an NFL player's film (GET /api/player/{gsis}/film); docs/FILM_ROOM.md
+export type FilmLevel = "nfl" | "college";
+export type FilmType = "highlights" | "game" | "season";
+export interface FilmQuery {
+  level: FilmLevel;
+  season?: number | null;
+  week?: number | null;
+  position?: string | null;
+  player?: string | null;
+  q?: string | null;
+  type?: FilmType | null;
+  channel?: string | null;
+  page?: number;
+  per_page?: number;
+}
+export interface FilmList {
+  available: boolean;
+  level: FilmLevel;
+  items: FilmItem[];
+  total: number;
+  page: number;
+  per_page: number;
+  facets: { seasons: number[]; weeks: number[]; positions: string[]; channels: { channel_id: string; channel: string }[] };
+  latest: { season: number; week: number } | null;
+  words: string | null;
+}
+export interface PlayerFilm {
+  available: boolean;
+  gsis_id: string;
+  season: number | null;
+  seasons: number[];
+  items: FilmItem[];
+  games: Record<string, string[]>; // game_id → video ids
+  college: { class_year: number; athlete_id: string; path: string } | null;
+  words: string | null;
+}
+export function filmListPath(f: FilmQuery): string {
+  const qs = new URLSearchParams({ level: f.level });
+  const put = (k: string, v: string | number | null | undefined) => {
+    if (v !== null && v !== undefined && v !== "") qs.set(k, String(v));
+  };
+  put("season", f.season);
+  put("week", f.week);
+  put("position", f.position);
+  put("player", f.player);
+  put("q", f.q?.trim());
+  put("type", f.type);
+  put("channel", f.channel);
+  if (f.page && f.page > 1) put("page", f.page);
+  put("per_page", f.per_page);
+  return `/api/film?${qs.toString()}`;
+}
+export const playerFilmPath = (gsis: string, season?: number | null) =>
+  `/api/player/${encodeURIComponent(gsis)}/film${season ? `?season=${season}` : ""}`;
+export interface GameRow {
+  game_id?: string | null; // DY-8b: the game's key (nflverse game_id), to pair a game with its film
+}
+// ---- end DY-8b
 
 // ---- DY-2 (Iteration 39): the season recap, built on demand from Sleeper — GET /api/recap?league=&team=
 // (api/league_lab_api/recap.py; the rules in src/league_lab/recap.py; docs/DYNASTY.md § 5). Every section carries
