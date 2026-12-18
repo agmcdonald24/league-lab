@@ -232,3 +232,9 @@ def test_the_web_apps_own_screens_carry_their_own_canonical(dist, family, client
     assert 'rel="canonical"' not in client.get("/nope-xyz", headers=CANON).text
     t = client.get("/", headers=CANON).text
     assert '<link rel="canonical" href="https://isuckatfantasy.io/" />' in t
+
+
+def test_home_is_the_same_page_as_root_for_search_engines(dist, family, client):
+    t = client.get("/home", headers=CANON).text
+    assert '<link rel="canonical" href="https://isuckatfantasy.io/" />' in t
+    assert "https://isuckatfantasy.io/home<" not in client.get("/sitemap.xml").text

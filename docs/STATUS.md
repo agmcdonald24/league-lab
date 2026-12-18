@@ -24193,3 +24193,80 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   home's "Who should you start this week?" and top projections (p. 9), research / setup / support / editorial, the
   one-control league + team picker under 768 px, the Waivers sort control (there is no sort in the answer to drive it)
   and the "Compare other drops" link (no screen lists the alternative drops yet).
+
+## SEO-1 — search discoverability and automated publishing (2026-12-18; lead + six agents, cloud sandbox)
+
+Task SEO-1. Plan sections touched: none of MVP1's contracts; a new public layer (`docs/SEO.md`). Branch
+`claude/amazing-heisenberg-u2i9kw`; commits `07e0f77` (core) → `f573d63` (families) → `5f97306` (publication) →
+`acb7b30` (gate, smoke, docs) → `b01d544` (web) → the `/home` canonical and this entry. The owner's steps:
+`docs/OWNER_SETUP.md`.
+
+**The audit, production before the change.** Raw HTML (Googlebot user agent) on every page:
+* 0 `<h1>`, 0 tables, 0 player names.
+* **Every screen without a preview carried `canonical = https://isuckatfantasy.io/`** (`/rookies`, `/prospects`,
+  `/dynasty`, `/player/<id>`, `/trends` …).
+* Unknown paths answered 200.
+* The sitemap had 11 URLs.
+* robots.txt allowed every crawler, training crawlers included.
+* No structured data.
+* Cloudflare answered 200 to every crawler user agent tried.
+* Detail in docs/SEO.md § 1.
+
+**What is built.**
+* **`api/league_lab_api/public/`:** the page model, escaped markup, the registry, and the shell renderer, which puts
+  the page into `#app` and its head between the `ll:seo` markers.
+* **Four families:**
+  * dynasty: 1QB and Superflex rankings with distinct canonicals, draft picks, the rookie class by consensus, 1QB value
+    and Superflex value;
+  * prospects: the board, plus published profiles, gated by eligibility;
+  * NFL: `/player/<gsis>` profiles, `/nfl` hub, season × position leaderboards;
+  * research: hit rates by draft capital, and college production vs draft capital.
+* **Routes:**
+  * host-aware robots.txt (training crawlers disallowed; any host but the real one `Disallow: /`);
+  * the sitemap with content dates, llms.txt, the IndexNow key file;
+  * `/data/*.csv` (ISAF's own data only), `/api/public/page`, `/api/public/status` (with crawler counts);
+  * real 404s; own canonicals on the app's other screens; `/home` → `/`.
+* **Publication:** the nightly records content hashes in schema `publish` on Neon and sends added, changed and retired
+  URLs to IndexNow. It is non-fatal, guarded against mass retirement, and preflighted against the live key file.
+  `scripts/seo_check.py` checks the site.
+* **Web:** the app clears the server's page and opens the canonical paths on its own screens; a public screen frames
+  research and NFL pages.
+
+**Evidence.**
+* **Release gate** (`scripts/gate.sh`, no database): root 783 ran / 0 skipped / 0 failed; api 168 ran / 0 skipped / 0
+  failed, 128 of them new (`test_seo_*`); ruff ok; web lint + type check ok (0 errors, 0 warnings); build ok.
+* **`scripts/seo_check.py --local --strict`** (no database, so no prospect or NFL pages):
+  * 19 sitemap URLs, 19 clean, 0 hard failures, 264 internal links, 0 broken;
+  * the warnings are the existing pages with empty bodies (home, blog, tools).
+* **The rendered pages, read in full** (live DynastyProcess data from GitHub): `/dynasty/rankings/superflex` lists 606
+  players with the top 150 in HTML (69 KB); `/dynasty/rookie-rankings/2026` has 146 rookies;
+  `/dynasty/rookie-rankings/2027` returns 404 (no source carries 2027 yet).
+* **Agents' runs:**
+  * e2e `seo1` 10 passed;
+  * the full fixtures e2e 714 passed / 0 failed / 64 skipped (before the last App change; the affected specs were
+    re-run, all green);
+  * a real-API Playwright check with JavaScript off and on, at phone and desktop sizes, with no horizontal overflow;
+  * the publication pipeline end to end on a throwaway Postgres 16: run 1 added 10, run 2 left 10 unchanged; the app
+    role is refused writes.
+* **Production check:** `seo_check --sample 10 --strict` (before deploy) failed on the soft 404 and the missing key
+  file, both fixed on the branch.
+
+**Not verified here.**
+* Nothing ran against Neon: the prospect and NFL families were tested on fixtures, so their live page counts are
+  unknown until the first nightly.
+* Search Console, Bing and Cloudflare need the owner.
+* `www.isuckatfantasy.io` is not reachable from this sandbox.
+
+**Data partitions touched:** none. Schema `publish` is created by the next nightly.
+
+**Unresolved.**
+* No 2027 rookie ranking exists in any source until FantasyPros flips its rookie page (late January to early February).
+  ISAF's 2027 board has `n_ranked = 0`.
+* FantasyPros's terms are unread (DYNASTY_TERMS); the dynasty pages carry a kill switch.
+* The licence for ISAF's CSV aggregates is not chosen.
+* Blog posts and the home, rankings and tools pages are still head-only (no body before JavaScript).
+
+**Next:**
+* SEO-2: server-render the blog posts (a markdown renderer in the API, matching `web/src/lib/md.ts`).
+* Owner setup steps 1–7.
+* After the first nightly, read `publish.runs` and the step summary.

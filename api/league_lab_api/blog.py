@@ -382,7 +382,7 @@ PAGES: dict[str, tuple[str, str]] = {
     "/dfs": (f"Daily fantasy values · {APP_NAME}",
              "This week's projections in DraftKings and FanDuel scoring, with the context the projection does not hold."),
 }
-SITEMAP_PATHS = ("/home", "/blog", "/players", "/matchups", "/trade-calc", "/dfs")
+SITEMAP_PATHS = ("/blog", "/players", "/matchups", "/trade-calc", "/dfs")   # SEO-1: "/home" canonicalises to "/"
 
 
 def preview(path: str) -> dict[str, Any] | None:
@@ -391,7 +391,8 @@ def preview(path: str) -> dict[str, Any] | None:
     p = "/" + path.strip("/") if path.strip("/") else "/"
     if p in PAGES:
         title, desc = PAGES[p]
-        return {"title": title, "description": desc, "url": ORIGIN + ("/" if p == "/" else p), "image": DEFAULT_IMAGE,
+        # SEO-1: "/home" is the same page as "/" for search engines (its canonical is "/"; only "/" is in the sitemap)
+        return {"title": title, "description": desc, "url": ORIGIN + ("/" if p in ("/", "/home") else p), "image": DEFAULT_IMAGE,
                 "type": "website", "status": 200}
     m = re.fullmatch(r"/blog/([^/]+)", p)
     if m and m.group(1) == "new":                    # ---- IO-3: the editor's address is the web app's, never a post
