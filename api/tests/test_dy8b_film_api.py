@@ -95,6 +95,14 @@ class FilmFake(FakeDB):
             rows = [r for r in rows if r["gsis_id"] == params[0]]
             rows.sort(key=lambda r: (-(r["season"] or 0), -(r["week"] or 0)))
             return pd.DataFrame(rows)
+        if "select distinct on (f.season" in sql:                     # round 3: the player facet
+            nfl = "film.published_nfl" in sql
+            got: dict = {}
+            for r in rows:
+                pid = r["gsis_id"] if nfl else f"{r['class_year']}:{r['athlete_id']}"
+                got.setdefault((r["season"], pid), {"season": r["season"], "id": pid, "name": r["name"],
+                                                    "position": r["position"], "team_or_school": r["team"]})
+            return pd.DataFrame(list(got.values()), columns=["season", "id", "name", "position", "team_or_school"])
         if "group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10" in sql:
             g: dict = {}
             nfl = "film.published_nfl" in sql
@@ -168,7 +176,9 @@ def test_the_nfl_list_speaks_the_contract(client, fake):
     assert d["items"][2]["section"] == "highlights"
     assert d["facets"] == {"seasons": [2026], "weeks": [13, 14], "positions": ["RB", "WR"],     # 2025: a reel, no game
                            "channels": [{"channel_id": CH, "channel": "Film Guy"}], "opponents": ["CHI", "DET"],
-                           "schools": [], "class_years": [], "coverages": ["every_target", "highlights"]}
+                           "schools": [], "class_years": [], "coverages": ["every_target", "highlights"],
+                           "players": [{"id": "00-0031111", "name": "Other Back", "position": "RB", "team_or_school": "CHI"},
+                                       {"id": STAR, "name": "Star Receiver", "position": "WR", "team_or_school": "DET"}]}
     assert g["source_priority"] == 50 and g["playback"] == "untested" and g["angle"] is None and g["tags"] == []
     assert g["group_key"] == f"n:{STAR}:2026:regular:2026_14_DET_CHI"
     assert d["items"][1]["playback"] == "restricted"                   # a checked row that does not embed
@@ -200,14 +210,14 @@ def test_pagination_is_bounded(client, fake):
 def test_one_page_query_and_the_facets_once(client, fake):
     client.get("/api/film")
     n = len(fake.seen)
-    assert n == 3                                             # columns + the level's facets + the page (its total)
+    assert n == 4                                             # columns + facets + the page (its total) + players
     client.get("/api/film?per_page=2")
     assert len(fake.seen) == n + 1                            # the facets are cached per level
     client.get("/api/film?per_page=2")
     assert len(fake.seen) == n + 1                            # the answer is cached
     PR.clear()                                                # the film invalidation hook drops the Film Room too
     client.get("/api/film?per_page=2")
-    assert len(fake.seen) == n + 4
+    assert len(fake.seen) == n + 5
 
 
 def test_the_filters_are_parameterised():
@@ -231,7 +241,7 @@ def test_the_filters_are_parameterised():
 
 def test_filters_reach_the_query(client, fake):
     client.get(f"/api/film?season=2026&week=14&q=Detroit&player={STAR}")
-    sql, params = fake.seen[-1]
+    sql, params = next(x for x in fake.seen if "limit %s offset %s" in x[0])
     assert "f.season = %s and f.week = %s and f.gsis_id = %s" in sql and params == (2026, 14, STAR, "%detroit%", 24, 0)
 
 

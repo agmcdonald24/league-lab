@@ -14,7 +14,9 @@ an upload with no resolved game on its own (``v:``) — a weekly assignment is n
 (≤ ``MAX_SOURCES``) are ordered playable first (embeddable and not ``restricted`` / ``unavailable``), then
 ``source_priority`` (lower leads: Curtain Call Replays is seeded 10), then the newest upload, then the video id;
 ``lead`` is the first. ``videos`` counts the group's distinct uploads (all of them, not only the sources shown).
-Groups are ordered season desc, week desc, then the player's name, then the key (a stable tie-breaker).
+Groups are ordered season desc, week desc, then the player's name, then the key (a stable tie-breaker). The API never
+picks a week itself: ``auto_week=1`` only marks a week the client sent as its automatic default (dropped for a player).
+A non-game group's ``key`` is what the drawer receives as ``vs``.
 
 ``stat_line``: a short position line from ``analytics.fct_player_game`` for the page's NFL game groups (one batched
 query; null when the mart has no row or cannot be read). Football numbers never come from YouTube.
@@ -305,6 +307,7 @@ def groups_build(level: str, page: int, per_page: int, auto: bool = False, scope
         log.info("film: %s groups not available (%s)", level, type(exc).__name__)
         return _unavailable(level, page, per_page)
     facets, latest = FA._facets(frows, norm.get("season"))
+    facets["players"] = FA.players_facet(level, norm.get("season", latest["season"] if latest else None))
     groups = _groups(rows, level)
     if level == "nfl":
         pairs = [(g["player"]["gsis_id"], g["game_id"]) for g in groups

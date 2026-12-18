@@ -294,6 +294,8 @@ def test_college_player_class_and_school_filters(client, pg):
     assert client.get("/api/film/groups?level=college&class_year=2026").json()["total_groups"] == 0
     f = d["facets"]
     assert f["class_years"] == [2027] and "Ohio State" in f["schools"] and f["seasons"] == [2026, 2025]
+    smith = next(p for p in f["players"] if p["id"] == "2027:5079720")      # the latest season unless one is asked
+    assert smith == {"id": "2027:5079720", "name": "Jeremiah Smith", "position": "WR", "team_or_school": "Ohio State"}
 
 
 @needs_pg
@@ -302,10 +304,11 @@ def test_an_automatic_week_widens_for_a_player_and_an_explicit_week_offers_all_w
     assert d["week_was_auto"] is True and d["week_widened"] is True and "week" not in d["filters"]
     assert d["filters"]["season"] == 2026 and d["total_groups"] == 4 and d["empty_hint"] is None
     e = client.get(f"/api/film/groups?season=2026&week=15&player={COOK}").json()
-    assert e["total_groups"] == 0 and e["filters"]["week"] == 15 and e["empty_hint"] == {"all_weeks": True}
+    assert e["total_groups"] == 0 and e["filters"]["week"] == 15 and e["empty_hint"]["all_weeks"] is True
+    assert "week 15" in e["empty_hint"]["words"]
     assert e["week_was_auto"] is False and e["week_widened"] is False
     f = client.get(f"/api/film?season=2026&week=15&player={COOK}").json()          # the flat list says the same
-    assert f["total"] == 0 and f["empty_hint"] == {"all_weeks": True}
+    assert f["total"] == 0 and f["empty_hint"]["all_weeks"] is True
     g = client.get("/api/film/groups?season=2026&week=15&auto_week=1").json()       # no player: the week stays
     assert g["filters"]["week"] == 15 and g["week_widened"] is False
 
@@ -314,6 +317,8 @@ def test_an_automatic_week_widens_for_a_player_and_an_explicit_week_offers_all_w
 def test_the_2027_season_option_is_gone(client, pg):
     d = client.get("/api/film/groups").json()
     assert d["facets"]["seasons"] == [2026] and d["latest"] == {"season": 2026, "week": 15}
+    assert {p["id"] for p in d["facets"]["players"]} == {PURDY, COOK, STAR, OTHER_QB}       # 2026's players
+    assert d["filters"] == {} and {g["week"] for g in d["groups"]} >= {15, 14, 12, 10}   # no week picked by the API
     assert 18 not in d["facets"]["weeks"]
     assert client.get("/api/film").json()["facets"]["seasons"] == [2026]
     # the rows stay readable (nothing hidden), only the option is not invented
