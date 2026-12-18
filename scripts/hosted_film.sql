@@ -1,29 +1,41 @@
--- League Lab film library (Iteration 39, DY-8; docs/HOSTING.md § "The film library"). Plain SQL, idempotent.
+-- League Lab film library (Iteration 39, DY-8; DY-8b the NFL film; docs/HOSTING.md § "The film library",
+-- docs/FILM_ROOM.md the contract). Plain SQL, idempotent and additive: every replay adds what is missing and changes
+-- nothing an editor wrote.
 --
 -- YouTube uploads the nightly found on a short list of channels and playlists, matched to a short list of players, and
--- the editor's decision on each: approved film plays on the prospect's sheet, nothing else does. The first slice is
--- college only (prospects.board's key); the NFL key (gsis_id) has its column and its unique index so the NFL cards can
--- follow without a migration, but nothing publishes it yet.
+-- the editor's decision on each: approved film plays on the prospect's sheet and the NFL player cards, nothing else does.
 --
 --   film.source       one channel or playlist the editor approved (ref as typed: '@handle', a UC… channel id, a PL…
---                     playlist id); the scan's resolved ids, its last successful window and its backfill resume state.
---   film.target       the short list of prospects the scan proposes uploads for (plus aliases); the top 50 of our_rank
---                     join it automatically once ranks exist.
+--                     playlist id); the scan's resolved ids, its last successful window, a capped window's resumable
+--                     cursor and its backfill resume state. `enabled = false` stops scanning it (nothing is hidden).
+--   film.video_source every source an upload was found on (the uploader is always video_cache.channel_id, from
+--                     videos.list, never the playlist's owner).
+--   film.target       the college prospects the scan proposes uploads for (plus aliases); the top 50 of our_rank and the
+--                     latest 1QB and Superflex consensus top 50s join it automatically.
+--   film.nfl_target   the keyed NFL watch list (gsis_id); the current season's QB/RB/WR/TE join it automatically.
+--   film.nfl_player   a private copy of NFL identity (name, position, team) the scan writes from `analytics`, so no
+--                     film view depends on the nightly-rebuilt analytics schema.
 --   film.video_cache  one YouTube id: the API fields we need, when they were checked, when they expire (30 days).
 --                     Refreshed by the scan apart from any decision; an expired row is deleted with its pending
 --                     proposals (YouTube's developer policies: refresh or delete within 30 days).
 --   film.review       one possible link between an upload and a player: the scan proposes, the editor decides.
---                     Decisions survive every rescan; the unique indexes keep a rescan from proposing a link twice.
---   film.marker       optional jump points inside an approved video (start seconds, a label).
+--                     Decisions survive every rescan; the unique indexes on the immutable proposal keep a rescan from
+--                     proposing a link twice, even after the editor corrected the identity.
+--   film.marker       optional jump points inside an approved video (start seconds, a label, the game).
 --   film.pin_check    the board's hand-picked highlight_url checked against YouTube (private: a broken pin is flagged
 --                     here, the board's value is never touched).
+--   film.suppress     the removal path: a video or a whole channel hidden from every public view at once.
 --
--- Review in DataGrip: open film.inbox, set `decision` to approved or rejected (the inbox is an updatable view: its
--- editable columns write through to film.review). Approving with season, scope or coverage left empty takes the
--- uploader's wording (the hint_ columns, shown beside it); coverage_verified stays false until the editor watched it.
+-- Review in DataGrip: open film.inbox (filter on `state`: pending, ambiguous, broken, blocked, reviewed), set `decision`
+-- to approved or rejected (the inbox is an updatable view: its editable columns write through to film.review). Approving
+-- with season, scope or coverage left empty takes the uploader's wording (the hint_ columns, shown beside it); an NFL
+-- approval with week / game left empty takes the scan's resolved game (hint_game_id, only ever set when exactly one
+-- played game fits). coverage_verified stays false until the editor watched it, and goes back to false when the editor
+-- changes the coverage or the identity. `hidden` / `channel_hidden` write film.suppress.
 --
 -- The schema `film` is NOT one the sync replaces (scripts/sync_to_hosted.sh drops and restores analytics,
--- analytics_seeds and ops only). The read-only app role gets SELECT on film.published_prospect and nothing else.
+-- analytics_seeds and ops only), and no film view reads `analytics`. The read-only app role gets SELECT on
+-- film.published_prospect, film.published_nfl and film.published_pin and nothing else (re-asserted on every replay).
 --
 -- Run it as the database owner:
 --   hosted:  the sync does it every night after scripts/hosted_prospects.sql (it reads prospects.board)
@@ -51,6 +63,10 @@ create table if not exists film.source (
   constraint source_ref   check (ref ~ '^(@[A-Za-z0-9._-]{3,30}|UC[A-Za-z0-9_-]{22}|(PL|UU|FL|OL)[A-Za-z0-9_-]{10,64})$'),
   constraint source_video check (verified_video is null or verified_video ~ '^[A-Za-z0-9_-]{11}$')
 );
+-- DY-8b: a nightly window that ran out of pages keeps its place (the incremental scan's cursor, apart from a backfill's)
+alter table film.source add column if not exists cursor_token   text;          -- the next page of the capped window
+alter table film.source add column if not exists cursor_since   timestamptz;   -- the window's fixed lower bound
+alter table film.source add column if not exists cursor_started timestamptz;   -- the window's fixed upper bound (its run's start)
 
 create table if not exists film.target (
   class_year  int not null,
@@ -60,9 +76,27 @@ create table if not exists film.target (
   primary key (class_year, athlete_id)
 );
 
+-- DY-8b: the NFL watch list, keyed (never a name)
+create table if not exists film.nfl_target (
+  gsis_id   text primary key,
+  aliases   text[] not null default '{}',
+  added_at  timestamptz not null default now(),
+  constraint nfl_target_gsis check (gsis_id ~ '^00-[0-9]{7}$')
+);
+
+-- DY-8b: identity copied from analytics by the scan (no film view may read the nightly-rebuilt analytics schema)
+create table if not exists film.nfl_player (
+  gsis_id     text primary key,
+  name        text not null,
+  position    text,
+  team        text,                              -- the latest team (a review carries the team at game time)
+  updated_at  timestamptz not null default now(),
+  constraint nfl_player_gsis check (gsis_id ~ '^00-[0-9]{7}$')
+);
+
 create table if not exists film.video_cache (
   video_id         text primary key,
-  source_id        bigint references film.source (source_id) on delete set null,
+  source_id        bigint references film.source (source_id) on delete set null,   -- the first source it was found on
   channel_id       text,
   channel_title    text,
   title            text,
@@ -82,6 +116,30 @@ create table if not exists film.video_cache (
 );
 create index if not exists video_cache_expiry on film.video_cache (expires_at);
 
+-- DY-8b: every source an upload was found on (a curated playlist never stands in for the uploader)
+create table if not exists film.video_source (
+  video_id       text not null,
+  source_id      bigint not null references film.source (source_id) on delete cascade,
+  first_seen_at  timestamptz not null default now(),
+  primary key (video_id, source_id),
+  constraint video_source_id check (video_id ~ '^[A-Za-z0-9_-]{11}$')
+);
+
+-- DY-8b: the removal path (a hidden video or channel leaves every public view at once; film.source.enabled is the
+-- separate stop-scanning switch)
+create table if not exists film.suppress (
+  kind        text not null,
+  ref         text not null,                     -- the video id, or the UC… channel id
+  reason      text,
+  created_at  timestamptz not null default now(),
+  reviewer    text,
+  primary key (kind, ref),
+  constraint suppress_kind check (kind in ('video', 'channel')),
+  constraint suppress_ref  check ((kind = 'video' and ref ~ '^[A-Za-z0-9_-]{11}$')
+                               or (kind = 'channel' and ref ~ '^UC[A-Za-z0-9_-]{22}$')),
+  constraint suppress_reason check (reason is null or length(reason) <= 500)
+);
+
 create table if not exists film.review (
   review_id           bigserial primary key,
   video_id            text not null,             -- no foreign key: a decision outlives a cache row's refresh
@@ -96,7 +154,7 @@ create table if not exists film.review (
   -- the link (the editor may correct the identity)
   class_year          int,
   athlete_id          text,
-  gsis_id             text,                      -- the NFL key (a later slice publishes it)
+  gsis_id             text,                      -- the NFL key
   season              int,                       -- the season the footage is from (not the class, not the upload)
   phase               text,                      -- regular | post | pre
   game_id             text,
@@ -116,27 +174,73 @@ create table if not exists film.review (
   constraint review_gsis      check (gsis_id is null or gsis_id ~ '^00-[0-9]{7}$'),
   constraint review_decision  check (decision in ('pending', 'approved', 'rejected')),
   constraint review_scope     check (scope is null or scope in ('game', 'season', 'multi_game')),
-  constraint review_coverage  check (coverage is null or coverage in
-                                  ('highlights', 'every_target', 'every_catch', 'every_carry', 'every_touch', 'every_dropback', 'other')),
   constraint review_hint_scope    check (hint_scope is null or hint_scope in ('game', 'season', 'multi_game')),
-  constraint review_hint_coverage check (hint_coverage is null or hint_coverage in
-                                  ('highlights', 'every_target', 'every_catch', 'every_carry', 'every_touch', 'every_dropback', 'other')),
   constraint review_phase     check (phase is null or phase in ('regular', 'post', 'pre')),
   constraint review_season    check (season is null or season between 2000 and 2100),
   constraint review_priority  check (featured_priority is null or featured_priority >= 1),
   constraint review_reason    check (reason is null or length(reason) <= 500),
   constraint review_approved  check (decision <> 'approved' or (season is not null and scope is not null and coverage is not null))
 );
+-- DY-8b: the NFL proposal (immutable, like proposed_athlete_id), the game the footage is from, and the scan's
+-- game hints (the uploader's week resolved against the schedule: hint_game_id only when exactly one played game fits)
+alter table film.review add column if not exists proposed_gsis_id text;
+alter table film.review add column if not exists week           int;
+alter table film.review add column if not exists team           text;      -- the player's team at game time
+alter table film.review add column if not exists game_date      date;
+alter table film.review add column if not exists hint_week      int;
+alter table film.review add column if not exists hint_game_id   text;
+alter table film.review add column if not exists hint_team      text;
+alter table film.review add column if not exists hint_opponent  text;
+alter table film.review add column if not exists hint_phase     text;
+alter table film.review add column if not exists hint_game_date date;
+
+-- the coverage words (DY-8b: "every snap" and "every pass attempt" are not "every dropback")
+alter table film.review drop constraint if exists review_coverage;
+alter table film.review add constraint review_coverage check (coverage is null or coverage in
+  ('highlights', 'every_target', 'every_catch', 'every_carry', 'every_touch', 'every_dropback', 'dropbacks_and_runs',
+   'every_pass', 'passes_and_runs', 'every_snap', 'other'));
+alter table film.review drop constraint if exists review_hint_coverage;
+alter table film.review add constraint review_hint_coverage check (hint_coverage is null or hint_coverage in
+  ('highlights', 'every_target', 'every_catch', 'every_carry', 'every_touch', 'every_dropback', 'dropbacks_and_runs',
+   'every_pass', 'passes_and_runs', 'every_snap', 'other'));
+alter table film.review drop constraint if exists review_proposed_gsis;
+alter table film.review add constraint review_proposed_gsis check (proposed_gsis_id is null or proposed_gsis_id ~ '^00-[0-9]{7}$');
+alter table film.review drop constraint if exists review_week;
+alter table film.review add constraint review_week check ((week is null or week between 1 and 23)
+                                                     and (hint_week is null or hint_week between 1 and 23));
+alter table film.review drop constraint if exists review_hint_phase;
+alter table film.review add constraint review_hint_phase check (hint_phase is null or hint_phase in ('regular', 'post', 'pre'));
+-- an approved NFL game row names its game
+alter table film.review drop constraint if exists review_nfl_game;
+alter table film.review add constraint review_nfl_game check (decision <> 'approved' or gsis_id is null
+                                                          or scope is distinct from 'game'
+                                                          or (game_id is not null and season is not null and week is not null));
+
 create unique index if not exists review_proposed on film.review (video_id, proposed_class_year, proposed_athlete_id)
   where proposed_athlete_id is not null;
+create unique index if not exists review_proposed_nfl on film.review (video_id, proposed_gsis_id)
+  where proposed_gsis_id is not null;
 create unique index if not exists review_college on film.review (video_id, class_year, athlete_id) where athlete_id is not null;
 create unique index if not exists review_nfl on film.review (video_id, gsis_id) where gsis_id is not null;
 create index if not exists review_player on film.review (class_year, athlete_id) where decision = 'approved';
+create index if not exists review_nfl_player on film.review (gsis_id, season) where decision = 'approved';
 
--- reviewed_at and reviewer move when the decision does (DataGrip's edit is enough)
+-- reviewed_at and reviewer move when the editor's decision or link does (DataGrip's edit is enough); the proposal
+-- itself never changes
 create or replace function film.review_touch() returns trigger language plpgsql as $$
 begin
-  if new.decision is distinct from old.decision then
+  if new.video_id is distinct from old.video_id
+     or new.proposed_class_year is distinct from old.proposed_class_year
+     or new.proposed_athlete_id is distinct from old.proposed_athlete_id
+     or new.proposed_gsis_id is distinct from old.proposed_gsis_id then
+    raise exception 'film.review %: the proposal (video_id, proposed_*) never changes; correct class_year / athlete_id / gsis_id instead', old.review_id;
+  end if;
+  if new.decision is distinct from old.decision
+     or new.class_year is distinct from old.class_year or new.athlete_id is distinct from old.athlete_id
+     or new.gsis_id is distinct from old.gsis_id or new.season is distinct from old.season
+     or new.scope is distinct from old.scope or new.coverage is distinct from old.coverage
+     or new.coverage_verified is distinct from old.coverage_verified or new.game_id is distinct from old.game_id
+     or new.week is distinct from old.week or new.featured_priority is distinct from old.featured_priority then
     new.reviewed_at := now();
     if new.reviewer is not distinct from old.reviewer then
       new.reviewer := current_user;
@@ -166,52 +270,136 @@ create table if not exists film.pin_check (
   checked_at  timestamptz not null default now(),
   primary key (class_year, athlete_id)
 );
+-- DY-8b: the board value the check read (a pin edited since is not published until the next check)
+alter table film.pin_check add column if not exists highlight_url text;
 
--- ---- the editor's screen: what waits, with the player and the upload side by side --------------------------------------
+-- ---- what may be shown at all: cached, current, public, processed, not region-blocked here, not suppressed ----------
+-- (private: the published views below read it as the owner)
+create or replace view film.playable_video as
+select v.video_id, v.channel_id, v.channel_title, v.title, v.published_at, v.duration_s,
+       coalesce(v.embeddable, false) as embed
+  from film.video_cache v
+ where v.available
+   and v.privacy = 'public'                                         -- unlisted is omitted by default
+   and coalesce(v.upload_status, 'processed') = 'processed'
+   and v.expires_at > now()
+   and not coalesce('US' = any (v.region_blocked), false)
+   and (coalesce(cardinality(v.region_allowed), 0) = 0 or 'US' = any (v.region_allowed))
+   and not exists (select 1 from film.suppress s where s.kind = 'video' and s.ref = v.video_id)
+   and not exists (select 1 from film.suppress s where s.kind = 'channel' and s.ref = v.channel_id);
+
+-- ---- the editor's screen: every link, with the player and the upload side by side ------------------------------------
 create or replace view film.inbox as
 select r.review_id,
        r.decision, r.season, r.scope, r.coverage, r.coverage_verified, r.opponent, r.phase, r.game_id,
        r.featured_priority, r.reason, r.class_year, r.athlete_id,
-       b.name as player, b.position, b.school, b.season as board_season, b.our_rank, b.hidden as player_hidden,
+       coalesce(b.name, np.name) as player, coalesce(b.position, np.position) as position, b.school,
+       b.season as board_season, b.our_rank, b.hidden as player_hidden,
        v.title, v.channel_title, v.published_at::date as uploaded,
        case when v.duration_s is null then null
             else (v.duration_s / 60)::text || ':' || lpad((v.duration_s % 60)::text, 2, '0') end as length,
        'https://www.youtube.com/watch?v=' || r.video_id as watch,
        r.hint_season, r.hint_scope, r.hint_coverage, r.matched_on,
-       case when v.video_id is null then 'not checked'
+       case when sv.ref is not null or sc.ref is not null then 'hidden'
+            when v.video_id is null then 'not checked'
             when not v.available then 'unavailable'
+            when v.expires_at <= now() then 'expired'
             when v.privacy = 'unlisted' then 'link only'
+            when coalesce('US' = any (v.region_blocked), false)
+              or (coalesce(cardinality(v.region_allowed), 0) > 0 and not 'US' = any (v.region_allowed)) then 'region blocked'
             when v.embeddable is false then 'no embed'
             else 'ok' end as playback,
        left(v.description, 400) as description,
-       r.video_id, r.proposed_at
+       r.video_id, r.proposed_at,
+       -- DY-8b (appended: the columns above keep their order)
+       case when sv.ref is not null or sc.ref is not null then 'blocked'
+            when r.decision = 'approved' and (pv.video_id is null
+                                              or (r.gsis_id is not null and np.gsis_id is null)) then 'broken'
+            when r.decision = 'pending' and (r.matched_on like '%same name%'
+                                             or (r.gsis_id is not null and r.hint_week is not null and r.hint_game_id is null))
+                 then 'ambiguous'
+            when r.decision = 'pending' then 'pending'
+            else 'reviewed' end as state,
+       case when r.gsis_id is not null then 'nfl' else 'college' end as level,
+       r.gsis_id, np.team as nfl_team,
+       r.week, r.team, r.game_date,
+       r.hint_week, r.hint_game_id, r.hint_team, r.hint_opponent, r.hint_phase, r.hint_game_date,
+       r.proposed_class_year, r.proposed_athlete_id, r.proposed_gsis_id,
+       v.channel_id,
+       'https://www.youtube.com/channel/' || v.channel_id as channel,
+       (sv.ref is not null) as hidden,
+       (sc.ref is not null) as channel_hidden,
+       r.reviewer, r.reviewed_at
   from film.review r
   left join film.video_cache v on v.video_id = r.video_id
+  left join film.playable_video pv on pv.video_id = r.video_id
   left join prospects.board b on b.class_year = r.class_year and b.athlete_id = r.athlete_id
- where r.decision = 'pending'
-    or (r.decision = 'approved' and (v.video_id is null or not v.available))   -- approved but broken: look again
- order by b.our_rank nulls last, b.seed_rank, v.published_at desc, r.review_id;
+  left join film.nfl_player np on np.gsis_id = r.gsis_id
+  left join film.suppress sv on sv.kind = 'video' and sv.ref = r.video_id
+  left join film.suppress sc on sc.kind = 'channel' and sc.ref = v.channel_id
+ order by case when r.decision = 'pending' then 0 when r.decision = 'approved' and pv.video_id is null then 1 else 2 end,
+          b.our_rank nulls last, b.seed_rank, v.published_at desc, r.review_id;
 
 comment on view film.inbox is
-  'The review list: set decision to approved or rejected. Empty season / scope / coverage take the hint_ columns on approval.';
+  'The review list (filter on state: pending, ambiguous, broken, blocked, reviewed): set decision to approved or rejected. '
+  'Empty season / scope / coverage take the hint_ columns on approval; an NFL approval takes the resolved game (hint_game_id). '
+  'hidden / channel_hidden hide the upload / its channel everywhere (film.suppress).';
 
--- the inbox writes through to film.review (only the editor's columns)
+-- the inbox writes through to film.review (only the editor's columns) and film.suppress
 create or replace function film.inbox_write() returns trigger language plpgsql as $$
+declare
+  appr       boolean := new.decision = 'approved';
+  ident      boolean := new.class_year is distinct from old.class_year or new.athlete_id is distinct from old.athlete_id
+                        or new.gsis_id is distinct from old.gsis_id;
+  -- the scan's game fills an NFL approval only when the identity is the proposed one and the editor named no other game
+  use_game   boolean := new.decision = 'approved' and old.decision <> 'approved' and new.gsis_id is not null
+                        and not ident and old.hint_game_id is not null
+                        and coalesce(new.game_id, old.hint_game_id) = old.hint_game_id;
+  cov        text;
+  verified   boolean;
 begin
+  cov := coalesce(new.coverage, case when appr then old.hint_coverage end);
+  verified := case when new.coverage_verified is distinct from old.coverage_verified then coalesce(new.coverage_verified, false)
+                   when ident or cov is distinct from old.coverage then false
+                   else coalesce(new.coverage_verified, false) end;
   update film.review r set
     decision          = new.decision,
-    season            = coalesce(new.season, case when new.decision = 'approved' then r.hint_season end),
-    scope             = coalesce(new.scope, case when new.decision = 'approved' then r.hint_scope end),
-    coverage          = coalesce(new.coverage, case when new.decision = 'approved' then r.hint_coverage end),
-    coverage_verified = coalesce(new.coverage_verified, false),
-    opponent          = new.opponent,
-    phase             = new.phase,
-    game_id           = new.game_id,
+    season            = coalesce(new.season, case when appr then r.hint_season end),
+    scope             = coalesce(new.scope, case when appr then r.hint_scope end),
+    coverage          = cov,
+    coverage_verified = verified,
+    opponent          = coalesce(new.opponent, case when use_game then r.hint_opponent end),
+    phase             = coalesce(new.phase, case when use_game then r.hint_phase end),
+    game_id           = coalesce(new.game_id, case when use_game then r.hint_game_id end),
+    week              = coalesce(new.week, case when use_game then r.hint_week end),
+    team              = coalesce(new.team, case when use_game then r.hint_team end),
+    game_date         = coalesce(new.game_date, case when use_game then r.hint_game_date end),
     featured_priority = new.featured_priority,
     reason            = new.reason,
     class_year        = new.class_year,
-    athlete_id        = new.athlete_id
+    athlete_id        = new.athlete_id,
+    gsis_id           = new.gsis_id,
+    reviewer          = case when new.reviewer is distinct from old.reviewer then new.reviewer else r.reviewer end
    where r.review_id = old.review_id;
+  if new.hidden is distinct from old.hidden then
+    if new.hidden then
+      insert into film.suppress (kind, ref, reason, reviewer)
+      values ('video', old.video_id, new.reason, coalesce(new.reviewer, current_user)) on conflict do nothing;
+    else
+      delete from film.suppress where kind = 'video' and ref = old.video_id;
+    end if;
+  end if;
+  if new.channel_hidden is distinct from old.channel_hidden then
+    if old.channel_id is null then
+      raise exception 'film.inbox: the uploader of % is not known yet (no cached channel): hide the video instead', old.video_id;
+    end if;
+    if new.channel_hidden then
+      insert into film.suppress (kind, ref, reason, reviewer)
+      values ('channel', old.channel_id, new.reason, coalesce(new.reviewer, current_user)) on conflict do nothing;
+    else
+      delete from film.suppress where kind = 'channel' and ref = old.channel_id;
+    end if;
+  end if;
   return new;
 end $$;
 drop trigger if exists inbox_write on film.inbox;
@@ -224,27 +412,59 @@ select p.class_year, p.athlete_id, b.name, b.highlight_url, p.video_id, p.words,
   join prospects.board b using (class_year, athlete_id)
  where not p.ok;
 
--- ---- what the app may read: approved, playable, not expired, the prospect not hidden ---------------------------------
+-- ---- what the app may read: approved, playable, not expired, not suppressed, the player visible ----------------------
 create or replace view film.published_prospect as
 select r.class_year, r.athlete_id, r.review_id, r.video_id, r.season, r.phase, r.opponent, r.game_id, r.scope,
        r.coverage, r.coverage_verified, r.featured_priority,
        v.title, v.channel_title, v.channel_id, v.published_at, v.duration_s,
-       (v.privacy = 'public' and coalesce(v.embeddable, false)) as embed,
-       coalesce((select jsonb_agg(jsonb_build_object('start_s', m.start_s, 'label', m.label) order by m.start_s)
-                   from film.marker m where m.review_id = r.review_id), '[]'::jsonb) as markers
+       v.embed,
+       coalesce((select jsonb_agg(jsonb_build_object('start_s', m.start_s, 'label', m.label, 'game_id', m.game_id)
+                                  order by m.start_s)
+                   from film.marker m
+                  where m.review_id = r.review_id and v.duration_s is not null and m.start_s < v.duration_s),
+                '[]'::jsonb) as markers,
+       r.week
   from film.review r
-  join film.video_cache v on v.video_id = r.video_id
+  join film.playable_video v on v.video_id = r.video_id
   join prospects.board b on b.class_year = r.class_year and b.athlete_id = r.athlete_id
  where r.decision = 'approved'
    and r.athlete_id is not null
-   and not b.hidden
-   and v.available
-   and v.privacy in ('public', 'unlisted')
-   and v.expires_at > now();
+   and not b.hidden;
 
 comment on view film.published_prospect is
-  'The approved, playable film of the visible prospects: the only film relation the app role reads.';
+  'The approved, playable film of the visible prospects (public, processed, current, not hidden).';
+
+create or replace view film.published_nfl as
+select r.gsis_id, p.name, p.position, r.team, r.season, r.phase, r.week, r.game_id, r.game_date, r.opponent,
+       r.review_id, r.video_id, r.scope, r.coverage, r.coverage_verified, r.featured_priority,
+       v.title, v.channel_title, v.channel_id, v.published_at, v.duration_s, v.embed,
+       coalesce((select jsonb_agg(jsonb_build_object('start_s', m.start_s, 'label', m.label, 'game_id', m.game_id)
+                                  order by m.start_s)
+                   from film.marker m
+                  where m.review_id = r.review_id and v.duration_s is not null and m.start_s < v.duration_s),
+                '[]'::jsonb) as markers
+  from film.review r
+  join film.playable_video v on v.video_id = r.video_id
+  join film.nfl_player p on p.gsis_id = r.gsis_id
+ where r.decision = 'approved'
+   and r.gsis_id is not null;
+
+comment on view film.published_nfl is
+  'The approved, playable film of NFL players (public, processed, current, not hidden); team is the team at game time.';
+
+create or replace view film.published_pin as
+select b.class_year, b.athlete_id, v.video_id, v.title, v.channel_title, v.channel_id, v.published_at, v.duration_s,
+       v.embed
+  from film.pin_check p
+  join prospects.board b on b.class_year = p.class_year and b.athlete_id = p.athlete_id
+                        and b.highlight_url = p.highlight_url          -- the pin as checked, not one edited since
+  join film.playable_video v on v.video_id = p.video_id
+ where not b.hidden;
+
+comment on view film.published_pin is
+  'The board''s hand-picked tapes the scan checked and that pass the same rules, with the uploader''s credit.';
 
 grant usage on schema film to league_lab_app;
 revoke all on all tables in schema film from league_lab_app;
-grant select on film.published_prospect to league_lab_app;
+revoke all on all sequences in schema film from league_lab_app;
+grant select on film.published_prospect, film.published_nfl, film.published_pin to league_lab_app;
