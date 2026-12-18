@@ -25,6 +25,11 @@
 --   film.pin_check    the board's hand-picked highlight_url checked against YouTube (private: a broken pin is flagged
 --                     here, the board's value is never touched).
 --   film.suppress     the removal path: a video or a whole channel hidden from every public view at once.
+--   film.playback     round 3: whether an upload plays here (confirmed | untested | restricted | unavailable), apart
+--                     from approval and from the uploader's priority; kept from metadata by the scan; `confirmed` only
+--                     from a trusted signal (config/film/playback_confirmed.json), never from a browser report.
+--   film.candidate_channel  round 3: uploaders the NFL searches found (by channel id), their evidence, and whether the
+--                     promotion rule made them a recurring source (scripts/film_scan.py PROMOTE_*).
 --
 -- Review in DataGrip: open film.inbox (filter on `state`: pending, ambiguous, broken, blocked, reviewed), set `decision`
 -- to approved or rejected (the inbox is an updatable view: its editable columns write through to film.review). Approving
@@ -71,6 +76,17 @@ alter table film.source add column if not exists cursor_started timestamptz;   -
 -- current one, for the draft class's reels; NFL: the current season), across as many runs as needed (the cursor above);
 -- backfill_done_at is set once that window is complete. Afterwards the nightly windows are incremental.
 alter table film.source add column if not exists backfill_done_at timestamptz;
+-- round 3 (2026-12-18): which uploader leads when several have the same game (lower leads). Seeded once: Curtain Call
+-- Replays 10, every other source 50 (a search-only uploader has no row: the views read it as 90). Only a NULL is ever
+-- filled, so a priority the owner changed survives every replay; new rows take config/film/sources.json's value or 50.
+alter table film.source add column if not exists priority int;
+update film.source set priority = 10
+ where priority is null and (ref = 'UC_hzY5r_WT4C5gi0Tl2u0yg' or channel_id = 'UC_hzY5r_WT4C5gi0Tl2u0yg');
+update film.source set priority = 50 where priority is null;
+alter table film.source alter column priority set default 50;
+alter table film.source alter column priority set not null;
+alter table film.source drop constraint if exists source_priority;
+alter table film.source add constraint source_priority check (priority between 0 and 1000);
 
 create table if not exists film.target (
   class_year  int not null,
@@ -198,15 +214,23 @@ alter table film.review add column if not exists hint_opponent  text;
 alter table film.review add column if not exists hint_phase     text;
 alter table film.review add column if not exists hint_game_date date;
 
--- the coverage words (DY-8b: "every snap" and "every pass attempt" are not "every dropback")
+-- the coverage words (DY-8b: "every snap" and "every pass attempt" are not "every dropback"; round 3: "every route")
 alter table film.review drop constraint if exists review_coverage;
 alter table film.review add constraint review_coverage check (coverage is null or coverage in
   ('highlights', 'every_target', 'every_catch', 'every_carry', 'every_touch', 'every_dropback', 'dropbacks_and_runs',
-   'every_pass', 'passes_and_runs', 'every_snap', 'other'));
+   'every_pass', 'passes_and_runs', 'every_snap', 'every_route', 'other'));
 alter table film.review drop constraint if exists review_hint_coverage;
 alter table film.review add constraint review_hint_coverage check (hint_coverage is null or hint_coverage in
   ('highlights', 'every_target', 'every_catch', 'every_carry', 'every_touch', 'every_dropback', 'dropbacks_and_runs',
-   'every_pass', 'passes_and_runs', 'every_snap', 'other'));
+   'every_pass', 'passes_and_runs', 'every_snap', 'every_route', 'other'));
+-- round 3: the camera angle and the analysis tags, apart from the coverage (a route cut is every_route AND all22);
+-- the uploader's words like the coverage (coverage_verified says nothing about them)
+alter table film.review add column if not exists angle text;
+alter table film.review add column if not exists tags  text[] not null default '{}';
+alter table film.review drop constraint if exists review_angle;
+alter table film.review add constraint review_angle check (angle is null or angle in ('all22', 'broadcast', 'endzone'));
+alter table film.review drop constraint if exists review_tags;
+alter table film.review add constraint review_tags check (tags <@ array['qb_concepts', 'routes', 'breakdown']::text[]);
 alter table film.review drop constraint if exists review_proposed_gsis;
 alter table film.review add constraint review_proposed_gsis check (proposed_gsis_id is null or proposed_gsis_id ~ '^00-[0-9]{7}$');
 alter table film.review drop constraint if exists review_week;
@@ -293,6 +317,57 @@ create table if not exists film.search_log (
   constraint search_kind check (kind in ('prospect', 'nfl_game'))
 );
 create index if not exists search_log_query on film.search_log (query, ran_at);
+-- round 3: the creator-discovery searches (a team's thin coverage) and the team they were for
+alter table film.search_log add column if not exists team text;
+alter table film.search_log drop constraint if exists search_kind;
+alter table film.search_log add constraint search_kind check (kind in ('prospect', 'nfl_game', 'nfl_discovery'));
+create index if not exists search_log_game on film.search_log (gsis_id, game_id, ran_at) where game_id is not null;
+
+-- round 3: playback, per upload, apart from approval and priority. From metadata on every cache write (not available
+-- → unavailable; not embeddable → restricted; public and embeddable → untested), except that `confirmed` (only ever
+-- set by the scan from the owner's config/film/playback_confirmed.json) stays while the metadata still allows playing.
+-- No browser report writes here (the app role cannot).
+create table if not exists film.playback (
+  video_id    text primary key,
+  status      text not null,
+  reason      text,
+  checked_at  timestamptz not null default now(),
+  constraint playback_status check (status in ('confirmed', 'untested', 'restricted', 'unavailable')),
+  constraint playback_video  check (video_id ~ '^[A-Za-z0-9_-]{11}$'),
+  constraint playback_reason check (reason is null or length(reason) <= 200)
+);
+-- the metadata's word for one cached row (the scan writes through the same rule)
+create or replace function film.playback_from(v film.video_cache) returns text language sql immutable as $$
+  select case when not v.available or coalesce(v.privacy, '') <> 'public'
+                   or coalesce(v.upload_status, 'processed') <> 'processed'
+                   or coalesce('US' = any (v.region_blocked), false)
+                   or (coalesce(cardinality(v.region_allowed), 0) > 0 and not 'US' = any (v.region_allowed))
+              then 'unavailable'
+              when v.embeddable is not true then 'restricted'
+              else 'untested' end
+$$;
+insert into film.playback (video_id, status, reason, checked_at)
+select v.video_id, film.playback_from(v), 'from metadata', v.checked_at
+  from film.video_cache v
+on conflict (video_id) do nothing;
+
+-- round 3: uploaders the scan's NFL searches found (one row per channel id). Only ids and counts we derive, plus the
+-- channel's title, which the scan refreshes on every sighting and blanks 30 days after the last one (YouTube's
+-- developer policies). A candidate that meets the promotion rule becomes an enabled NFL source (priority 60) once;
+-- a source the owner disabled is never re-enabled, and a hidden channel is never promoted.
+create table if not exists film.candidate_channel (
+  channel_id     text primary key,
+  title          text,
+  first_seen     timestamptz not null default now(),
+  last_checked   timestamptz not null default now(),
+  covered_teams  text[] not null default '{}',
+  sample_videos  text[] not null default '{}',     -- at most 10 representative uploads
+  evidence       text,                             -- the last match in our words (the player key, the game, the query)
+  hits           int not null default 0,           -- matched uploads seen (a video counts once)
+  promoted_at    timestamptz,
+  constraint candidate_channel_id check (channel_id ~ '^UC[A-Za-z0-9_-]{22}$'),
+  constraint candidate_evidence  check (evidence is null or length(evidence) <= 300)
+);
 
 create table if not exists film.scan_log (
   run_id      bigserial primary key,
@@ -344,7 +419,7 @@ select r.review_id,
        case when sv.ref is not null or sc.ref is not null then 'blocked'
             when r.decision = 'approved' and (pv.video_id is null
                                               or (r.gsis_id is not null and np.gsis_id is null)) then 'broken'
-            when r.decision = 'pending' and (r.matched_on like '%same name%'
+            when r.decision = 'pending' and (r.matched_on like '%same name%' or r.matched_on like '%contradicts the schedule%'
                                              or (r.gsis_id is not null and r.hint_week is not null and r.hint_game_id is null))
                  then 'ambiguous'
             when r.decision = 'pending' then 'pending'
@@ -441,6 +516,11 @@ select p.class_year, p.athlete_id, b.name, b.highlight_url, p.video_id, p.words,
   join prospects.board b using (class_year, athlete_id)
  where not p.ok;
 
+-- round 3: an upload's priority (source_priority in the published views) is the lowest among the sources it was found on
+-- and the source that is its uploader's channel; 90 for an uploader found only by search (no source row). Written
+-- inline in the views (a function would run with the app role's rights, which cannot read film.source).
+drop function if exists film.video_priority(text, text);
+
 -- ---- what the app may read: approved, playable, not expired, not suppressed, the player visible ----------------------
 create or replace view film.published_prospect as
 select r.class_year, r.athlete_id, r.review_id, r.video_id, r.season, r.phase, r.opponent, r.game_id, r.scope,
@@ -452,10 +532,18 @@ select r.class_year, r.athlete_id, r.review_id, r.video_id, r.season, r.phase, r
                    from film.marker m
                   where m.review_id = r.review_id and v.duration_s is not null and m.start_s < v.duration_s),
                 '[]'::jsonb) as markers,
-       r.week
+       r.week,
+       -- round 3 (appended): the uploader's priority (lower leads), playback, the camera angle and the tags
+       coalesce(least((select min(s.priority) from film.video_source vs join film.source s using (source_id)
+                               where vs.video_id = v.video_id),
+                             (select min(s.priority) from film.source s where s.channel_id = v.channel_id)),
+                       90) as source_priority,
+       coalesce(pb.status, 'untested') as playback,
+       r.angle, r.tags
   from film.review r
   join film.playable_video v on v.video_id = r.video_id
   join prospects.board b on b.class_year = r.class_year and b.athlete_id = r.athlete_id
+  left join film.playback pb on pb.video_id = r.video_id
  where r.decision = 'approved'
    and r.athlete_id is not null
    and not b.hidden;
@@ -471,10 +559,18 @@ select r.gsis_id, p.name, p.position, r.team, r.season, r.phase, r.week, r.game_
                                   order by m.start_s)
                    from film.marker m
                   where m.review_id = r.review_id and v.duration_s is not null and m.start_s < v.duration_s),
-                '[]'::jsonb) as markers
+                '[]'::jsonb) as markers,
+       -- round 3 (appended): the uploader's priority (lower leads), playback, the camera angle and the tags
+       coalesce(least((select min(s.priority) from film.video_source vs join film.source s using (source_id)
+                               where vs.video_id = v.video_id),
+                             (select min(s.priority) from film.source s where s.channel_id = v.channel_id)),
+                       90) as source_priority,
+       coalesce(pb.status, 'untested') as playback,
+       r.angle, r.tags
   from film.review r
   join film.playable_video v on v.video_id = r.video_id
   join film.nfl_player p on p.gsis_id = r.gsis_id
+  left join film.playback pb on pb.video_id = r.video_id
  where r.decision = 'approved'
    and r.gsis_id is not null;
 

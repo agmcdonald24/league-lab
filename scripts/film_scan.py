@@ -6,7 +6,10 @@ film (docs/HOSTING.md § "The film library", docs/FILM_ROOM.md; the tables scrip
 Automated since 2026-12-18 (the owner's decision: no manual step; a wrong match is fixed afterwards). Each run:
 
 1. adds the channels of ``config/film/sources.json`` that ``film.source`` does not have (enabled; an existing row —
-   one the owner disabled, relabelled or re-levelled — is never changed);
+   one the owner disabled, relabelled, re-levelled or re-prioritised — is never changed); then (round 3) identifies the
+   candidate NFL channels of ``config/film/candidate_channels.json`` by their sample uploads (one videos.list, one
+   channels.list: the uploader's channel id, never a handle) and registers each confirmed one the same way (NFL,
+   priority 50, highest tier first); a missing or conflicting sample skips that candidate with the reason;
 2. for every enabled ``film.source``: resolves the channel's uploads playlist once (channels.list), reads its newest
    page(s) (playlistItems.list, 50 a page) — a new source first reads back to the start of its seasons (college: the
    season before the current one too; NFL: the current season), ``BACKFILL_PAGES`` a run, resuming across runs until
@@ -15,8 +18,14 @@ Automated since 2026-12-18 (the owner's decision: no manual step; a wrong match 
    for each upload whose title names a target of the source's level (``college``, ``nfl`` or ``both``);
 3. hydrates the known-good uploads of ``config/film/pilot_samples.json`` (one videos.list per 50; a manifest key that
    checks out against the database links its video directly: ``film: verified ...``);
-4. searches (search.list, 100 units) for film still missing — the consensus top-50 prospects, then the latest week's
-   NFL players — within ``--search-units`` (``film.search_log``; a query is not repeated while recent);
+4. searches (search.list, 100 units) for film still missing — the consensus top-50 prospects; the NFL games of the
+   latest week and a 4-week retry window with no playable film (published with playback confirmed or untested), those
+   with only restricted film after them, each game at most 3 times in 30 days and not within its cooldown; and a
+   bounded share (``DISCOVERY_SHARE``, 25%) for creator discovery on the teams with the thinnest coverage — within
+   ``--search-units`` (``film.search_log``; a query is not repeated while recent). The uploaders of individual NFL
+   uploads that searches find are kept in ``film.candidate_channel``; one that meets the promotion rule
+   (``promotion_rule``) becomes a recurring NFL source (priority 60). ``film.playback`` follows every cache write
+   (metadata), and the uploads of ``config/film/playback_confirmed.json`` are marked confirmed;
 5. approves every unambiguous, playable proposal as reviewer ``auto`` (``league_lab.film.auto_decision``; switch:
    ``LEAGUE_LAB_FILM_AUTO=0`` or ``--no-auto`` keeps everything pending). A decision a person made — approved,
    rejected, corrected — is never touched, and a rescan proposes nothing twice (the unique indexes on the immutable
@@ -62,6 +71,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -92,6 +102,19 @@ SEARCH_COST = 100
 SEARCH_REPEAT_DAYS = 7
 SOURCES_FILE = ROOT / "config" / "film" / "sources.json"
 SEEDS_FILE = ROOT / "config" / "film" / "pilot_samples.json"
+CANDIDATES_FILE = ROOT / "config" / "film" / "candidate_channels.json"   # round 3: channels known only by sample uploads
+CONFIRMED_FILE = ROOT / "config" / "film" / "playback_confirmed.json"   # round 3: uploads a person saw play here
+CANDIDATE_PRIORITY = 50       # a candidate channel confirmed by its samples
+TIERS = ("highest", "high", "medium")
+# round 3: the NFL search's shape (the share of the NFL searches kept for finding new creators, the retry window of
+# older unresolved games, how often one game is searched again and at most how often in all)
+DISCOVERY_SHARE = 0.25
+RETRY_WEEKS = 4
+GAME_COOLDOWN_DAYS = 2        # the latest week's game
+RETRY_COOLDOWN_DAYS = 4       # an older game in the retry window
+GAME_MAX_SEARCHES = 3         # per game in 30 days, then it waits for a channel scan to find it
+TEAM_COOLDOWN_DAYS = 7        # a team's creator-discovery search
+PROMOTE_ENV = "LEAGUE_LAB_FILM_PROMOTE"
 
 _QUOTA = ("quotaExceeded", "dailyLimitExceeded", "budget")
 _TRANSIENT = ("HTTP 5", "HTTP 429", "rateLimitExceeded", "userRateLimitExceeded", "backendError", "Timeout",
@@ -267,11 +290,20 @@ def proposals_for(videos: list[F.Video], targets: list[F.Target | F.NflTarget], 
                 inferred = F.infer_season(p, v.published_at, games)
                 if inferred is not None:
                     p = replace(p, hint_season=inferred)
-                g = F.resolve_game(games, p.gsis_id, p.hint_season, p.hint_week, p.hint_round) \
+                g = F.resolve_game(games, p.gsis_id, p.hint_season, p.hint_week, p.hint_round, p.hint_phase) \
                     or F.resolve_by_opponent(games, p, v.title, v.published_at)
-                p = F.with_game(p, g)
+                p = with_conflict(F.with_game(p, g), v.title)
             out.append(p)
     return out
+
+
+def with_conflict(p: F.Proposal, title: str | None) -> F.Proposal:
+    """The proposal marked (in its words too: film.inbox lists it as ambiguous) when the title's opponent contradicts
+    the schedule's; the opponent itself always stays the schedule's."""
+    why = F.opponent_conflict(p, title)
+    if why is None:
+        return p
+    return replace(p, conflict=why, matched_on=f"{p.matched_on} (the opponent contradicts the schedule: {why})"[:500])
 
 
 def _who(p: F.Proposal) -> str:
@@ -289,7 +321,7 @@ def load_sources(conn) -> list[Source]:
     """The enabled sources with their level (the matching honours it) and their cursors."""
     rows = conn.execute("select source_id, ref, label, channel_id, playlist_id, last_success_at, resume_token, resume_before, "
                         "level, cursor_token, cursor_since, cursor_started, backfill_done_at "
-                        "from film.source where enabled order by source_id").fetchall()
+                        "from film.source where enabled order by priority, source_id").fetchall()
     return [Source(*r) for r in rows]
 
 
@@ -434,6 +466,57 @@ def put_cache(conn, videos: list[F.Video], source_id: int | None, checked: datet
             cur.execute(stmt, [v.video_id, source_id, v.channel_id, v.channel_title, v.title, v.description, v.tags,
                                v.published_at, v.duration_s, v.privacy, v.upload_status, v.embeddable, v.region_blocked,
                                v.region_allowed, v.available, checked, F.expiry(checked)])
+    put_playback(conn, videos, checked)
+
+
+def playback_status(v: F.Video) -> tuple[str, str]:
+    """(status, reason) from metadata alone (the same rule as film.playback_from): never 'confirmed'."""
+    if not v.available or v.privacy != "public" or v.upload_status not in (None, "processed"):
+        return "unavailable", ("removed or private" if not v.available else f"not public ({v.privacy})"
+                               if v.privacy != "public" else f"not processed ({v.upload_status})")
+    if "US" in (v.region_blocked or []) or (v.region_allowed and "US" not in v.region_allowed):
+        return "unavailable", "blocked in the US"
+    if v.embeddable is not True:
+        return "restricted", "the owner turned embedding off: link only"
+    return "untested", "from metadata"
+
+
+PLAYBACK_SQL = """
+insert into film.playback (video_id, status, reason, checked_at) values (%s, %s, %s, %s)
+on conflict (video_id) do update set
+  status = case when excluded.status = 'untested' and film.playback.status = 'confirmed' then 'confirmed'
+                else excluded.status end,
+  reason = case when excluded.status = 'untested' and film.playback.status = 'confirmed' then film.playback.reason
+                else excluded.reason end,
+  checked_at = excluded.checked_at
+"""
+
+
+def put_playback(conn, videos: list[F.Video], checked: datetime) -> None:
+    """film.playback from each upload's metadata: unavailable / restricted override anything; otherwise untested, or
+    confirmed when a trusted signal already said so. No browser report reaches this table."""
+    if not _have(conn, "film.playback"):
+        return
+    with conn.cursor() as cur:
+        for v in videos:
+            cur.execute(PLAYBACK_SQL, (v.video_id, *playback_status(v), checked))
+
+
+def confirmed_ids(path: Path | None = CONFIRMED_FILE) -> list[str]:
+    if path is None or not Path(path).exists():
+        return []
+    ids = json.loads(Path(path).read_text()).get("video_ids") or []
+    return [v for v in dict.fromkeys(ids) if F.youtube_id(v) == v]
+
+
+def confirm_playback(conn, ids: list[str]) -> int:
+    """The trusted path: uploads a person saw play here (config/film/playback_confirmed.json) become 'confirmed' while
+    their metadata allows playing (an 'untested' row); restricted and unavailable stay what the metadata says."""
+    if not ids or not _have(conn, "film.playback"):
+        return 0
+    return conn.execute("update film.playback set status = 'confirmed', reason = 'seen playing on the site "
+                        "(config/film/playback_confirmed.json)', checked_at = now() "
+                        "where video_id = any(%s) and status = 'untested'", (ids,)).rowcount
 
 
 def put_memberships(conn, video_ids: list[str], source_id: int) -> None:
@@ -443,20 +526,36 @@ def put_memberships(conn, video_ids: list[str], source_id: int) -> None:
                         (vid, source_id))
 
 
+LABELS_SQL = """
+update film.review r set angle = coalesce(r.angle, %(angle)s),
+                         tags = case when cardinality(r.tags) = 0 then %(tags)s::text[] else r.tags end
+ where r.video_id = %(video_id)s
+   and r.proposed_gsis_id is not distinct from %(gsis_id)s::text
+   and r.proposed_class_year is not distinct from %(class_year)s::int
+   and r.proposed_athlete_id is not distinct from %(athlete_id)s::text
+   and (r.reviewer is null or r.reviewer = 'auto')
+   and ((r.angle is null and %(angle)s::text is not null) or (cardinality(r.tags) = 0 and cardinality(%(tags)s::text[]) > 0))
+"""
+
+
 def propose(conn, proposals: list[F.Proposal]) -> int:
-    """Pending rows; a proposal already made (whatever was decided or corrected since) is skipped."""
+    """Pending rows; a proposal already made (whatever was decided or corrected since) is skipped — except that the
+    uploader's angle and tags fill a row the scan made before they existed (never one a person decided)."""
     n = 0
     with conn.cursor() as cur:
         for p in proposals:
             cur.execute(
                 "insert into film.review (video_id, proposed_class_year, proposed_athlete_id, proposed_gsis_id, matched_on, "
                 "hint_season, hint_scope, hint_coverage, hint_week, hint_game_id, hint_team, hint_opponent, hint_phase, "
-                "hint_game_date, class_year, athlete_id, gsis_id) "
-                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict do nothing",
+                "hint_game_date, class_year, athlete_id, gsis_id, angle, tags) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict do nothing",
                 (p.video_id, p.class_year, p.athlete_id, p.gsis_id, p.matched_on, p.hint_season, p.hint_scope,
                  p.hint_coverage, p.hint_week, p.hint_game_id, p.hint_team, p.hint_opponent, p.hint_phase,
-                 p.hint_game_date, p.class_year, p.athlete_id, p.gsis_id))
+                 p.hint_game_date, p.class_year, p.athlete_id, p.gsis_id, p.hint_angle, list(p.hint_tags)))
             n += cur.rowcount
+            if cur.rowcount == 0 and (p.hint_angle or p.hint_tags):
+                cur.execute(LABELS_SQL, {"video_id": p.video_id, "gsis_id": p.gsis_id, "class_year": p.class_year,
+                                         "athlete_id": p.athlete_id, "angle": p.hint_angle, "tags": list(p.hint_tags)})
     return n
 
 
@@ -523,6 +622,12 @@ def expire(conn) -> tuple[int, int]:
     if _have(conn, "film.video_source"):
         conn.execute("delete from film.video_source s "
                      "where not exists (select 1 from film.video_cache v where v.video_id = s.video_id)")
+    if _have(conn, "film.playback"):          # what we derived; a trusted confirmation is kept for a re-cache
+        conn.execute("delete from film.playback p where p.status <> 'confirmed' "
+                     "and not exists (select 1 from film.video_cache v where v.video_id = p.video_id)")
+    if _have(conn, "film.candidate_channel"):  # the API's channel title: refreshed on each sighting or blanked at 30 days
+        conn.execute("update film.candidate_channel set title = null "
+                     "where title is not null and last_checked < now() - make_interval(days => %s)", (F.CACHE_DAYS,))
     return gone, stale
 
 
@@ -608,13 +713,13 @@ def upsert_sources(conn, sources: list[dict]) -> int:
         for s in sources:
             ch = s["ref"] if F.source_kind(s["ref"]) == "channel" else None
             cur.execute(
-                "insert into film.source (ref, label, level, verified_video, channel_id) "
-                "select %(ref)s, %(label)s, %(level)s, %(video)s, %(ch)s::text "
+                "insert into film.source (ref, label, level, verified_video, channel_id, priority) "
+                "select %(ref)s, %(label)s, %(level)s, %(video)s, %(ch)s::text, %(prio)s "
                 " where not exists (select 1 from film.source x where x.ref = %(ref)s "
                 "                      or (%(ch)s::text is not null and x.channel_id = %(ch)s::text)) "
                 "on conflict (ref) do nothing",
                 {"ref": s["ref"], "label": s.get("label"), "level": s.get("level", "both"),
-                 "video": s.get("verified_video"), "ch": ch})
+                 "video": s.get("verified_video"), "ch": ch, "prio": int(s.get("priority", 50))})
             n += cur.rowcount
     return n
 
@@ -691,12 +796,14 @@ def seed_proposal(s: Seed, v: F.Video, games: list[F.GameRow]) -> F.Proposal | N
         return None
     season, scope, coverage = F.hints(v.title, v.description)
     week, rnd = F.week_hint(v.title)
+    angle, tags = F.labels(v.title, v.description)
     p = F.Proposal(v.video_id, s.class_year if s.athlete_id else None, s.athlete_id, f"seed: {s.player}",
-                   season or s.season, scope, coverage, gsis_id=s.gsis_id, hint_week=week, hint_round=rnd)
+                   season or s.season, scope, coverage, gsis_id=s.gsis_id, hint_week=week, hint_round=rnd,
+                   hint_angle=angle, hint_tags=tags, hint_phase="pre" if s.gsis_id and F.preseason(v.title) else None)
     if p.gsis_id:
-        g = F.resolve_game(games, p.gsis_id, p.hint_season, p.hint_week, p.hint_round) \
+        g = F.resolve_game(games, p.gsis_id, p.hint_season, p.hint_week, p.hint_round, p.hint_phase) \
             or F.resolve_by_opponent(games, p, v.title, v.published_at)
-        p = F.with_game(p, g)
+        p = with_conflict(F.with_game(p, g), v.title)
     return p
 
 
@@ -704,7 +811,7 @@ def seed_decision(p: F.Proposal, title: str | None) -> F.AutoDecision | None:
     """A keyed seed is the owner's own pick: an NFL game title whose game is not in the schedule is still published,
     as several games (the hint words stay in the inbox)."""
     d = F.auto_decision(p, title)
-    if d is None and p.gsis_id and p.hint_scope == "game" and p.hint_game_id is None:
+    if d is None and p.gsis_id and p.hint_scope == "game" and p.hint_game_id is None and p.hint_phase != "pre":
         d = F.auto_decision(replace(p, hint_scope="multi_game"), title)
     return d
 
@@ -726,6 +833,167 @@ def backfill_start(level: str, today: date) -> datetime:
     return datetime(d.year, d.month, d.day, tzinfo=UTC)
 
 
+# ---- round 3: candidate channels known only by their sample uploads (config/film/candidate_channels.json)
+
+@dataclass
+class Candidate:
+    label: str
+    tier: str
+    samples: list[dict]
+    handle: str | None = None
+    notes: str | None = None
+
+    @property
+    def video_ids(self) -> list[str]:
+        return [x["video_id"] for x in self.samples]
+
+
+def candidate_channels(path: Path | None = CANDIDATES_FILE) -> list[Candidate]:
+    """The manifest's candidates, highest tier first (the order they are registered and backfilled in)."""
+    if path is None or not Path(path).exists():
+        return []
+    out = []
+    for c in json.loads(Path(path).read_text()).get("candidates") or []:
+        if c.get("tier") not in TIERS:
+            raise ValueError(f"{path}: the tier of {c.get('label')!r} is {c.get('tier')!r}")
+        samples = [x for x in c.get("samples") or [] if F.youtube_id(x.get("video_id")) == x.get("video_id")]
+        if len(samples) != len(c.get("samples") or []) or not samples:
+            raise ValueError(f"{path}: {c.get('label')!r} needs 11-character sample video ids")
+        if c.get("handle") is not None:
+            F.source_kind(c["handle"])
+        out.append(Candidate(str(c["label"]), c["tier"], samples, c.get("handle"), c.get("notes")))
+    return sorted(out, key=lambda c: TIERS.index(c.tier))
+
+
+def candidate_seeds(cands: list[Candidate]) -> list[Seed]:
+    """The candidates' samples as NFL seeds: hydrated every run and matched by title (no key is guessed)."""
+    return [Seed(x["video_id"], "nfl", x.get("player")) for c in cands for x in c.samples]
+
+
+def promotion_rule(path: Path | None = CANDIDATES_FILE, env: dict | None = None) -> dict:
+    """The rule that makes a search-found uploader a recurring NFL source (config, then environment overrides)."""
+    env = os.environ if env is None else env
+    rule = {"enabled": True, "min_uploads": 5, "min_teams": 2, "days": 30, "priority": 60}
+    if path is not None and Path(path).exists():
+        rule.update({k: v for k, v in (json.loads(Path(path).read_text()).get("promotion") or {}).items()
+                     if k in rule})
+    if env.get(PROMOTE_ENV, "").strip().lower() in ("0", "false", "no", "off"):
+        rule["enabled"] = False
+    for k in ("min_uploads", "min_teams", "days"):
+        v = env.get(f"{PROMOTE_ENV}_{k.upper()}", "").strip()
+        if v.isdigit() and int(v) > 0:
+            rule[k] = int(v)
+    return rule
+
+
+@dataclass
+class Resolved:
+    """One candidate after the check: resolved to a channel id, or skipped with the reason."""
+    label: str
+    tier: str
+    status: str                       # resolved | skipped
+    channel_id: str | None = None
+    uploads: str | None = None
+    verified_video: str | None = None
+    reason: str | None = None
+    notes: list[str] | None = None
+    source: str | None = None         # after registration: added | enabled | disabled
+
+    def row(self) -> dict:
+        return {k: v for k, v in self.__dict__.items()}
+
+
+_UC = re.compile(r"^UC[A-Za-z0-9_-]{22}$")
+
+
+def resolve_candidates(yt: YouTube, cands: list[Candidate]) -> list[Resolved]:
+    """One videos.list for every sample and one channels.list for the uploaders (2 units). A candidate is resolved
+    only by the uploader's channel id that videos.list reports for its samples, confirmed by channels.list with the
+    uploads playlist UU+id. Skipped, with the reason: no sample returned; samples from different uploaders; no channel
+    or no matching uploads playlist; a handle in the manifest that is not the channel's own; a channel another
+    candidate already resolved to. A missing sample beside a found one is noted, not fatal."""
+    if not cands:
+        return []
+    ids = list(dict.fromkeys(v for c in cands for v in c.video_ids))
+    items: dict[str, dict] = {}
+    for i in range(0, len(ids), 50):
+        resp = yt.get("videos", {"part": "snippet", "id": ",".join(ids[i:i + 50]), "maxResults": 50})
+        items.update({it.get("id"): it for it in resp.get("items") or [] if isinstance(it, dict)})
+    out: list[Resolved] = []
+    for c in cands:
+        found = [v for v in c.video_ids if v in items]
+        missing = [v for v in c.video_ids if v not in items]
+        r = Resolved(c.label, c.tier, "skipped", notes=[])
+        if missing and found:
+            r.notes.append(f"sample(s) not returned: {', '.join(missing)}")
+        if not found:
+            r.reason = f"sample not returned by videos.list (deleted, private or a wrong id): {', '.join(missing)}"
+        else:
+            chans = {((items[v].get("snippet") or {}).get("channelId")) for v in found}
+            if len(chans) != 1:
+                r.reason = f"the samples have different uploaders ({', '.join(sorted(str(x) for x in chans))})"
+            elif not _UC.match(str(next(iter(chans)))):
+                r.reason = "no valid uploader channel id in the answer"
+            else:
+                r.channel_id = next(iter(chans))
+                r.verified_video = found[0]
+        out.append(r)
+    cids = sorted({r.channel_id for r in out if r.channel_id})
+    got: dict[str, dict] = {}
+    if cids:
+        resp = yt.get("channels", {"part": "snippet,contentDetails", "id": ",".join(cids), "maxResults": 50})
+        got = {it.get("id"): it for it in resp.get("items") or [] if isinstance(it, dict)}
+    seen: dict[str, str] = {}
+    by_label = {c.label: c for c in cands}
+    for r in out:
+        if r.channel_id is None:
+            continue
+        it = got.get(r.channel_id)
+        up = (((it or {}).get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
+        own = ((it or {}).get("snippet") or {}).get("customUrl")
+        want = by_label[r.label].handle
+        if it is None:
+            r.reason = f"channels.list did not return {r.channel_id}"
+        elif up != "UU" + r.channel_id[2:]:
+            r.reason = f"the uploads playlist of {r.channel_id} is not verified"
+        elif want and own and own.lstrip("@").lower() != want.lstrip("@").lower():
+            r.reason = f"the manifest's handle {want} is not the uploader's own ({own}): identities conflict"
+        elif r.channel_id in seen:
+            r.reason = f"the same channel as {seen[r.channel_id]}"
+        else:
+            r.status, r.uploads = "resolved", up
+            seen[r.channel_id] = r.label
+            if want and not own:
+                r.notes.append("the channel reports no handle to compare")
+    return out
+
+
+def register_candidates(conn, resolved: list[Resolved]) -> int:
+    """Each resolved channel becomes an enabled NFL source (priority 50, its uploads playlist known, so its 2026
+    backfill starts on this run) unless film.source has it already by ref or channel id — then nothing changes: a
+    source the owner disabled stays disabled, a changed priority stays. Returns the rows added."""
+    n = 0
+    with conn.cursor() as cur:
+        for r in resolved:
+            if r.status != "resolved":
+                continue
+            cur.execute(
+                "insert into film.source (ref, label, level, verified_video, channel_id, playlist_id, priority) "
+                "select %(ch)s, %(label)s, 'nfl', %(video)s, %(ch)s, %(up)s, %(prio)s "
+                " where not exists (select 1 from film.source x where x.ref = %(ch)s or x.channel_id = %(ch)s) "
+                "on conflict (ref) do nothing",
+                {"ch": r.channel_id, "label": r.label, "video": r.verified_video, "up": r.uploads,
+                 "prio": CANDIDATE_PRIORITY})
+            if cur.rowcount:
+                n += 1
+                r.source = "added"
+            else:
+                row = cur.execute("select enabled from film.source where ref = %s or channel_id = %s "
+                                  "order by source_id limit 1", (r.channel_id, r.channel_id)).fetchone()
+                r.source = "enabled" if row and row[0] else "disabled"
+    return n
+
+
 # ---- search (search.list: 100 units a call) for the film that is still missing
 
 @dataclass
@@ -739,6 +1007,9 @@ class SearchTask:
     athlete_id: str | None = None
     gsis_id: str | None = None
     game_id: str | None = None
+    team: str | None = None
+    age: int = 1                  # an NFL game's week: 1 the latest, 2.. the retry window
+    film: int = 0                 # 0 no eligible film, 1 only restricted (link-only) film
 
 
 PROSPECT_MISSING_SQL = """
@@ -771,22 +1042,64 @@ select b.class_year, b.athlete_id, b.name, b.school
    and not exists (select 1 from film.published_pin p where p.class_year = b.class_year and p.athlete_id = b.athlete_id)
  order by b.our_rank, b.athlete_id limit %(top)s
 """
+# round 3: the NFL games still worth a search, from the latest completed week and the RETRY_WEEKS before it (the
+# retry queue once the week advances), judged by the film that plays: a game with published film whose playback is
+# confirmed or untested is done; one whose only film is restricted (link only) still gets a bounded search for a
+# playable alternative. Order: the latest week with no film, the latest week with restricted film only, then the
+# older weeks the same way; within, the most fantasy points / snaps first.
 NFL_MISSING_SQL = """
 with cur as (select max(season) as s from analytics.fct_player_game),
-last_week as (
-  select g.season, g.season_type, g.week from analytics.fct_player_game g, cur
-   where g.season = cur.s and g.game_date <= current_date
-   order by g.game_date desc nulls last, g.week desc limit 1)
-select g.gsis_id, p.player_name, g.season, g.week, g.season_type, d.game_type, g.game_id, g.game_date
-  from analytics.fct_player_game g
-  join last_week w on w.season = g.season and w.season_type = g.season_type and w.week = g.week
-  join analytics.dim_player p using (gsis_id)
-  left join analytics.dim_game d on d.game_id = g.game_id
- where g.position = any(%(pos)s) and p.player_name is not null and g.gsis_id ~ '^00-[0-9]{{7}}$'
-   and not exists (select 1 from film.review r where r.gsis_id = g.gsis_id and r.game_id = g.game_id
-                    and r.decision = 'approved')
- order by {order} g.gsis_id
+wk as (
+  select g.season_type, g.week, max(g.game_date) as d
+    from analytics.fct_player_game g join cur on g.season = cur.s
+   where g.season_type in ('REG', 'POST') and g.game_date <= current_date
+   group by 1, 2),
+ranked as (select season_type, week, row_number() over (order by d desc, week desc) as age from wk),
+games as (
+  select g.gsis_id, p.player_name, g.season, g.week, g.season_type, d.game_type, g.game_id, g.game_date, g.team,
+         r.age, {rank} as score,
+         case when exists (select 1 from film.published_nfl f where f.gsis_id = g.gsis_id and f.game_id = g.game_id
+                             and f.playback in ('confirmed', 'untested')) then 2
+              when exists (select 1 from film.published_nfl f where f.gsis_id = g.gsis_id and f.game_id = g.game_id)
+              then 1 else 0 end as film
+    from analytics.fct_player_game g
+    join cur on g.season = cur.s
+    join ranked r on r.season_type = g.season_type and r.week = g.week and r.age <= %(weeks)s
+    join analytics.dim_player p on p.gsis_id = g.gsis_id
+    left join analytics.dim_game d on d.game_id = g.game_id
+   where g.position = any(%(pos)s) and p.player_name is not null and g.gsis_id ~ '^00-[0-9]{{7}}$')
+select gsis_id, player_name, season, week, season_type, game_type, game_id, game_date, team, age, film
+  from games
+ where film < 2
+ order by case when age = 1 then film else 2 + film end, age, score desc, gsis_id
  limit %(limit)s
+"""
+# round 3: per team this season, its QB/RB/WR/TE games and how many have playable film; and the player of the latest
+# week a creator search names (the one with the most points and no playable film of that game, else the most points)
+TEAM_COVERAGE_SQL = """
+with cur as (select max(season) as s from analytics.fct_player_game),
+latest as (
+  select g.season_type, g.week, max(g.game_date) as d
+    from analytics.fct_player_game g join cur on g.season = cur.s
+   where g.season_type in ('REG', 'POST') and g.game_date <= current_date
+   group by 1, 2 order by max(g.game_date) desc, g.week desc limit 1),
+pg as (
+  select g.gsis_id, g.team, g.game_id, g.week, g.season, g.season_type, g.game_date, g.position, {rank} as score,
+         exists (select 1 from film.published_nfl f where f.gsis_id = g.gsis_id and f.game_id = g.game_id
+                   and f.playback in ('confirmed', 'untested')) as good
+    from analytics.fct_player_game g join cur on g.season = cur.s
+   where g.season_type in ('REG', 'POST') and g.game_date <= current_date and g.position = any(%(pos)s)
+     and g.team is not null),
+pick as (
+  select distinct on (pg.team) pg.team, p.player_name, pg.position, pg.week, pg.season, pg.game_date
+    from pg join latest l on l.season_type = pg.season_type and l.week = pg.week
+    join analytics.dim_player p on p.gsis_id = pg.gsis_id
+   where p.player_name is not null
+   order by pg.team, pg.good, pg.score desc, pg.gsis_id)
+select t.team, t.games, t.with_film, pick.player_name, pick.position, pick.week, pick.season, pick.game_date
+  from (select team, count(*) as games, count(*) filter (where good) as with_film from pg group by team) t
+  left join pick using (team)
+ order by t.with_film::float / greatest(t.games, 1), t.games desc, t.team
 """
 _ROUND_WORDS = {"WC": "wild card", "DIV": "divisional round", "CON": "conference championship", "SB": "super bowl"}
 
@@ -815,16 +1128,10 @@ def search_tasks(conn, n: int) -> list[SearchTask]:
             q = " ".join(x for x in (name, school, "highlights") if x)
             college.append(SearchTask("prospect", q, "college", since, 7, class_year=cy, athlete_id=aid))
     nfl: list[SearchTask] = []
+    disc: list[SearchTask] = []
     if _have(conn, *ANALYTICS):
-        cols = _columns(conn, "analytics", "fct_player_game")
-        order = "".join(f"coalesce(g.{c}, 0) desc, " for c in ("nflverse_fantasy_points_ppr", "offense_snaps")
-                        if c in cols)
-        for gsis, name, season, week, stype, gtype, game_id, gdate in conn.execute(
-                NFL_MISSING_SQL.format(order=order), {"pos": list(NFL_POSITIONS), "limit": 200}).fetchall():
-            when = _ROUND_WORDS.get(gtype or "") if stype == "POST" else None
-            q = f"{name} {when or f'week {week}'} {season}"
-            after = datetime(gdate.year, gdate.month, gdate.day, tzinfo=UTC) if gdate else None
-            nfl.append(SearchTask("nfl_game", q, "nfl", after, 2, gsis_id=gsis, game_id=game_id))
+        nfl = nfl_game_tasks(conn)
+        disc = discovery_tasks(conn)
     recent = {r[0]: r[1] for r in conn.execute(
         "select query, max(ran_at) from film.search_log where ran_at > now() - interval '7 days' group by 1").fetchall()}
     cutoff = F.now()
@@ -835,16 +1142,161 @@ def search_tasks(conn, n: int) -> list[SearchTask]:
 
     college = [t for t in college if due(t)]
     nfl = [t for t in nfl if due(t)]
-    first = college[: (n + 1) // 2] if nfl else college[:n]
-    rest = nfl[: n - len(first)]
-    more = college[len(first): len(first) + n - len(first) - len(rest)]
-    return first + rest + more
+    disc = [t for t in disc if due(t)]
+    first = college[: (n + 1) // 2] if (nfl or disc) else college[:n]
+    nfl_n = n - len(first)
+    gap = nfl[: nfl_n - int(nfl_n * DISCOVERY_SHARE)] if disc else nfl[:nfl_n]   # a bounded share for new creators
+    found = disc[: nfl_n - len(gap)]
+    more = college[len(first): len(first) + n - len(first) - len(gap) - len(found)]
+    return first + gap + found + more
+
+
+def _rank_expr(conn) -> str:
+    cols = _columns(conn, "analytics", "fct_player_game")
+    parts = [f"coalesce(g.{c}, 0)" for c in ("nflverse_fantasy_points_ppr", "offense_snaps") if c in cols]
+    return "(" + " * 1000 + ".join(parts) + ")" if parts else "0"
+
+
+def nfl_game_tasks(conn) -> list[SearchTask]:
+    """The NFL games to search for (NFL_MISSING_SQL's order), each at most GAME_MAX_SEARCHES times in 30 days and not
+    within its cooldown (the latest week GAME_COOLDOWN_DAYS, an older one RETRY_COOLDOWN_DAYS)."""
+    if not _have(conn, "film.playback"):
+        return []
+    rows = conn.execute(NFL_MISSING_SQL.format(rank=_rank_expr(conn)),
+                        {"pos": list(NFL_POSITIONS), "limit": 400, "weeks": RETRY_WEEKS + 1}).fetchall()
+    past = {(g, gm): (n, last) for g, gm, n, last in conn.execute(
+        "select gsis_id, game_id, count(*), max(ran_at) from film.search_log "
+        "where kind = 'nfl_game' and game_id is not null and ran_at > now() - interval '30 days' group by 1, 2").fetchall()}
+    now = F.now()
+    out = []
+    for gsis, name, season, week, stype, gtype, game_id, gdate, team, age, film in rows:
+        cool = GAME_COOLDOWN_DAYS if age == 1 else RETRY_COOLDOWN_DAYS
+        n, last = past.get((gsis, game_id), (0, None))
+        if n >= GAME_MAX_SEARCHES or (last is not None and last > now - timedelta(days=cool)):
+            continue
+        when = _ROUND_WORDS.get(gtype or "") if stype == "POST" else None
+        q = f"{name} {when or f'week {week}'} {season}"
+        after = datetime(gdate.year, gdate.month, gdate.day, tzinfo=UTC) if gdate else None
+        out.append(SearchTask("nfl_game", q, "nfl", after, cool, gsis_id=gsis, game_id=game_id, team=team, age=age,
+                              film=film))
+    return out
+
+
+_DISCOVERY_FORMS = {
+    "QB": ("{p} every throw week {w} {s}", "{t} all targets week {w} {s}", "{p} every dropback week {w} {s}"),
+    "RB": ("{p} every touch week {w} {s}", "{t} all targets week {w} {s}", "{p} every carry week {w} {s}"),
+    "WR": ("{p} every route week {w} {s}", "{t} all targets week {w} {s}", "{p} all targets week {w} {s}"),
+    "TE": ("{p} every route week {w} {s}", "{t} all targets week {w} {s}", "{p} all targets week {w} {s}"),
+}
+
+
+def discovery_tasks(conn) -> list[SearchTask]:
+    """Creator discovery across the 32 teams: the teams with the thinnest playable coverage first, each at most once in
+    TEAM_COOLDOWN_DAYS, with a query that rotates per team ("<player> every route week N <season>", "<Team> all
+    targets week N <season>", ...). Only public names, weeks and seasons are sent: never a roster or a watch list."""
+    if not _have(conn, "film.playback"):
+        return []
+    rows = conn.execute(TEAM_COVERAGE_SQL.format(rank=_rank_expr(conn)), {"pos": list(NFL_POSITIONS)}).fetchall()
+    past = {t: (n, last) for t, n, last in conn.execute(
+        "select team, count(*), max(ran_at) from film.search_log where kind = 'nfl_discovery' and team is not null "
+        "group by 1").fetchall()}
+    now = F.now()
+    out = []
+    for team, _games, _with, name, pos, week, season, gdate in rows:
+        n, last = past.get(team, (0, None))
+        if name is None or (last is not None and last > now - timedelta(days=TEAM_COOLDOWN_DAYS)):
+            continue
+        nick = (F.NFL_TEAMS.get(F.team_code(team) or "") or (team,))[0].title()
+        form = _DISCOVERY_FORMS.get((pos or "").upper(), _DISCOVERY_FORMS["WR"])
+        q = form[n % len(form)].format(p=name, t=nick, w=week, s=season)
+        after = datetime(gdate.year, gdate.month, gdate.day, tzinfo=UTC) if gdate else None
+        out.append(SearchTask("nfl_discovery", q, "nfl", after, TEAM_COOLDOWN_DAYS, team=team))
+    return out
+
+
+def note_candidates(conn, t: SearchTask, vids: list[F.Video], props: list[F.Proposal]) -> int:
+    """The uploaders an NFL search found with an individual upload (exactly one NFL player named, film words): one
+    film.candidate_channel row per channel id, its covered teams, up to 10 sample uploads, the evidence in our words
+    and its hits. Channels that are already a source (enabled or disabled) or hidden are not candidates."""
+    if not _have(conn, "film.candidate_channel"):
+        return 0
+    known = {r[0] for r in conn.execute("select channel_id from film.source where channel_id is not null "
+                                        "union select ref from film.suppress where kind = 'channel'").fetchall()}
+    by_vid = {v.video_id: v for v in vids}
+    n = 0
+    for p in props:
+        v = by_vid.get(p.video_id)
+        if p.gsis_id is None or p.hits != 1 or v is None or not v.channel_id or v.channel_id in known:
+            continue
+        team = p.hint_team or t.team
+        evidence = (f"{t.kind} search: {p.gsis_id}" + (f" {p.hint_game_id}" if p.hint_game_id else "")
+                    + f" in {p.video_id}")[:300]
+        n += conn.execute(
+            """
+            insert into film.candidate_channel (channel_id, title, covered_teams, sample_videos, evidence, hits)
+            values (%(ch)s, %(title)s, %(teams)s, array[%(vid)s], %(ev)s, 1)
+            on conflict (channel_id) do update set
+              title = excluded.title, last_checked = now(), evidence = excluded.evidence,
+              covered_teams = (select array(select distinct x from unnest(film.candidate_channel.covered_teams
+                                                                         || excluded.covered_teams) x order by 1)),
+              hits = film.candidate_channel.hits
+                     + case when %(vid)s = any(film.candidate_channel.sample_videos) then 0 else 1 end,
+              sample_videos = case when %(vid)s = any(film.candidate_channel.sample_videos)
+                                     or cardinality(film.candidate_channel.sample_videos) >= 10
+                                   then film.candidate_channel.sample_videos
+                                   else film.candidate_channel.sample_videos || %(vid)s end
+            """,
+            {"ch": v.channel_id, "title": (v.channel_title or "")[:200] or None,
+             "teams": [team] if team else [], "vid": v.video_id, "ev": evidence}).rowcount
+    return n
+
+
+PROMOTE_SQL = """
+select c.channel_id, c.sample_videos[1], count(distinct r.video_id), count(distinct coalesce(r.team, np.team))
+  from film.candidate_channel c
+  join film.video_cache v on v.channel_id = c.channel_id
+  join film.review r on r.video_id = v.video_id
+  left join film.nfl_player np on np.gsis_id = r.gsis_id
+ where c.promoted_at is null
+   and r.decision = 'approved' and r.reviewer = 'auto' and r.gsis_id is not null
+   and coalesce(r.reviewed_at, r.proposed_at) > now() - make_interval(days => %(days)s)
+   -- an individual upload: no other approved link on the same video
+   and not exists (select 1 from film.review o where o.video_id = r.video_id and o.review_id <> r.review_id
+                     and o.decision = 'approved')
+   and not exists (select 1 from film.suppress s where s.kind = 'channel' and s.ref = c.channel_id)
+ group by c.channel_id, c.sample_videos[1]
+having count(distinct r.video_id) >= %(n)s and count(distinct coalesce(r.team, np.team)) >= %(teams)s
+ order by 3 desc, 1
+"""
+
+
+def promote_candidates(conn, rule: dict, log=print) -> list[str]:
+    """The promotion rule (``promotion_rule``): a candidate with enough auto-approved individual uploads over enough
+    teams in the window becomes an enabled NFL source at the rule's priority, once (promoted_at). A channel that is a
+    source already — the owner may have disabled it — is left as it is."""
+    if not rule.get("enabled") or not _have(conn, "film.candidate_channel"):
+        return []
+    out = []
+    for ch, sample, uploads, teams in conn.execute(PROMOTE_SQL, {"days": rule["days"], "n": rule["min_uploads"],
+                                                                 "teams": rule["min_teams"]}).fetchall():
+        added = conn.execute(
+            "insert into film.source (ref, label, level, verified_video, channel_id, priority) "
+            "select %(ch)s, %(label)s, 'nfl', %(video)s, %(ch)s, %(prio)s "
+            " where not exists (select 1 from film.source x where x.ref = %(ch)s or x.channel_id = %(ch)s) "
+            "on conflict (ref) do nothing",
+            {"ch": ch, "label": f"Promoted from search ({ch})", "video": sample, "prio": int(rule["priority"])}).rowcount
+        conn.execute("update film.candidate_channel set promoted_at = now() where channel_id = %s", (ch,))
+        log(f"film: candidate {ch}: {uploads} auto-approved individual upload(s) over {teams} team(s): "
+            + ("a recurring NFL source now" if added else "already a source: left as it is"))
+        if added:
+            out.append(ch)
+    return out
 
 
 def log_search(conn, t: SearchTask, results: int, proposed: int) -> None:
-    conn.execute("insert into film.search_log (query, kind, class_year, athlete_id, gsis_id, game_id, results, proposed) "
-                 "values (%s, %s, %s, %s, %s, %s, %s, %s)",
-                 (t.query, t.kind, t.class_year, t.athlete_id, t.gsis_id, t.game_id, results, proposed))
+    conn.execute("insert into film.search_log (query, kind, class_year, athlete_id, gsis_id, game_id, results, proposed, "
+                 "team) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                 (t.query, t.kind, t.class_year, t.athlete_id, t.gsis_id, t.game_id, results, proposed, t.team))
 
 
 def log_scan(conn, started: datetime, units: int, stats: dict) -> None:
@@ -858,17 +1310,39 @@ def log_scan(conn, started: datetime, units: int, stats: dict) -> None:
 def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_run: bool,
         sources: list[Source] | None = None, targets: list[F.Target] | None = None,
         nfl_targets: list[F.NflTarget] | None = None, log=print, auto: bool = False,
-        repo_sources: list[dict] | None = None, seeds: list[Seed] | None = None, search_units: int = 0) -> dict:
+        repo_sources: list[dict] | None = None, seeds: list[Seed] | None = None, search_units: int = 0,
+        candidates: list[Candidate] | None = None, confirmed: list[str] | None = None,
+        promotion: dict | None = None) -> dict:
     started = F.now()
     today = started.date()
     stats = {"sources_ok": 0, "sources_failed": 0, "uploads": 0, "proposed": 0, "refreshed": 0, "pins": 0,
              "expired": 0, "stale": 0, "failed": [], "stopped": None, "auto_approved": 0, "pending": None,
-             "sources_added": 0, "seeds": 0, "searches": 0, "search_results": 0, "backfilling": 0, "units": 0}
+             "sources_added": 0, "seeds": 0, "searches": 0, "search_results": 0, "backfilling": 0, "units": 0,
+             "candidates": [], "candidates_added": 0, "searches_by_kind": {}, "candidate_channels": 0,
+             "promoted": [], "playback_confirmed": 0}
     if conn is not None and not dry_run and repo_sources:
         stats["sources_added"] = upsert_sources(conn, repo_sources)
         conn.commit()
         log(f"film: {stats['sources_added']} source(s) added from config/film/sources.json "
             f"({len(repo_sources)} listed; existing rows are left as they are)")
+    if conn is not None and not dry_run and candidates:
+        # round 3: the candidate channels, identified by their samples' uploader (2 units), registered when confirmed
+        try:
+            res = resolve_candidates(yt, candidates)
+            stats["candidates_added"] = register_candidates(conn, res)
+            conn.commit()
+            stats["candidates"] = [r.row() for r in res]
+            for r in res:
+                log(f"film: candidate {r.label} ({r.tier}): "
+                    + (f"{r.channel_id} — source {r.source}" if r.status == "resolved" else f"SKIPPED: {r.reason}")
+                    + (f" [{'; '.join(r.notes)}]" if r.notes else ""))
+        except ApiError as exc:
+            conn.rollback()
+            stats["candidates"] = [{"label": c.label, "tier": c.tier, "status": "not checked", "reason": str(exc)}
+                                   for c in candidates]
+            log(f"film: the candidate channels were not checked ({exc}); the next run tries again")
+            if exc.stops and "budget" not in str(exc):
+                stats["stopped"] = str(exc)
     sources = load_sources(conn) if sources is None else sources
     targets = load_targets(conn) if targets is None else targets
     nfl = load_nfl_targets(conn, write=not dry_run) if nfl_targets is None else nfl_targets
@@ -1035,12 +1509,20 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
         props = proposals_for(vids, targets_for(t.level, targets, nfl), games, hidden_v, hidden_c)
         n = settle(vids, props)
         log_search(conn, t, len(ids), n)
+        if t.level == "nfl":
+            stats["candidate_channels"] += note_candidates(conn, t, vids, props)
         conn.commit()
         stats["proposed"] += n
         stats["searches"] += 1
         stats["search_results"] += len(ids)
+        stats["searches_by_kind"][t.kind] = stats["searches_by_kind"].get(t.kind, 0) + 1
     if tasks:
-        log(f"film: {stats['searches']} search(es) for missing film ({stats['search_results']} result(s))")
+        log(f"film: {stats['searches']} search(es) for missing film ({stats['search_results']} result(s); "
+            + ", ".join(f"{k} {v}" for k, v in sorted(stats["searches_by_kind"].items())) + ")")
+    # round 3: a search-found uploader that keeps delivering becomes a recurring source (its backfill starts next run)
+    if promotion:
+        stats["promoted"] = promote_candidates(conn, promotion, log)
+        conn.commit()
     # refresh what reviews point at, and every board pin (so film.published_pin credits the current uploader), apart
     # from any decision; a spent YouTube quota skips it (the cached rows keep their dates and expire on time)
     yt.reserve = 0
@@ -1062,6 +1544,7 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
             if exc.stops and not stats["stopped"]:
                 stats["stopped"] = str(exc)
             log(f"film: the refresh failed ({exc}); cached rows keep their dates and expire on time")
+    stats["playback_confirmed"] = confirm_playback(conn, confirmed or [])
     stats["expired"], stats["stale"] = expire(conn)
     stats["pending"] = pending_count(conn)
     stats["units"] = yt.units
@@ -1166,10 +1649,14 @@ def main(argv: list[str] | None = None) -> int:
             tgts = [F.Target(0, f"name-{i}", n) for i, n in enumerate(a.name, 1)] or None
             search = a.search_units if a.search_units is not None else _int_env(SEARCH_ENV, SEARCH_UNITS)
             custom = bool(srcs or tgts)
+            cands = [] if custom else candidate_channels()
             st = run(conn, yt, pages=a.pages, backfill_since=since, dry_run=a.dry_run, sources=srcs, targets=tgts,
                      nfl_targets=[] if tgts else None, auto=auto_from_env() and not a.no_auto,
-                     repo_sources=None if custom else config_sources(), seeds=None if custom else seed_videos(),
-                     search_units=0 if custom or since is not None else search)
+                     repo_sources=None if custom else config_sources(),
+                     seeds=None if custom else seed_videos() + candidate_seeds(cands),
+                     search_units=0 if custom or since is not None else search,
+                     candidates=cands or None, confirmed=None if custom else confirmed_ids(),
+                     promotion=None if custom else promotion_rule())
     print(f"film: done in {time.time() - t0:.1f} s")
     if a.stats_json:
         Path(a.stats_json).write_text(json.dumps(st, default=str, indent=1))
