@@ -7,7 +7,8 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 ## Where things stand
 
 * **SEO-1, search discoverability (2026-12-18)**: public pages are server-rendered into the shell (dynasty and
-  rookie rankings, prospects, NFL player profiles and leaderboards, research), with robots.txt per host, a sitemap
+  rookie rankings, ISAF's own 1QB/superflex rookie rankings from `prospects.board.rank_1qb`/`rank_sf` once 10 are
+  ranked, prospects with historical comparisons, NFL player profiles and leaderboards, research), with robots.txt per host, a sitemap
   with content dates, JSON-LD, real 404s, and the nightly's publication record + IndexNow. Read `docs/SEO.md`; the
   owner's steps are in `docs/OWNER_SETUP.md`. Traps:
   * a new SPA path goes in `api/league_lab_api/public/spa.py` too, or it answers 404 (a test compares the two);

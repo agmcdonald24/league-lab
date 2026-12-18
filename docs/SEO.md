@@ -49,8 +49,9 @@ scroll their tables sideways inside `.tw` instead of overflowing the page.
 | `/dynasty/draft-picks` | dynasty | ″ | ″ | both formats side by side |
 | `/dynasty/rookie-rankings/<class>` | dynasty | ″ | FantasyPros rookie consensus via DynastyProcess | only the class the board carries (2026 today; 2027 when FantasyPros flips, late Jan–early Feb) |
 | `/dynasty/rookie-rankings/<class>/1qb`, `…/superflex` | dynasty | ″ | DynastyProcess values | the class ordered by value, a different ordering from the consensus; needs at least 10 valued rookies |
+| `/dynasty/rookie-rankings/<next class>`, `…/1qb`, `…/superflex` | dynasty | yes (ISAF's own, not third-party) | ISAF's hand ranks: `prospects.board.rank_1qb` / `rank_sf` | each format page exists once **10** prospects of the newest board class carry that rank; the class page is the overview of both. For a class that is also FantasyPros's, ours replace the DynastyProcess value pages at the same path. The SPA shows the server's page for `<class>` paths (`/dynasty/rookie-rankings` alone still opens Rookies) |
 | `/prospects/<class>` | prospects | yes | ISAF's board (cfbfastR-data, CC BY 4.0) | **not a ranking** until `our_rank` is set: the page says it is ordered by college production |
-| `/prospects/<class>/<espn id>-<slug>` | prospects | published players only | ″ | see § 6 |
+| `/prospects/<class>/<espn id>-<slug>` | prospects | published players only | ″ | see § 6. Shows our 1QB/superflex ranks when set, and the nearest drafted players by one college season's per-game line (`research_data/prospect_comps.json`, 2015–2023 classes, z-scored; "neighbours, not projections"; receiving TDs excluded) |
 | `/player/<gsis id>` | nfl | eligible players | nflverse | profile, last 3 regular seasons |
 | `/nfl`, `/nfl/<season>/<qb\|rb\|wr\|te>` | nfl | yes | nflverse | leaderboards: top 100 by PPR, min 4 games |
 | `/research` | research | yes | ISAF analysis of nflverse (RM-1) | hub |
@@ -113,9 +114,10 @@ official pages. Re-read them when the policy changes: OpenAI <https://developers
 
 | Family | Published when | Not published |
 |---|---|---|
-| Prospects | not hidden, `eligible = yes`, ≥ 6 games, and either hand-ranked (`our_rank`) or FBS within the production top N at his position (QB 15, RB 30, WR 40, TE 15); constants at the top of `prospect_pages.py` | the other ~1,850 of 1,954. The page still opens for a visitor (noindex, not in the sitemap); an unknown id is a 404 |
+| Prospects | not hidden, `eligible = yes`, ≥ 6 games, and either hand-ranked (`our_rank`, `rank_1qb` or `rank_sf`) or FBS within the production top N at his position (QB 15, RB 30, WR 40, TE 15); constants at the top of `prospect_pages.py` | the other ~1,850 of 1,954. The page still opens for a visitor (noindex, not in the sitemap); an unknown id is a 404 |
 | NFL players | QB/RB/WR/TE with ≥ 4 games in the newest season or the one before | everyone else: the app's player screen, with IP-5's weekly card when it has one |
 | Rookie value pages | ≥ 10 rookies of the class have a value | — |
+| ISAF rookie format pages | ≥ 10 prospects of the newest class have that format's rank | the format with fewer: no page, no link, not in the sitemap |
 | Leaderboards | at least one qualifying player | rendered but noindex |
 
 Every page names its season, the date of its data, its method and its source. The wording is deterministic and comes
@@ -213,9 +215,9 @@ authentication is covered by the existing suites (`test_auth.py`, `test_ik*.py`)
 
 ## 12. Known limitations
 
-* **No 2027 rookie rankings exist yet in any source this site can use.** FantasyPros's rookie consensus moves to the
-  2027 class in late January to early February. The page and its 1QB/Superflex variants appear on their own when it
-  does. ISAF's own 2027 board is unranked (`n_ranked = 0`) until the owner ranks it.
+* **No 2027 rookie ranking is published yet.** ISAF's own 1QB/superflex pages for the class are built and appear once
+  the owner fills `rank_1qb` / `rank_sf` (≥ 10 each; `OWNER_SETUP.md` § 8). FantasyPros's consensus moves to 2027 in
+  late January to early February and takes the class page then; our format pages keep their paths.
 * **The third-party terms are still open** (`docs/DYNASTY_TERMS.md`). FantasyPros's terms have not been read. The
   dynasty pages show what the app already showed publicly, with attribution and no file. The owner's decision is in
   OWNER_SETUP § 2.

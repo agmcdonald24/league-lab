@@ -24260,13 +24260,50 @@ Task SEO-1. Plan sections touched: none of MVP1's contracts; a new public layer 
 **Data partitions touched:** none. Schema `publish` is created by the next nightly.
 
 **Unresolved.**
-* No 2027 rookie ranking exists in any source until FantasyPros flips its rookie page (late January to early February).
-  ISAF's 2027 board has `n_ranked = 0`.
+* No third-party 2027 rookie ranking exists until FantasyPros flips its rookie page (late January to early February).
+  ISAF's own 2027 1QB/superflex pages are built (below) and wait for `rank_1qb` / `rank_sf`.
 * FantasyPros's terms are unread (DYNASTY_TERMS); the dynasty pages carry a kill switch.
 * The licence for ISAF's CSV aggregates is not chosen.
 * Blog posts and the home, rankings and tools pages are still head-only (no body before JavaScript).
 
 **Next:**
-* SEO-2: server-render the blog posts (a markdown renderer in the API, matching `web/src/lib/md.ts`).
+* SEO-2 (low priority; the owner has no plans to write more posts): server-render the blog posts.
 * Owner setup steps 1–7.
 * After the first nightly, read `publish.runs` and the step summary.
+
+### SEO-1 addendum — ISAF's own 1QB/superflex rookie rankings and prospect comparisons (2026-12-18)
+
+Owner: "assume that data is going to be in there for the 2027 1QB and Superflex rankings."
+
+**Files changed:**
+* `scripts/hosted_prospects.sql`: hand columns `rank_1qb`, `rank_sf` (nullable int ≥ 1, additive, idempotent).
+* `api/league_lab_api/prospects.py`: reads them, with a fallback for a board without them.
+* `public/dynasty_pages.py`: `/dynasty/rookie-rankings/<class>/{1qb,superflex}` and the class overview from them; the
+  hub links them.
+* `public/prospect_pages.py`: the ranks on the board and profiles; historical statistical comparisons on published
+  profiles.
+* `scripts/build_research_data.py` → `public/research_data/prospect_comps.json`.
+* `web/src/lib/router.svelte.ts`: class paths open the public screen.
+* Tests: `test_dy7`, `test_seo_dynasty`, `test_seo_prospects`, e2e `seo1`.
+* Docs: `SEO.md` §§ 3 and 6; `OWNER_SETUP.md` § 8.
+
+**Contract.** A format page exists once at least 10 prospects of the newest board class carry that rank. Below that
+there is no page, no link and no sitemap entry. The pages are ISAF's own data, so `LEAGUE_LAB_PUBLIC_THIRD_PARTY` does
+not hide them. For a class that is also FantasyPros's, ours replace the DynastyProcess value pages at the same path.
+
+**Comparisons.**
+* Pool: the drafted QB/RB/WR/TE of 2015–2023 (QB 59, RB 117, WR 164, TE 74).
+* Method: z-scored per-game lines from one college season, Euclidean distance.
+* Labelled "statistical neighbours, not projections", with a link to RM-1 (draft capital beats production).
+* Receiving TDs are excluded (the play file undercounts them).
+
+**Validation.**
+* `scripts/gate.sh` passed: root 783 / 0 failed; api 186 / 0 failed; ruff; web lint; build.
+* e2e `seo1`: 10 passed.
+* `build_research_data.py --check`: up to date.
+* `hosted_prospects.sql` on a throwaway Postgres 16: applied over the base schema, then run twice, clean; the
+  constraints are present.
+* `tests/test_in1.py::test_the_shell_previews_each_public_path` still fails without a database (503 for an unknown blog
+  post). The base commit has the same failure; it is one of its 14 database-dependent failures.
+
+**Not verified here.** No ranks exist yet, so the live 2027 pages have not been seen with real data.
