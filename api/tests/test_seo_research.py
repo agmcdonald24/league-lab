@@ -62,7 +62,12 @@ def test_analysis_date_is_the_commit_date_of_the_analysis_outputs():
         pytest.skip("git not available")
     if dirty or not day:
         pytest.skip("analysis outputs have uncommitted changes")
-    assert _committed()["analysis_date"] == day
+    shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True,
+                             text=True).stdout.strip() == "true"
+    if shallow:                                  # CI's checkout: the oldest commit it has stands for all before it
+        assert _committed()["analysis_date"] <= day
+    else:
+        assert _committed()["analysis_date"] == day
 
 
 def test_json_is_deterministic_and_carries_provenance():

@@ -6,13 +6,13 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 
 from league_lab_api.public import dynasty_pages as D
 from league_lab_api.public import registry
 from league_lab_api.public.page import Page, PageNotFound
-from league_lab_api.settings import web_dist
 
 DV, RB = D.DV, D.RB
 YEAR = 2027
@@ -247,12 +247,19 @@ def test_hub_links_everything(data):
 
 
 # ---- the whole HTTP path: the shell with the page in it -------------------------------------------------------------
-needs_shell = pytest.mark.skipif(not (web_dist() / "index.html").exists(), reason="web/dist not built")
+@pytest.fixture
+def shell(tmp_path, monkeypatch):
+    """The web app's shell (web/index.html, which carries the ll:seo markers) as a built dist: the gate runs these
+    before the web build, and a skip is a gate failure."""
+    d = tmp_path / "dist"
+    d.mkdir()
+    (d / "index.html").write_text((Path(__file__).resolve().parents[2] / "web" / "index.html").read_text())
+    monkeypatch.setenv("LEAGUE_LAB_WEB_DIST", str(d))
+    return d
 HOST = {"host": "isuckatfantasy.io"}
 
 
-@needs_shell
-def test_http_rankings_in_raw_html(data, client):
+def test_http_rankings_in_raw_html(shell, data, client):
     r = client.get("/dynasty/rankings/superflex", headers=HOST)
     assert r.status_code == 200
     assert "Dynasty Superflex rankings: player values</h1>" in r.text and "Vet Player 39" in r.text
@@ -263,8 +270,7 @@ def test_http_rankings_in_raw_html(data, client):
     assert "<b>Bold</b>" not in r.text
 
 
-@needs_shell
-def test_http_rookies_alias(data, client):
+def test_http_rookies_alias(shell, data, client):
     r = client.get("/rookies", headers=HOST)
     assert r.status_code == 200 and f"{YEAR} dynasty rookie rankings</h1>" in r.text and "Rookie Board 0" in r.text
     assert f'<link rel="canonical" href="https://isuckatfantasy.io/dynasty/rookie-rankings/{YEAR}" />' in r.text
@@ -272,8 +278,7 @@ def test_http_rookies_alias(data, client):
     assert '<link rel="canonical" href="https://isuckatfantasy.io/dynasty/rankings/1qb" />' in r.text
 
 
-@needs_shell
-def test_http_404_and_noindex(data, client, monkeypatch):
+def test_http_404_and_noindex(shell, data, client, monkeypatch):
     r = client.get("/dynasty/rookie-rankings/1999", headers=HOST)
     assert r.status_code == 404 and r.headers.get("x-robots-tag") == "noindex"
     monkeypatch.setenv("LEAGUE_LAB_PUBLIC_THIRD_PARTY", "noindex")
