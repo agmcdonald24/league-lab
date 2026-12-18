@@ -456,10 +456,15 @@ def test_seo_check_key_matches_the_config():
     assert S.DEFAULT_INDEXNOW_KEY == config.DEFAULT_INDEXNOW_KEY
 
 
-def test_seo_check_local_strict_on_the_app(monkeypatch):
+def test_seo_check_local_strict_on_the_app(monkeypatch, tmp_path):
     """The whole crawl in process: robots, sitemap, every page, a real 404, the key file — no hard failure. No
     database (every query answers "not ready" at once, so the families publish what their files hold)."""
     from league_lab_api import db
+
+    dist = tmp_path / "dist"                     # the shell as a built dist: the gate runs this before the web build
+    dist.mkdir()
+    (dist / "index.html").write_text((SCRIPTS.parent / "web" / "index.html").read_text())
+    monkeypatch.setenv("LEAGUE_LAB_WEB_DIST", str(dist))
 
     def not_ready(*_a, **_k):
         raise db.DataNotReady("no database in this test")
