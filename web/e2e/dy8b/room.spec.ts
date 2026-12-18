@@ -16,7 +16,9 @@ const PURDY_WEEK15 = "n:00-0037834:2026:regular:2026_15_SF_LAC";
 async function oneFrame(page: Page, id: string) {
   const frames = page.locator("iframe");
   await expect(frames).toHaveCount(1);
-  expect(await frames.getAttribute("src")).toBe(`https://www.youtube-nocookie.com/embed/${id}`);
+  // the src carries enablejsapi/origin (and start=N on a chapter): compare the frame's host and video only
+  const src = new URL((await frames.getAttribute("src")) ?? "about:blank");
+  expect(`${src.origin}${src.pathname}`).toBe(`https://www.youtube-nocookie.com/embed/${id}`);
 }
 const rows = (page: Page) => page.getByTestId("film-list").getByTestId("film-row");
 
@@ -85,7 +87,7 @@ test("one row per player-game: Purdy's Week 15 is one row of 4 videos across a r
 
 test("a deep link selects its game past page one; a vanished upload is said, with the game's other sources", async ({ page }) => {
   // Cook's Week 12 is not in the Week 15 list: found through his own groups
-  await page.goto(`/film?${CTX}&season=2026&week=15&who=00-0037248&vs=2026_12_BUF_PIT&v=SUT1M56jxsc`);
+  await page.goto(`/film?${CTX}&season=2026&week=15&who=00-0037248&vs=2026_12_KC_BUF&v=SUT1M56jxsc`);
   await expect(page.getByTestId("film-player-name")).toHaveText("James Cook");
   await oneFrame(page, "SUT1M56jxsc");
   // a deep link with the player filter
@@ -110,7 +112,7 @@ test("an automatic week widens on a player search; an explicit week stays and of
   await expect(page).toHaveURL(/player=00-0037248/);
   await expect(page.getByTestId("film-widened")).toBeVisible();
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).first()).toContainText("Week 12 vs PIT");
+  await expect(rows(page).first()).toContainText("Week 12 vs KC");
   await expect(page.getByTestId("film-player-chip")).toContainText("James Cook");
 
   // an explicit week: kept; empty → "Show all weeks for James Cook"

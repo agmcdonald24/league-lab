@@ -1135,9 +1135,9 @@
    "season": 2026,
    "phase": "regular",
    "week": 12,
-   "game_id": "2026_12_BUF_PIT",
+   "game_id": "2026_12_KC_BUF",
    "game_date": "2026-11-23",
-   "opponent": "PIT",
+   "opponent": "KC",
    "team": "BUF",
    "scope": "game",
    "coverage": "every_touch",
@@ -1151,21 +1151,21 @@
      "start_s": 0,
      "label": "Reception",
      "at": "0:00",
-     "game_id": "2026_12_BUF_PIT",
+     "game_id": "2026_12_KC_BUF",
      "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=0s"
     },
     {
      "start_s": 218,
      "label": "Touchdown",
      "at": "3:38",
-     "game_id": "2026_12_BUF_PIT",
+     "game_id": "2026_12_KC_BUF",
      "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=218s"
     },
     {
      "start_s": 288,
      "label": "Nullified run",
      "at": "4:48",
-     "game_id": "2026_12_BUF_PIT",
+     "game_id": "2026_12_KC_BUF",
      "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=288s"
     }
    ],
@@ -1264,7 +1264,6 @@
    "MIA",
    "NYJ",
    "PHI",
-   "PIT",
    "SEA"
   ],
   "schools": [],

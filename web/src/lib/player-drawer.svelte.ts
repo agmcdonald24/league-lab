@@ -50,6 +50,8 @@ export interface OpenPlayerOptions {
   context?: PaneContext;
   /** The control focus returns to on close (default: the focused element, or the link tapped). */
   returnFocus?: HTMLElement | null;
+  /** DY-8b round 3: open on this tab (`film` also writes `tab=film`, so the Film tab reads the URL's vs / v / t). */
+  section?: DrawerSection;
 }
 
 /** What INF-1's `select_content` receives: ids only. */
@@ -153,18 +155,24 @@ export function openPlayer(key: string | null | undefined, opts: OpenPlayerOptio
   memo.key = `${key}|${from}`;
   memo.context = opts.context ?? {};
   memo.origin = origin;
-  if (open === key && (qs.get("from") ?? "list") === from) return; // already on screen: nothing to count
+  if (open === key && (qs.get("from") ?? "list") === from) {
+    if (opts.section) ui.section = opts.section; // already on screen: nothing to count, the asked tab still shows
+    if (opts.section === "film" && qs.get("tab") !== "film") setParams({ tab: "film" });
+    return;
+  }
   emit(key, origin);
   track("select_content", { content_type: "player", item_id: key, origin, from }); // INF-1: counted once (the URL's pane= path dedupes)
   // ---- DY-8b round 3: the last player's film keys go with him (on /film, vs / v are the Film Room's own)
   const filmKeys: Record<string, null> = route.current.name === "film" ? { tab: null } : { tab: null, vs: null, v: null, t: null };
   if (open) {
-    setParams({ pane: key, from, ...filmKeys });
+    if (opts.section) ui.section = opts.section;
+    setParams({ pane: key, from, ...filmKeys, ...(opts.section === "film" ? { tab: "film" } : {}) });
     return;
   }
   ui.expanded = false;
-  ui.section = "overview"; // an ordinary open starts on the Overview (a swap keeps the tab)
+  ui.section = opts.section ?? "overview"; // an ordinary open starts on the Overview (a swap keeps the tab)
   for (const k of Object.keys(filmKeys)) qs.delete(k);
+  if (opts.section === "film") qs.set("tab", "film");
   qs.set("pane", key);
   qs.set("from", from);
   navigate(`${location.pathname}?${qs.toString()}`, { keepScroll: true, state: { pane: true } });

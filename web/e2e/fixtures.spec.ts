@@ -966,7 +966,7 @@ test("Prospects: a prospect's own page — overview, production, film from the l
     page.getByTestId("pr-sheet-tape").locator("iframe"),
   ).toHaveAttribute(
     "src",
-    "https://www.youtube-nocookie.com/embed/abcdefghijk",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk(\?|$)/, // the src carries enablejsapi / origin
   );
   // ---- DY-8: the hand-picked tape leads, then the approved film under Highlights and Game film
   await expect(
@@ -988,7 +988,7 @@ test("Prospects: a prospect's own page — overview, production, film from the l
     page.getByTestId("pr-sheet-tape").locator("iframe"),
   ).toHaveAttribute(
     "src",
-    "https://www.youtube-nocookie.com/embed/gamefilm001",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/gamefilm001(\?|$)/,
   );
   await expect(page.getByTestId("pr-film-game")).toContainText(
     "Every dropback, as the uploader describes it",
@@ -1001,7 +1001,7 @@ test("Prospects: a prospect's own page — overview, production, film from the l
     page.getByTestId("pr-sheet-tape").locator("iframe"),
   ).toHaveAttribute(
     "src",
-    "https://www.youtube-nocookie.com/embed/gamefilm001?start=231",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/gamefilm001\?start=231(&|$)/,
   );
   await expect(page.getByTestId("pr-film-watch")).toHaveAttribute(
     "href",

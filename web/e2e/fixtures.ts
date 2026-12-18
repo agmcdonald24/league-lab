@@ -109,7 +109,7 @@ const SCOPE_MEMBERS: Record<string, string[]> = {
 };
 const STAT_LINES: Record<string, string> = {
   "n:00-0037834:2026:regular:2026_15_SF_LAC": "24 of 33 · 281 pass yds · 2 TD · 1 INT (fixture)",
-  "n:00-0037248:2026:regular:2026_12_BUF_PIT": "19 carries · 104 rush yds · 3 catches (fixture)",
+  "n:00-0037248:2026:regular:2026_12_KC_BUF": "19 carries · 104 rush yds · 3 catches (fixture)",
 };
 const filmKey = (p: RawFilm["player"]) => p.gsis_id ?? `${p.class_year}:${p.athlete_id}`;
 function groupKey(f: RawFilm): { key: string; kind: string } {

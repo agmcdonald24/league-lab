@@ -53,7 +53,7 @@ nfl = [
          section="game", season=2026, week=14, game_id="2026_14_CIN_BUF", opponent="CIN", team="BUF", coverage="passes_and_runs",
          coverage_words="Throws and runs, as the uploader describes it", published="2026-12-08", duration_s=512, game_date="2026-12-07"),
     item("SUT1M56jxsc", level="nfl", player=COOK, channel="STACKED Fantasy | Film Breakdowns", title="James Cook Week 12 film breakdown (fixture title)",
-         section="game", season=2026, week=12, game_id="2026_12_BUF_PIT", opponent="PIT", team="BUF", coverage="every_touch",
+         section="game", season=2026, week=12, game_id="2026_12_KC_BUF", opponent="KC", team="BUF", coverage="every_touch",
          coverage_words="Every touch, as the uploader describes it", markers=[(0, "Reception"), (218, "Touchdown"), (288, "Nullified run")],
          published="2026-11-25", duration_s=402, game_date="2026-11-23"),
     item("fixtureLnk1", level="nfl", player=ALLEN, channel="Fixture Cutups", title="Josh Allen vs Lions, every dropback (fixture: embedding off)",

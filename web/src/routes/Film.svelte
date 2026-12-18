@@ -360,9 +360,10 @@
   function openCard() {
     const gsis = picked?.player.gsis_id;
     if (!gsis || !video) return;
-    // the drawer reads the same who / vs / v keys; its Film tab plays this upload (one frame: ours is gone under it)
-    openPlayer(gsis, { origin: "film" });
-    setParams({ tab: "film", who: gsis, vs: picked?.game_id ?? picked?.key ?? null, v: video.video_id });
+    // the drawer reads the same who / vs / v keys; its Film tab plays this upload (one frame: ours is gone under it).
+    // The room's selection is written in place first, then the drawer opens straight on its Film tab (one history entry).
+    setParams({ who: gsis, vs: picked?.game_id ?? picked?.key ?? null, v: video.video_id });
+    openPlayer(gsis, { origin: "film", section: "film" });
   }
   const teamThen = $derived(picked?.team ?? picked?.player.team ?? picked?.player.school ?? null);
 </script>
