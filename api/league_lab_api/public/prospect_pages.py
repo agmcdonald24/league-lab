@@ -1,16 +1,23 @@
-"""SEO-1: the prospect pages — ISAF's own board for the next NFL draft class, server-rendered (docs/DYNASTY.md § 4b).
+"""SEO-1: the prospect pages — the "<class> Rookie Big Board", server-rendered (docs/DYNASTY.md § 4b).
 
 * ``/prospects`` (any query)                       → the newest class's board (canonical ``/prospects/<class>``);
   ``?class=<year>`` picks that class, ``?player=<athlete id>`` that prospect's profile when he is published.
-* ``/prospects/<class_year>``                      → the class board: our ranks first (if any), then the published
-  college production leaders; the method, the board's own caveats, the source, the CSV.
-* ``/prospects/<class_year>/<athlete_id>-<slug>``  → one prospect: facts, the season's line, the points, his college
-  production rank at his position (never called a projection), our rank/tier/notes, the ISAF Consensus 1QB /
-  Superflex rookie ranks when he has them, and (published profiles) his college production comparisons.
+* ``/prospects/<class_year>``                      → the "<class> Rookie Big Board": the prospects ranked by the ISAF
+  Consensus (Superflex order, the 1QB rank beside it; then any ranked only on the ISAF Scouting Board), then the
+  published college production leaders in college production order (never called a rank); the method, the board's
+  own caveats, the source, the CSV.
+* ``/prospects/<class_year>/<athlete_id>-<slug>``  → one prospect: facts, his ISAF Consensus Superflex / 1QB rookie
+  ranks ("Unranked" when the class has consensus ranks but he has none), the season's line, the points, his college
+  production rank at his position (never called a projection), the ISAF Scouting Board rank/tier/notes, and
+  (published profiles) his college production comparisons.
 
-**Format ranks**: ``rank_1qb`` / ``rank_sf`` are the ISAF Consensus (DY-9: the mean of outside dynasty rookie rankings,
-``prospects.consensus_rankings``), copied by ``_board`` from each row's ``rk`` block. The board shows the
-two columns only when a row of the class has one; the board and profiles link to
+Terms (the app's Prospects screen uses the same): the **ISAF Consensus** is the equal-weight mean of outside dynasty
+rookie rankings (not ADP, not our opinion); the **ISAF Scouting Board** is the owner's hand ranks (``our_rank``), a
+column only when a row of the class has one. Individual providers' ranks are never shown here.
+
+**Format ranks**: ``rank_1qb`` / ``rank_sf`` are the ISAF Consensus (DY-9: ``prospects.consensus_rankings``), copied
+by ``_board`` from each row's ``rk`` block. The board shows the two columns only when a row of the class has one; the
+board and profiles link to
 ``/dynasty/rookie-rankings/<class>/1qb`` / ``/superflex`` only when ``format_counts`` says the class has at least
 ``FORMAT_MIN`` rows with that rank (the dynasty pages import the same helper).
 
@@ -24,11 +31,11 @@ deviation; the distance is Euclidean over those z-scores, ties broken by gsis_id
 projection, and the page says draft capital explains NFL outcomes far better (ISAF's own research).
 
 Data: ``league_lab_api.prospects.answer(class_year)`` only (one cached bulk read, five minutes). The seed order is
-college production, not talent (docs/ROOKIE_MODEL.md): only ``our_rank`` — the owner's hand column — is a ranking,
-and the pages say so.
+college production, not talent (docs/ROOKIE_MODEL.md): only the ISAF Consensus and ``our_rank`` are rankings, and the
+pages say so.
 
 **Publication** (``published``): not hidden (hidden rows never reach ``answer``), eligible == "yes" (a sophomore
-"if redshirted" is unknown, so not published), at least ``MIN_GAMES`` games, and either ranked by us or an FBS player
+"if redshirted" is unknown, so not published), at least ``MIN_GAMES`` games, and either ranked or an FBS player
 inside ``POS_CAP`` of his position by college production. Every other row still has a page for visitors who open it,
 ``noindex`` and out of the sitemap. The data (cfbfastR-data, CC BY 4.0, plus ISAF's own ranks) is ISAF's to publish
 with attribution, so these pages are indexable whatever ``third_party_indexable`` says, and the published rows are
@@ -134,11 +141,17 @@ def format_path(class_year: int, fmt: str) -> str:
     return f"{ROOKIES}/{class_year}/{FORMAT_SLUG[fmt]}"
 
 
+def _format_link_map(cy: int, d: dict) -> dict[str, str]:
+    """{fmt: label} for the class's 1QB / Superflex rookie ranking pages, each only when FORMAT_MIN rows carry that
+    rank (the dynasty family publishes the page at the same threshold)."""
+    rows = d.get("rows") or []
+    return {f: f"{cy} {w} rookie rankings (ISAF Consensus)" for f, k, w in FORMATS
+            if sum(1 for r in rows if r.get(k) is not None) >= FORMAT_MIN}
+
+
 def _format_links(cy: int, d: dict) -> list[str]:
     """Links to the class's 1QB / Superflex rookie rankings, each only when FORMAT_MIN rows carry that rank."""
-    rows = d.get("rows") or []
-    return [M.link(format_path(cy, f), f"{cy} {w} rookie rankings (ISAF Consensus)") for f, k, w in FORMATS
-            if sum(1 for r in rows if r.get(k) is not None) >= FORMAT_MIN]
+    return [M.link(format_path(cy, f), w) for f, w in _format_link_map(cy, d).items()]
 
 
 def _pub(d: dict) -> list[dict]:
@@ -146,11 +159,13 @@ def _pub(d: dict) -> list[dict]:
 
 
 def _order(rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(ranked, rest): the ranked in ISAF Consensus Superflex order, then 1QB, then the Scouting Board rank; the rest
+    in college production order (the seed)."""
     def k(r: dict, key: str) -> int:
         return r[key] if r.get(key) is not None else 10**9
 
     ranked = sorted((r for r in rows if _ranked(r)),
-                    key=lambda r: (k(r, "our_rank"), k(r, "rank_1qb"), k(r, "rank_sf"), k(r, "seed_rank")))
+                    key=lambda r: (k(r, "rank_sf"), k(r, "rank_1qb"), k(r, "our_rank"), k(r, "seed_rank")))
     rest = sorted((r for r in rows if not _ranked(r)), key=lambda r: k(r, "seed_rank"))
     return ranked, rest
 
@@ -210,20 +225,29 @@ def _source(d: dict) -> str:
     s = d.get("source") or P.SOURCE
     return M.source_line(s.get("name", P.SOURCE["name"]), s.get("url", P.SOURCE["url"]),
                          licence=s.get("licence", P.SOURCE["licence"]), date=d.get("seeded_at"),
-                         note=P.SOURCE["attribution"] + ". Our rank, tiers and notes are isuckatfantasy's own."
+                         note=P.SOURCE["attribution"] + ". ISAF Scouting Board ranks, tiers and notes are isuckatfantasy's own."
                          + (" " + CONSENSUS_NOTE if any(r.get("rank_1qb") is not None or r.get("rank_sf") is not None
                                                         for r in d.get("rows") or []) else ""))
 
 
 def _method(d: dict) -> str:
     caps = ", ".join(f"{k} {v}" for k, v in POS_CAP.items())
-    pub = (f"Published here: prospects marked eligible (juniors and seniors), with at least {MIN_GAMES} games, who are "
-           f"either ranked (by us, or in the ISAF Consensus for 1QB or Superflex) or among the top FBS producers at their position ({caps}). Every other prospect is in "
-           "the app's full board.")
-    return (M.p(d.get("method_words") or "") + M.p(f"Points are {d.get('scoring_words') or P.SCORING_WORDS}.")
+    pub = (f"Listed here: prospects marked eligible (juniors and seniors), with at least {MIN_GAMES} games, who are "
+           f"either ranked (ISAF Consensus or ISAF Scouting Board) or among the top FBS producers at their position "
+           f"({caps}). Every other college player the app tracks is in its full candidate pool, unranked.")
+    return (M.p("The ISAF Consensus is the equal-weight mean of outside dynasty rookie rankings, kept separately for "
+                "1QB and Superflex leagues: it is not ADP and not isuckatfantasy's opinion. The board is in Superflex "
+                "order; the 1QB rank is beside it, and each format has its own page."
+                + (" The ISAF Scouting Board column is isuckatfantasy's own hand ranking."
+                   if _scouting(d) else ""))
+            + (M.p(" ".join((d.get("rankings") or {}).get("method_words") or [])) if _consensus(d) else "")
+            + M.p(f"The candidate pool is every junior, senior and sophomore quarterback, running back, wide receiver "
+                  f"and tight end with at least {P.MIN_POINTS:g} half-PPR points in the {d.get('season') or 'last'} "
+                  "college season; being in it is not a ranking.")
+            + M.p(f"Points are {d.get('scoring_words') or P.SCORING_WORDS}.")
             + M.p(pub)
-            + M.p("College production order is not a prediction of NFL success. Only our hand ranks and the ISAF Consensus are "
-                 "rankings."))
+            + M.p("College production order is not a ranking and not a prediction of NFL success. Only the ISAF "
+                  "Consensus and the ISAF Scouting Board are rankings."))
 
 
 def _caveats(d: dict) -> str:
@@ -231,13 +255,28 @@ def _caveats(d: dict) -> str:
 
 
 def _crumbs(cy: int, *more: tuple[str, str]) -> list[tuple[str, str]]:
-    return [("Home", "/home"), ("Research", "/research"), (f"{cy} draft prospects", board_path(cy)), *more]
+    return [("Home", "/home"), ("Research", "/research"), (board_title(cy), board_path(cy)), *more]
+
+
+def board_title(cy: int) -> str:
+    return f"{cy} Rookie Big Board"
+
+
+def _scouting(d: dict) -> bool:
+    """The ISAF Scouting Board column: only when a row of the class has an owner hand rank."""
+    return any(r.get("our_rank") is not None for r in d.get("rows") or [])
+
+
+def _consensus(d: dict) -> bool:
+    """The ISAF Consensus columns: only when a row of the class has a 1QB or Superflex rank."""
+    return any(r.get("rank_1qb") is not None or r.get("rank_sf") is not None for r in d.get("rows") or [])
 
 
 # ---------------------------------------------------------------------------------------------------- board
 
-BOARD_COLS = [("Our rank", "num"), ("Player", "text"), ("Pos", "text"), ("School", "text"), ("Level", "text"),
-              ("Class", "text"), ("Games", "num"), ("Season line", "text"), ("Half-PPR pts", "num"), ("PPG", "num")]
+BOARD_COLS = [("Player", "text"), ("Pos", "text"), ("School", "text"), ("Level", "text"), ("Class", "text"),
+              ("Games", "num"), ("Season line", "text"), ("Half-PPR pts", "num"), ("PPG", "num")]
+SCOUTING_COL = ("ISAF Scouting Board", "num")
 
 
 def _consensus_names(fmt: str) -> str:
@@ -245,18 +284,25 @@ def _consensus_names(fmt: str) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else "".join(names)
 
 
-CONSENSUS_NOTE = (f"The 1QB and Superflex ranks are the ISAF Consensus, the mean of outside dynasty rookie rankings "
-                  f"(1QB: {_consensus_names('1qb')}; Superflex: {_consensus_names('superflex')}). {PRK.DISCLOSURE}")
-FORMAT_COLS = [("Consensus 1QB", "num"), ("Consensus SF", "num")]
+CONSENSUS_NOTE = (f"The 1QB and Superflex ranks are the ISAF Consensus, the equal-weight mean of outside dynasty rookie "
+                  f"rankings (1QB: {_consensus_names('1qb')}; Superflex: {_consensus_names('superflex')}). "
+                  f"{PRK.DISCLOSURE}")
+FORMAT_COLS = [("Superflex rank", "num"), ("1QB rank", "num")]
 
 
-def _cols(fmt: bool) -> list[tuple[str, str]]:
-    return BOARD_COLS[:1] + (FORMAT_COLS if fmt else []) + BOARD_COLS[1:]
+def _cols(fmt: bool, ours: bool = False) -> list[tuple[str, str]]:
+    return (FORMAT_COLS if fmt else []) + ([SCOUTING_COL] if ours else []) + BOARD_COLS
 
 
-def _board_row(cy: int, r: dict, fmt: bool = False) -> list[str]:
-    ranks = [M.num(r.get("rank_1qb")), M.num(r.get("rank_sf"))] if fmt else []
-    return [M.num(r.get("our_rank")), *ranks, M.link(profile_path(cy, r), r.get("name") or ""), M.esc(r.get("position")),
+def _player_col(fmt: bool, ours: bool = False) -> int:
+    return (len(FORMAT_COLS) if fmt else 0) + (1 if ours else 0)
+
+
+def _board_row(cy: int, r: dict, fmt: bool = False, ours: bool = False) -> list[str]:
+    ranks = [M.num(r.get("rank_sf")), M.num(r.get("rank_1qb"))] if fmt else []
+    if ours:
+        ranks.append(M.num(r.get("our_rank")))
+    return [*ranks, M.link(profile_path(cy, r), r.get("name") or ""), M.esc(r.get("position")),
             M.esc(r.get("school")), M.esc(r.get("level") or "—"), M.esc(_class_words(r)), M.num(r.get("games")),
             M.esc(line(r)), M.num(r.get("points"), 1), M.num(r.get("ppg"), 1)]
 
@@ -270,49 +316,71 @@ def board_page(d: dict) -> Page:
     updated = _max_date(d.get("seeded_at"), d.get("ranked_at"))
     shown_ranked = ranked[:MAX_ROWS]
     shown_rest = rest[:max(0, MAX_ROWS - len(shown_ranked))]
-    fmt = any(r.get("rank_1qb") is not None or r.get("rank_sf") is not None for r in d.get("rows") or [])
-    cols = _cols(fmt)
+    fmt, ours = _consensus(d), _scouting(d)
+    cols, ph = _cols(fmt, ours), _player_col(fmt, ours)
     by_pos = {p: sum(1 for r in pub if r.get("position") == p) for p in POS_CAP}
     counts = ", ".join(f"{n} {p}" for p, n in by_pos.items() if n)
+    n_cons = sum(1 for r in pub if r.get("rank_1qb") is not None or r.get("rank_sf") is not None)
+    total = d.get("total", len(d.get("rows") or []))
+    h1 = board_title(cy)
 
-    parts = [M.breadcrumbs(_crumbs(cy)), f"<h1>{M.esc(f'{cy} NFL draft prospects')}</h1>"]
+    parts = [M.breadcrumbs(_crumbs(cy)), f"<h1>{M.esc(h1)}</h1>",
+             M.p("Dynasty rookie rankings, college production and prospect comparisons for the "
+                 f"{cy} NFL draft class.")]
     if ranked:
-        intro = (f"isuckatfantasy's board for the {cy} NFL draft class: {len(ranked)} ranked prospects (our ranks and the "
-                 f"ISAF Consensus), then the college production leaders from the {season} season.")
+        how = []
+        if n_cons:
+            how.append(f"{n_cons} by the ISAF Consensus (the equal-weight mean of outside dynasty rookie rankings), "
+                       "in Superflex order with the 1QB rank beside it")
+        n_ours = sum(1 for r in ranked if r.get("our_rank") is not None)
+        if n_ours:
+            how.append(f"{n_ours} on the ISAF Scouting Board, isuckatfantasy's own ranking")
+        lead = (f"{len(ranked)} prospects are ranked: " + "; ".join(how) if len(how) > 1
+                else f"{len(ranked)} prospects are ranked " + how[0].split(" ", 1)[1])
+        intro = (lead + ". Below them are the leading "
+                 f"producers of the {season} college season who are not ranked yet, in college production order.")
     else:
-        intro = (f"isuckatfantasy has not ranked the {cy} class yet. This table is ordered by {season} college "
-                 "production (half-PPR points), which is not a ranking or a projection of NFL success.")
+        intro = (f"No {cy} prospect is ranked yet. This list is in college production order ({season} half-PPR "
+                 "points), which is not a ranking or a projection of NFL success.")
     parts.append(M.p(intro))
-    parts.append(M.p(f"{len(pub)} prospects published here ({counts}) of {d.get('total', len(d.get('rows') or []))} "
-                     f"on the full board."))
+    parts.append(M.p(f"{len(pub)} prospects listed here ({counts}), out of {total:,} college players in the app's "
+                     "candidate pool; most of that pool is unranked and will not be drafted."
+                     if isinstance(total, int) else f"{len(pub)} prospects listed here ({counts})."))
     csv_url = CSV_PATH.format(year=cy)
     if ranked:
-        parts.append(M.section("Rankings", M.table(cols, (_board_row(cy, r, fmt) for r in shown_ranked),
-                                                         caption=f"{cy} class: ranked (ours and the ISAF Consensus)"), "ranked"))
+        what = ("ISAF Consensus, Superflex order" if n_cons else "ISAF Scouting Board order")
+        parts.append(M.section("Rankings", M.table(cols, (_board_row(cy, r, fmt, ours) for r in shown_ranked),
+                                                   caption=f"{h1}: ranked prospects ({what})", row_header=ph),
+                               "ranked"))
     if shown_rest:
-        cap = f"{cy} class: college production leaders, {season} season (not a ranking)"
-        parts.append(M.section("College production leaders", M.table(cols, (_board_row(cy, r, fmt) for r in shown_rest),
-                                                                        caption=cap), "production"))
+        cap = f"{cy} class: college production leaders, {season} season, in college production order (not a ranking)"
+        parts.append(M.section("College production leaders",
+                               M.table(cols, (_board_row(cy, r, fmt, ours) for r in shown_rest), caption=cap,
+                                       row_header=ph), "production"))
     if len(shown_ranked) + len(shown_rest) < len(pub):
         parts.append(M.p(f"Top {len(shown_ranked) + len(shown_rest)} shown; the full list is in the app."))
+    parts.append(M.section("More", M.ul([*_format_links(cy, d), M.link(ROOKIES, "Dynasty rookie rankings"),
+                                         M.link("/research", "Research"),
+                                         M.link("/dynasty", "Dynasty hub")]), "more"))
     parts.append(M.section("Method", _method(d), "method"))
     parts.append(_caveats(d))
     parts.append(M.section("Download", M.p_html(
-        f"{M.link(csv_url, f'The published {cy} prospects as CSV')} (college stats, school, ids; "
+        f"{M.link(csv_url, f'The listed {cy} prospects as CSV')} (college stats, school, ids; "
         f"{M.ext_link(LICENSE_URL, 'CC BY 4.0')}, attribute cfbfastR-data and isuckatfantasy)."), "download"))
-    parts.append(M.section("More", M.ul([*_format_links(cy, d), M.link(ROOKIES, "Rookie rankings"),
-                                         M.link("/research", "Research"),
-                                         M.link("/dynasty", "Dynasty hub")]), "more"))
     parts.append(_source(d))
 
-    if ranked:
-        desc = (f"The {cy} NFL draft class: {len(ranked)} ranked prospects (ISAF) plus the {season} "
-                f"college production leaders ({counts}), with half-PPR points and stats.")
-        title = _title(f"{cy} NFL Draft Prospect Rankings and College Production")
+    if n_cons:
+        desc = (f"The {h1}: {n_cons} dynasty rookie prospects ranked by the ISAF Consensus for Superflex and 1QB "
+                f"leagues, with {season} college stats and half-PPR production ({counts} listed).")
+        title = _title(f"{h1}: Dynasty Rookie Rankings, 1QB and Superflex")
+    elif ranked:
+        desc = (f"The {h1}: {len(ranked)} prospects on the ISAF Scouting Board plus the {season} college production "
+                f"leaders ({counts}), with half-PPR points and stats.")
+        title = _title(f"{h1}: Dynasty Rookie Rankings and College Production")
     else:
-        desc = (f"{len(pub)} {cy} NFL draft prospects ({counts}) ordered by {season} college production: half-PPR "
-                "points, per-game lines and stats. Not yet ranked by us.")
-        title = _title(f"{cy} NFL Draft Prospects: {season} College Production Board")
+        desc = (f"The {h1}: {len(pub)} prospects ({counts}) in {season} college production order, with half-PPR "
+                "points, per-game lines and stats. Not yet ranked.")
+        title = _title(f"{h1}: {season} College Production")
 
     jsonld: list[dict[str, Any]] = [{
         "@type": "Dataset", "name": f"{cy} NFL draft prospects: {season} college production (isuckatfantasy)",
@@ -323,14 +391,18 @@ def board_page(d: dict) -> Page:
         "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": config.url(csv_url)}],
     }]
     jsonld[0] = {k: v for k, v in jsonld[0].items() if v is not None}
-    if any(r.get("our_rank") is not None for r in shown_ranked):
-        jsonld.append({"@type": "ItemList", "name": f"{cy} NFL draft prospects ranked by isuckatfantasy",
+    listed = [x for x in shown_ranked if x.get("rank_sf") is not None]
+    list_name = f"{h1}: ISAF Consensus, Superflex"
+    if not listed:
+        listed = sorted((x for x in shown_ranked if x.get("our_rank") is not None), key=lambda x: x["our_rank"])
+        list_name = f"{h1}: ISAF Scouting Board"
+    if listed:
+        jsonld.append({"@type": "ItemList", "name": list_name, "numberOfItems": len(listed),
                        "itemListOrder": "https://schema.org/ItemListOrderAscending",
                        "itemListElement": [{"@type": "ListItem", "position": i, "name": r.get("name"),
                                             "url": config.url(profile_path(cy, r))}
-                                           for i, r in enumerate(
-                                               (x for x in shown_ranked if x.get("our_rank") is not None), 1)]})
-    return Page(path=path, family=FAMILY, title=title, description=desc, h1=f"{cy} NFL draft prospects",
+                                           for i, r in enumerate(listed, 1)]})
+    return Page(path=path, family=FAMILY, title=title, description=desc, h1=h1,
                 body="".join(parts), breadcrumbs=_crumbs(cy), jsonld=jsonld, updated=updated, indexable=True)
 
 
@@ -378,11 +450,22 @@ def profile_page(d: dict, r: dict) -> Page:
              ("School", M.esc(school or "—")), ("Conference", M.esc(r.get("conference") or "—")),
              ("Level", M.esc(r.get("level") or "—")), ("Class", M.esc(_class_words(r))),
              ("Draft eligibility", M.esc(r.get("eligible") or "—")), ("Height", _height(r)), ("Weight", _weight(r))]
-    for _f, k, w in FORMATS:
-        if r.get(k) is not None:
-            facts.append((f"ISAF Consensus {w} rookie rank", M.num(r.get(k))))
+    fmt = _consensus(d)
+    linked = _format_link_map(cy, d)
+    if fmt:                                             # the class has consensus ranks: his, or "Unranked"
+        for f, k, w in sorted(FORMATS, key=lambda t: t[0] != "sf"):
+            v = M.num(r.get(k)) if r.get(k) is not None else M.esc("Unranked")
+            if f in linked:
+                v += M.esc(" · ") + M.link(format_path(cy, f), f"{cy} {w} rookie rankings")
+            facts.append((f"{w} rank (ISAF Consensus)", v))
+    ranks = ""
+    if fmt:
+        got = [f"No. {r[k]} in Superflex" if f == "sf" else f"No. {r[k]} in 1QB"
+               for f, k, _w in sorted(FORMATS, key=lambda t: t[0] != "sf") if r.get(k) is not None]
+        ranks = (f" The ISAF Consensus ranks him {' and '.join(got)} among {cy} dynasty rookies." if got
+                 else " He is not ranked by the ISAF Consensus.")
     parts = [M.breadcrumbs(crumbs), f"<h1>{M.esc(h1)}</h1>",
-             M.p(f"{name} is a {cy} NFL draft prospect on isuckatfantasy's board. {season} college season: "
+             M.p(f"{name} is a {cy} NFL draft prospect.{ranks} {season} college season: "
                  f"{line(r)} in {r.get('games')} games."),
              M.dl(facts)]
     parts.append(M.section("Season stats", _stat_table(r), "stats"))
@@ -399,13 +482,13 @@ def profile_page(d: dict, r: dict) -> Page:
     if r.get("our_rank") is not None or r.get("tier") or r.get("notes"):
         ours = []
         if r.get("our_rank") is not None:
-            ours.append(("Our rank", M.num(r.get("our_rank"))))
+            ours.append(("ISAF Scouting Board rank", M.num(r.get("our_rank"))))
         if r.get("tier"):
             ours.append(("Tier", M.esc(r["tier"])))
         inner = M.dl(ours) if ours else ""
         if r.get("notes"):
             inner += M.p(r["notes"])
-        parts.append(M.section("isuckatfantasy's take", inner, "ours"))
+        parts.append(M.section("ISAF Scouting Board", inner, "ours"))
     near = _nearest(r, pub)
     if near:
         parts.append(M.section(f"Other {cy} {pos} producers", M.ul(
@@ -415,7 +498,7 @@ def profile_page(d: dict, r: dict) -> Page:
         comp = comps_section(r)
         if comp:
             parts.append(comp)
-    parts.append(M.section("More", M.ul([M.link(board_path(cy), f"The {cy} prospect board"), *_format_links(cy, d),
+    parts.append(M.section("More", M.ul([M.link(board_path(cy), f"The {board_title(cy)}"), *_format_links(cy, d),
                                          M.link(ROOKIES, "Rookie rankings"),
                                          M.link("/research", "Research")]), "more"))
     parts.append(_caveats(d))
@@ -423,7 +506,10 @@ def profile_page(d: dict, r: dict) -> Page:
 
     desc = (f"{name}, {pos}, {school}" + (f" ({r.get('level')})" if r.get("level") else "")
             + f", {cy} NFL draft prospect. {season} season: {line(r)} in {r.get('games')} games, "
-            + f"{_pts(r.get('points'))} half-PPR points.")
+            + f"{_pts(r.get('points'))} half-PPR points."
+            + (" ISAF Consensus: " + ", ".join(f"{w} No. {r[k]}" for _f, k, w in sorted(FORMATS, key=lambda t: t[0] != "sf")
+                                              if r.get(k) is not None) + "."
+               if r.get("rank_sf") is not None or r.get("rank_1qb") is not None else ""))
     person: dict[str, Any] = {"@type": "Person", "name": name, "url": config.url(path)}
     if school:
         person["affiliation"] = {"@type": "CollegeOrUniversity", "name": school}
