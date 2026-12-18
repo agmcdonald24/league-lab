@@ -136,6 +136,15 @@ jobs:
           PY
           # the product name (web/src/lib/brand.ts APP_NAME) is the page title; the codebase stays League Lab
           curl -sf http://localhost:8080/ | grep -q "<title>isuckatfantasy</title>"
+          # SEO-1 (docs/SEO.md): the built image serves a public page's content in its raw HTML (research needs no
+          # database), its own canonical, real 404s, the IndexNow key file, and robots.txt (noindex off the real host)
+          curl -sf -H "Host: isuckatfantasy.io" http://localhost:8080/research/rookie-hit-rates-by-draft-capital > seo.html
+          grep -q "<h1>" seo.html && grep -q "<table>" seo.html
+          grep -q 'rel="canonical" href="https://isuckatfantasy.io/research/rookie-hit-rates-by-draft-capital"' seo.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/no-such-page-seo1)" = 404
+          curl -sf http://localhost:8080/633a51bfc83ccb9c5cc11db702bd09f2.txt | grep -qx 633a51bfc83ccb9c5cc11db702bd09f2
+          curl -sf -H "Host: isuckatfantasy.io" http://localhost:8080/robots.txt | grep -q "Sitemap: https://isuckatfantasy.io/sitemap.xml"
+          curl -sf http://localhost:8080/robots.txt | grep -qx "Disallow: /"
           test "$(docker exec league-lab id -un)" = nobody
           docker exec league-lab sh -c 'touch "$LEAGUE_LAB_CACHE_DIR/.w" && ! touch /srv/api/.w 2>/dev/null'
           docker image ls "${IMAGE%%:*}"
