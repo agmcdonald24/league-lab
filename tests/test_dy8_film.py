@@ -97,7 +97,8 @@ def test_not_film_is_skipped():
 
 
 def test_hints_are_words_not_facts():
-    assert F.hints("Fernando Mendoza 2025 Regular Season | Every Dropback and Rush") == (2025, None, "every_dropback")
+    assert F.hints("Fernando Mendoza 2025 Regular Season | Every Dropback and Rush") == (2025, None, "dropbacks_and_runs")
+    assert F.hints("Fernando Mendoza 2025 | Every Dropback") == (2025, None, "every_dropback")
     assert F.hints("James Cook Week 12 2026 Every Touch") == (2026, "game", "every_touch")
     assert F.hints("Ja'Marr Chase vs Steelers 2025 Week 7 | Every Target + Highlights") == (2025, "game", "every_target")
     assert F.hints("Jeremiah Smith full season highlights") == (None, "season", "highlights")
@@ -282,7 +283,7 @@ def test_against_postgres():
                                                  ("someoneelse", "1234567")]
         assert "same name" in props[0][2]
         assert q("select last_success_at is not null, channel_id is not null, playlist_id from film.source") == [(True, True, UPLOADS)]
-        assert q("select count(*) from film.video_cache")[0][0] == 4
+        assert q("select count(*) from film.video_cache")[0][0] == 5             # the four uploads and the pin (gone)
         # the board was never touched
         assert q("select athlete_id, updated_at, our_rank, highlight_url from prospects.board order by 1") == before
         # the pin is checked privately: deadpin0001 is not in the catalogue
@@ -301,7 +302,7 @@ def test_against_postgres():
         c.execute("insert into film.marker (review_id, start_s, label) select review_id, 231, 'TD catch' from film.review "
                   "where video_id = '_PMMwjYph0I' and athlete_id = '5079720'")
         pub = q("select athlete_id, video_id, embed, markers from film.published_prospect")
-        assert pub == [("5079720", "_PMMwjYph0I", True, [{"start_s": 231, "label": "TD catch"}])]
+        assert pub == [("5079720", "_PMMwjYph0I", True, [{"start_s": 231, "label": "TD catch", "game_id": None}])]
         # the app role reads the published view and nothing else in film
         c.execute("set role league_lab_app")
         assert len(q("select * from film.published_prospect")) == 1
@@ -323,6 +324,6 @@ def test_against_postgres():
         with psycopg.connect(DSN) as conn:
             gone, stale = S.expire(conn)
             conn.commit()
-        assert gone == 4 and stale == 4
+        assert gone == 5 and stale == 4
         assert q("select video_id, athlete_id, decision from film.review") == [("_PMMwjYph0I", "5079720", "approved")]
         assert q("select playback from film.inbox") == [("not checked",)]

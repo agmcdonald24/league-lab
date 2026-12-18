@@ -71,12 +71,13 @@ class FakeDB:
     """``db.query`` / ``db.scalar`` on the fixture rows: the three statements the module runs."""
 
     def __init__(self, rows: list[dict] | None = None, fail: Exception | None = None, no_tapes: bool = False,
-                 film: list[dict] | None = None, no_film: bool = False):
+                 film: list[dict] | None = None, no_film: bool = False, pins: list[dict] | None = None):
         self.rows = _rows() if rows is None else rows
         self.fail = fail
         self.no_tapes = no_tapes       # the table as it shipped: no highlight_url column yet
         self.film = FILM if film is None else film   # DY-8: film.published_prospect's rows
         self.no_film = no_film         # DY-8: the film schema is not there yet
+        self.pins = pins               # DY-8b: film.published_pin's rows; None = the view is not there yet
         self.calls: list[str] = []
 
     def query(self, sql: str, params: tuple = (), *, ttl=None) -> pd.DataFrame:
@@ -99,19 +100,28 @@ class FakeDB:
             hidden = {(r["class_year"], r["athlete_id"]) for r in self.rows if r["hidden"]}
             film = [f for f in self.film if f["class_year"] == params[0] and (f["class_year"], f["athlete_id"]) not in hidden]
             if sql == PR.FILM_COUNT_SQL:
-                n: dict[str, int] = {}
-                for f in film:
-                    n[f["athlete_id"]] = n.get(f["athlete_id"], 0) + 1
-                return pd.DataFrame({"athlete_id": list(n), "n": list(n.values())})
+                pairs = sorted({(f["athlete_id"], f["video_id"]) for f in film})
+                return pd.DataFrame(pairs, columns=["athlete_id", "video_id"])
             film = [f for f in film if f["athlete_id"] == params[1]]
             film.sort(key=lambda f: (f["featured_priority"] is None, f["featured_priority"] or 0, -f["published_at"].timestamp()))
-            return pd.DataFrame(film, columns=["video_id", "season", "phase", "opponent", "scope", "coverage",
-                                               "coverage_verified", "featured_priority", "title", "channel_title",
-                                               "channel_id", "published_at", "duration_s", "embed", "markers"])
+            return pd.DataFrame(film, columns=["video_id", "season", "phase", "week", "game_id", "opponent", "scope",
+                                               "coverage", "coverage_verified", "featured_priority", "title",
+                                               "channel_title", "channel_id", "published_at", "duration_s", "embed",
+                                               "markers"])
+        if sql in (PR.PIN_COUNT_SQL, PR.PIN_FILM_SQL):         # ---- DY-8b
+            if self.no_film or self.pins is None:
+                raise psycopg.errors.UndefinedTable('relation "film.published_pin" does not exist')
+            pins = [p for p in self.pins if p["class_year"] == params[0]]
+            if sql == PR.PIN_COUNT_SQL:
+                return pd.DataFrame(pins, columns=["athlete_id", "video_id"])
+            return pd.DataFrame([p for p in pins if p["athlete_id"] == params[1]],
+                                columns=["video_id", "title", "channel_title", "channel_id", "published_at",
+                                         "duration_s", "embed"])
         if sql == PR.PIN_SQL:
             rows = [r for r in self.rows if r["class_year"] == params[0] and r["athlete_id"] == params[1] and not r["hidden"]]
-            return pd.DataFrame([{"name": r["name"], "highlight_url": r.get("highlight_url")} for r in rows],
-                                columns=["name", "highlight_url"])
+            return pd.DataFrame([{"name": r["name"], "position": r["position"], "school": r["school"],
+                                  "highlight_url": r.get("highlight_url")} for r in rows],
+                                columns=["name", "position", "school", "highlight_url"])
         if sql == PR.CLASS_SQL:
             return pd.DataFrame({"class_year": [max((r["class_year"] for r in self.rows), default=None)]})
         if sql == PR.CLASSES_SQL:

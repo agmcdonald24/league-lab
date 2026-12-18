@@ -1,0 +1,172 @@
+{
+ "available": true,
+ "level": "nfl",
+ "items": [
+  {
+   "video_id": "o0asGzaUTO8",
+   "kind": "film",
+   "section": "game",
+   "title": "Josh Allen's best plays from Week 14 (fixture title)",
+   "channel": "NFL",
+   "channel_id": "UCfixtureNFLofficial0000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureNFLofficial0000",
+   "published": "2026-12-08",
+   "length": "8:32",
+   "duration_s": 512,
+   "level": "nfl",
+   "player": {
+    "gsis_id": "00-0034857",
+    "class_year": null,
+    "athlete_id": null,
+    "name": "Josh Allen",
+    "position": "QB",
+    "team": "BUF",
+    "school": null
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": 14,
+   "game_id": "2026_14_CIN_BUF",
+   "game_date": "2026-12-07",
+   "opponent": "CIN",
+   "team": "BUF",
+   "scope": "game",
+   "coverage": "passes_and_runs",
+   "coverage_words": "Throws and runs, as the uploader describes it",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/o0asGzaUTO8",
+   "watch_url": "https://www.youtube.com/watch?v=o0asGzaUTO8",
+   "markers": []
+  },
+  {
+   "video_id": "SUT1M56jxsc",
+   "kind": "film",
+   "section": "game",
+   "title": "James Cook Week 12 film breakdown (fixture title)",
+   "channel": "STACKED Fantasy | Film Breakdowns",
+   "channel_id": "UCfixtureSTACKEDfilm0000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureSTACKEDfilm0000",
+   "published": "2026-11-25",
+   "length": "6:42",
+   "duration_s": 402,
+   "level": "nfl",
+   "player": {
+    "gsis_id": "00-0037248",
+    "class_year": null,
+    "athlete_id": null,
+    "name": "James Cook",
+    "position": "RB",
+    "team": "BUF",
+    "school": null
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": 12,
+   "game_id": "2026_12_BUF_PIT",
+   "game_date": "2026-11-23",
+   "opponent": "PIT",
+   "team": "BUF",
+   "scope": "game",
+   "coverage": "every_touch",
+   "coverage_words": "Every touch, as the uploader describes it",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/SUT1M56jxsc",
+   "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc",
+   "markers": [
+    {
+     "start_s": 0,
+     "label": "Reception",
+     "at": "0:00",
+     "game_id": "2026_12_BUF_PIT",
+     "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=0s"
+    },
+    {
+     "start_s": 218,
+     "label": "Touchdown",
+     "at": "3:38",
+     "game_id": "2026_12_BUF_PIT",
+     "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=218s"
+    },
+    {
+     "start_s": 288,
+     "label": "Nullified run",
+     "at": "4:48",
+     "game_id": "2026_12_BUF_PIT",
+     "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=288s"
+    }
+   ]
+  },
+  {
+   "video_id": "fixtureLnk1",
+   "kind": "film",
+   "section": "game",
+   "title": "Josh Allen vs Lions, every dropback (fixture: embedding off)",
+   "channel": "Fixture Cutups",
+   "channel_id": "UCfixtureCutups000000000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureCutups000000000",
+   "published": "2026-09-16",
+   "length": "25:20",
+   "duration_s": 1520,
+   "level": "nfl",
+   "player": {
+    "gsis_id": "00-0034857",
+    "class_year": null,
+    "athlete_id": null,
+    "name": "Josh Allen",
+    "position": "QB",
+    "team": "BUF",
+    "school": null
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": 2,
+   "game_id": "2026_02_DET_BUF",
+   "game_date": "2026-09-14",
+   "opponent": "DET",
+   "team": "BUF",
+   "scope": "game",
+   "coverage": "every_dropback",
+   "coverage_words": "Every dropback, as the uploader describes it",
+   "verified": false,
+   "embed": false,
+   "embed_url": null,
+   "watch_url": "https://www.youtube.com/watch?v=fixtureLnk1",
+   "markers": []
+  }
+ ],
+ "facets": {
+  "seasons": [
+   2026
+  ],
+  "weeks": [
+   2,
+   12,
+   14
+  ],
+  "positions": [
+   "QB",
+   "RB"
+  ],
+  "channels": [
+   {
+    "channel_id": "UCfixtureCutups000000000",
+    "channel": "Fixture Cutups"
+   },
+   {
+    "channel_id": "UCfixtureNFLofficial0000",
+    "channel": "NFL"
+   },
+   {
+    "channel_id": "UCfixtureSTACKEDfilm0000",
+    "channel": "STACKED Fantasy | Film Breakdowns"
+   }
+  ]
+ },
+ "latest": {
+  "season": 2026,
+  "week": 14
+ },
+ "words": null
+}

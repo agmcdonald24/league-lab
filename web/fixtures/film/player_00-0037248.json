@@ -1,0 +1,76 @@
+{
+ "available": true,
+ "gsis_id": "00-0037248",
+ "season": 2026,
+ "seasons": [
+  2026
+ ],
+ "items": [
+  {
+   "video_id": "SUT1M56jxsc",
+   "kind": "film",
+   "section": "game",
+   "title": "James Cook Week 12 film breakdown (fixture title)",
+   "channel": "STACKED Fantasy | Film Breakdowns",
+   "channel_id": "UCfixtureSTACKEDfilm0000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureSTACKEDfilm0000",
+   "published": "2026-11-25",
+   "length": "6:42",
+   "duration_s": 402,
+   "level": "nfl",
+   "player": {
+    "gsis_id": "00-0037248",
+    "class_year": null,
+    "athlete_id": null,
+    "name": "James Cook",
+    "position": "RB",
+    "team": "BUF",
+    "school": null
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": 12,
+   "game_id": "2026_12_BUF_PIT",
+   "game_date": "2026-11-23",
+   "opponent": "PIT",
+   "team": "BUF",
+   "scope": "game",
+   "coverage": "every_touch",
+   "coverage_words": "Every touch, as the uploader describes it",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/SUT1M56jxsc",
+   "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc",
+   "markers": [
+    {
+     "start_s": 0,
+     "label": "Reception",
+     "at": "0:00",
+     "game_id": "2026_12_BUF_PIT",
+     "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=0s"
+    },
+    {
+     "start_s": 218,
+     "label": "Touchdown",
+     "at": "3:38",
+     "game_id": "2026_12_BUF_PIT",
+     "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=218s"
+    },
+    {
+     "start_s": 288,
+     "label": "Nullified run",
+     "at": "4:48",
+     "game_id": "2026_12_BUF_PIT",
+     "watch_url": "https://www.youtube.com/watch?v=SUT1M56jxsc&t=288s"
+    }
+   ]
+  }
+ ],
+ "games": {
+  "2026_12_BUF_PIT": [
+   "SUT1M56jxsc"
+  ]
+ },
+ "college": null,
+ "words": null
+}

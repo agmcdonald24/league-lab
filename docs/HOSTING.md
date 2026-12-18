@@ -1176,6 +1176,38 @@ approved film under Highlights and Game film, one player at a time, plus jump po
 owner turned embedding off, and unlisted film, is a link only. The app role reads `film.published_prospect` (approved,
 playable, in date, the prospect not hidden) and nothing else in `film`.
 
+### DY-8b (2026-12-18): NFL film, the Film Room, the provider check
+
+What changed for you (the full contract is `docs/FILM_ROOM.md`):
+
+1. **Provider check (do this first).** GitHub → Actions → **film check** → Run workflow on `main`. It reads the 15
+   samples in `config/film/pilot_samples.json` with one `videos.list` and one `channels.list` call (2 units), writes a
+   report to the run summary (actual uploader and channel id per video, playback state, mismatches) and uploads
+   `film_check.json` as an artifact. No database secret is involved. "skipped — no LEAGUE_LAB_YOUTUBE_API_KEY" means the
+   secret is not visible to the workflow.
+2. **Sources from the check, opt-in.** `uv run python scripts/film_check.py import-sources --from film_check.json --dsn
+   "$LEAGUE_LAB_HOSTED_ADMIN_URL"` prints what it would insert; add `--apply` to write. New sources are **disabled**;
+   turn on the ones you vetted with `update film.source set enabled = true where ref = 'UC…'`. It never re-enables,
+   renames or duplicates an existing source.
+3. **Pilot import (Smith, Cook).** Fill Smith's `class_year`/`athlete_id` and confirm Cook's `gsis_id` in
+   `config/film/pilot_samples.json` (or pass `--athlete CLASS:ID` / `--gsis`), then `import-pilot --dsn … --apply`
+   with the key in the environment. It creates **pending** proposals only.
+4. **The inbox now lists every review**, with a `state` column: `pending`, `ambiguous` (same-name match, or a week that
+   did not resolve to one game), `broken`, `blocked`, `reviewed`. Filter `where state <> 'reviewed'` for the old view.
+   NFL rows show `gsis_id`, `nfl_team`, `week`, `game_id` and the `hint_` columns; an approved NFL single-game row must
+   have `game_id`, `season` and `week` (filled from the hints when they were unambiguous).
+5. **Removal.** Set `hidden = true` (this video) or `channel_hidden = true` (every video of that channel) in the inbox,
+   or insert into `film.suppress (kind, ref, reason)`. It leaves every public view at once. `film.source.enabled =
+   false` only stops scanning.
+6. **Publish rules now**: public (unlisted is omitted), processed, in date, not suppressed, not blocked in the US.
+   A board `highlight_url` plays only after the scan has checked it (`film.published_pin`); until the first scan after
+   this deploy, an unchecked pin is a link, not a player.
+7. **Without the key** the sync still runs `film_scan.py --cleanup-only` (expiry of cached YouTube data), so the 30-day
+   rule holds when scanning is off. A failed source now prints `film: FAILED …`.
+
+NFL targets are `film.nfl_target` (your list, by `gsis_id`) plus the current season's QB/RB/WR/TE who played. The app
+role reads `film.published_prospect`, `film.published_nfl` and `film.published_pin` only.
+
 ## Licences to keep in mind when sharing
 
 * nflverse data: free to use with attribution (kept on Home → Data & attribution).

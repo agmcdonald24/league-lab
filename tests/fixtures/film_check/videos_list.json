@@ -1,0 +1,492 @@
+{
+ "kind": "youtube#videoListResponse",
+ "etag": "x",
+ "items": [
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "_PMMwjYph0I",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCdfcutups000xxxxxxxxxxx",
+    "title": "Jeremiah Smith Every Target vs Texas | 2026",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "DF Cutups",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT6M12S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "MhacadRYgpQ",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCfoxcfb00000xxxxxxxxxxx",
+    "title": "Jeremiah Smith 2025 Season Highlights",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "FOX Sports College",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT9M3S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "Mw3qclzGEZ0",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCfbjunkies00xxxxxxxxxxx",
+    "title": "Arch Manning Every Pass and Run vs Ohio State (2026)",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "Football Junkies",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT14M2S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "ymCbbz-H3Do",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCdfcutups000xxxxxxxxxxx",
+    "title": "Arch Manning vs Texas State 2026 | All Passes & Runs",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "DF Cutups",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT11M40S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "e1rC4aI6jDQ",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCaccdn000000xxxxxxxxxxx",
+    "title": "Malachi Toney 2026 Season Highlights",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "ACC Digital Network",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT4M10S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "9Le1mpISXmQ",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCjustthetapexxxxxxxxxxx",
+    "title": "Fernando Mendoza 2025 | Every Dropback & Run",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "JustTheTape",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT1H12M5S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": false,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "SUT1M56jxsc",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCstacked0000xxxxxxxxxxx",
+    "title": "James Cook Every Touch | Week 12 2026",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "STACKED Fantasy | Film Breakdowns",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT7M44S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "o0asGzaUTO8",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCnfl00000000xxxxxxxxxxx",
+    "title": "Josh Allen's Best Throws & Runs from Week 14",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "NFL",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT5M2S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular",
+    "regionRestriction": {
+     "blocked": [
+      "CA",
+      "GB"
+     ]
+    }
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "9wAEawnMg_c",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCstacked0000xxxxxxxxxxx",
+    "title": "Jameson Williams Every Touch | Week 14 2026",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "STACKED Fantasy | Film Breakdowns",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT6M1S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "EXCMiTXpAbA",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UC49ers000000xxxxxxxxxxx",
+    "title": "Christian McCaffrey Highlights vs. Giants | Week 13",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "San Francisco 49ers",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT3M9S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "ShzdSV4lHR8",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCstacked0000xxxxxxxxxxx",
+    "title": "Jayden Daniels | Every Dropback | Week 1 2026",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "STACKED Fantasy | Film Breakdowns",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT12M30S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "-dcfUqQi-D4",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCcurtaincallxxxxxxxxxxx",
+    "title": "Ja'Marr Chase Every Target vs Steelers | Week 7 2025",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "Curtain Call Replays",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT8M8S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "unlisted",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "cfZ45d55o7I",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCaccdn000000xxxxxxxxxxx",
+    "title": "| x | [click](https://evil.example/?key=leak) <script>alert(1)</script> @everyone \u202e**bold**\u0007 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "ACC Digital Network",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT2M58S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "etag": "x",
+   "id": "VXcRodg7YOE",
+   "snippet": {
+    "publishedAt": "2026-12-01T15:00:00Z",
+    "channelId": "UCnfl00000000xxxxxxxxxxx",
+    "title": "Texans vs. Commanders Game Highlights | NFL 2026 Season Week 11",
+    "description": "Uploaded clip. Follow us.",
+    "channelTitle": "NFL",
+    "tags": [
+     "football"
+    ],
+    "categoryId": "17",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT15M0S",
+    "dimension": "2d",
+    "definition": "hd",
+    "caption": "false",
+    "licensedContent": true,
+    "contentRating": {},
+    "projection": "rectangular"
+   },
+   "status": {
+    "uploadStatus": "processed",
+    "privacyStatus": "public",
+    "license": "youtube",
+    "embeddable": true,
+    "publicStatsViewable": true,
+    "madeForKids": false
+   }
+  }
+ ],
+ "pageInfo": {
+  "totalResults": 14,
+  "resultsPerPage": 14
+ }
+}

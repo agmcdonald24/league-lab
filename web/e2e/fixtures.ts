@@ -43,6 +43,39 @@ function file(name: string): string | null {
   return existsSync(p) ? readFileSync(p, "utf8") : null;
 }
 
+// ---- DY-8b: GET /api/film on fixtures — the level's catalog (web/fixtures/film/film_<level>.json, made by
+// make_film_fixtures.py), filtered and paged the way docs/FILM_ROOM.md describes
+interface FixtureFilm {
+  season: number;
+  week: number | null;
+  section: string;
+  channel_id: string;
+  player: { name: string; position: string };
+}
+function filmList(q: URLSearchParams): string | null {
+  const level = q.get("level") === "college" ? "college" : "nfl";
+  const raw = file(`film/film_${level}.json`);
+  if (raw === null) return null;
+  const d = JSON.parse(raw) as { items: FixtureFilm[] };
+  const num = (k: string) => (q.get(k) ? Number(q.get(k)) : null);
+  const season = num("season");
+  const week = num("week");
+  const text = (q.get("q") ?? "").trim().toLowerCase();
+  const items = d.items.filter(
+    (f) =>
+      (season === null || f.season === season) &&
+      (week === null || f.week === week) &&
+      (!q.get("position") || f.player.position === q.get("position")) &&
+      (!q.get("type") || f.section === q.get("type")) &&
+      (!q.get("channel") || f.channel_id === q.get("channel")) &&
+      (!text || f.player.name.toLowerCase().includes(text)),
+  );
+  const page = num("page") ?? 1;
+  const per = Math.min(num("per_page") ?? 20, 50);
+  return JSON.stringify({ ...d, items: items.slice((page - 1) * per, page * per), total: items.length, page, per_page: per });
+}
+// ---- end DY-8b
+
 const json = (route: Route, status: number, body: string) =>
   route.fulfill({
     status,
@@ -171,6 +204,18 @@ export async function serveFixtures(
       body = file("prospects.json"); // ---- DY-7: our prospect board (one class recorded)
     else if (p === "/api/prospects/2027/5220473/film")
       body = file("prospect_film.json"); // ---- DY-8: one prospect's film recorded
+    // ---- DY-8b: the Film Room's catalog (filtered here like the API) and a player's own film (web/fixtures/film)
+    else if (p === "/api/film") body = filmList(q);
+    else if ((m = p.match(/^\/api\/player\/([^/]+)\/film$/))) {
+      const raw = file(`film/player_${decodeURIComponent(m[1])}.json`);
+      if (raw !== null) {
+        const d = JSON.parse(raw) as { items: { season: number }[]; season: number | null };
+        const season = Number(q.get("season")) || d.season;
+        body = JSON.stringify({ ...d, season, items: d.items.filter((f) => f.season === season) });
+      }
+    } else if ((m = p.match(/^\/api\/prospects\/(\d{4})\/([^/]+)\/film$/)) && file(`film/prospect_${m[1]}_${m[2]}.json`) !== null)
+      body = file(`film/prospect_${m[1]}_${m[2]}.json`);
+    // ---- end DY-8b
     else if (p === "/api/recap")
       body = file(`recap_${q.get("league")}.json`); // ---- DY-2: the season recap
     // ---- G3 research routes (Wave G): one file per league (the screens filter and sort on the phone)

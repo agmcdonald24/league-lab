@@ -78,6 +78,7 @@ const TABS: { tab: string; label: string; first: string; subs: [string, string, 
       ["dynasty", "Dynasty", "dynasty"], // ---- DY-3: the dynasty values
       ["rookies", "Rookies", "rookies"], // ---- DY-5: the rookie board
       ["prospects", "Prospects", "prospects"], // ---- DY-7: our prospect board
+      ["film", "Film Room", "film-room"], // ---- DY-8b: the Film Room
       ["recap", "Recap", "recap"], // ---- DY-2: the season recap
     ],
   },

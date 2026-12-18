@@ -1,0 +1,163 @@
+{
+ "kind": "youtube#channelListResponse",
+ "etag": "x",
+ "items": [
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCdfcutups000xxxxxxxxxxx",
+   "snippet": {
+    "title": "DF Cutups",
+    "description": "",
+    "customUrl": "@dfcutups",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUdfcutups000xxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCfoxcfb00000xxxxxxxxxxx",
+   "snippet": {
+    "title": "FOX Sports College",
+    "description": "",
+    "customUrl": "@foxsportscollege",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUfoxcfb00000xxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCaccdn000000xxxxxxxxxxx",
+   "snippet": {
+    "title": "ACC Digital Network",
+    "description": "",
+    "customUrl": "@accdigitalnetwork",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUaccdn000000xxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCfbjunkies00xxxxxxxxxxx",
+   "snippet": {
+    "title": "Football Junkies",
+    "description": "",
+    "customUrl": "@footballjunkies",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUsomethingelse0000000000"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCjustthetapexxxxxxxxxxx",
+   "snippet": {
+    "title": "JustTheTape",
+    "description": "",
+    "customUrl": "@justthetape",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUjustthetapexxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCstacked0000xxxxxxxxxxx",
+   "snippet": {
+    "title": "STACKED Fantasy | Film Breakdowns",
+    "description": "",
+    "customUrl": "@stackedfantasyfilmb",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUstacked0000xxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCnfl00000000xxxxxxxxxxx",
+   "snippet": {
+    "title": "NFL",
+    "description": "",
+    "customUrl": "@nfl",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUnfl00000000xxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UC49ers000000xxxxxxxxxxx",
+   "snippet": {
+    "title": "San Francisco 49ers",
+    "description": "",
+    "customUrl": "@sanfrancisco49ers",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UU49ers000000xxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "kind": "youtube#channel",
+   "etag": "x",
+   "id": "UCcurtaincallxxxxxxxxxxx",
+   "snippet": {
+    "title": "Curtain Call Replays",
+    "description": "",
+    "customUrl": "@curtaincallreplays",
+    "publishedAt": "2015-01-01T00:00:00Z"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "likes": "",
+     "uploads": "UUcurtaincallxxxxxxxxxxx"
+    }
+   }
+  }
+ ],
+ "pageInfo": {
+  "totalResults": 9,
+  "resultsPerPage": 9
+ }
+}
