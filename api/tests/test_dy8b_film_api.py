@@ -23,10 +23,12 @@ from .test_dy7 import FakeDB
 CH = "UC" + "b" * 22
 ITEM_KEYS = {"video_id", "kind", "section", "title", "channel", "channel_id", "channel_url", "published", "length",
              "duration_s", "level", "player", "season", "phase", "week", "game_id", "game_date", "opponent", "team",
-             "scope", "coverage", "coverage_words", "verified", "embed", "embed_url", "watch_url", "markers", "checked"}
+             "scope", "coverage", "coverage_words", "verified", "embed", "embed_url", "watch_url", "markers", "checked",
+             "source_priority", "playback", "angle", "tags", "group_key"}                     # + round 3
 PLAYER_KEYS = {"gsis_id", "class_year", "athlete_id", "name", "position", "team", "school"}
 MARKER_KEYS = {"start_s", "label", "at", "game_id", "watch_url"}
-LIST_KEYS = {"available", "level", "items", "total", "page", "per_page", "facets", "latest", "words", "filters"}
+LIST_KEYS = {"available", "level", "items", "total", "page", "per_page", "facets", "latest", "words", "filters",
+             "week_was_auto", "week_widened", "empty_hint"}
 PLAYER_FILM_KEYS = {"available", "gsis_id", "season", "seasons", "items", "games", "college", "words"}
 STAR = "00-0036963"
 
@@ -56,8 +58,10 @@ NFL = [
 class FilmFake(FakeDB):
     """FakeDB + film.published_nfl / published_prospect for film_api (rows as given; limit/offset applied)."""
 
-    def __init__(self, nfl: list[dict] | None = None, missing: bool = False, links: list[dict] | None = None, **kw):
+    def __init__(self, nfl: list[dict] | None = None, missing: bool = False, links: list[dict] | None = None,
+                 cols: dict[str, set[str]] | None = None, **kw):
         super().__init__(**kw)
+        self.cols = cols or {}                 # information_schema: the round 3 columns each view has (none: tolerated)
         self.nfl = NFL if nfl is None else nfl
         self.missing = missing
         self.links = links or []
@@ -74,6 +78,9 @@ class FilmFake(FakeDB):
         return out
 
     def query(self, sql: str, params: tuple = (), *, ttl=None) -> pd.DataFrame:
+        if sql == FA.COLS_SQL:
+            self.seen.append((sql, params))
+            return pd.DataFrame([(t, c) for t, cs in self.cols.items() for c in cs], columns=["table_name", "column_name"])
         if "film.published_nfl" not in sql and "film.published_prospect f join" not in sql and sql != FA.COLLEGE_LINK_SQL:
             return super().query(sql, params, ttl=ttl)
         self.seen.append((sql, params))
@@ -84,17 +91,22 @@ class FilmFake(FakeDB):
             return pd.DataFrame([x for x in self.links if x["gsis_id"] == params[0]],
                                 columns=["class_year", "athlete_id", "name"])
         rows = self.nfl if "film.published_nfl" in sql else self._college()
-        if sql == FA.PLAYER_SQL:
+        if "where f.gsis_id = %s order by" in sql:
             rows = [r for r in rows if r["gsis_id"] == params[0]]
             rows.sort(key=lambda r: (-(r["season"] or 0), -(r["week"] or 0)))
             return pd.DataFrame(rows)
-        if "group by 1, 2, 3, 4, 5" in sql:
+        if "group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10" in sql:
             g: dict = {}
+            nfl = "film.published_nfl" in sql
             for r in rows:
-                k = (r["season"], r["week"], r["position"], r["channel_id"], r["channel_title"])
+                gid = r.get("game_id")
+                has = (bool(gid) and gid[:4] == str(r["season"])) if nfl else True
+                k = (r["season"], r["week"], r["position"], r["channel_id"], r["channel_title"], r.get("opponent"),
+                     r.get("coverage"), r.get("class_year"), None if nfl else r.get("team"), has)
                 g[k] = g.get(k, 0) + 1
             return pd.DataFrame([(*k, n) for k, n in g.items()],
-                                columns=["season", "week", "position", "channel_id", "channel_title", "n"])
+                                columns=["season", "week", "position", "channel_id", "channel_title", "opponent",
+                                         "coverage", "class_year", "school", "has_game", "n"])
         if sql.startswith("select count(*) as n"):
             return pd.DataFrame({"n": [len(rows)]})
         limit, offset = params[-2:]
@@ -154,8 +166,13 @@ def test_the_nfl_list_speaks_the_contract(client, fake):
     assert g["markers"][0]["watch_url"] == "https://www.youtube.com/watch?v=nflgame0014&t=95s"
     assert d["items"][1]["embed"] is False and d["items"][1]["embed_url"] is None and d["items"][1]["channel_url"] is None
     assert d["items"][2]["section"] == "highlights"
-    assert d["facets"] == {"seasons": [2026, 2025], "weeks": [13, 14], "positions": ["RB", "WR"],
-                           "channels": [{"channel_id": CH, "channel": "Film Guy"}]}
+    assert d["facets"] == {"seasons": [2026], "weeks": [13, 14], "positions": ["RB", "WR"],     # 2025: a reel, no game
+                           "channels": [{"channel_id": CH, "channel": "Film Guy"}], "opponents": ["CHI", "DET"],
+                           "schools": [], "class_years": [], "coverages": ["every_target", "highlights"]}
+    assert g["source_priority"] == 50 and g["playback"] == "untested" and g["angle"] is None and g["tags"] == []
+    assert g["group_key"] == f"n:{STAR}:2026:regular:2026_14_DET_CHI"
+    assert d["items"][1]["playback"] == "restricted"                   # a checked row that does not embed
+    assert d["items"][2]["group_key"] == f"s:{STAR}:nfl:2025:season"
     assert d["latest"] == {"season": 2026, "week": 14}
 
 
@@ -183,14 +200,14 @@ def test_pagination_is_bounded(client, fake):
 def test_one_page_query_and_the_facets_once(client, fake):
     client.get("/api/film")
     n = len(fake.seen)
-    assert n == 2                                             # the level's facets + the page (its total rides on it)
+    assert n == 3                                             # columns + the level's facets + the page (its total)
     client.get("/api/film?per_page=2")
     assert len(fake.seen) == n + 1                            # the facets are cached per level
     client.get("/api/film?per_page=2")
     assert len(fake.seen) == n + 1                            # the answer is cached
     PR.clear()                                                # the film invalidation hook drops the Film Room too
     client.get("/api/film?per_page=2")
-    assert len(fake.seen) == n + 3
+    assert len(fake.seen) == n + 4
 
 
 def test_the_filters_are_parameterised():

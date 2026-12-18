@@ -7,6 +7,12 @@ This module only shapes rows the public projections (``film.published_nfl``, ``f
 (a video id that is not 11 YouTube characters drops the item; a channel id that is not ``UC`` + 22 characters gives no
 channel link); text is left as the uploader wrote it — the web escapes it.
 
+Round 3 (docs/FILM_ROOM.md § "Round 3 contract") adds ``source_priority`` (lower leads; 50 when the view has no
+column yet), ``playback`` (``confirmed | untested | restricted | unavailable``; without the column: a checked row that
+does not embed is ``restricted``, any other ``untested``), ``angle``, ``tags`` and ``group_key`` (``group_key()``: the
+same key ``film_groups`` builds in SQL). A ``restricted`` / ``unavailable`` row is never embedded (the credit and the
+YouTube link stay).
+
 Fields beyond the contract: ``checked`` (true for a row a projection passed; false only for a board pin read before
 ``film.published_pin`` exists — link-only, never embedded) and, in ``player``, both ``team`` and ``school`` (one of
 them null: NFL rows carry the team at game time, college rows the school).
@@ -27,6 +33,9 @@ WATCH = "https://www.youtube.com/watch?v={id}"
 EMBED = "https://www.youtube-nocookie.com/embed/{id}"
 CHANNEL = "https://www.youtube.com/channel/{id}"
 SEASON_SCOPES = ("season", "multi_game")
+PLAYBACK = ("confirmed", "untested", "restricted", "unavailable")
+NOT_PLAYABLE = ("restricted", "unavailable")
+DEFAULT_PRIORITY = 50
 
 
 def _missing(v: Any) -> bool:
@@ -129,6 +138,53 @@ def player(*, gsis_id: str | None = None, class_year: int | None = None, athlete
             "position": position, "team": team, "school": school}
 
 
+def tags(raw: Any) -> list[str]:
+    if isinstance(raw, str):
+        raw = raw.strip("{}").split(",") if raw.startswith("{") else [raw]
+    try:
+        return [str(t).strip('" ') for t in raw if t is not None and str(t).strip('" ')] if raw is not None else []
+    except TypeError:
+        return []
+
+
+def playback(d: dict, embed: bool, checked: bool) -> str:
+    """The row's playback status; without one (a view before round 3): metadata only — restricted when a checked row
+    does not embed, else untested (a metadata flag never confirms playback)."""
+    p = s(d.get("playback"))
+    if p in PLAYBACK:
+        return p
+    return "restricted" if checked and not embed else "untested"
+
+
+def player_ref(level: str, *, gsis_id: str | None, class_year: int | None, athlete_id: str | None) -> str:
+    """The canonical player id: a gsis id (NFL) or ``CLASS:ATHLETE`` (college)."""
+    return (gsis_id or "") if level == "nfl" else f"{'' if class_year is None else class_year}:{athlete_id or ''}"
+
+
+def group_key(level: str, *, gsis_id: str | None, class_year: int | None, athlete_id: str | None, season: int | None,
+              phase: str | None, game_id: str | None, scope: str | None, video_id: str) -> str:
+    """The Film Room's stable group key (docs/FILM_ROOM.md § Round 3): NFL game ``n:{gsis}:{season}:{phase}:{game}``,
+    college game ``c:{class}:{athlete}:{season}:{game}``, season / multi-game ``s:{player}:{level}:{season}:{scope}``,
+    anything else (an unresolved game, a pin) ``v:{player}:{video}``. ``film_groups.GKEY`` is the same rule in SQL."""
+    pid = player_ref(level, gsis_id=gsis_id, class_year=class_year, athlete_id=athlete_id)
+    sea = "" if season is None else str(season)
+    if scope in SEASON_SCOPES:
+        return f"s:{pid}:{level}:{sea}:{scope}"
+    if game_id:
+        if level == "nfl":
+            return f"n:{gsis_id or ''}:{sea}:{phase or ''}:{game_id}"
+        return f"c:{pid}:{sea}:{game_id}"
+    return f"v:{pid}:{video_id}"
+
+
+def group_kind(key: str) -> str:
+    if key.startswith(("n:", "c:")):
+        return "game"
+    if key.startswith("s:"):
+        return "multi_game" if key.endswith(":multi_game") else "season"
+    return "video"
+
+
 def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = None, checked: bool = True) -> dict | None:
     """A FilmItem from one projection row (``published_nfl`` / ``published_prospect`` / ``published_pin`` columns);
     None when its video id is not a YouTube id. ``embed`` is the row's (the projection decides it) and only true with
@@ -141,6 +197,9 @@ def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = Non
     verified = bool(d.get("coverage_verified")) if not _missing(d.get("coverage_verified")) else False
     channel_id = valid_channel(d.get("channel_id"))
     embed = bool(checked and not _missing(d.get("embed")) and d.get("embed"))
+    pb = playback(d, embed, checked)
+    embed = embed and pb not in NOT_PLAYABLE
+    prio = i(d.get("source_priority"))
     duration = i(d.get("duration_s"))
     sec = "highlights" if kind == "pin" and cov is None else section(scope, cov)
     if who is None:
@@ -156,7 +215,13 @@ def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = Non
             "scope": scope, "coverage": cov, "coverage_words": coverage_words(cov, verified), "verified": verified,
             "embed": embed, "embed_url": EMBED.format(id=vid) if embed else None,
             "watch_url": watch_url(vid), "checked": bool(checked),
-            "markers": markers(d.get("markers"), vid)}
+            "markers": markers(d.get("markers"), vid),
+            "source_priority": DEFAULT_PRIORITY if prio is None else prio, "playback": pb, "angle": s(d.get("angle")),
+            "tags": tags(d.get("tags")),
+            "group_key": s(d.get("gkey")) or group_key(
+                level, gsis_id=who.get("gsis_id"), class_year=who.get("class_year"), athlete_id=who.get("athlete_id"),
+                season=i(d.get("season")), phase=s(d.get("phase")), game_id=s(d.get("game_id")), scope=scope,
+                video_id=vid)}
 
 
 def unchecked_pin(video_id: str, who: dict | None = None) -> dict | None:

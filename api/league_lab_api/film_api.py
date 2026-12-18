@@ -74,32 +74,63 @@ class BadFilter(ValueError):
 
 # ---- the two levels: the same column names out of each, so one item builder and one filter builder serve both
 NFL_FROM = "film.published_nfl f"
-NFL_COLS = ("f.gsis_id, null::int as class_year, null::text as athlete_id, f.name, f.position, f.team, f.season, "
+NFL_BASE = ("f.gsis_id, null::int as class_year, null::text as athlete_id, f.name, f.position, f.team, f.season, "
             "f.phase, f.week, f.game_id, f.game_date, f.opponent, f.video_id, f.scope, f.coverage, f.coverage_verified, "
             "f.featured_priority, f.title, f.channel_title, f.channel_id, f.published_at, f.duration_s, f.embed, f.markers")
 NFL_ORDER = ("f.season desc nulls last, f.week desc nulls last, f.game_date desc nulls last, "
              "f.featured_priority nulls last, f.published_at desc nulls last, f.video_id, f.gsis_id")
 COLLEGE_FROM = ("film.published_prospect f join prospects.board b "
                 "on b.class_year = f.class_year and b.athlete_id = f.athlete_id and not b.hidden")
-COLLEGE_COLS = ("null::text as gsis_id, f.class_year, f.athlete_id, b.name, b.position, b.school as team, f.season, "
+COLLEGE_BASE = ("null::text as gsis_id, f.class_year, f.athlete_id, b.name, b.position, b.school as team, f.season, "
                 "f.phase, f.week as week, f.game_id, null::date as game_date, f.opponent, f.video_id, f.scope, f.coverage, "
                 "f.coverage_verified, f.featured_priority, f.title, f.channel_title, f.channel_id, f.published_at, "
                 "f.duration_s, f.embed, f.markers")
 COLLEGE_ORDER = ("f.season desc nulls last, f.featured_priority nulls last, f.published_at desc nulls last, "
                  "f.video_id, f.class_year, f.athlete_id")
+VIEW = {"nfl": "published_nfl", "college": "published_prospect"}
+# round 3's columns (the pipeline appends them to both views): read only when the view has them, else these defaults
+EXTRA = {"source_priority": "null::int", "playback": "null::text", "angle": "null::text", "tags": "null::text[]"}
+COLS_SQL = ("select table_name, column_name from information_schema.columns "
+            "where table_schema = 'film' and table_name in ('published_nfl', 'published_prospect')")
 LEVEL = {
-    "nfl": {"from": NFL_FROM, "cols": NFL_COLS, "order": NFL_ORDER, "name": "f.name", "team": "f.team",
-            "position": "f.position", "player": "f.gsis_id"},
-    "college": {"from": COLLEGE_FROM, "cols": COLLEGE_COLS, "order": COLLEGE_ORDER, "name": "b.name",
-                "team": "b.school", "position": "b.position", "player": "f.athlete_id"},
+    "nfl": {"from": NFL_FROM, "base": NFL_BASE, "order": NFL_ORDER, "name": "f.name", "team": "f.team",
+            "position": "f.position", "player": "f.gsis_id", "school": None, "class_year": None},
+    "college": {"from": COLLEGE_FROM, "base": COLLEGE_BASE, "order": COLLEGE_ORDER, "name": "b.name",
+                "team": "b.school", "position": "b.position", "player": "f.athlete_id", "school": "b.school",
+                "class_year": "f.class_year"},
 }
 # the college view as DY-8 shipped it had no week: read with a null week until the DY-8b view is on the database
 _NO_WEEK = ("f.week", "null::int")
+_cols_cache = memo.region("film_cols", ttl=TTL_S, max_entries=2)
+
+
+def view_columns() -> dict[str, set[str]]:
+    """{view: its columns} of the two published views (information_schema, read once per five minutes); {} when it
+    cannot be read — every round 3 column then takes its default."""
+    got = _cols_cache.get("cols")
+    if got is None:
+        try:
+            df = db.query(COLS_SQL, ())
+            got = {}
+            for t, c in zip(df["table_name"], df["column_name"], strict=False):
+                got.setdefault(str(t), set()).add(str(c))
+        except (psycopg.Error, db.DataNotReady, KeyError) as exc:
+            log.info("film: no column list (%s)", type(exc).__name__)
+            got = {}
+        _cols_cache.put("cols", got)
+    return got
+
+
+def cols(level: str) -> str:
+    """The level's select list: the base columns plus round 3's, each the view's own when it has it."""
+    have = view_columns().get(VIEW[level], set())
+    extra = ", ".join(f"f.{c}" if c in have else f"{d} as {c}" for c, d in EXTRA.items())
+    return f"{LEVEL[level]['base']}, {extra}"
 
 
 def _sql_page(level: str, where: str) -> str:
     L = LEVEL[level]
-    return (f"select {L['cols']}, count(*) over () as total_n from {L['from']} where {where} "
+    return (f"select {cols(level)}, count(*) over () as total_n from {L['from']} where {where} "
             f"order by {L['order']} limit %s offset %s")
 
 
@@ -107,13 +138,27 @@ def _sql_count(level: str, where: str) -> str:
     return f"select count(*) as n from {LEVEL[level]['from']} where {where}"
 
 
+# an NFL row's season is a real NFL season only when its game id says the same season ("2026_15_SF_LAC" → 2026): the
+# season facet, the weeks and `latest` come from those rows only (a reel titled with next year's date, or a January
+# title read as the next calendar year, stays listable but never invents a season option)
+GAME_SEASON = ("(case when split_part(f.game_id, '_', 1) ~ '^[0-9]{4}$' "
+               "then split_part(f.game_id, '_', 1)::int end) is not distinct from f.season and f.game_id is not null")
+
+
 def _sql_facets(level: str) -> str:
     L = LEVEL[level]
-    return (f"select f.season, f.week as week, {L['position']} as position, f.channel_id, f.channel_title, count(*) as n "
-            f"from {L['from']} group by 1, 2, 3, 4, 5")
+    cy = L["class_year"] or "null::int"
+    school = L["school"] or "null::text"
+    has_game = GAME_SEASON if level == "nfl" else "true"
+    return (f"select f.season, f.week as week, {L['position']} as position, f.channel_id, f.channel_title, f.opponent, "
+            f"f.coverage, {cy} as class_year, {school} as school, ({has_game}) as has_game, count(*) as n "
+            f"from {L['from']} group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10")
 
 
-PLAYER_SQL = f"select {NFL_COLS} from {NFL_FROM} where f.gsis_id = %s order by {NFL_ORDER}"
+def player_sql() -> str:
+    return f"select {cols('nfl')} from {NFL_FROM} where f.gsis_id = %s order by {NFL_ORDER}"
+
+
 COLLEGE_LINK_SQL = """
 select b.class_year, b.athlete_id, b.name
   from analytics.player_id_map m
@@ -122,6 +167,19 @@ select b.class_year, b.athlete_id, b.name
    and m.sleeper_id is not null
    and (select count(distinct m2.gsis_id) from analytics.player_id_map m2 where m2.sleeper_id = m.sleeper_id) = 1
 """
+_CANON = re.compile(r"^([0-9]{4}):([A-Za-z0-9_-]{1,24})$")
+_PHASE = re.compile(r"^[a-z]{1,12}$")
+_COVERAGE = re.compile(r"^[a-z_]{1,24}$")
+NORM_SQL = "lower(regexp_replace(btrim({col}), '\\s+', ' ', 'g'))"
+
+
+def norm_name(v: str | None) -> str | None:
+    """An opponent or school as the filter compares it: trimmed, inner spaces collapsed, lower case ("Texas" and
+    "Texas State" stay two values)."""
+    if v is None:
+        return None
+    x = " ".join(str(v).replace("\u2019", "'").split()).lower()
+    return x or None
 
 
 def _norm_q(q: str) -> str:
@@ -135,8 +193,11 @@ def _like(q: str) -> str:
 
 def filters(level: str, *, season: int | None = None, week: int | None = None, position: str | None = None,
             player: str | None = None, q: str | None = None, type: str | None = None,
-            channel: str | None = None) -> tuple[str, tuple, dict]:
-    """The WHERE clause (parameterised: values only ever in the params), its params, and the normalised filters."""
+            channel: str | None = None, opponent: str | None = None, school: str | None = None,
+            class_year: int | None = None, phase: str | None = None, coverage: str | None = None,
+            ids_in: list[str] | None = None, ids_out: list[str] | None = None) -> tuple[str, tuple, dict]:
+    """The WHERE clause (parameterised: values only ever in the params), its params, and the normalised filters.
+    ``ids_in`` / ``ids_out``: a league scope's gsis ids (never echoed in the filters)."""
     L = LEVEL[level]
     where: list[str] = []
     params: list = []
@@ -162,11 +223,21 @@ def filters(level: str, *, season: int | None = None, week: int | None = None, p
         norm["position"] = pos
     if player:
         pid = player.strip()
-        ok = FI.GSIS_ID.match(pid) if level == "nfl" else _ATHLETE.match(pid)
-        if not ok:
-            raise BadFilter("player is a gsis id (00-0012345)" if level == "nfl" else "player is a board athlete id")
-        where.append(f"{L['player']} = %s")
-        params.append(pid)
+        if level == "nfl":
+            if not FI.GSIS_ID.match(pid):
+                raise BadFilter("player is a gsis id (00-0012345)")
+            where.append("f.gsis_id = %s")
+            params.append(pid)
+        else:
+            m = _CANON.match(pid)
+            if m:
+                where.append("f.class_year = %s and f.athlete_id = %s")
+                params.extend([int(m.group(1)), m.group(2)])
+            elif _ATHLETE.match(pid):
+                where.append("f.athlete_id = %s")
+                params.append(pid)
+            else:
+                raise BadFilter("player is CLASS:ATHLETE (2027:5079720) or a board athlete id")
         norm["player"] = pid
     if q and q.strip():
         qq = _norm_q(q)[:80]
@@ -192,6 +263,46 @@ def filters(level: str, *, season: int | None = None, week: int | None = None, p
         where.append("f.channel_id = %s")
         params.append(c)
         norm["channel"] = c
+    if opponent is not None and opponent.strip():
+        o = norm_name(opponent[:80])
+        where.append(f"{NORM_SQL.format(col='f.opponent')} = %s")
+        params.append(o)
+        norm["opponent"] = o
+    if school is not None and school.strip():
+        if L["school"] is None:
+            raise BadFilter("school is a college filter (level=college)")
+        sc = norm_name(school[:80])
+        where.append(f"{NORM_SQL.format(col=L['school'])} = %s")
+        params.append(sc)
+        norm["school"] = sc
+    if class_year is not None:
+        if L["class_year"] is None:
+            raise BadFilter("class_year is a college filter (level=college)")
+        if not 2000 <= class_year <= 2100:
+            raise BadFilter("class_year is a year")
+        where.append("f.class_year = %s")
+        params.append(class_year)
+        norm["class_year"] = class_year
+    if phase:
+        ph = phase.strip().lower()
+        if not _PHASE.match(ph):
+            raise BadFilter("phase is regular, post …")
+        where.append("f.phase = %s")
+        params.append(ph)
+        norm["phase"] = ph
+    if coverage:
+        cv = coverage.strip().lower()
+        if not _COVERAGE.match(cv):
+            raise BadFilter("coverage is every_target, highlights …")
+        where.append("f.coverage = %s")
+        params.append(cv)
+        norm["coverage"] = cv
+    if ids_in is not None:
+        where.append("f.gsis_id = any(%s)")
+        params.append(sorted(set(ids_in)))
+    if ids_out is not None:
+        where.append("not (f.gsis_id = any(%s))")
+        params.append(sorted(set(ids_out)))
     return (" and ".join(where) or "true"), tuple(params), norm
 
 
@@ -225,9 +336,25 @@ def _facet_rows(level: str) -> list[dict]:
     return rows
 
 
+def _distinct_names(rows: list[dict], col: str) -> list[str]:
+    """Exact choices: one per normalised value (its most common spelling), sorted; each is a valid filter value."""
+    seen: dict[str, dict[str, int]] = {}
+    for r in rows:
+        v = FI.s(r.get(col))
+        k = norm_name(v)
+        if k:
+            sp = " ".join(v.split())
+            seen.setdefault(k, {})[sp] = seen.get(k, {}).get(sp, 0) + (FI.i(r.get("n")) or 0)
+    out = [max(sp.items(), key=lambda kv: (kv[1], kv[0]))[0] for sp in seen.values()]
+    return sorted(out, key=lambda x: (x.lower(), x))
+
+
 def _facets(rows: list[dict], season: int | None) -> tuple[dict, dict | None]:
-    seasons = sorted({FI.i(r["season"]) for r in rows} - {None}, reverse=True)
-    weeks_at = [(FI.i(r["season"]), FI.i(r["week"])) for r in rows]
+    """The level's facets and its latest (season, week). Seasons, weeks and latest come from rows whose season is a
+    real one (``has_game``: an NFL row whose game id names the same season; every college row)."""
+    real = [r for r in rows if r.get("has_game") is None or bool(r.get("has_game"))]
+    seasons = sorted({FI.i(r["season"]) for r in real} - {None}, reverse=True)
+    weeks_at = [(FI.i(r["season"]), FI.i(r["week"])) for r in real]
     known = [sw for sw in weeks_at if sw[0] is not None and sw[1] is not None]
     latest = max(known) if known else None
     pick = season if season is not None else (latest[0] if latest else None)
@@ -240,17 +367,52 @@ def _facets(rows: list[dict], season: int | None) -> tuple[dict, dict | None]:
             chans[c] = FI.s(r.get("channel_title"))
     channels = sorted(({"channel_id": k, "channel": v} for k, v in chans.items()),
                       key=lambda x: ((x["channel"] or "").lower(), x["channel_id"]))
-    return ({"seasons": seasons, "weeks": weeks, "positions": positions, "channels": channels},
+    class_years = sorted({FI.i(r.get("class_year")) for r in rows} - {None}, reverse=True)
+    coverages = sorted({FI.s(r.get("coverage")) for r in rows} - {None})
+    return ({"seasons": seasons, "weeks": weeks, "positions": positions, "channels": channels,
+             "opponents": _distinct_names(rows, "opponent"), "schools": _distinct_names(rows, "school"),
+             "class_years": class_years, "coverages": coverages},
             {"season": latest[0], "week": latest[1]} if latest else None)
+
+
+EMPTY_FACETS = {"seasons": [], "weeks": [], "positions": [], "channels": [], "opponents": [], "schools": [],
+                "class_years": [], "coverages": []}
 
 
 def _unavailable(level: str, page: int, per_page: int) -> dict:
     return {"available": False, "level": level, "items": [], "total": 0, "page": page, "per_page": per_page,
-            "facets": {"seasons": [], "weeks": [], "positions": [], "channels": []}, "latest": None,
-            "words": UNAVAILABLE_WORDS}
+            "facets": {k: list(v) for k, v in EMPTY_FACETS.items()}, "latest": None, "week_was_auto": False,
+            "week_widened": False,
+            "empty_hint": None, "words": UNAVAILABLE_WORDS}
 
 
-def list_build(level: str, page: int, per_page: int, **flt) -> dict:
+def auto_week(flt: dict, auto: bool) -> tuple[dict, bool]:
+    """A week that was only the screen's automatic default is dropped when a player is asked for (the season stays):
+    (the filters to apply, whether the week was widened)."""
+    if auto and flt.get("week") is not None and flt.get("player"):
+        return {k: v for k, v in flt.items() if k != "week"}, True
+    return flt, False
+
+
+def all_weeks_hint(level: str, flt: dict, auto: bool, count_fn) -> dict | None:
+    """An explicit week with a player that matched nothing: {"all_weeks": true} when the same filters without the week
+    match something (the screen offers "Show all weeks for …"), else None."""
+    if auto or flt.get("week") is None or not flt.get("player"):
+        return None
+    try:
+        n = count_fn({k: v for k, v in flt.items() if k != "week"})
+    except (psycopg.Error, db.DataNotReady):
+        return None
+    return {"all_weeks": True} if n else None
+
+
+def _count(level: str, flt: dict) -> int:
+    where, params, _norm = filters(level, **flt)
+    return int(_query(_sql_count(level, where), params).iloc[0]["n"])
+
+
+def list_build(level: str, page: int, per_page: int, auto: bool = False, **flt) -> dict:
+    flt, widened = auto_week(flt, auto)
     where, params, norm = filters(level, **flt)
     try:
         frows = _facet_rows(level)
@@ -267,22 +429,29 @@ def list_build(level: str, page: int, per_page: int, **flt) -> dict:
         return _unavailable(level, page, per_page)
     facets, latest = _facets(frows, norm.get("season"))
     items = _items(rows, level)
+    hint = all_weeks_hint(level, flt, auto, lambda f: _count(level, f)) if total == 0 else None
     words = None if items else (EMPTY_WORDS if not frows else NO_MATCH_WORDS)
     return {"available": True, "level": level, "items": items, "total": total, "page": page, "per_page": per_page,
-            "facets": facets, "latest": latest, "filters": norm, "words": words}
+            "facets": facets, "latest": latest, "filters": norm, "week_was_auto": bool(auto),
+            "week_widened": widened, "empty_hint": hint, "words": words}
 
 
-def list_answer(level: str = "nfl", page: int = 1, per_page: int = PER_PAGE, **flt) -> dict:
+def norm_level(level: str | None) -> str:
     level = (level or "nfl").strip().lower()
     if level not in LEVELS:
         raise BadFilter("level is nfl or college")
+    return level
+
+
+def list_answer(level: str = "nfl", page: int = 1, per_page: int = PER_PAGE, auto_week: bool = False, **flt) -> dict:
+    level = norm_level(level)
     page = max(1, min(int(page or 1), MAX_PAGE))
     per_page = max(1, min(int(per_page or PER_PAGE), MAX_PER_PAGE))
     flt = {k: v for k, v in flt.items() if v not in (None, "")}
-    key = (level, page, per_page, tuple(sorted(flt.items())))
+    key = (level, page, per_page, bool(auto_week), tuple(sorted(flt.items())))
     out = _list_cache.get(key)
     if out is None:
-        out = list_build(level, page, per_page, **flt)
+        out = list_build(level, page, per_page, bool(auto_week), **flt)
         _list_cache.put(key, out, ttl=None if out.get("available") else RETRY_S)
     return out
 
@@ -304,19 +473,47 @@ def _college(gsis: str) -> dict | None:
     return {"class_year": cy, "athlete_id": aid, "path": profile_path(cy, {"athlete_id": aid, "name": FI.s(r.get("name"))})}
 
 
+def _game_season(r: dict) -> bool:
+    gid, sea = FI.s(r.get("game_id")), FI.i(r.get("season"))
+    return bool(gid and sea is not None and gid[:4].isdigit() and int(gid[:4]) == sea)
+
+
+def player_seasons(rows: list[dict]) -> list[int]:
+    """His seasons, newest first: a season with one of his games, or any season up to his newest such season (a 2025
+    reel stays an option); a later season that no game of his backs is not offered (see ``GAME_SEASON``)."""
+    seasons = {FI.i(r["season"]) for r in rows} - {None}
+    real = {FI.i(r["season"]) for r in rows if _game_season(r)}
+    top = max(real) if real else None
+    return sorted((x for x in seasons if x in real or top is None or x <= top), reverse=True)
+
+
+def source_sorted(items: list[dict]) -> list[dict]:
+    """Newest game first (season, week, game date, game id), and inside one game the Film Room's source order:
+    playable first, then ``source_priority``, then the newest upload, then the video id."""
+    def src(x: dict) -> tuple:
+        playable = x["embed"] and x["playback"] not in FI.NOT_PLAYABLE
+        return (not playable, x["source_priority"])
+    out = sorted(items, key=lambda x: x["video_id"])
+    out.sort(key=lambda x: x["published"] or "", reverse=True)
+    out.sort(key=src)
+    out.sort(key=lambda x: x["game_id"] or "")
+    out.sort(key=lambda x: (x["season"] or 0, -1 if x["week"] is None else x["week"], x["game_date"] or ""), reverse=True)
+    return out
+
+
 def player_build(gsis: str, season: int | None) -> dict:
     base = {"gsis_id": gsis}
     try:
-        rows = db.query(PLAYER_SQL, (gsis,)).to_dict("records")
+        rows = db.query(player_sql(), (gsis,)).to_dict("records")
     except (psycopg.Error, db.DataNotReady) as exc:
         log.info("film: no player film for %s (%s)", gsis, type(exc).__name__)
         return {**base, "available": False, "season": season, "seasons": [], "items": [], "games": {}, "college": None,
                 "words": UNAVAILABLE_WORDS}
-    seasons = sorted({FI.i(r["season"]) for r in rows} - {None}, reverse=True)
+    seasons = player_seasons(rows)
     pick = season if season is not None else (seasons[0] if seasons else None)
     seen: set[str] = set()
     items: list[dict] = []
-    for x in _items([r for r in rows if FI.i(r["season"]) == pick], "nfl"):
+    for x in source_sorted(_items([r for r in rows if FI.i(r["season"]) == pick], "nfl")):
         if x["video_id"] not in seen:
             seen.add(x["video_id"])
             items.append(x)
@@ -341,6 +538,10 @@ def player_answer(gsis: str, season: int | None = None) -> dict:
 
 
 def clear() -> None:
+    from . import film_groups, film_line
+    film_groups.clear()
+    film_line.clear()
+    _cols_cache.clear()
     _list_cache.clear()
     _facet_cache.clear()
     _player_cache.clear()
@@ -353,10 +554,13 @@ def _bad(words: str, status: int = 400) -> JSONResponse:
 @router.get("/api/film")
 def film(response: Response, level: str = "nfl", season: int | None = None, week: int | None = None,
          position: str | None = None, player: str | None = None, q: str | None = None, type: str | None = None,
-         channel: str | None = None, page: int = 1, per_page: int = PER_PAGE):
+         channel: str | None = None, opponent: str | None = None, school: str | None = None,
+         class_year: int | None = None, phase: str | None = None, coverage: str | None = None, auto_week: int = 0,
+         page: int = 1, per_page: int = PER_PAGE):
     try:
-        out = list_answer(level, page, per_page, season=season, week=week, position=position, player=player, q=q,
-                          type=type, channel=channel)
+        out = list_answer(level, page, per_page, bool(auto_week), season=season, week=week, position=position,
+                          player=player, q=q, type=type, channel=channel, opponent=opponent, school=school,
+                          class_year=class_year, phase=phase, coverage=coverage)
     except BadFilter as exc:
         return _bad(str(exc))
     return _json(out, response)
