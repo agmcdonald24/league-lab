@@ -1178,6 +1178,39 @@ playable, in date, the prospect not hidden) and nothing else in `film`.
 
 ### DY-8b (2026-12-18): NFL film, the Film Room, the provider check
 
+**Automated since 2026-12-18 (the owner's decision; supersedes the editor-approval steps 2–3 below).** Nothing has to be
+done by hand for film to appear; wrong matches are acceptable at first and are fixed afterwards.
+
+* **Sources** come from `config/film/sources.json` (the nine channels the provider check verified). Every scan inserts
+  the ones `film.source` lacks, enabled; it never changes an existing row, so `update film.source set enabled = false
+  where ref = 'UC…'` stops a channel for good. To add a channel, add a line to the file.
+* **First read**: a new source reads back to 1 August of the current season (NFL) or of the season before (college: the
+  draft class's 2025 and 2026 reels), 40 pages a run, resuming across runs until done (`film.source.backfill_done_at`);
+  then the nightly's incremental window.
+* **Seeds**: the 14 positive samples of `config/film/pilot_samples.json` are hydrated every run. Smith (2027/5079720)
+  and Cook (00-0037248) are checked against the database each run (`film: verified …` or `film: MISMATCH …`) and their
+  videos are linked to those keys directly; the other samples go through the title match.
+* **Search** (search.list, 100 units each): after the channels, up to `LEAGUE_LAB_FILM_SEARCH_UNITS` (default 2,000 =
+  20 searches) for film still missing — the consensus top-50 prospects with none, then the latest week's NFL
+  QB/RB/WR/TE with no film of that game (most fantasy points first). `film.search_log`; a prospect query is not repeated
+  for 7 days, a game query for 2.
+* **Auto-approval**: a match approves itself (reviewer `auto`, reason `auto: <words>`) when exactly one target is named
+  (same-name ties broken by school / team / channel / position, else pending), the upload is playable (public,
+  processed, current, not region-blocked, not hidden), the season is known (a year in the title; for an NFL "Week N"
+  with no year, only when uploaded within 14 days after the player's game that week this season), and an NFL
+  single-game title resolves to one played game. Everything else stays pending (`film.inbox`, `state` pending /
+  ambiguous) and never blocks the run. A decision a person made is never touched; a rescan flips nothing.
+* **Kill switch**: repository variable `LEAGUE_LAB_FILM_AUTO=0` (Settings → Secrets and variables → Actions →
+  Variables), or `film_scan.py --no-auto`: everything waits as pending again. Already-approved rows stay approved.
+* **Undo a bad match**: in DataGrip, `update film.inbox set decision = 'rejected', reason = '…' where review_id = …`
+  (it stays rejected across rescans and cache expiry), or `hidden = true` / `channel_hidden = true` to take a video / a
+  whole channel off every page. Auto rows show `state = 'reviewed'`, `reviewer = 'auto'`.
+* **Run it now / see the numbers**: GitHub → Actions → **film ingest** → Run workflow on `main`. It applies
+  `scripts/hosted_film.sql`, runs the scan (`--max-units 5000` by default) and writes the production counts
+  (`scripts/film_report.py`, read-only) to the run summary. It shares the nightly's concurrency group (one writer).
+  The nightly runs the same scan in the sync (budget 4,000 units, so a nightly and one manual ingest fit the
+  10,000-unit day). Every scan logs `film: N auto-approved (M pending)` and a row in `film.scan_log`.
+
 What changed for you (the full contract is `docs/FILM_ROOM.md`):
 
 1. **Provider check (do this first).** GitHub → Actions → **film check** → Run workflow on `main`. It reads the 15

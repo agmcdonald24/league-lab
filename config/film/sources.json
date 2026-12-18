@@ -1,0 +1,14 @@
+{
+  "_comment": "The film scan's channels (scripts/film_scan.py adds each one film.source lacks, enabled, every run; an existing row is never changed, so a source disabled in film.source stays disabled). ref = the YouTube channel id; level = which players its uploads are matched against (college | nfl | both); verified_video = an upload a real YouTube check (2026-12-18, film_check.yml) found on that channel. Remove a channel for good: disable it in film.source (deleting it here only stops new databases from getting it).",
+  "sources": [
+    {"ref": "UC0hy7TcR1gGD8nQBqrF2FaA", "label": "ACC Digital Network", "level": "college", "verified_video": "ZarO7uyPdwQ"},
+    {"ref": "UCpwix-O6ceqMgdxhqIynzFA", "label": "CFB ON FOX", "level": "college", "verified_video": "MhacadRYgpQ"},
+    {"ref": "UC_hzY5r_WT4C5gi0Tl2u0yg", "label": "Curtain Call Replays", "level": "nfl", "verified_video": "-dcfUqQi-D4"},
+    {"ref": "UCKZMmV3XjZqcPuxi1Kh3ILA", "label": "DF Cutups", "level": "college", "verified_video": "_PMMwjYph0I"},
+    {"ref": "UCuWgxnaS2jY0Tr0z5PzvQlw", "label": "Football Junkies", "level": "college", "verified_video": "Mw3qclzGEZ0"},
+    {"ref": "UCSYIMP25v37Q3h5r560f30A", "label": "JustTheTape", "level": "college", "verified_video": "9Le1mpISXmQ"},
+    {"ref": "UCDVYQ4Zhbm3S2dlz7P1GBDg", "label": "NFL", "level": "nfl", "verified_video": "o0asGzaUTO8"},
+    {"ref": "UCeIOarQkwmGhimim9cDUTng", "label": "San Francisco 49ers", "level": "nfl", "verified_video": "EXCMiTXpAbA"},
+    {"ref": "UCgaRVS9c1T-4rK0bZMs1WUQ", "label": "STACKED Fantasy | Film Breakdowns", "level": "nfl", "verified_video": "SUT1M56jxsc"}
+  ]
+}

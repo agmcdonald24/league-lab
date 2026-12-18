@@ -620,8 +620,9 @@ fi
 # ---- DY-8 (Iteration 39), DY-8b (the NFL film): the film library — docs/HOSTING.md § "The film library",
 # docs/FILM_ROOM.md. The `film` schema is never dropped above (and none of its views reads `analytics`);
 # scripts/hosted_film.sql adds what is missing and re-asserts the app role's grants: SELECT on the three published views
-# only. Then the scan (scripts/film_scan.py): the approved channels' newest uploads, matched to the short lists (college
-# prospects, NFL players), proposed as pending rows for the editor — only when the YouTube key is set
+# only. Then the scan (scripts/film_scan.py): the repository's channels (config/film/sources.json) and their season
+# backfill, the seeds, a search for missing film; matched to the short lists (college prospects, NFL players) and the
+# unambiguous matches approved as reviewer 'auto' (LEAGUE_LAB_FILM_AUTO=0: all pending) — only when the YouTube key is set
 # (LEAGUE_LAB_YOUTUBE_API_KEY; never printed). It runs after the board (it reads prospects.board, never writes it) and
 # after analytics is restored (it copies NFL identity into film.nfl_player). The 30-day expiry runs every night even
 # when the scan is off or failed (--cleanup-only: no key, no YouTube call). A YouTube outage, a spent quota or a failed
@@ -629,7 +630,7 @@ fi
 if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_film.sql; then
   film_cleanup=1
   if [ -n "${LEAGUE_LAB_YOUTUBE_API_KEY:-}" ] && [ "${LEAGUE_LAB_FILM_SCAN:-1}" = 1 ]; then
-    if LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" timeout 600 uv run python scripts/film_scan.py; then
+    if LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" timeout 900 uv run python scripts/film_scan.py; then
       film_cleanup=0                     # the scan's own run expired the cache
     else
       echo "WARNING: scripts/film_scan.py failed (see the 'film: FAILED' line): the film library keeps what it had (the publish itself is fine)" >&2
@@ -642,7 +643,7 @@ if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transactio
       echo "WARNING: the film cache cleanup failed: expired YouTube data may stay until the next run" >&2
     fi
   fi
-  echo "film: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select (select count(*) from film.source where enabled) || ' sources, ' || (select count(*) from film.review where decision = 'pending') || ' pending, ' || (select count(*) from film.review where decision = 'approved') || ' approved, ' || (select count(*) from film.published_prospect) || ' prospect + ' || (select count(*) from film.published_nfl) || ' NFL playing, ' || (select count(*) from film.published_pin) || ' pins credited, ' || (select count(*) from film.pin_check where not ok) || ' broken pins, ' || (select count(*) from film.suppress) || ' hidden'" 2>/dev/null || echo '?')"
+  echo "film: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select (select count(*) from film.source where enabled) || ' sources, ' || (select count(*) from film.review where decision = 'pending') || ' pending, ' || (select count(*) from film.review where decision = 'approved') || ' approved (' || (select count(*) from film.review where decision = 'approved' and reviewer = 'auto') || ' auto), ' || (select count(*) from film.published_prospect) || ' prospect + ' || (select count(*) from film.published_nfl) || ' NFL playing, ' || (select count(*) from film.published_pin) || ' pins credited, ' || (select count(*) from film.pin_check where not ok) || ' broken pins, ' || (select count(*) from film.suppress) || ' hidden'" 2>/dev/null || echo '?')"
 else
   echo "WARNING: scripts/hosted_film.sql failed: no film is shown until a sync applies it (the publish itself is fine)" >&2
 fi

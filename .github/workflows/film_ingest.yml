@@ -1,0 +1,97 @@
+# Film ingest (2026-12-18, the owner's decision: the film library runs itself; docs/HOSTING.md § "DY-8b").
+# Applies scripts/hosted_film.sql, runs the automated scan (scripts/film_scan.py: the repository's channels, their
+# season backfill, the seeds, search for missing film, auto-approval as reviewer 'auto'), then prints the production
+# counts (scripts/film_report.py, read-only) to the run summary. The nightly runs the same scan inside the hosted sync;
+# this workflow is for the first ingestion and for a run between nightlies. Manual (or called), main only.
+# A YouTube failure is reported in the summary; it never fails the report. The key and the connection string reach
+# only the steps that need them, through `env:`, and are never printed.
+name: film ingest
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_units:
+        description: "The scan's YouTube budget in units (the nightly's own scan also uses up to 4,000 of the 10,000 a day)"
+        default: "5000"
+      search_units:
+        description: "Of which search.list (100 a search)"
+        default: "2000"
+  workflow_call:
+
+permissions:
+  contents: read
+
+# One writer of the hosted copy (AGENTS.md rule 2): shares the nightly's group, so it waits for a running nightly.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ingest:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Python environment (uv.lock)
+        run: uv sync --locked
+
+      - name: Film schema (scripts/hosted_film.sql)
+        env:
+          LEAGUE_LAB_HOSTED_ADMIN_URL: ${{ secrets.LEAGUE_LAB_HOSTED_ADMIN_URL }}
+        run: |
+          if [ -z "$LEAGUE_LAB_HOSTED_ADMIN_URL" ]; then
+            echo "::error title=film ingest::LEAGUE_LAB_HOSTED_ADMIN_URL is not set"; exit 1
+          fi
+          psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_film.sql
+
+      # exit 1 = a source or the quota failed ("film: FAILED ..."): reported in the summary, the report still runs
+      - name: Film scan (automated)
+        id: scan
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          LEAGUE_LAB_HOSTED_ADMIN_URL: ${{ secrets.LEAGUE_LAB_HOSTED_ADMIN_URL }}
+          LEAGUE_LAB_YOUTUBE_API_KEY: ${{ secrets.LEAGUE_LAB_YOUTUBE_API_KEY }}
+          LEAGUE_LAB_FILM_AUTO: ${{ vars.LEAGUE_LAB_FILM_AUTO || '1' }}
+          LEAGUE_LAB_FILM_SEARCH_UNITS: ${{ inputs.search_units || '2000' }}
+          FILM_MAX_UNITS: ${{ inputs.max_units || '5000' }}
+        run: |
+          case "$FILM_MAX_UNITS" in ''|*[!0-9]*) echo "max_units must be a number"; exit 1;; esac
+          case "$LEAGUE_LAB_FILM_SEARCH_UNITS" in ''|*[!0-9]*) echo "search_units must be a number"; exit 1;; esac
+          mkdir -p logs
+          set -o pipefail
+          uv run python scripts/film_scan.py --max-units "$FILM_MAX_UNITS" \
+            --stats-json logs/film_scan.json 2>&1 | tee logs/film_scan.log
+
+      - name: Production counts (scripts/film_report.py, read-only)
+        if: ${{ always() }}
+        env:
+          LEAGUE_LAB_HOSTED_ADMIN_URL: ${{ secrets.LEAGUE_LAB_HOSTED_ADMIN_URL }}
+        run: |
+          if [ "${{ steps.scan.outcome }}" != "success" ]; then
+            echo "**The scan did not finish cleanly** (see its log: \`$(grep -m1 'film: FAILED' logs/film_scan.log 2>/dev/null || echo 'no FAILED line')\`)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          grep -E "^film: (verified|MISMATCH)" logs/film_scan.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          uv run python scripts/film_report.py --scan-stats logs/film_scan.json --json logs/film_report.json
+
+      - name: Upload the logs (no secret in them)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: film-ingest
+          path: logs/
+          retention-days: 14
+          if-no-files-found: warn

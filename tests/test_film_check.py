@@ -77,7 +77,9 @@ def test_manifest():
     assert [x.video_id for x in s if x.negative] == ["VXcRodg7YOE"]
     cook = next(x for x in s if x.video_id == "SUT1M56jxsc")
     assert cook.level == "nfl" and cook.gsis_id == "00-0037248"
-    assert all(x.athlete_id is None for x in s if x.level == "college")
+    # the owner's keys (the scan verifies them against the database every run); every other college row has none
+    assert {(x.class_year, x.athlete_id) for x in s if x.player == "Jeremiah Smith"} == {(2027, "5079720")}
+    assert all(x.athlete_id is None for x in s if x.level == "college" and x.player != "Jeremiah Smith")
 
 
 @pytest.mark.parametrize("bad", ["short", "MhacadRYgpQx", "Mhacad/YgpQ", "https://youtu.be/MhacadRYgpQ", None])
@@ -348,7 +350,7 @@ def test_import_pilot_refuses(monkeypatch):
     cases = [
         fc.select_pilot(fc.load_manifest(), ["_PMMwjYph0I"], "2027:7777777", None, None),   # hidden on the board
         fc.select_pilot(fc.load_manifest(), ["_PMMwjYph0I"], "2027:0000001", None, None),   # not on the board
-        fc.select_pilot(fc.load_manifest(), ["_PMMwjYph0I"], None, None, None),             # no athlete id
+        fc.select_pilot(fc.load_manifest(), ["Mw3qclzGEZ0"], None, None, None),             # no athlete id
         fc.select_pilot(fc.load_manifest(), ["VXcRodg7YOE"], None, "00-0037248", None),     # negative control
         fc.select_pilot(fc.load_manifest(), ["ZarO7uyPdwQ"], "2027:5079720", None, None),   # gone from YouTube
     ]
