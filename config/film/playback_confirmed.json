@@ -1,0 +1,4 @@
+{
+  "_comment": "Round 3: uploads whose playback on isuckatfantasy.io a person has seen work. The scan marks these film.playback 'confirmed' while their metadata still allows playing (public, processed, embeddable, not blocked in the US); everything else is 'untested' until a trusted signal says more. Never a whole channel (the owner has seen Curtain Call Replays play, which does not promise every upload). Only the three pilot uploads so far; add an id here (and merge) to confirm another.",
+  "video_ids": ["_PMMwjYph0I", "MhacadRYgpQ", "SUT1M56jxsc"]
+}

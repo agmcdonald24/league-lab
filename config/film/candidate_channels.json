@@ -1,0 +1,35 @@
+{
+  "_comment": "Round 3 (the owner's brief § 5, 2026-12-18): NFL channels to add. Each is identified ONLY by its sample uploads: the scan (scripts/film_scan.py, every run, about 2 API units) looks the samples up with videos.list, takes the uploader's channel id from the answer, checks the channel and its uploads playlist with channels.list, and registers each confirmed channel as an enabled NFL source (priority 50) that then backfills the 2026 season, highest tier first. A handle here is what the brief linked: it is compared with the channel's own, never used to find it. A sample that is missing, uploaders that disagree, or a handle that contradicts the channel skip that candidate with a reason (logged and in the film ingest summary); the others continue. An existing source (the owner may have disabled it) is never changed. The samples are also hydrated as seeds every run (title-matched; labels are the uploaders' claims). `scripts/film_check.py resolve-candidates` runs the same check alone.",
+  "promotion": {
+    "_comment": "Search-found uploaders (film.candidate_channel) that become recurring NFL sources: at least min_uploads auto-approved single-player NFL uploads, covering at least min_teams teams, approved in the last days days. Env overrides: LEAGUE_LAB_FILM_PROMOTE=0 (off), LEAGUE_LAB_FILM_PROMOTE_MIN_UPLOADS, LEAGUE_LAB_FILM_PROMOTE_MIN_TEAMS, LEAGUE_LAB_FILM_PROMOTE_DAYS.",
+    "enabled": true,
+    "min_uploads": 5,
+    "min_teams": 2,
+    "days": 30,
+    "priority": 60
+  },
+  "candidates": [
+    {"label": "The NFL Film Room", "handle": "@TheNFLFilmRoom", "tier": "highest",
+     "samples": [{"video_id": "zLHUPrI-gyk", "player": "Makai Lemon", "label": "Makai Lemon · Week 2 vs Titans"}],
+     "notes": "Rookie routes, snaps and touches."},
+    {"label": "The Highlight Zone", "handle": "@TheHighlightZone2023", "tier": "highest",
+     "samples": [{"video_id": "xhQ6_0JQXis", "player": "Jonah Coleman", "label": "Jonah Coleman · Week 2 vs Jaguars"}],
+     "notes": "Rookie game highlights and route cuts."},
+    {"label": "Hall Highlights", "handle": null, "tier": "high",
+     "samples": [{"video_id": "xcKYlUujPRs", "player": "Romeo Doubs", "label": "Romeo Doubs · Week 1"}],
+     "notes": "Routes and individual matchups. No handle in the brief: identified by the sample only."},
+    {"label": "JetNation", "handle": "@JetNation", "tier": "high",
+     "samples": [{"video_id": "76fdhH_rq1w", "player": "Garrett Wilson", "label": "Garrett Wilson · Week 6"},
+                 {"video_id": "4t2_W8RmYA0", "player": "Garrett Wilson", "label": "Garrett Wilson · Week 7"}],
+     "notes": "Jets All-22: targets first, then routes without targets (coverage every_route, angle all22)."},
+    {"label": "CadenPlayzYT", "handle": null, "tier": "high",
+     "samples": [{"video_id": "o00z05EH64U", "player": "Shedeur Sanders", "label": "Shedeur Sanders · Week 13 vs Bengals"}],
+     "notes": "Cleveland quarterbacks: throws, runs and sacks."},
+    {"label": "Dill Productions", "handle": null, "tier": "medium",
+     "samples": [{"video_id": "1ngHihfjx6g", "player": "A.J. Brown", "label": "A.J. Brown · Week 1"}],
+     "notes": "Receiving targets. The title and the description disagree on the opponent: the opponent comes from the schedule (his team that week); a title that contradicts it is not approved automatically."},
+    {"label": "Gridiron Apex (NFL)", "handle": null, "tier": "medium",
+     "samples": [{"video_id": "lu2sR1LywfI", "player": "Drew Allar", "label": "Drew Allar · preseason vs Packers"}],
+     "notes": "Passing concepts (tag qb_concepts). Preseason: phase pre, never regular-season Week 1; approved automatically only against a preseason game in the schedule."}
+  ]
+}

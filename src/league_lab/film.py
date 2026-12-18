@@ -32,7 +32,11 @@ REFRESH_AFTER_DAYS = 20    # the scan re-checks a cached video once it is this o
 WINDOW_OVERLAP = timedelta(days=3)   # a nightly re-reads the last successful window's final days
 
 COVERAGES = ("highlights", "every_target", "every_catch", "every_carry", "every_touch", "every_dropback",
-             "dropbacks_and_runs", "every_pass", "passes_and_runs", "every_snap", "other")
+             "dropbacks_and_runs", "every_pass", "passes_and_runs", "every_snap", "every_route", "other")
+# round 3 (2026-12-18): the camera angle and the analysis tags are separate from the coverage (a route cut can be
+# every_route AND all22); all three are the uploader's claim (coverage_verified stays false)
+ANGLES = ("all22", "broadcast", "endzone")
+TAGS = ("qb_concepts", "routes", "breakdown")
 SCOPES = ("game", "season", "multi_game")
 
 # ---------------------------------------------------------------------------------------------- ids and links
@@ -235,6 +239,9 @@ class Proposal:
     hint_phase: str | None = None
     hint_game_date: date | None = None
     hits: int = 1                          # how many targets the title named (auto-approval needs exactly one)
+    hint_angle: str | None = None          # all22 | broadcast | endzone (the uploader's words)
+    hint_tags: tuple[str, ...] = ()        # qb_concepts, routes, breakdown (the uploader's words)
+    conflict: str | None = None            # why the title contradicts the schedule (never auto-approved)
 
     @property
     def level(self) -> str:
@@ -326,6 +333,8 @@ def match(video: Video, targets: list[Target | NflTarget]) -> list[Proposal]:
     names = [h[1] for h in hits]
     season, scope, coverage = hints(video.title, video.description)
     week, rnd = week_hint(video.title)
+    angle, tags = labels(video.title, video.description)
+    pre = "pre" if preseason(video.title) else None
     out = []
     for tg, f in hits:
         same = names.count(f) > 1
@@ -333,10 +342,11 @@ def match(video: Video, targets: list[Target | NflTarget]) -> list[Proposal]:
                                  " (same name: told apart by school / team / position)" if f in told_apart else "")
         if isinstance(tg, NflTarget):
             out.append(Proposal(video.video_id, None, None, words, season, scope, coverage, gsis_id=tg.gsis_id,
-                                hint_week=week, hint_round=rnd, hits=len(hits)))
+                                hint_week=week, hint_round=rnd, hits=len(hits), hint_angle=angle, hint_tags=tags,
+                                hint_phase=pre))
         else:
             out.append(Proposal(video.video_id, tg.class_year, tg.athlete_id, words, season, scope, coverage,
-                                hint_week=week, hint_round=rnd, hits=len(hits)))
+                                hint_week=week, hint_round=rnd, hits=len(hits), hint_angle=angle, hint_tags=tags))
     return out
 
 
@@ -350,6 +360,7 @@ _COVERAGE_WORDS = [
     ("every_dropback", r"every drop ?back|all drop ?backs"),
     ("every_pass", r"every (pass attempt|pass|throw)|all (pass attempts|passes|throws)"),
     ("every_snap", r"every snap|all snaps"),
+    ("every_route", r"every route|all routes|routes"),
     ("every_target", r"every target|all targets"),
     ("every_catch", r"every (catch|reception)|all (catches|receptions)"),
     ("every_carry", r"every (carry|rush|run)|all (carries|rushes|runs)"),
@@ -394,6 +405,44 @@ def hints(title: str | None, description: str | None = None) -> tuple[int | None
     return season, scope, coverage
 
 
+_ANGLE_WORDS = [
+    ("all22", r"all ?22|coach(es| s)? (film|tape|cam)"),
+    ("endzone", r"end ?zone (angle|view|cam|camera)"),
+    ("broadcast", r"broadcast (angle|view|feed|camera)"),
+]
+_TAG_WORDS = [
+    ("qb_concepts", r"(passing|pass|qb) concepts?"),
+    ("routes", r"routes?( running| runner| tree)?"),
+    ("breakdown", r"breakdown|film (study|review|room)|analysis"),
+]
+
+
+def labels(title: str | None, description: str | None = None) -> tuple[str | None, tuple[str, ...]]:
+    """(camera angle, analysis tags) as the uploader words them: "All-22" / "all 22" / "coaches film" → all22;
+    "passing concepts" → qb_concepts; "routes" → routes. The title first; the start of the description may add an
+    angle the title does not give. The uploader's claim, never verified and never a statistic."""
+    t = norm(title)
+    d = norm(description)[:300]
+    angle = None
+    for text in (t, d):
+        for key, pat in _ANGLE_WORDS:
+            if re.search(rf"\b({pat})\b", text):
+                angle = key
+                break
+        if angle:
+            break
+    tags = tuple(k for k, pat in _TAG_WORDS if re.search(rf"\b({pat})\b", t))
+    return angle, tags
+
+
+_PRE = re.compile(r"\b(pre ?season|ps (week|wk) ?\d{1,2}|hall of fame game)\b")
+
+
+def preseason(title: str | None) -> bool:
+    """A preseason title ("Preseason Week 2", "PS Week 1", "preseason vs Packers"): never a regular-season week."""
+    return _PRE.search(norm(title)) is not None
+
+
 def week_hint(title: str | None) -> tuple[int | None, str | None]:
     """(week, postseason round) as the title words them: "Week 12" / "Wk 12" / "week12" → (12, None); "Wild Card" →
     (None, 'WC'). A hint for the editor and for ``resolve_game`` only, never a fact; two different weeks → none."""
@@ -410,7 +459,7 @@ class GameRow:
     gsis_id: str
     season: int
     week: int
-    season_type: str            # REG | POST
+    season_type: str            # REG | POST (PRE when the schedule carries the preseason)
     game_type: str | None       # REG | WC | DIV | CON | SB
     game_id: str
     team: str | None
@@ -418,15 +467,21 @@ class GameRow:
     game_date: date | None
 
 
+def _phase_ok(g: GameRow, phase: str | None) -> bool:
+    """A preseason title only ever means a preseason game; any other title never does."""
+    return (g.season_type == "PRE") == (phase == "pre")
+
+
 def resolve_game(games: list[GameRow], gsis_id: str, season: int | None, week: int | None,
-                 rnd: str | None = None) -> GameRow | None:
+                 rnd: str | None = None, phase: str | None = None) -> GameRow | None:
     """The one played game a weekly title can mean, or None. Needs the season (a year in the title; never defaulted)
     and a week or a postseason round. The player's own games carry his team that day (a trade moves it; a bye has no
     row). A postseason game is played in January of the next calendar year: a title year that has no such game is read
-    as the football season before it when the game's date is in that year. Two candidates → None (ambiguous)."""
+    as the football season before it when the game's date is in that year. Two candidates → None (ambiguous). A
+    preseason title (``phase`` 'pre') resolves only to a preseason game, never to the regular season's week 1."""
     if season is None or (week is None and rnd is None):
         return None
-    mine = [g for g in games if g.gsis_id == gsis_id]
+    mine = [g for g in games if g.gsis_id == gsis_id and _phase_ok(g, phase)]
 
     def pick(s: int) -> list[GameRow]:
         if rnd is not None:
@@ -455,7 +510,7 @@ def resolve_by_opponent(games: list[GameRow], p: Proposal, title: str | None,
         return None
     up = published_at.astimezone(UTC).date()
     cand = [g for g in games if g.gsis_id == p.gsis_id and g.season == cur and team_code(g.opponent) in named
-            and g.game_date is not None and g.game_date <= up <= g.game_date + timedelta(days=INFER_DAYS)]
+            and _phase_ok(g, p.hint_phase) and g.game_date is not None and g.game_date <= up <= g.game_date + timedelta(days=INFER_DAYS)]
     return cand[0] if len(cand) == 1 else None
 
 
@@ -463,9 +518,23 @@ def with_game(p: Proposal, g: GameRow | None) -> Proposal:
     """The proposal with the resolved game's hints (the season becomes the game's football season)."""
     if g is None:
         return p
+    phase = {"POST": "post", "PRE": "pre"}.get(g.season_type, "regular")
     return replace(p, hint_season=g.season, hint_scope=p.hint_scope or "game", hint_week=g.week, hint_game_id=g.game_id,
-                   hint_team=g.team, hint_opponent=g.opponent,
-                   hint_phase="post" if g.season_type == "POST" else "regular", hint_game_date=g.game_date)
+                   hint_team=g.team, hint_opponent=g.opponent, hint_phase=phase, hint_game_date=g.game_date)
+
+
+def opponent_conflict(p: Proposal, title: str | None) -> str | None:
+    """Why the title's opponent contradicts the resolved game, or None. The opponent of a published game always comes
+    from the schedule (the player's team that week), never from the title or the description; but a title that names
+    another team (not the player's own that day) than the schedule's opponent is a wrong week or a wrong player, so the
+    proposal is not approved automatically."""
+    if p.hint_game_id is None:
+        return None
+    named = team_mentions(title) - {team_code(p.hint_team)}
+    if not named or team_code(p.hint_opponent) in named:
+        return None
+    return (f"the title names {', '.join(sorted(named))}, the schedule says {team_code(p.hint_opponent)} "
+            f"(game {p.hint_game_id})")
 
 
 INFER_DAYS = 14   # a "Week N" title with no year names the current season only when uploaded this soon after that game
@@ -480,7 +549,7 @@ def infer_season(p: Proposal, published_at: datetime | None, games: list[GameRow
     cur = max(g.season for g in games)
     up = published_at.astimezone(UTC).date()
     cand = [g for g in games if g.gsis_id == p.gsis_id and g.season == cur and g.week == p.hint_week
-            and g.game_date is not None and g.game_date <= up <= g.game_date + timedelta(days=INFER_DAYS)]
+            and _phase_ok(g, p.hint_phase) and g.game_date is not None and g.game_date <= up <= g.game_date + timedelta(days=INFER_DAYS)]
     return cur if len(cand) == 1 else None
 
 
@@ -500,6 +569,8 @@ class AutoDecision:
     opponent: str | None = None
     phase: str | None = None
     game_date: date | None = None
+    angle: str | None = None
+    tags: tuple[str, ...] = ()
 
 
 _REEL = re.compile(r"\b(season|highlights?)\b")
@@ -509,8 +580,11 @@ def auto_decision(p: Proposal, title: str | None) -> AutoDecision | None:
     """The approval a proposal gets without an editor, or None (it stays pending). Needs exactly one target named in
     the title (no same-name), film words (no skip), a season; the scope is the title's, else 'season' for a college
     reel titled "season"/"highlights", else 'multi_game'; the coverage is the title's, else 'other'. An NFL game title
-    needs the one played game the week resolved to. Playability and the decision's owner are checked by the scan."""
+    needs the one played game the week resolved to. Playability and the decision's owner are checked by the scan.
+    Never: a title whose opponent contradicts the schedule; preseason footage with no preseason game in the schedule."""
     if p.hits != 1 or "same name as another" in (p.matched_on or "") or skip_reason(title) or p.hint_season is None:
+        return None
+    if p.conflict or (p.hint_phase == "pre" and p.hint_game_id is None):
         return None
     t = norm(title)
     scope = p.hint_scope or ("season" if p.gsis_id is None and _REEL.search(t) else "multi_game")
@@ -520,8 +594,9 @@ def auto_decision(p: Proposal, title: str | None) -> AutoDecision | None:
         if p.hint_game_id is None or p.hint_week is None:
             return None
         return AutoDecision(p.hint_season, scope, coverage, reason, p.hint_game_id, p.hint_week, p.hint_team,
-                            p.hint_opponent, p.hint_phase, p.hint_game_date)
-    return AutoDecision(p.hint_season, scope, coverage, reason)
+                            p.hint_opponent, p.hint_phase, p.hint_game_date, p.hint_angle, p.hint_tags)
+    return AutoDecision(p.hint_season, scope, coverage, reason, phase=p.hint_phase if p.hint_phase == "pre" else None,
+                        angle=p.hint_angle, tags=p.hint_tags)
 
 
 def season_start(today: date) -> date:
@@ -540,8 +615,11 @@ COVERAGE_WORDS = {
     "every_pass": "Every pass attempt",
     "passes_and_runs": "Passes and runs",
     "every_snap": "Every snap",
+    "every_route": "Every route",
     "other": "Film",
 }
+ANGLE_WORDS = {"all22": "All-22", "broadcast": "Broadcast", "endzone": "End zone"}
+TAG_WORDS = {"qb_concepts": "QB passing concepts", "routes": "Routes", "breakdown": "Breakdown"}
 
 
 def now() -> datetime:

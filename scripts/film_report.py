@@ -23,6 +23,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 METHODOLOGY = "v1"
 TOP = 50
+CANDIDATES_FILE = ROOT / "config" / "film" / "candidate_channels.json"
+THIN_TEAMS = 10
 
 
 def _have(conn, *rel: str) -> bool:
@@ -66,6 +68,118 @@ select (select s from cur), p.season_type, p.week, coalesce(f.n, 0), p.n
   from played p left join film f using (week)
  order by p.season_type desc, p.week
 """
+
+
+SOURCES_SQL = """
+select s.label, s.ref, s.channel_id, s.priority, s.enabled,
+       case when not s.enabled then 'disabled'
+            when s.backfill_done_at is not null or s.last_success_at is not null then 'done'
+            when s.cursor_token is not null then 'backfilling'
+            when s.last_error is not null then 'error'
+            else 'not started' end,
+       (select count(*) from film.video_source vs where vs.source_id = s.source_id),
+       (select count(distinct r.video_id) from film.video_source vs join film.review r using (video_id)
+         where vs.source_id = s.source_id and r.decision = 'approved' and r.reviewer = 'auto')
+  from film.source s
+ order by s.priority, s.source_id
+"""
+# one uploader's NFL film: player-games only it covers, its uploads on player-games another uploader covers too, and
+# the playback of its published uploads
+CHANNEL_SQL = """
+with pub as (select gsis_id, game_id, video_id, channel_id, playback from film.published_nfl),
+pg as (select gsis_id, game_id, count(distinct channel_id) as chans from pub
+        where game_id is not null group by 1, 2)
+select count(distinct (p.gsis_id, p.game_id)) filter (where pg.chans = 1),
+       count(distinct p.video_id) filter (where pg.chans > 1),
+       count(distinct p.video_id) filter (where p.playback = 'restricted'),
+       count(distinct p.video_id) filter (where p.playback = 'untested'),
+       count(distinct p.video_id) filter (where p.playback = 'confirmed'),
+       count(distinct p.video_id)
+  from pub p left join pg on pg.gsis_id = p.gsis_id and pg.game_id = p.game_id
+ where p.channel_id = %s
+"""
+THIN_SQL = """
+with cur as (select max(season) as s from analytics.fct_player_game),
+pg as (
+  select g.team, exists (select 1 from film.published_nfl f where f.gsis_id = g.gsis_id and f.game_id = g.game_id
+                           and f.playback in ('confirmed', 'untested')) as good
+    from analytics.fct_player_game g join cur on g.season = cur.s
+   where g.season_type in ('REG', 'POST') and g.game_date <= current_date and g.team is not null
+     and g.position in ('QB', 'RB', 'WR', 'TE'))
+select team, count(*), count(*) filter (where good) from pg group by team
+ order by count(*) filter (where good)::float / greatest(count(*), 1), count(*) desc, team
+"""
+MULTI_WEEK_SQL = """
+with pub as (select season, phase, week, gsis_id, game_id, video_id, channel_id from film.published_nfl
+              where scope = 'game' and game_id is not null and week is not null),
+pg as (select season, phase, week, gsis_id, game_id, count(distinct channel_id) as chans from pub group by 1, 2, 3, 4, 5),
+best as (select season, phase, week, count(*) filter (where chans > 1) as multi from pg group by 1, 2, 3
+          order by 4 desc, 1 desc, 3 desc limit 1)
+select b.season, b.phase, b.week, b.multi,
+       (select count(*) from pub where pub.season = b.season and pub.phase = b.phase and pub.week = b.week),
+       (select count(distinct video_id) from pub where pub.season = b.season and pub.phase = b.phase and pub.week = b.week),
+       (select count(*) from pg where pg.season = b.season and pg.phase = b.phase and pg.week = b.week)
+  from best b
+"""
+
+
+def candidates_config(path: Path = CANDIDATES_FILE) -> list[dict]:
+    if not Path(path).exists():
+        return []
+    return list(json.loads(Path(path).read_text()).get("candidates") or [])
+
+
+def collect_round3(conn, r: dict) -> None:
+    """Round 3: per-source rows, the candidate channels one by one, the searches, the thin teams, playback and the
+    week with the most multi-source player-games (flat uploads before grouping, distinct player-games after)."""
+    q = lambda sql, *p: _one(conn, sql, *p)  # noqa: E731
+    has_prio = q("select count(*) from information_schema.columns where table_schema = 'film' "
+                 "and table_name = 'source' and column_name = 'priority'")
+    if not has_prio:
+        return
+    r["sources"] = [{"label": a, "ref": b, "channel_id": c, "priority": d, "enabled": e, "backfill": f,
+                     "uploads_cached": g, "auto_approved": h}
+                    for a, b, c, d, e, f, g, h in conn.execute(SOURCES_SQL).fetchall()]
+    by_channel = {x["channel_id"]: x for x in r["sources"] if x["channel_id"]}
+    last = None
+    if _have(conn, "film.scan_log"):
+        row = conn.execute("select stats -> 'candidates' from film.scan_log where jsonb_typeof(stats -> 'candidates') "
+                           "= 'array' and jsonb_array_length(stats -> 'candidates') > 0 "
+                           "order by run_id desc limit 1").fetchone()
+        last = {c.get("label"): c for c in (row[0] if row else []) or []}
+    r["candidates"] = []
+    for c in candidates_config():
+        seen = (last or {}).get(c["label"]) or {}
+        ch = seen.get("channel_id") if seen.get("status") == "resolved" else None
+        row = {"label": c["label"], "tier": c.get("tier"), "samples": [x["video_id"] for x in c.get("samples") or []],
+               "status": seen.get("status") or "not checked yet", "channel_id": ch,
+               "reason": seen.get("reason"), "notes": seen.get("notes") or []}
+        if ch:
+            src = by_channel.get(ch) or {}
+            row["source"] = {"backfill": src.get("backfill"), "priority": src.get("priority"),
+                             "uploads_cached": src.get("uploads_cached"), "auto_approved": src.get("auto_approved")}
+            if _have(conn, "film.playback"):
+                new, alt, restricted, untested, confirmed, published = conn.execute(CHANNEL_SQL, (ch,)).fetchone()
+                row.update({"new_player_games": new, "alternate_uploads": alt, "restricted": restricted,
+                            "untested": untested, "confirmed": confirmed, "published": published})
+        r["candidates"].append(row)
+    if _have(conn, "film.search_log"):
+        r["searches_by_kind"] = {k: {"24h": a, "7d": b} for k, a, b in conn.execute(
+            "select kind, count(*) filter (where ran_at > now() - interval '24 hours'), "
+            "count(*) filter (where ran_at > now() - interval '7 days') from film.search_log group by 1 order by 1")}
+    if _have(conn, "film.candidate_channel"):
+        r["candidate_channels"] = q("select count(*) from film.candidate_channel")
+        r["candidate_channels_promoted"] = q("select count(*) from film.candidate_channel where promoted_at is not null")
+    if _have(conn, "film.playback"):
+        r["playback_published"] = dict(conn.execute(
+            "select playback, count(distinct video_id) from (select video_id, playback from film.published_nfl "
+            "union all select video_id, playback from film.published_prospect) x group by 1 order by 1").fetchall())
+        if _have(conn, "analytics.fct_player_game"):
+            r["teams"] = [{"team": t, "games": n, "with_playable_film": g} for t, n, g in conn.execute(THIN_SQL)]
+    row = conn.execute(MULTI_WEEK_SQL).fetchone()
+    r["multi_source_week"] = None if row is None else {
+        "season": row[0], "phase": row[1], "week": row[2], "multi_source_player_games": row[3],
+        "rows_before_grouping": row[4], "distinct_videos": row[5], "player_games_after_grouping": row[6]}
 
 
 def collect(conn) -> dict:
@@ -131,6 +245,7 @@ def collect(conn) -> dict:
             "failed": (last[3] or {}).get("failed"), "stopped": (last[3] or {}).get("stopped")}
         r["units_24h"] = q("select coalesce(sum(units), 0) from film.scan_log where finished_at > now() - interval '24 hours'")
         r["scans_24h"] = q("select count(*) from film.scan_log where finished_at > now() - interval '24 hours'")
+    collect_round3(conn, r)
     return r
 
 
@@ -178,7 +293,53 @@ def markdown(r: dict, scan: dict | None = None) -> str:
         lines += [f"| {'P' if w['type'] == 'POST' else ''}{w['week']} | {w['players_with_game_film']} | "
                   f"{w['players_played']} |" for w in r["nfl_weeks"]]
         lines.append("")
+    lines += markdown_round3(r)
     return "\n".join(lines)
+
+
+def markdown_round3(r: dict) -> list[str]:
+    out: list[str] = []
+    if r.get("sources"):
+        out += ["**Sources** (lower priority leads; uploaders found only by search count as 90)", "",
+                "| source | channel id | priority | backfill | uploads cached | auto-approved |",
+                "| --- | --- | --- | --- | --- | --- |"]
+        out += [f"| {x['label'] or x['ref']} | `{x['channel_id'] or x['ref']}` | {x['priority']} | {x['backfill']} | "
+                f"{x['uploads_cached']} | {x['auto_approved']} |" for x in r["sources"]]
+        out.append("")
+    if r.get("candidates"):
+        out += ["**Candidate NFL channels** (identified by their sample uploads; playback here is the API's eligibility, "
+                "not observed playback unless confirmed)", "",
+                "| candidate | tier | resolved channel / skip reason | backfill | new player-games | alternate uploads | "
+                "restricted | untested | confirmed |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for c in r["candidates"]:
+            who = f"`{c['channel_id']}`" if c.get("channel_id") else f"{c['status']}: {c.get('reason') or '—'}"
+            src = c.get("source") or {}
+            out.append(f"| {c['label']} | {c['tier']} | {who} | {src.get('backfill') or '—'} | "
+                       f"{c.get('new_player_games', '—')} | {c.get('alternate_uploads', '—')} | {c.get('restricted', '—')} | "
+                       f"{c.get('untested', '—')} | {c.get('confirmed', '—')} |")
+        out.append("")
+    if r.get("searches_by_kind") is not None:
+        out.append("**Searches** (100 units each): " + (", ".join(
+            f"{k} {v['24h']} in 24 h / {v['7d']} in 7 days" for k, v in r["searches_by_kind"].items()) or "none")
+            + (f"; candidate uploaders found {r.get('candidate_channels', 0)}, promoted "
+               f"{r.get('candidate_channels_promoted', 0)}" if "candidate_channels" in r else ""))
+        out.append("")
+    if r.get("playback_published"):
+        out += ["**Published uploads by playback:** " + ", ".join(f"{k} {v}" for k, v in r["playback_published"].items()),
+                ""]
+    if r.get("teams"):
+        thin = r["teams"][:THIN_TEAMS]
+        out += [f"**Thinnest team coverage** (QB/RB/WR/TE games this season with playable film; {THIN_TEAMS} lowest of "
+                f"{len(r['teams'])})", "", "| team | with film | games |", "| --- | --- | --- |"]
+        out += [f"| {t['team']} | {t['with_playable_film']} | {t['games']} |" for t in thin]
+        out.append("")
+    w = r.get("multi_source_week")
+    if w:
+        out += [f"**Grouping, {w['season']} {w['phase']} week {w['week']}** (the week with the most multi-source "
+                f"player-games): before {w['rows_before_grouping']} published rows ({w['distinct_videos']} distinct "
+                f"videos) → after {w['player_games_after_grouping']} player-games, {w['multi_source_player_games']} of "
+                "them with more than one uploader", ""]
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
