@@ -115,9 +115,11 @@ def test_board_with_ranks(fake):
 
 def test_board_says_plainly_when_nothing_is_ranked(unranked):
     p = X.resolve("/prospects/2027", {})
-    assert "has not ranked the 2027 class yet" in p.body
-    assert 'id="ranked"' not in p.body and "Our rank" in p.body       # the column stays, every cell a dash
+    assert "No 2027 prospect is ranked yet" in p.body and "college production order" in p.body
+    assert 'id="ranked"' not in p.body
+    assert "ISAF Scouting Board</th>" not in p.body and "Our rank" not in p.body   # no hand ranks: no column
     assert "Not yet ranked" in p.description and "Rankings" not in p.title
+    assert p.h1 == "2027 Rookie Big Board" and p.title.startswith("2027 Rookie Big Board: ")
     assert not any(j["@type"] == "ItemList" for j in p.jsonld)
     assert "not a ranking" in p.body
 
@@ -158,7 +160,10 @@ def test_profile(fake):
     assert p.h1 == "Jackson Gutierrez — QB, Navy" and p.indexable and p.og_type == "profile"
     assert "College production rank at QB in this class (not a projection)" in p.body
     assert "Pass yds" in p.body and p.body.index("Pass yds") < p.body.index("Rush yds")     # a QB: passing first
-    assert "The one we want" in p.body and "Our rank" in p.body
+    assert "The one we want" in p.body and "<dt>ISAF Scouting Board rank</dt><dd>1</dd>" in p.body
+    assert 'id="ours">ISAF Scouting Board' in p.body and "Our rank" not in p.body
+    assert p.breadcrumbs[-2] == ("2027 Rookie Big Board", "/prospects/2027")
+    assert "Rank (ISAF Consensus)" not in p.body              # the class has no consensus: no "Unranked" claim
     assert 'href="/prospects/2027"' in p.body and 'href="/research"' in p.body
     near = p.body.split('id="nearby"')[1].split("</section>")[0]
     assert 1 <= near.count("<li>") <= X.NEAREST and GUTIERREZ not in near
@@ -257,14 +262,16 @@ def test_format_rank_columns_only_when_present(monkeypatch):
     for r in rows:
         r["rank_1qb"] = r["rank_sf"] = None
     body = _board_html(monkeypatch, rows)
-    assert "Consensus 1QB" not in body and "Consensus SF" not in body
+    assert "1QB rank</th>" not in body and "Superflex rank</th>" not in body
     assert "/dynasty/rookie-rankings/2027/1qb" not in body and "/dynasty/rookie-rankings/2027/superflex" not in body
     body = _board_html(monkeypatch, _with_formats(1, 0))
-    assert '<th scope="col" class="num">Consensus 1QB</th>' in body and '<th scope="col" class="num">Consensus SF</th>' in body
+    head = body.split("<thead>")[1].split("</thead>")[0]
+    assert head.index(">Superflex rank</th>") < head.index(">1QB rank</th>") < head.index(">ISAF Scouting Board</th>")
     assert "ISAF Consensus" in body and "Draft Sharks" in body                # the consensus is attributed
     g = next(tr for tr in body.split("<tr>") if f'href="/prospects/2027/{GUTIERREZ}' in tr)
     cells = g.split("</t")
-    assert 'class="na"' in cells[1] and 'class="na"' in cells[2]            # no 1QB / SF rank: dashes, never 0
+    assert 'class="na"' in cells[0] and 'class="na"' in cells[1]            # no SF / 1QB rank: dashes, never 0
+    assert '<th scope="row" class="text"><a href="/prospects/2027/' + GUTIERREZ in g   # the player names the row
 
 
 def test_format_counts_and_links_at_ten(monkeypatch):
@@ -302,7 +309,9 @@ def test_profile_format_facts_only_when_present(monkeypatch):
     _use(monkeypatch, rows=rows)
     try:
         facts = X.resolve(f"/prospects/2027/{GUTIERREZ}", {}).body.split('<dl class="facts">')[1].split("</dl>")[0]
-        assert "<dt>ISAF Consensus Superflex rookie rank</dt><dd>3</dd>" in facts and "1QB rookie rank" not in facts
+        assert "<dt>Superflex rank (ISAF Consensus)</dt><dd>3</dd>" in facts
+        assert "<dt>1QB rank (ISAF Consensus)</dt><dd>Unranked</dd>" in facts   # never a fabricated rank
+        assert facts.index("Superflex rank") < facts.index("1QB rank")
     finally:
         PR.clear()
 
@@ -437,5 +446,81 @@ def test_the_consensus_follows_the_third_party_switch(monkeypatch):
         b = X.resolve("/prospects/2027", {}).body
         assert "Consensus 1QB" not in b and "/dynasty/rookie-rankings/2027/1qb" not in b
         assert X.format_counts(2027) == {"1qb": 0, "sf": 0}
+    finally:
+        PR.clear()
+
+
+# ---- the Rookie Big Board: the ISAF Consensus leads, Superflex order, 1QB beside it --------------------------------------------
+
+
+def _with_split_formats(n: int = 12) -> list[dict]:
+    """The first ``n`` visible rows ranked in both formats, Superflex in the reverse of the 1QB order; no hand ranks."""
+    rows = _rows()
+    vis = [r for r in rows if not r["hidden"]][:n]
+    for r in rows:
+        r["rank_1qb"] = r["rank_sf"] = r["our_rank"] = r["tier"] = r["notes"] = None
+    for i, r in enumerate(vis):
+        r["rank_1qb"], r["rank_sf"] = i + 1, n - i
+    return rows
+
+
+def test_big_board_leads_with_the_consensus_in_superflex_order(monkeypatch):
+    rows = _with_split_formats()
+    _use(monkeypatch, rows=rows)
+    try:
+        p = X.resolve("/prospects/2027", {})
+        ranked_pub = [r for r in PR.answer(2027)["rows"] if X.published(r) and r["rank_sf"] is not None]
+        assert len(ranked_pub) >= 2
+        assert p.h1 == "2027 Rookie Big Board" and f"<h1>{p.h1}</h1>" in p.body
+        assert p.title == "2027 Rookie Big Board: Dynasty Rookie Rankings, 1QB and Superflex | isuckatfantasy"
+        assert f"{len(ranked_pub)} dynasty rookie prospects ranked by the ISAF Consensus" in p.description
+        assert "1,9" not in p.description                                   # never the candidate pool as "ranked"
+        assert p.path == "/prospects/2027" and p.breadcrumbs[-1] == ("2027 Rookie Big Board", "/prospects/2027")
+        sec = p.body.split('id="ranked"')[1].split("</section>")[0]
+        head = sec.split("<thead>")[1].split("</thead>")[0]
+        assert head.index("Superflex rank") < head.index("1QB rank") < head.index(">Player<")
+        assert "ISAF Scouting Board</th>" not in p.body and "Our rank" not in p.body   # no hand ranks: no column
+        want = [r["athlete_id"] for r in sorted(ranked_pub, key=lambda r: r["rank_sf"])]
+        got = [tr.split('href="/prospects/2027/')[1].split("-")[0].split('"')[0]
+               for tr in sec.split("<tr>")[2:]]
+        assert got == want                                                  # Superflex order, not 1QB, not production
+        first = sec.split("<tr>")[2].split("</t")
+        top = min(ranked_pub, key=lambda r: r["rank_sf"])
+        assert f">{top['rank_sf']}" in first[0] and f">{top['rank_1qb']}" in first[1]
+        il = next(j for j in p.jsonld if j["@type"] == "ItemList")
+        assert il["name"] == "2027 Rookie Big Board: ISAF Consensus, Superflex"
+        assert [e["position"] for e in il["itemListElement"]] == list(range(1, len(want) + 1))
+        assert [e["url"].split("/prospects/2027/")[1].split("-")[0] for e in il["itemListElement"]] == want
+        prod = p.body.split('id="production"')[1].split("</section>")[0]
+        assert "college production order (not a ranking)" in prod
+        # the production table is in seed order
+        seeds = [r["seed_rank"] for r in PR.answer(2027)["rows"] if X.published(r) and not X._ranked(r)]
+        assert seeds == sorted(seeds)
+        # the CSV follows the board's order
+        csv_ids = [r["espn_athlete_id"] for r in csv.DictReader(io.StringIO(X.csv_text(2027)))]
+        assert csv_ids[:len(want)] == want
+    finally:
+        PR.clear()
+
+
+def test_profile_shows_both_consensus_ranks_and_links_both_format_pages(monkeypatch):
+    rows = _with_split_formats()
+    _use(monkeypatch, rows=rows)
+    try:
+        X.resolve("/prospects/2027", {})                                    # the loader copies rk into rank_1qb/rank_sf
+        r = next(x for x in PR.answer(2027)["rows"] if X.published(x) and x["rank_sf"] is not None)
+        p = X.resolve(X.profile_path(2027, r), {})
+        facts = p.body.split('<dl class="facts">')[1].split("</dl>")[0]
+        assert (f'<dt>Superflex rank (ISAF Consensus)</dt><dd>{r["rank_sf"]} · '
+                '<a href="/dynasty/rookie-rankings/2027/superflex">') in facts
+        assert (f'<dt>1QB rank (ISAF Consensus)</dt><dd>{r["rank_1qb"]} · '
+                '<a href="/dynasty/rookie-rankings/2027/1qb">') in facts
+        assert f"ISAF Consensus: Superflex No. {r['rank_sf']}, 1QB No. {r['rank_1qb']}." in p.description
+        assert 'href="/prospects/2027">The 2027 Rookie Big Board</a>' in p.body
+        assert 'id="stats"' in p.body and 'id="production"' in p.body       # the stats stay
+        u = next(x for x in PR.answer(2027)["rows"] if X.published(x) and x["rank_sf"] is None)
+        q = X.resolve(X.profile_path(2027, u), {})
+        assert "<dt>Superflex rank (ISAF Consensus)</dt><dd>Unranked · " in q.body
+        assert "He is not ranked by the ISAF Consensus." in q.body and "ISAF Consensus:" not in q.description
     finally:
         PR.clear()

@@ -56,16 +56,16 @@ test("the draft-picks path opens Pick prices; the rookie rankings open Rookies",
   await expect(page.getByTestId("sub-rookies")).toHaveAttribute("aria-current", "page");
 });
 
-test("a prospect's path opens the board on his class with his sheet; closing it keeps the class", async ({ page, context }) => {
+test("a prospect's path opens his own page on his class; Back to the board keeps the class", async ({ page, context }) => {
   const api = await serveFixtures(context);
   const board = JSON.parse(readFileSync(join(FIXTURES, "prospects.json"), "utf8")) as { class_year: number; rows: { athlete_id: string; name: string }[] };
   const p = board.rows[0];
   await page.goto(`/prospects/${board.class_year}/${p.athlete_id}-some-name?league=${DYNASTY}`);
-  await expect(page.getByTestId("pr-sheet")).toBeVisible();
-  await expect(page.getByTestId("pr-sheet")).toContainText(p.name);
-  expect(asked(api.calls, "/api/prospects").at(-1)).toContain(`class_year=${board.class_year}`);
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("pr-sheet")).toBeHidden();
+  await expect(page.getByTestId("pr-profile")).toBeVisible(); // DY-10: a page of his own, not a dialog over the board
+  await expect(page.getByTestId("pr-profile-name")).toHaveText(p.name);
+  expect(asked(api.calls, "/api/prospects").some((c) => c.includes(`class_year=${board.class_year}`))).toBe(true); // the board (his film comes after)
+  await page.getByTestId("pr-profile-back").click(); // opened here: no page behind, so the board of his class
+  await expect(page.getByTestId("pr-profile")).toBeHidden();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/prospects");
   expect(new URL(page.url()).searchParams.get("class")).toBe(String(board.class_year));
   expect(new URL(page.url()).searchParams.get("player")).toBeNull();

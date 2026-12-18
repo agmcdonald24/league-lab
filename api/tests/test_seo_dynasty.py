@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from league_lab_api.public import dynasty_pages as D
+from league_lab_api.public import markup as M
 from league_lab_api.public import registry
 from league_lab_api.public.page import Page, PageNotFound
 
@@ -349,3 +350,24 @@ def test_the_consensus_wins_over_the_values_for_the_same_class_and_follows_the_t
     assert _r(f"/dynasty/rookie-rankings/{YEAR}").indexable is False
     es = {e.path: e for e in D.entries()}
     assert es[f"/dynasty/rookie-rankings/{YEAR}/1qb"].indexable is False and len([p for p in es if p.endswith("/1qb")]) == 2
+
+
+@pytest.mark.parametrize(("slug", "label", "key"), [("1qb", "1QB", "1qb"), ("superflex", "Superflex", "superflex")])
+def test_each_format_page_ranks_and_orders_by_its_own_format(data, slug, label, key):
+    data["isaf"] = board = _isaf_board(2028)
+    page = _r(f"/dynasty/rookie-rankings/2028/{slug}")
+    want = sorted((r for r in board["rows"] if (r["rk"][key] or {}).get("rank") is not None),
+                  key=lambda r: r["rk"][key]["rank"])
+    assert page.title == f"2028 Dynasty Rookie Rankings — {label} | isuckatfantasy"
+    assert page.h1 == f"2028 dynasty rookie rankings — {label}" and f"No. 1: {want[0]['name']}," in page.description
+    body = page.body.split("<tbody>")[1].split("</tbody>")[0]
+    trs = body.split("<tr>")[1:]
+    assert len(trs) == len(want)
+    for tr, r in zip(trs, want, strict=True):                           # the rank column is this format's rank
+        first = tr.split("</t")[0]
+        assert first.endswith(f">{r['rk'][key]['rank']}")
+        assert M.esc(r["name"]) in tr                                      # the row is that player
+    il = next(j for j in page.jsonld if j["@type"] == "ItemList")
+    assert [e["position"] for e in il["itemListElement"]] == list(range(1, len(want) + 1))
+    assert [e["name"] for e in il["itemListElement"]] == [r["name"] for r in want]
+    assert 'href="/prospects/2028">the 2028 Rookie Big Board</a>' in page.body

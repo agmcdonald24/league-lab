@@ -29,6 +29,21 @@ standard deviation) shows only when every source in that format is checked, sinc
 The Big Board and Ultimate Big Board are different providers. First Ballot Fantasy, Fanspeak and DraftClass Insider
 were researched for the snapshot but are not in it.
 
+**What a check on 2026-12-18 found (DY-10).** No provider page could be opened: this sandbox's network refuses
+draftsharks.com, footballguys.com and every other provider host. The notes below come from search-result snippets
+only. They are not quotes and not a reading of any terms.
+
+| Provider | Where the ranks seem to be | Terms of use found | Verdict |
+|---|---|---|---|
+| Draft Sharks | `draftsharks.com/article/2027-superflex-rookie-rankings` (a snippet lists the same top 3 as our snapshot: Jeremiah Smith, Charlie Becker, Drew Mestemaker); its 1QB page is unconfirmed | none found (only a privacy policy and a contact page) | could not verify |
+| The Big Board | possibly Footballguys' "2027 Dynasty Rookie Rankings: The Big Board" (Mike Kashuba, v7 of 2026-12-02, behind a free-account prompt); unconfirmed | not checked | could not verify |
+| FantasyTrade Pro | **no site found under this name** | — | could not verify |
+| FreeGM | **no site found under this name** (FanGM is a simulation game, not this) | — | could not verify |
+| Ultimate Big Board | **no site found under this name** | — | could not verify |
+
+Nothing found grants permission, and none of it covers the average either. Three of the five names match no public
+site, so **where the snapshot came from must be confirmed before anything else** (open question 4).
+
 **Open questions for Andrew**
 1. The page each provider's ranks were read from (`source_url`). The code holds no URL, and none was guessed.
 2. Each provider's terms of use on republishing its rankings, in whole, in part, or as one input to an average.

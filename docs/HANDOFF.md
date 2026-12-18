@@ -6,6 +6,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **DY-10, the Rookie Big Board, is in** (2026-12-18): /prospects has three modes (Big Board, Prospect Explorer, ISAF
+  Scouting Board when `our_rank` exists), and a prospect opens on his own page (`/prospects/<class>/<id>-<slug>`). Traps:
+  the processing order (source over the whole class, then filters, then scope) is the point of the change, so keep it;
+  `rk:<key>` rows (ranked, no board row) open on `?player=`; the film iframe is re-created per pick (`{#key}`), so a
+  changed `src` never adds a Back step. Owner decisions: `docs/HANDBACK_DY10_ROOKIE_BIG_BOARD.md`.
 * **DY-9, outside rookie rankings and the ISAF consensus, is in** (2026-12-18): snapshots in
   `config/prospect_rankings/`, loaded nightly before the seed. /prospects opens on the consensus, top 50, in the
   league's format. Providers' own ranks stay hidden until `ranking_sources.public_ok` (docs/PROSPECT_RANKINGS_TERMS.md).

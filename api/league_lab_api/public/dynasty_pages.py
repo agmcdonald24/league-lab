@@ -523,7 +523,7 @@ def _isaf_format(t: DV.ValueTable, b: RB.Board, d: dict, fl: str) -> Page:
     variants = [M.link(_rookie_path(year), f"the {year} rookie rankings overview")]
     if other in _isaf_flavours(d):
         variants.append(M.link(_rookie_path(year, other), f"the {year} {LABEL[other]} rookie rankings"))
-    variants.append(M.link(f"/prospects/{year}", f"the {year} prospect board"))
+    variants.append(M.link(f"/prospects/{year}", f"the {year} Rookie Big Board"))
     by_pos = ", ".join(f"{pos} {n}" for pos in ("QB", "RB", "WR", "TE")
                        if (n := sum(1 for r in ranked if r.get("position") == pos)))
     intro = (f"The ISAF Consensus {year} dynasty rookie rankings for {WORDS[fl]} leagues: {_plural(len(ranked), 'prospect')} ranked "
@@ -562,7 +562,7 @@ def _isaf_class(t: DV.ValueTable, b: RB.Board, d: dict) -> Page:
                           _isaf_table(d, fl, ranked[:PREVIEW_ROWS], f"{year} {LABEL[fl]}, top {PREVIEW_ROWS}")
                           + M.p_html(M.link(_rookie_path(year, fl), f"All {len(ranked)} {LABEL[fl]} rookie rankings")),
                           f"r-{SLUG[fl]}")
-    body += (M.p_html(M.esc("Every prospect's college season: ") + M.link(f"/prospects/{year}", f"the {year} prospect board")
+    body += (M.p_html(M.esc("Every prospect's college season: ") + M.link(f"/prospects/{year}", f"the {year} Rookie Big Board")
                       + M.esc("."))
              + M.section("Methodology", M.p(_isaf_method(d)), "methodology") + _isaf_source(d) + _related(t, b, path))
     h1 = f"{year} dynasty rookie rankings"

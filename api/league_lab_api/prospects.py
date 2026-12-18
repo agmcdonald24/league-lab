@@ -64,6 +64,7 @@ select athlete_id, name, first_name, last_name, position, school, conference, le
 # nightly's hosted_prospects.sql adds it; until then the page is right without the tapes rather than "not available"
 ROWS_SQL_BEFORE_TAPES = ROWS_SQL.replace(", highlight_url, updated_at", ", updated_at")
 CLASS_SQL = "select max(class_year) as class_year from prospects.board"
+CLASSES_SQL = "select distinct class_year from prospects.board order by class_year desc"  # the class picker
 RUN_SQL = """
 select season, rows, seeded_at from prospects.seed_runs where class_year = %s order by seeded_at desc limit 1
 """
@@ -110,7 +111,7 @@ RK_HIDDEN_SQL = "select athlete_id from prospects.board where class_year = %s an
 RK_LINKED = ("auto", "confirmed")
 # ---- end DY-9
 db.not_kept(RK_SOURCES_SQL, RK_CONSENSUS_SQL, RK_SOURCE_RANKS_SQL, RK_IDENTITY_SQL, RK_HIDDEN_SQL,
-            ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
+            ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, CLASSES_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
 
 def _position(v: str | None) -> str:
@@ -202,6 +203,7 @@ def build(class_year: int | None) -> dict:
             log.warning("prospects: the board has no highlight_url column yet (the sync's hosted_prospects.sql adds it); read without the tapes")
             df = db.query(ROWS_SQL_BEFORE_TAPES, (class_year,))
         run = db.query(RUN_SQL, (class_year,))
+        classes = [c for c in (_int(x) for x in db.query(CLASSES_SQL)["class_year"]) if c is not None]
     except (psycopg.Error, db.DataNotReady) as exc:
         log.warning("prospects: the board is not readable (%s)", str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
         return {"available": False, "reason": "no_table", "class_year": class_year, "words": NO_TABLE_WORDS, "source": P.SOURCE}
@@ -222,6 +224,7 @@ def build(class_year: int | None) -> dict:
     by_pos = {p: sum(1 for r in rows if r["position"] == p) for p in P.POSITIONS}
     by_level = {lvl: sum(1 for r in rows if r["level"] == lvl) for lvl in ("FBS", "FCS", "other")}
     return {"available": True, "class_year": class_year, "season": season, "rows": rows, "total": len(rows),
+            "classes": classes or [class_year],
             "n_ranked": n_ranked, "by_position": by_pos, "by_level": by_level,
             "seeded_at": seeded, "seeded_words": _date_words(seeded), "ranked_at": ranked_at,
             "ranked_words": _date_words(ranked_at),

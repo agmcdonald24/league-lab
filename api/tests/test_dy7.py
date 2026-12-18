@@ -114,6 +114,8 @@ class FakeDB:
                                 columns=["name", "highlight_url"])
         if sql == PR.CLASS_SQL:
             return pd.DataFrame({"class_year": [max((r["class_year"] for r in self.rows), default=None)]})
+        if sql == PR.CLASSES_SQL:
+            return pd.DataFrame({"class_year": sorted({r["class_year"] for r in self.rows}, reverse=True)})
         if sql == PR.RUN_SQL:
             if not any(r["class_year"] == params[0] for r in self.rows):
                 return pd.DataFrame(columns=["season", "rows", "seeded_at"])
