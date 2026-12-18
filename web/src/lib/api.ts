@@ -4896,7 +4896,6 @@ export function filmGroupsPath(f: FilmGroupsQuery): string {
 // ---- end DY-8b round 3 · Film Room groups
 // ---- DY-8b round 3 · the player card's film (docs/FILM_ROOM.md "Round 3 contract"; owner: the card worker). Read
 // through a structural view so the FilmItem fields another block adds (source_priority, playback, …) never clash.
-export type FilmPlayback = "confirmed" | "untested" | "restricted" | "unavailable";
 /** The round-3 fields of a FilmItem, as the card reads them (all optional: an older answer lacks them). */
 export interface FilmItemR3Fields {
   source_priority?: number | null;
