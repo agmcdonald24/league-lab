@@ -57,6 +57,7 @@
   rookies: () => import("./routes/Rookies.svelte"), // ---- DY-5: the dynasty rookie board
   prospects: () => import("./routes/Prospects.svelte"), // ---- DY-7: our prospect board
   recap: () => import("./routes/Recap.svelte"), // ---- DY-2: the season recap
+  film: () => import("./routes/Film.svelte"), // ---- DY-8b: the Film Room
   } as const;
   type LazyName = keyof typeof LAZY;
   const isLazy = (n: string): n is LazyName => n in LAZY;
@@ -101,7 +102,7 @@
   // the drawer) on the league in the URL or remembered, else on the reference league (Half PPR)
   // ---- SEO-1: + the public pages and the screens their canonical paths open (Dynasty, Rookies, Prospects: a search
   // result lands there, and a chip moves to the screen's own path): at once, on the reference league without one
-  const PUBLIC_DOORS: readonly string[] = ["public", "dynasty", "rookies", "prospects"];
+  const PUBLIC_DOORS: readonly string[] = ["public", "dynasty", "rookies", "prospects", "film"]; // ---- DY-8b: + film
   const openDoor = $derived(r.name === "home" || r.name === "blog" || r.name === "post" || r.name === "write" || PUBLIC_DOORS.includes(r.name)); // ---- IO-3: + write
 
   // ---- IN-5 (Wave I-N): the boundaries below (a render error shows ErrorCard, never a blank screen) start again when

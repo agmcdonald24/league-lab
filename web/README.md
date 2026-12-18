@@ -126,6 +126,8 @@ routes' files by `fixtures/make_research_fixtures.py` (the clone's marts through
 | `receivers_<league>.json` | `/api/receivers` | `mart_player_season` WR / TE usage + the latest `mart_player_recent_form` row, and `yardsticks` (the top 12 by points a game, per position) |
 | `compare_<league>.json` | `/api/compare?a=&b=` | one side per player (both lineups + the top 60 by points + the top 30 gaps), `{a, b}` composed by the fixture server; another player → 404 |
 | `games_<league>.json` | `/api/player/{gsis}/games?season=` | `fct_player_game` 2025–2026 REG + `points` / `expected_points` from `fct_player_game_league`, per player; the server filters the season |
+| `film/film_<level>.json` | `/api/film?level=` (DY-8b) | **hand-written** by `fixtures/film/make_film_fixtures.py` to `docs/FILM_ROOM.md`'s FilmItem: real public video ids from the owner's design reference, fixture channel ids (`UCfixture…`), fixture titles; one link-only item (`fixtureLnk1`, `embed: false`). The fixture server filters season / week / position / q / type / channel and pages |
+| `film/player_<gsis>.json`, `film/prospect_<class>_<athlete>.json` | `/api/player/{gsis}/film?season=`, `/api/prospects/{class}/{athlete}/film` | the same script (James Cook, Josh Allen; Jeremiah Smith's college film under a fixture athlete id); the server keeps the asked season |
 
 The Test League's research files are Scrubs' numbers (the same half-PPR scoring) with the Test League's owners (team 3 =
 its My Week roster).

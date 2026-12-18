@@ -7,6 +7,7 @@
   import { back, restoreScroll, route } from "../lib/router.svelte";
   import Expander from "../components/Expander.svelte";
   import GameLog from "../components/GameLog.svelte";
+  import PlayerFilm from "../components/film/PlayerFilm.svelte"; // ---- DY-8b
   import Md from "../components/Md.svelte";
   import NewsLine from "../components/NewsLine.svelte"; // ---- N1
   import CardHead from "../components/card/CardHead.svelte"; // ---- IP-4: the card's head, ratings and charts
@@ -157,6 +158,8 @@
       {#if data.situations}<Situations s={data.situations} testid="player-situations" />{/if}<!-- ---- IX-2 -->
       {#if data.expected_line?.words}<p class="text-sm leading-snug text-ink-2" data-testid="player-expected-line">{data.expected_line.words}</p>{/if}<!-- ---- JB-4 -->
       {#if league && data.position !== "DEF"}<GameLog gsis={data.gsis_id} {league} season={data.season} {onauth} leagueName={browsing ? refScoringLabel(league) : data.league_name} />{/if}<!-- IN-2: the scoring -->
+      <!-- ---- DY-8b: his film, the same section as the drawer's -->
+      {#if data.position !== "DEF"}<PlayerFilm gsis={data.gsis_id} name={data.player_name} {league} season={data.season} {onauth} scoring={browsing ? refScoringLabel(league) : data.league_name} testid="player-film" />{/if}
       {#each rest as x (x.key)}
         <SectionBox section={x.sec} {ctx} testid={`section-${x.key}`} />
       {/each}

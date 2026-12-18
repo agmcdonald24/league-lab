@@ -7,6 +7,10 @@
   import { Remote } from "../../lib/remote.svelte";
   import Headshot from "../Headshot.svelte";
   import PosBadge from "../PosBadge.svelte";
+  import FilmCredit from "../film/FilmCredit.svelte"; // ---- DY-8b: the shared film pieces
+  import FilmMarkers from "../film/FilmMarkers.svelte";
+  import FilmPlayer from "../film/FilmPlayer.svelte";
+  import { validId } from "../../lib/film";
 
   let {
     x,
@@ -71,17 +75,21 @@
   // Film (DY-8): the hand-picked tape leads, then approved film; the list is read only when the library has some
   const fr = new Remote<ProspectFilm>();
   $effect(() => fr.load(x.athlete_id && (x.film ?? 0) > 0 ? prospectFilmPath(classYear, x.athlete_id) : null, onauth));
+  // ---- DY-8b: the board's raw pin, when the library has nothing for him, is unchecked: a link to YouTube only, never
+  // assumed embeddable (docs/FILM_ROOM.md); an id that fails the check draws nothing
   const pinOnly = (p: Prospect): FilmItem[] =>
-    p.youtube_id
+    validId(p.youtube_id)
       ? [
           {
             video_id: p.youtube_id, kind: "pin", section: "highlights", title: null, channel: null, channel_url: null, published: null,
             length: null, season: null, phase: null, opponent: null, scope: null, coverage: null, coverage_words: null, verified: false,
-            embed: true, watch_url: `https://www.youtube.com/watch?v=${p.youtube_id}`, markers: [],
+            embed: false, watch_url: `https://www.youtube.com/watch?v=${p.youtube_id}`, markers: [],
           },
         ]
       : [];
-  const films = $derived(fr.data?.available && fr.data.athlete_id === x.athlete_id && fr.data.items.length ? fr.data.items : pinOnly(x));
+  const films = $derived(
+    (fr.data?.available && fr.data.athlete_id === x.athlete_id && fr.data.items.length ? fr.data.items : pinOnly(x)).filter((f) => validId(f.video_id)),
+  );
   let pick = $state<string | null>(null);
   let start = $state(0);
   $effect(() => {
@@ -93,6 +101,7 @@
   const SECTIONS: [FilmItem["section"], string][] = [
     ["highlights", "Highlights"],
     ["game", "Game film"],
+    ["season", "Season cuts"], // ---- DY-8b
   ];
   const filmWords = (f: FilmItem) =>
     [f.season, f.phase === "post" ? "postseason" : null, f.opponent ? `vs ${f.opponent}` : null, f.coverage_words, f.length]
@@ -231,45 +240,11 @@
     <h2 id="pr-film-h" class="mb-2 text-lg font-bold text-ink">Film</h2>
     {#if playing}
       <div data-testid="pr-film" class="max-w-3xl">
-        {#if playing.embed}
-          <div class="aspect-video w-full overflow-hidden rounded-lg bg-black" data-testid="pr-sheet-tape">
-            <!-- a new frame per pick: changing a frame's src adds a history entry, and Back would step the video, not the page -->
-            {#key `${playing.video_id}:${start}`}
-            <iframe
-              class="h-full w-full"
-              src={`https://www.youtube-nocookie.com/embed/${playing.video_id}${start ? `?start=${start}` : ""}`}
-              title={`${x.name}: ${playing.title ?? "highlight tape"}`}
-              loading="lazy"
-              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allowfullscreen
-            ></iframe>
-            {/key}
-          </div>
-        {:else}
-          <p class="rounded-lg border border-line bg-sunken p-3 text-sm text-ink-2" data-testid="pr-film-linkonly">This one plays on YouTube only.</p>
-        {/if}
-        <p class="mt-1 text-xs text-ink-3" data-testid="pr-film-now">
-          {#if playing.title}<span class="text-ink-2">{playing.title}</span>{#if playing.channel}&nbsp;by {#if playing.channel_url}<a class="ll-link" href={playing.channel_url} rel="noopener" target="_blank">{playing.channel}</a>{:else}{playing.channel}{/if}{/if}<span aria-hidden="true">&nbsp;· </span>{/if}<a
-            class="ll-link font-semibold"
-            href={`${playing.watch_url}${start ? `&t=${start}s` : ""}`}
-            rel="noopener"
-            target="_blank"
-            data-testid="pr-film-watch">Watch on YouTube</a
-          >
-        </p>
-        {#if playing.markers.length}
-          <div class="mt-2 flex flex-wrap gap-1.5" data-testid="pr-film-markers">
-            {#each playing.markers as m (m.start_s)}
-              <button
-                type="button"
-                class="rounded-md border border-line px-2 py-1 text-xs text-ink-2 hover:bg-raised {start === m.start_s ? 'border-accent text-ink' : ''}"
-                aria-pressed={start === m.start_s}
-                onclick={() => choose(playing, m.start_s)}><span class="tabnum">{m.at}</span> {m.label}</button
-              >
-            {/each}
-          </div>
-        {/if}
+        <!-- ---- DY-8b: the shared player (one keyed frame: a new frame per pick, so Back steps the page, not the video),
+             the credit under it and the chapters -->
+        <FilmPlayer item={playing} {start} title={`${x.name}: ${playing.title ?? "highlight tape"}`} testid="pr-sheet-tape" linkTestid="pr-film-linkonly" />
+        <FilmCredit item={playing} {start} prefix="pr-film" />
+        <FilmMarkers item={playing} {start} onpick={(s) => choose(playing, s)} testid="pr-film-markers" />
         {#if films.length > 1}
           <div class="mt-3 grid gap-4 sm:grid-cols-2">
             {#each SECTIONS as [sec, label] (sec)}
@@ -302,6 +277,7 @@
           Videos made and posted by others; they play from YouTube, which sets its own cookies once you press play. Which player and game a video shows is
           our call; how much of the game it covers is the uploader's word unless marked verified.
         </p>
+        <p class="mt-1 text-sm"><a class="ll-link" href={`/film?level=college&q=${encodeURIComponent(x.name)}`} data-testid="pr-film-room">More college film in the Film Room ›</a></p>
       </div>
     {:else}
       <p class="text-sm text-ink-2" data-testid="pr-film-none">No film for {x.name} in our library yet.</p>

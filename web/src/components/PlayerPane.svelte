@@ -30,6 +30,7 @@
   import { navigate } from "../lib/router.svelte";
   import { canWatch, isWatched, unwatch, watch } from "../lib/watchlist.svelte"; // ---- IL-5: Watch / Watching
   import GameLog from "./GameLog.svelte";
+  import PlayerFilm from "./film/PlayerFilm.svelte"; // ---- DY-8b: his film, the game's line beside it
   import Situations from "./card/Situations.svelte"; // ---- IX-2
   import NewsLine from "./NewsLine.svelte"; // ---- N1
   import CardHead from "./card/CardHead.svelte"; // ---- IP-4
@@ -355,6 +356,8 @@
       <P.PointsChart gsis={d.gsis_id} {league} season={d.season} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} schedule={d.schedule ?? []} position={d.position} testid="pane-points" />
     {/await}
     <GameLog gsis={d.gsis_id} {league} season={d.season} {onauth} leagueName={isRef(league) ? refScoringLabel(league) : d.league_name} /><!-- IN-2: the scoring -->
+    <!-- ---- DY-8b: his film (one frame; it goes with the drawer, a new player or the larger view) -->
+    <div class="mt-3"><PlayerFilm gsis={d.gsis_id} name={d.player_name} {league} season={d.season} {onauth} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} testid="pane-film" /></div>
     {/if}
   </div>
 {/snippet}
