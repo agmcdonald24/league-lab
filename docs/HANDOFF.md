@@ -6,6 +6,10 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **DY-8b round 3 (2026-12-18)**: film on the player card (Film tab, Watch film on Overview, Game log actions), the Film
+  Room by player-game (`GET /api/film/groups`), box score beside the clip (`/film/line`), league scopes, seven candidate
+  NFL channels resolved by the scan, Curtain Call priority, playback states. `docs/FILM_ROOM.md` § "Round 3 as built".
+  Film publishing is fully automatic by the owner's decision (reviewer `auto`; kill switch `LEAGUE_LAB_FILM_AUTO`).
 * **DY-8b, NFL film and the Film Room, is built on a branch** (2026-12-18): `docs/FILM_ROOM.md` is the contract,
   HOSTING § "DY-8b" the owner's steps. Nothing is real yet: the provider check has never run against YouTube, and no
   source or review exists on Neon. Traps: `film_api` must be imported after `league_lab_api.main` (circular import);

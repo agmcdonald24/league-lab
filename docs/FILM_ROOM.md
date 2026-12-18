@@ -114,3 +114,24 @@ priority, playable first, coverage match, newest, video_id]}], total_groups, tot
 existing marts only (QB: attempts, pass yds, pass TD, INT, rush yds; RB: carries, rush yds, targets, catches, rec yds;
 WR/TE: targets, catches, rec yds, target share, snap share; all: fantasy points in the league's scoring, expected points
 when the mart has them). Null = unavailable (em dash), 0 = zero.
+
+### Round 3 as built (deltas from the contract above)
+
+* Source order in a group is **playable first, then priority** (Curtain Call 10 leads among playable sources), then
+  newest, then video id. A `coverage` filter applies before grouping, so it changes the lead and the count.
+* Extra fields: `/groups` `week_widened`, `scope_words`, `facets.players [{id, name, position, team_or_school}]`,
+  `empty_hint {all_weeks, words}`; `/film/line` `unit` and per-metric `n`, `sample_words`; `league` optional (reference
+  scoring). A restricted or unavailable item has `embed: false`.
+* The API never picks a week: the client applies `latest` and sends `auto_week=1` only with an explicit week.
+* Card URL keys: `tab=film`, `vs=<game_id or group key>`, `v=<video>`, `t=<chapter second>`; the Film Room uses the same
+  `who`/`vs`/`v`. `openPlayer(gsis, {section: "film"})` opens the drawer on its Film tab.
+* The iframe src carries `enablejsapi=1&origin=…`; YouTube's onError 100/101/150 (postMessage from the nocookie origin,
+  this frame only) turns a clip into a link card locally and offers the next source. Nothing is reported to the server.
+* Pipeline: `film.source.priority`, `film.review.angle`/`tags`, coverage `every_route`, `film.playback`,
+  `film.candidate_channel`, `search_log.team`, kind `nfl_discovery`; candidate channels from
+  `config/film/candidate_channels.json` are resolved and registered by every scan; promotion rule there
+  (≥ 5 auto-approved single-player uploads over ≥ 2 teams in 30 days → enabled source, priority 60;
+  `LEAGUE_LAB_FILM_PROMOTE=0` turns it off). `config/film/playback_confirmed.json` is the only way to mark `confirmed`.
+* NFL calendar: a title year newer than the newest NFL season, on a Jan–Jul upload, is the season before; an NFL
+  non-game row newer than the latest season stays pending; every scan puts back to pending any `auto` NFL row whose
+  season is newer than the data or whose game id's season differs (the cause of the 2027 option in the season filter).
