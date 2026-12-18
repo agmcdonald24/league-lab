@@ -239,6 +239,45 @@ jobs:
           LEAGUE_LAB_FREEZE: game
         run: ./scripts/nightly.sh ${{ inputs.full && '--full' || '' }}
 
+      # ---- SEO-1: the public pages' publication record and IndexNow (docs/SEO.md § "Publication and IndexNow").
+      # After the hosted sync (and its prospects seed, inside nightly.sh): renders every public page from the hosted
+      # copy through the API's own loaders (so the API's environment, api/uv.lock), records what was added, changed or
+      # retired in schema `publish` (scripts/hosted_publish.sql; never dropped by the sync) and sends those URLs to
+      # IndexNow — only once the live site serves the key file and the pages (a page this checkout renders but Render
+      # has not deployed yet waits for the next night). Never fails the nightly: continue-on-error, its own timeout,
+      # and it runs only when the pipeline (ingestion, build, sync) succeeded. Rollback = delete these three steps
+      # (the record stays; the sitemap then dates pages from their data) or LEAGUE_LAB_INDEXNOW: dry.
+      - name: API environment for the public pages (api/uv.lock)
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: api
+        run: uv sync --locked
+
+      - name: Publish public pages (SEO-1)
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: api
+        env:
+          LEAGUE_LAB_HOSTED_ADMIN_URL: ${{ secrets.LEAGUE_LAB_HOSTED_ADMIN_URL }}
+          LEAGUE_LAB_INDEXNOW: "on"
+        run: |
+          if [ -z "$LEAGUE_LAB_HOSTED_ADMIN_URL" ]; then
+            echo "::notice title=public pages::LEAGUE_LAB_HOSTED_ADMIN_URL is not set: nothing to publish"; exit 0
+          fi
+          uv run python ../scripts/publish_pages.py --apply-sql \
+            || echo "::warning title=public pages::scripts/publish_pages.py failed (database); the sitemap keeps the last record. The nightly itself is fine"
+
+      # Read-only crawl of production as a search engine's first pass sees it (robots.txt, the sitemap, 40 pages spread
+      # across it, their internal links): the findings go to this run's summary. Standard library only; never fatal.
+      - name: Check the public site (SEO-1, read-only)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          mkdir -p logs
+          python3 scripts/seo_check.py --sample 40 --max-links 100 --json logs/seo_check.json --step-summary > logs/seo_check.md \
+            || echo "::warning title=seo check::scripts/seo_check.py did not finish (the nightly itself is fine)"
+          grep -m1 "hard failure" logs/seo_check.md || true
+
       # Save the archive only when its content changed (the key is a fingerprint of every data
       # file; a sidecar-only change, a new ETag or the time of the last check, does not count: the
       # content time a replay needs changes only with the bytes). In season that is most nights
