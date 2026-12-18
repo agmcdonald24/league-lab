@@ -101,7 +101,9 @@ export function canonical(path: string): Canonical | null {
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/dynasty\/rankings\/(1qb|superflex)$/))) return { name: "dynasty", params: { flavour: m[1] === "1qb" ? "1qb" : "sf" }, base: "/dynasty" };
   if (path === "/dynasty/draft-picks") return { name: "dynasty", params: { view: "picks" }, base: "/dynasty" };
-  if (/^\/dynasty\/rookie-rankings(\/\d{4})?$/.test(path)) return { name: "rookies", params: {}, base: "/rookies" };
+  if (path === "/dynasty/rookie-rankings") return { name: "rookies", params: {}, base: "/rookies" };
+  // a class's own path ("/dynasty/rookie-rankings/2027") is the server's page: FantasyPros's consensus, or our 1QB and
+  // superflex rankings of a later class, which the Rookies screen does not show — the public screen below
   if ((m = path.match(/^\/prospects\/(\d{4})$/))) return { name: "prospects", params: { class: m[1] }, base: "/prospects" };
   if ((m = path.match(/^\/prospects\/(\d{4})\/([0-9A-Za-z]+)(?:-[^/]*)?$/))) return { name: "prospects", params: { class: m[1], player: m[2] }, base: "/prospects" };
   if (PUBLIC.test(path)) return { name: "public", params: {}, base: null };

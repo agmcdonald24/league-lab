@@ -72,6 +72,18 @@ test("a prospect's path opens the board on his class with his sheet; closing it 
 });
 
 const PAGES: Record<string, unknown> = {
+  "/dynasty/rookie-rankings/2028": {
+    path: "/dynasty/rookie-rankings/2028",
+    title: "2028 Dynasty Rookie Rankings | isuckatfantasy",
+    h1: "2028 dynasty rookie rankings",
+    body: '<p>Our rankings.</p><ul><li><a href="/dynasty/rookie-rankings/2028/1qb">1QB</a></li></ul>',
+    updated: "2026-12-01",
+    breadcrumbs: [
+      { name: "Home", path: "/" },
+      { name: "Dynasty", path: "/dynasty" },
+      { name: "2028 rookie rankings", path: "/dynasty/rookie-rankings/2028" },
+    ],
+  },
   "/research": {
     path: "/research",
     title: "Fantasy football research | isuckatfantasy",
@@ -132,6 +144,9 @@ test("the public screen: the page in the frame, links in place, a missing page s
   await page.goBack();
   await expect(page.getByTestId("public-title")).toHaveText("ISAF research");
   expect(asks).toEqual(["/research", "/research/hit-rates"]); // Back is the cached answer
+  // a class's own rookie path is the server's page (our rankings of a later class), not the Rookies screen
+  await page.goto(`/dynasty/rookie-rankings/2028?league=${DYNASTY}`);
+  await expect(page.getByTestId("public-title")).toHaveText("2028 dynasty rookie rankings");
   // a page the API does not know
   await page.goto(`/research/no-such-study?league=${DYNASTY}`);
   await expect(page.getByTestId("public-missing")).toBeVisible();
