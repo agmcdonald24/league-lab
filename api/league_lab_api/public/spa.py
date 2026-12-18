@@ -11,7 +11,7 @@ import re
 NAMED = frozenset({
     "/", "/leagues", "/ros", "/about", "/record", "/trends", "/matchups", "/players", "/receivers", "/compare",
     "/waivers", "/trades", "/team", "/league", "/trade-calc", "/account", "/watchlist", "/dfs", "/home", "/blog",
-    "/rankings", "/draft", "/dynasty", "/rookies", "/prospects", "/recap",
+    "/rankings", "/draft", "/dynasty", "/rookies", "/prospects", "/recap", "/film",
 })
 PATTERNS = (
     re.compile(r"^/player/[^/]+$"),
