@@ -242,6 +242,7 @@ class Proposal:
     hint_angle: str | None = None          # all22 | broadcast | endzone (the uploader's words)
     hint_tags: tuple[str, ...] = ()        # qb_concepts, routes, breakdown (the uploader's words)
     conflict: str | None = None            # why the title contradicts the schedule (never auto-approved)
+    nfl_latest: int | None = None          # the newest NFL season with games (the scan's game index), for the calendar
 
     @property
     def level(self) -> str:
@@ -514,6 +515,25 @@ def resolve_by_opponent(games: list[GameRow], p: Proposal, title: str | None,
     return cand[0] if len(cand) == 1 else None
 
 
+def nfl_season(p: Proposal, published_at: datetime | None, latest: int | None) -> Proposal:
+    """An NFL title's year read on the football calendar: a year with no NFL games yet (newer than ``latest``, the
+    newest season in the schedule) on an upload dated January to July is the season before it ("Week 18 2027",
+    "2027 Pro Bowl", posted in January 2027, are the 2026 season). Also records ``latest`` on the proposal, so
+    ``auto_decision`` never approves a season the schedule does not have."""
+    if p.gsis_id is None:
+        return p
+    p = replace(p, nfl_latest=latest)
+    if (latest is not None and p.hint_season is not None and p.hint_season > latest and published_at is not None
+            and published_at.astimezone(UTC).month <= 7 and p.hint_season - 1 <= latest):
+        p = replace(p, hint_season=p.hint_season - 1)
+    return p
+
+
+def latest_nfl_season(p: Proposal) -> int:
+    """The newest NFL season an approval may name: the schedule's, else the current football season by the date."""
+    return p.nfl_latest if p.nfl_latest is not None else season_start(now().date()).year
+
+
 def with_game(p: Proposal, g: GameRow | None) -> Proposal:
     """The proposal with the resolved game's hints (the season becomes the game's football season)."""
     if g is None:
@@ -586,6 +606,8 @@ def auto_decision(p: Proposal, title: str | None) -> AutoDecision | None:
         return None
     if p.conflict or (p.hint_phase == "pre" and p.hint_game_id is None):
         return None
+    if p.gsis_id is not None and p.hint_game_id is None and p.hint_season > latest_nfl_season(p):
+        return None                       # a season with no NFL games yet (a draft class's year, a typo): pending
     t = norm(title)
     scope = p.hint_scope or ("season" if p.gsis_id is None and _REEL.search(t) else "multi_game")
     coverage = p.hint_coverage or ("highlights" if re.search(r"\bhighlights?\b", t) else "other")

@@ -637,3 +637,66 @@ def test_pg_the_report_shows_sources_candidates_and_a_grouped_week(tmp_path, cap
     assert w["rows_before_grouping"] == 2 and w["distinct_videos"] == 2
     assert {x["label"] for x in r["sources"]} >= {"The NFL Film Room", "Gridiron Apex (NFL)"}
     assert r["teams"] and r["playback_published"]
+
+
+# ------------------------------------------------------------------------------------------------ the NFL calendar
+
+ALLEN = F.NflTarget("00-0034857", "Josh Allen", (), "QB", "BUF")
+ALLEN_GAMES = [F.GameRow(ALLEN.gsis_id, 2026, 18, "REG", "REG", "2026_18_BUF_NYJ", "BUF", "NYJ", date(2027, 1, 3)),
+               F.GameRow(ALLEN.gsis_id, 2026, 14, "REG", "REG", "2026_14_BUF_CIN", "BUF", "CIN", date(2026, 12, 6))]
+
+
+def test_an_nfl_title_year_is_read_on_the_football_calendar():
+    jan = datetime(2027, 1, 20, tzinfo=UTC)
+    # January, "2027": no 2027 NFL games yet, so the 2026 season (a Pro Bowl reel, several games)
+    t = "Josh Allen 2027 Pro Bowl highlights"
+    p = _prop(t, ALLEN, ALLEN_GAMES, published=jan)
+    assert p.hint_season == 2026 and F.auto_decision(p, t).season == 2026
+    # Week 18 "2027" posted in January: the 2026 season's week 18
+    p = _prop("Josh Allen Week 18 2027 every throw", ALLEN, ALLEN_GAMES, published=datetime(2027, 1, 5, tzinfo=UTC))
+    assert (p.hint_season, p.hint_game_id) == (2026, "2026_18_BUF_NYJ")
+    # the same year on an upload from August on (a draft class's reel, a new season before its games): pending
+    t = "Josh Allen 2027 highlights"
+    p = _prop(t, ALLEN, ALLEN_GAMES, published=datetime(2026, 9, 1, tzinfo=UTC))
+    assert p.hint_season == 2027 and F.auto_decision(p, t) is None
+    # a college "2027" reel on a `both` source that names an NFL target: never an NFL 2027 approval
+    t = "Josh Allen 2027 Season Highlights"
+    p = _prop(t, ALLEN, ALLEN_GAMES, published=datetime(2026, 12, 1, tzinfo=UTC))
+    assert F.auto_decision(p, t) is None
+    # a seed with a weekly title that does not resolve is not re-approved as several games of a future season
+    S = _scan()
+    v = F.Video("seedfuture1", title="Josh Allen Week 3 2027", published_at=datetime(2026, 10, 1, tzinfo=UTC),
+                available=True)
+    sp = S.seed_proposal(S.Seed("seedfuture1", "nfl", "Josh Allen", None, gsis_id=ALLEN.gsis_id), v, ALLEN_GAMES)
+    assert sp.hint_season == 2027 and S.seed_decision(sp, v.title) is None
+    # with no schedule at all the current football season bounds it
+    p = F.match(F.Video("abcdefghijk", title="Josh Allen 2099 highlights"), [ALLEN])[0]
+    assert F.auto_decision(p, "Josh Allen 2099 highlights") is None
+
+
+@pg
+def test_pg_auto_approvals_off_the_nfl_calendar_go_back_to_pending():
+    import psycopg
+    S = _scan()
+    _fresh()                                                                    # analytics: newest season 2026
+    _publish("future00001", WILSON.gsis_id, "2026_06_NYJ_DEN", 6, "NYJ", True)
+    _q("update film.review set season = 2027, scope = 'multi_game', game_id = null, week = null "
+       "where video_id = 'future00001'")
+    _q("update film.review set reviewer = 'auto' where video_id = 'future00001'")   # what the old rule wrote
+    _publish("mismatch001", WILSON.gsis_id, "2025_06_NYJ_DEN", 6, "NYJ", True)  # game of 2025, season 2026
+    _publish("person00001", WILSON.gsis_id, "2026_06_NYJ_DEN", 6, "NYJ", True)
+    _q("update film.review set season = 2027, scope = 'multi_game', game_id = null, week = null, reviewer = 'andrew' "
+       "where video_id = 'person00001'")
+    _publish("fine0000001", WILSON.gsis_id, "2026_07_NYJ_CAR", 7, "NYJ", True)
+    with psycopg.connect(DSN) as conn:
+        assert S.latest_season(conn) == 2026
+        assert S.repair_seasons(conn) == 2
+        conn.commit()
+    got = dict((v, (d, r)) for v, d, r in _q("select video_id, decision, reviewer from film.review"))
+    assert got["future00001"] == ("pending", None) and got["mismatch001"] == ("pending", None)
+    assert got["person00001"] == ("approved", "andrew") and got["fine0000001"] == ("approved", "auto")
+    assert _q("select video_id from film.published_nfl where season > 2026") == [("person00001",)]   # a person's stays
+    # the run does it too, and a repaired row is not approved again under the fixed rules
+    st = _run(CandTube([], {}), seeds=[], candidates=None)
+    assert st["repaired"] == 0
+    assert _q("select decision from film.review where video_id = 'future00001'") == [("pending",)]

@@ -282,11 +282,13 @@ def proposals_for(videos: list[F.Video], targets: list[F.Target | F.NflTarget], 
     no year takes the current season only when the upload came within 14 days of that game; a hidden video or channel
     proposes nothing."""
     out: list[F.Proposal] = []
+    latest = max((g.season for g in games), default=None)
     for v in videos:
         if v.video_id in hidden_videos or (v.channel_id and v.channel_id in hidden_channels):
             continue
         for p in F.match(v, targets):
             if p.gsis_id:
+                p = F.nfl_season(p, v.published_at, latest)
                 inferred = F.infer_season(p, v.published_at, games)
                 if inferred is not None:
                     p = replace(p, hint_season=inferred)
@@ -801,6 +803,7 @@ def seed_proposal(s: Seed, v: F.Video, games: list[F.GameRow]) -> F.Proposal | N
                    season or s.season, scope, coverage, gsis_id=s.gsis_id, hint_week=week, hint_round=rnd,
                    hint_angle=angle, hint_tags=tags, hint_phase="pre" if s.gsis_id and F.preseason(v.title) else None)
     if p.gsis_id:
+        p = F.nfl_season(p, v.published_at, max((g.season for g in games), default=None))
         g = F.resolve_game(games, p.gsis_id, p.hint_season, p.hint_week, p.hint_round, p.hint_phase) \
             or F.resolve_by_opponent(games, p, v.title, v.published_at)
         p = with_conflict(F.with_game(p, g), v.title)
@@ -814,6 +817,33 @@ def seed_decision(p: F.Proposal, title: str | None) -> F.AutoDecision | None:
     if d is None and p.gsis_id and p.hint_scope == "game" and p.hint_game_id is None and p.hint_phase != "pre":
         d = F.auto_decision(replace(p, hint_scope="multi_game"), title)
     return d
+
+
+REPAIR_SQL = """
+update film.review r
+   set decision = 'pending', reviewer = null,
+       reason = left('auto approval withdrawn: season ' || coalesce(r.season::text, '?') || ' is not on the NFL calendar'
+                     || coalesce(' (game ' || r.game_id || ')', ''), 500)
+ where r.reviewer = 'auto' and r.decision = 'approved' and r.gsis_id is not null
+   and (r.season > %(latest)s
+        or (r.game_id ~ '^[0-9]{4}_' and left(r.game_id, 4)::int is distinct from r.season))
+"""
+
+
+def latest_season(conn) -> int:
+    """The newest NFL season with games (analytics), else the current football season by the date."""
+    if conn is not None and _have(conn, "analytics.fct_player_game"):
+        row = conn.execute("select max(season) from analytics.fct_player_game").fetchone()
+        if row and row[0] is not None:
+            return int(row[0])
+    return F.season_start(F.now().date()).year
+
+
+def repair_seasons(conn) -> int:
+    """Sets back to pending (scan-owned again: reviewer null) every automatic NFL approval whose season is newer than
+    the newest NFL season, or whose game id's season is not its season — the "2027 in the NFL season list" rows the
+    title-year rule made. A person's decision is never touched; the next match re-approves under the fixed rules."""
+    return conn.execute(REPAIR_SQL, {"latest": latest_season(conn)}).rowcount
 
 
 def pending_count(conn) -> int:
@@ -1343,6 +1373,11 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
             log(f"film: the candidate channels were not checked ({exc}); the next run tries again")
             if exc.stops and "budget" not in str(exc):
                 stats["stopped"] = str(exc)
+    if conn is not None and not dry_run:
+        stats["repaired"] = repair_seasons(conn)
+        conn.commit()
+        if stats["repaired"]:
+            log(f"film: {stats['repaired']} automatic NFL approval(s) off the NFL calendar set back to pending")
     sources = load_sources(conn) if sources is None else sources
     targets = load_targets(conn) if targets is None else targets
     nfl = load_nfl_targets(conn, write=not dry_run) if nfl_targets is None else nfl_targets
