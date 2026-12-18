@@ -6,9 +6,19 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **DY-9, outside rookie rankings and the ISAF consensus, is in** (2026-12-18): snapshots in
+  `config/prospect_rankings/`, loaded nightly before the seed. /prospects opens on the consensus, top 50, in the
+  league's format. Providers' own ranks stay hidden until `ranking_sources.public_ok` (docs/PROSPECT_RANKINGS_TERMS.md).
+  Traps: `our_rank` is Andrew's and is never filled from the consensus; the row key on the page is `id` (an athlete id,
+  or `rk:<name|pos>` for a ranked player with no board row); `Prospects.svelte` has `fmt` (numbers) and `rf` (the
+  league format).
+* **DY-8, the film library's first slice, is in** (2026-12-17): YouTube film for the prospect board. The nightly
+  proposes, Andrew approves in DataGrip (`film.inbox`), and approved film plays on the prospect's sheet. It is off until
+  `LEAGUE_LAB_YOUTUBE_API_KEY` and `film.source` / `film.target` rows exist (HOSTING § "The film library"). The NFL
+  cards are DY-8b. Traps: a title match is only a proposal (rule 3 holds); `test_dy8_film.py`'s Postgres test needs
+  `LEAGUE_LAB_FILM_TEST_DSN` pointing at a scratch database it may drop schemas in.
 * **SEO-1, search discoverability (2026-12-18)**: public pages are server-rendered into the shell (dynasty and
-  rookie rankings, ISAF's own 1QB/superflex rookie rankings from `prospects.board.rank_1qb`/`rank_sf` once 10 are
-  ranked, prospects with historical comparisons, NFL player profiles and leaderboards, research), with robots.txt per host, a sitemap
+  rookie rankings, the ISAF consensus 1QB/superflex rookie rankings (DY-9) for the next class, prospects with historical comparisons, NFL player profiles and leaderboards, research), with robots.txt per host, a sitemap
   with content dates, JSON-LD, real 404s, and the nightly's publication record + IndexNow. Read `docs/SEO.md`; the
   owner's steps are in `docs/OWNER_SETUP.md`. Traps:
   * a new SPA path goes in `api/league_lab_api/public/spa.py` too, or it answers 404 (a test compares the two);

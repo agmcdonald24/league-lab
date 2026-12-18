@@ -3,15 +3,26 @@
 // scroll) → rest of season → our record — at 390 × 844 (phone) and 1300 × 900 (desktop), for a league the database
 // has never seen (the fictional Test League) and for the house leagues. Screenshots: SHOTS_DIR (default e2e/.out).
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DYNASTY, FIXTURE_PASSWORD, SCRUBS, serveFixtures, TEST_LEAGUE } from "./fixtures";
+import {
+  DYNASTY,
+  FIXTURE_PASSWORD,
+  SCRUBS,
+  serveFixtures,
+  TEST_LEAGUE,
+} from "./fixtures";
 
 // ---- IX-3 round 2 (Wave I-X): under 900 px the Stats filters fold behind one "Filters" button — a phone test opens it
 // before it uses a folded control (a no-op on a desktop, or when it is open)
 async function openFilters(page: import("@playwright/test").Page) {
   const t = page.getByTestId("stats-filters-toggle");
-  if ((await t.count()) && (await t.isVisible()) && (await t.getAttribute("aria-expanded")) !== "true") await t.click();
+  if (
+    (await t.count()) &&
+    (await t.isVisible()) &&
+    (await t.getAttribute("aria-expanded")) !== "true"
+  )
+    await t.click();
 }
 
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, ".out");
@@ -24,7 +35,10 @@ async function openContext(page: Page) {
 }
 
 async function noSidewaysScroll(page: Page) {
-  const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+  const { sw, iw } = await page.evaluate(() => ({
+    sw: document.documentElement.scrollWidth,
+    iw: window.innerWidth,
+  }));
   expect(sw, "page wider than the screen").toBeLessThanOrEqual(iw);
 }
 
@@ -40,7 +54,10 @@ async function openAbout(page: Page, isMobile: boolean) {
 }
 
 async function shot(page: Page, name: string, project: string, full = true) {
-  await page.screenshot({ path: join(SHOTS, `f2_${name}_${project}.png`), fullPage: full });
+  await page.screenshot({
+    path: join(SHOTS, `f2_${name}_${project}.png`),
+    fullPage: full,
+  });
 }
 
 test.beforeEach(async ({ context }) => {
@@ -51,7 +68,10 @@ test("a stranger: password → username → picker → My Week → player → Ba
   browser,
   isMobile,
 }, info) => {
-  const context = await browser.newContext({ ...info.project.use, serviceWorkers: "block" });
+  const context = await browser.newContext({
+    ...info.project.use,
+    serviceWorkers: "block",
+  });
   const api = await serveFixtures(context, { gate: true });
   const page = await context.newPage();
   const project = info.project.name;
@@ -76,7 +96,9 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await shot(page, "signin", project, false);
   await page.getByTestId("username").fill("nobody_here");
   await page.getByTestId("username-go").click();
-  await expect(page.getByTestId("username-error")).toContainText("Sleeper has no user called “nobody_here”");
+  await expect(page.getByTestId("username-error")).toContainText(
+    "Sleeper has no user called “nobody_here”",
+  );
   await page.getByTestId("username").fill("fixture_user");
   await page.getByTestId("username-go").click();
 
@@ -84,7 +106,9 @@ test("a stranger: password → username → picker → My Week → player → Ba
   const rows = page.getByTestId("league-row");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText("Forever Unclean Dynasty");
-  const testRow = page.locator(`[data-testid="league-row"][data-league="${TEST_LEAGUE}"]`);
+  const testRow = page.locator(
+    `[data-testid="league-row"][data-league="${TEST_LEAGUE}"]`,
+  );
   await expect(testRow).toContainText("Test League");
   await expect(testRow).toContainText("10-team redraft · half PPR"); // size + scoring (the label starts with the size)
   await expect(testRow).toContainText("Your team: Fixture Falcons");
@@ -95,15 +119,26 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await tap(page, testRow, isMobile);
   await expect(page).toHaveURL(new RegExp(`/\\?league=${TEST_LEAGUE}&team=3$`));
   await expect(page.getByTestId("team-name")).toHaveText("Fixture Falcons");
-  await expect(page.getByTestId("record-line")).toHaveText("2-1, #3 in the league");
+  await expect(page.getByTestId("record-line")).toHaveText(
+    "2-1, #3 in the league",
+  );
   // IX-4 (on purpose): one matchup summary, labelled (was "Week 4 vs Hail Marys, projects 108 — you project 134")
-  await expect(page.getByTestId("matchup-line")).toHaveText("Week 4 vs Hail Marys: you project 134, they project 108.");
-  await expect(page.getByTestId("matchup-basis")).toHaveText("Each side's best lineup by our projections.");
+  await expect(page.getByTestId("matchup-line")).toHaveText(
+    "Week 4 vs Hail Marys: you project 134, they project 108.",
+  );
+  await expect(page.getByTestId("matchup-basis")).toHaveText(
+    "Each side's best lineup by our projections.",
+  );
   await expect(page.getByTestId("decision-card")).toHaveCount(3);
   const first = page.getByTestId("decision-card").first();
   const box = (await first.boundingBox())!;
-  expect(box.y + box.height, "the first card ends below the first screen").toBeLessThanOrEqual(page.viewportSize()!.height);
-  expect(await page.getByTestId("lineup").locator("thead th").count()).toBeLessThanOrEqual(5);
+  expect(
+    box.y + box.height,
+    "the first card ends below the first screen",
+  ).toBeLessThanOrEqual(page.viewportSize()!.height);
+  expect(
+    await page.getByTestId("lineup").locator("thead th").count(),
+  ).toBeLessThanOrEqual(5);
   await expect(page.getByTestId("pick-team")).toHaveValue("3");
   await noSidewaysScroll(page);
   expect(await page.getByText(/not in the database/i).count()).toBe(0);
@@ -114,7 +149,9 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await shot(page, "week_test_full", project);
 
   // 5. a name in the lineup: one tap, same tab → the player card in this league
-  const link = page.getByTestId("lineup").locator("a", { hasText: "Trey McBride" });
+  const link = page
+    .getByTestId("lineup")
+    .locator("a", { hasText: "Trey McBride" });
   await link.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 40));
   const y = await page.evaluate(() => window.scrollY);
@@ -123,14 +160,25 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await tap(page, link, isMobile); // IB-1: a lineup name opens the research pane; "Full page" his page
   await expect(page.getByTestId("pane")).toBeVisible();
   await tap(page, page.getByTestId("pane-full"), isMobile);
-  await expect(page).toHaveURL(new RegExp(`/player/00-0037744\\?league=${TEST_LEAGUE}&team=3$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/player/00-0037744\\?league=${TEST_LEAGUE}&team=3$`),
+  );
   await expect(page.getByTestId("player-name")).toHaveText("Trey McBride");
   expect(await page.evaluate(() => history.length)).toBe(h0 + 1);
-  for (const s of ["projection", "availability", "usage", "signals"]) await expect(page.getByTestId(`section-${s}`)).toBeVisible();
+  for (const s of ["projection", "availability", "usage", "signals"])
+    await expect(page.getByTestId(`section-${s}`)).toBeVisible();
   await expect(page.getByTestId("section-value")).toHaveCount(0); // listed in `missing`: omitted, said in one line
-  await expect(page.getByTestId("missing")).toHaveText("Not shown for Test League yet: Value.");
-  await expect(page.getByTestId("section-projection")).toContainText(/Rest of season: \d+ points over \d+ games/);
-  await expect(page.getByTestId("section-projection").getByRole("link", { name: "Every TE for the rest of the season" })).toBeVisible();
+  await expect(page.getByTestId("missing")).toHaveText(
+    "Not shown for Test League yet: Value.",
+  );
+  await expect(page.getByTestId("section-projection")).toContainText(
+    /Rest of season: \d+ points over \d+ games/,
+  );
+  await expect(
+    page
+      .getByTestId("section-projection")
+      .getByRole("link", { name: "Every TE for the rest of the season" }),
+  ).toBeVisible();
   await noSidewaysScroll(page);
   await shot(page, "player_test", project);
 
@@ -142,25 +190,56 @@ test("a stranger: password → username → picker → My Week → player → Ba
 
   // 7. rest of season: the answer first, then yours, then the list; K / DEF because this league starts them
   await tap(page, page.getByTestId("sub-ros"), isMobile); // IB-1: My Team · Season
-  await expect(page).toHaveURL(new RegExp(`/ros\\?league=${TEST_LEAGUE}&team=3$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/ros\\?league=${TEST_LEAGUE}&team=3$`),
+  );
   // II-4: "My roster outlook" leads with a team picked; "Rest-of-season projections" is the third view (was IB-3's two)
   await expect(page.getByTestId("ros-title")).toHaveText("My roster outlook");
   await tap(page, page.getByTestId("ros-view-projections"), isMobile);
-  await expect(page).toHaveURL(new RegExp(`/ros\\?league=${TEST_LEAGUE}&team=3&view=projections$`));
-  await expect(page.getByTestId("ros-answer")).toContainText(/^#1 overall for the rest of the season: .+ \((QB|RB|WR|TE)\), \d+ points over \d+ games/);
+  await expect(page).toHaveURL(
+    new RegExp(`/ros\\?league=${TEST_LEAGUE}&team=3&view=projections$`),
+  );
+  await expect(page.getByTestId("ros-answer")).toContainText(
+    /^#1 overall for the rest of the season: .+ \((QB|RB|WR|TE)\), \d+ points over \d+ games/,
+  );
   await expect(page.getByTestId("ros-pos-K")).toBeVisible();
   await expect(page.getByTestId("ros-pos-DEF")).toBeVisible();
   await tap(page, page.getByTestId("ros-pos-WR"), isMobile);
-  await expect(page).toHaveURL(new RegExp(`/ros\\?league=${TEST_LEAGUE}&team=3&view=projections&position=WR$`)); // II-4
+  await expect(page).toHaveURL(
+    new RegExp(
+      `/ros\\?league=${TEST_LEAGUE}&team=3&view=projections&position=WR$`,
+    ),
+  ); // II-4
   await expect(page.getByTestId("ros-answer")).toContainText(
     "#1 WR for the rest of the season: Puka Nacua, 185 points over 12 games (likely 150–219) · playoffs: 30.",
   );
-  await expect(page.getByTestId("ros-yours")).toContainText("Yours: #3 Jaxon Smith-Njigba 178");
-  // IA-3 (Wave I-A): sortable headers (the sorted one marked), the range, the pieces from 900 px, the expand column
-  expect((await page.getByTestId("ros-table").locator("thead th").allTextContents()).map((t) => t.trim())).toEqual(
-    ["Rank▲", "Player", "Games", "Points", "Per game", "Likely", "Playoffs", "Tgt", "Rec", "Rec yd", "TD", "More"], // II-4: per game
+  await expect(page.getByTestId("ros-yours")).toContainText(
+    "Yours: #3 Jaxon Smith-Njigba 178",
   );
-  await expect(page.getByTestId("ros-table").locator("tbody tr")).toHaveCount(50);
+  // IA-3 (Wave I-A): sortable headers (the sorted one marked), the range, the pieces from 900 px, the expand column
+  expect(
+    (
+      await page.getByTestId("ros-table").locator("thead th").allTextContents()
+    ).map((t) => t.trim()),
+  ).toEqual(
+    [
+      "Rank▲",
+      "Player",
+      "Games",
+      "Points",
+      "Per game",
+      "Likely",
+      "Playoffs",
+      "Tgt",
+      "Rec",
+      "Rec yd",
+      "TD",
+      "More",
+    ], // II-4: per game
+  );
+  await expect(page.getByTestId("ros-table").locator("tbody tr")).toHaveCount(
+    50,
+  );
   await noSidewaysScroll(page);
   await shot(page, "ros_test", project, false);
 
@@ -168,7 +247,9 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await openAbout(page, isMobile);
   await expect(page).toHaveURL(new RegExp(`/about\\?league=${TEST_LEAGUE}`));
   await expect(page.getByTestId("model-learned")).toBeVisible();
-  await expect(page.getByTestId("record-empty")).toContainText("No record for Test League. The record is kept for the leagues the nightly scores.");
+  await expect(page.getByTestId("record-empty")).toContainText(
+    "No record for Test League. The record is kept for the leagues the nightly scores.",
+  );
   await noSidewaysScroll(page);
   await shot(page, "record_test", project, false);
 
@@ -177,7 +258,9 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await expect(page.getByTestId("team-name")).toHaveText("Fixture Falcons");
   await expect(page).toHaveURL(new RegExp(`/\\?league=${TEST_LEAGUE}&team=3$`));
   expect(popups, "a new tab opened").toBe(0);
-  expect(api.calls.some((c) => c.startsWith("/api/leagues?username=fixture_user"))).toBe(true);
+  expect(
+    api.calls.some((c) => c.startsWith("/api/leagues?username=fixture_user")),
+  ).toBe(true);
   await context.close();
 });
 
@@ -189,17 +272,26 @@ test("a house league through the picker: opponent, a card's name, all five secti
   await page.goto("/leagues"); // IN-1: "/" without a league is the home page now; the setup screen is /leagues
   await page.getByTestId("username").fill("fixture_user");
   await page.getByTestId("username-go").click();
-  await tap(page, page.locator(`[data-testid="league-row"][data-league="${DYNASTY}"]`), isMobile);
+  await tap(
+    page,
+    page.locator(`[data-testid="league-row"][data-league="${DYNASTY}"]`),
+    isMobile,
+  );
   await expect(page.getByTestId("team-name")).toHaveText("Shake & Bake");
-  await expect(page.getByTestId("record-line")).toHaveText("0-2, #10 in the league");
-  await expect(page.getByTestId("matchup-line")).toHaveText("Week 4 vs 2 da Moon wit Love: you project 111.2, they project 110.7."); // IX-4
+  await expect(page.getByTestId("record-line")).toHaveText(
+    "0-2, #10 in the league",
+  );
+  await expect(page.getByTestId("matchup-line")).toHaveText(
+    "Week 4 vs 2 da Moon wit Love: you project 111.2, they project 110.7.",
+  ); // IX-4
   await shot(page, "week_dyn12", project, false);
   const name = page.getByTestId("decision-card").first().locator("a").first();
   const who = (await name.textContent())!.trim();
   await tap(page, name, isMobile);
   await tap(page, page.getByTestId("pane-full"), isMobile); // II-2: a name opens the drawer; its Full player page is the page
   await expect(page.getByTestId("player-name")).toHaveText(who);
-  for (const s of ["projection", "value", "availability", "usage", "signals"]) await expect(page.getByTestId(`section-${s}`)).toBeVisible();
+  for (const s of ["projection", "value", "availability", "usage", "signals"])
+    await expect(page.getByTestId(`section-${s}`)).toBeVisible();
   await expect(page.getByTestId("missing")).toHaveCount(0);
   await shot(page, "player_dyn12", project);
   await page.goBack();
@@ -210,31 +302,53 @@ test("a house league through the picker: opponent, a card's name, all five secti
   await expect(page.getByTestId("ros-pos-DEF")).toHaveCount(0);
   await tap(page, page.getByTestId("ros-view-projections"), isMobile); // II-4: the projections view (My roster outlook leads)
   await tap(page, page.getByTestId("ros-pos-WR"), isMobile);
-  await expect(page.getByTestId("ros-yours")).toContainText("Amon-Ra St. Brown");
+  await expect(page.getByTestId("ros-yours")).toContainText(
+    "Amon-Ra St. Brown",
+  );
   await shot(page, "ros_dyn12", project, false);
   await openAbout(page, isMobile);
-  await expect(page.getByTestId("record-answer")).toContainText("Through week 3, we called 63 of 107 start/sit calls right; Sleeper's numbers called 58.");
-  await expect(page.getByTestId("record-answer")).toContainText("Where we and Sleeper disagreed (19 calls), we were right 12 times and Sleeper 7.");
-  await expect(page.getByTestId("record-table").locator("tbody tr")).toHaveCount(3);
-  expect(await page.getByTestId("record-table").locator("thead th").count()).toBeLessThanOrEqual(5);
+  await expect(page.getByTestId("record-answer")).toContainText(
+    "Through week 3, we called 63 of 107 start/sit calls right; Sleeper's numbers called 58.",
+  );
+  await expect(page.getByTestId("record-answer")).toContainText(
+    "Where we and Sleeper disagreed (19 calls), we were right 12 times and Sleeper 7.",
+  );
+  await expect(
+    page.getByTestId("record-table").locator("tbody tr"),
+  ).toHaveCount(3);
+  expect(
+    await page.getByTestId("record-table").locator("thead th").count(),
+  ).toBeLessThanOrEqual(5);
   await noSidewaysScroll(page);
   await shot(page, "record_dyn12", project);
 });
 
-test("a shared link wins (no username needed); Scrubs: K and DEF in rest of season; an empty record says so", async ({ page, isMobile }, info) => {
+test("a shared link wins (no username needed); Scrubs: K and DEF in rest of season; an empty record says so", async ({
+  page,
+  isMobile,
+}, info) => {
   const project = info.project.name;
   await page.goto(`/?league=${SCRUBS}&team=2`);
   await expect(page.getByTestId("team-name")).toHaveText("MacZaddy");
-  await expect(page.getByTestId("matchup-line")).toHaveText("Week 4 vs Daejon Loves PR team: you project 117, they project 115."); // IX-4
+  await expect(page.getByTestId("matchup-line")).toHaveText(
+    "Week 4 vs Daejon Loves PR team: you project 117, they project 115.",
+  ); // IX-4
   await tap(page, page.getByTestId("sub-ros"), isMobile); // IB-1: My Team · Season
   await tap(page, page.getByTestId("ros-view-projections"), isMobile); // II-4: the projections view (My roster outlook leads)
   await expect(page.getByTestId("ros-pos-K")).toBeVisible();
   await tap(page, page.getByTestId("ros-pos-K"), isMobile);
-  await expect(page.getByTestId("ros-answer")).toContainText("#1 K for the rest of the season:");
+  await expect(page.getByTestId("ros-answer")).toContainText(
+    "#1 K for the rest of the season:",
+  );
   await page.goto(`/record?league=${SCRUBS}&team=2`); // a Wave F link still opens it
   await expect(page.getByTestId("about")).toBeVisible();
-  await expect(page.getByTestId("menu-about")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByTestId("record-empty")).toContainText("No week on the record yet.");
+  await expect(page.getByTestId("menu-about")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByTestId("record-empty")).toContainText(
+    "No week on the record yet.",
+  );
   await shot(page, "record_scrubs_empty", project, false);
   // the league select's last option opens the sign-in / picker; "‹ My week" comes back to the same team
   await openContext(page);
@@ -245,7 +359,10 @@ test("a shared link wins (no username needed); Scrubs: K and DEF in rest of seas
   await expect(page.getByTestId("team-name")).toHaveText("MacZaddy");
 });
 
-test("no team in a league (commissioner only): said in plain words, pick a team, then My Week", async ({ page, isMobile }, info) => {
+test("no team in a league (commissioner only): said in plain words, pick a team, then My Week", async ({
+  page,
+  isMobile,
+}, info) => {
   await page.goto("/leagues");
   await page.getByTestId("username").fill("fixture_commish");
   await page.getByTestId("username-go").click();
@@ -253,7 +370,9 @@ test("no team in a league (commissioner only): said in plain words, pick a team,
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("You have no team in this league");
   await tap(page, row, isMobile);
-  await expect(page.getByTestId("no-team")).toContainText("You have no team in Test League");
+  await expect(page.getByTestId("no-team")).toContainText(
+    "You have no team in Test League",
+  );
   await shot(page, "noteam", info.project.name, false);
   await openContext(page);
   await page.getByTestId("pick-team").selectOption("3");
@@ -265,7 +384,9 @@ test("Sleeper down, and Not you? forgets the username", async ({ page }) => {
   await page.goto("/leagues");
   await page.getByTestId("username").fill("sleeper_down");
   await page.getByTestId("username-go").click();
-  await expect(page.getByTestId("username-error")).toHaveText("Sleeper did not answer. Try again in a minute.");
+  await expect(page.getByTestId("username-error")).toHaveText(
+    "Sleeper did not answer. Try again in a minute.",
+  );
   await page.getByTestId("username").fill("fixture_user");
   await page.getByTestId("username-go").click();
   await expect(page.getByTestId("league-row")).toHaveCount(3);
@@ -278,14 +399,21 @@ test("Sleeper down, and Not you? forgets the username", async ({ page }) => {
 });
 
 test("dark mode follows the system", async ({ browser }, info) => {
-  const ctx = await browser.newContext({ ...info.project.use, colorScheme: "dark" });
+  const ctx = await browser.newContext({
+    ...info.project.use,
+    colorScheme: "dark",
+  });
   await serveFixtures(ctx);
   const page = await ctx.newPage();
   await page.goto(`/?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("decision-card").first()).toBeVisible();
   // a linked league in neither list (no username here) is named from My Week's answer
-  await expect(page.getByTestId("pick-league").locator("option:checked")).toHaveText("Test League");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgb(255, 255, 255)");
+  await expect(
+    page.getByTestId("pick-league").locator("option:checked"),
+  ).toHaveText("Test League");
+  expect(
+    await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+  ).not.toBe("rgb(255, 255, 255)");
   await shot(page, "week_test_dark", info.project.name, false);
   await ctx.close();
 });
@@ -293,30 +421,56 @@ test("dark mode follows the system", async ({ browser }, info) => {
 test.describe("with the service worker", () => {
   test.use({ serviceWorkers: "allow" });
   test("installable: manifest, icons, service worker", async ({ page }) => {
-  await page.goto(`/?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("decision-card").first()).toBeVisible();
-  const manifest = await (await page.request.get("/manifest.webmanifest")).json();
-  expect(manifest.display).toBe("standalone");
-  expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
-  await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())), { timeout: 10_000 }).toBe(true);
-});
+    await page.goto(`/?league=${TEST_LEAGUE}&team=3`);
+    await expect(page.getByTestId("decision-card").first()).toBeVisible();
+    const manifest = await (
+      await page.request.get("/manifest.webmanifest")
+    ).json();
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(
+      expect.arrayContaining(["192x192", "512x512"]),
+    );
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            async () => !!(await navigator.serviceWorker.getRegistration()),
+          ),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+  });
 });
 
 // ---- G3 (Wave G): the design system's screens — research (Trends, Matchups, Players, Receivers, Compare), the player
 // card's game log, About the numbers — on fixtures, at 390 × 844 and 1300 × 900, light and dark.
 const G3_SHOTS = process.env.G3_SHOTS_DIR ?? SHOTS;
 mkdirSync(G3_SHOTS, { recursive: true });
-const dyn = (path: string, extra = "") => `${path}?league=${DYNASTY}&team=12${extra}`;
+const dyn = (path: string, extra = "") =>
+  `${path}?league=${DYNASTY}&team=12${extra}`;
 
-test("Trends: the answer first (below / above expectation), the gap bars, filters in the URL, a name opens his card with its chart", async ({ page, isMobile }, info) => {
+test("Trends: the answer first (below / above expectation), the gap bars, filters in the URL, a name opens his card with its chart", async ({
+  page,
+  isMobile,
+}, info) => {
   await page.goto(dyn("/trends"));
   // G1's rows (fixtures saved from the API); IA-1's words: below / above expectation, the work and the reason in a sentence
-  await expect(page.getByTestId("answer")).toContainText("Below expectation: Jameis Winston (getting the throws and runs of a 15.3-point player, scoring 3.6).");
-  await expect(page.getByTestId("answer")).toContainText("Above expectation: Jaxon Smith-Njigba (getting the targets of a 20.0-point player, scoring 39.4: 4 touchdowns in 2 games on 6 red-zone targets).");
+  await expect(page.getByTestId("answer")).toContainText(
+    "Below expectation: Jameis Winston (getting the throws and runs of a 15.3-point player, scoring 3.6).",
+  );
+  await expect(page.getByTestId("answer")).toContainText(
+    "Above expectation: Jaxon Smith-Njigba (getting the targets of a 20.0-point player, scoring 39.4: 4 touchdowns in 2 games on 6 red-zone targets).",
+  );
   await expect(page.getByTestId("card-due")).toContainText("−11.7");
   await expect(page.getByTestId("card-hot")).toContainText("+19.4");
-  await expect(page.getByTestId("tab-players")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByTestId("sub-trends")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("tab-players")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByTestId("sub-trends")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   const rows = page.getByTestId("trends-list").getByTestId("player-row");
   await expect(rows).toHaveCount(30);
   await expect(rows.first().getByTestId("gap")).toHaveText("+19.4");
@@ -324,7 +478,12 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   if (isMobile) await expect(page.getByTestId("trends-detail")).toBeHidden();
   else {
     await expect(page.getByTestId("trends-detail")).toBeVisible(); // list + detail at 1300
-    await expect(page.getByTestId("trends-detail").getByTestId("game-log").getByTestId("line-chart")).toBeVisible();
+    await expect(
+      page
+        .getByTestId("trends-detail")
+        .getByTestId("game-log")
+        .getByTestId("line-chart"),
+    ).toBeVisible();
   }
   await tap(page, page.getByTestId("view-due"), isMobile);
   await expect(page).toHaveURL(/view=due/);
@@ -334,7 +493,8 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   await expect(page).toHaveURL(/who=mine/);
   const n = await rows.count();
   expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < n; i++) await expect(rows.nth(i)).toHaveAttribute("data-yours", "1");
+  for (let i = 0; i < n; i++)
+    await expect(rows.nth(i)).toHaveAttribute("data-yours", "1");
   await shot(page, "g3_trends_filtered", info.project.name, false);
   // one tap on a name → his card (same tab), the game log: points by week vs expected, a legend for the two
   const name = rows.filter({ hasText: "Emanuel Wilson" }).locator("a").first();
@@ -345,50 +505,86 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   await expect(page.getByTestId("player-header")).toBeVisible();
   const log = page.getByTestId("game-log");
   await expect(log.getByTestId("legend")).toContainText("Expected points");
-  await expect(log.getByTestId("game-log-answer")).toContainText("points per game");
+  await expect(log.getByTestId("game-log-answer")).toContainText(
+    "points per game",
+  );
   await expect(log.locator("svg circle").first()).toBeVisible();
   await tap(page, log.getByTestId("game-log-season-2025"), isMobile); // last season: more weeks
   await expect.poll(() => log.locator("svg circle").count()).toBeGreaterThan(3);
   await noSidewaysScroll(page);
 });
 
-test("Matchups: your starters' best and toughest, the heatmap with your cells ringed, the cornerbacks your receivers face", async ({ page, isMobile }) => {
+test("Matchups: your starters' best and toughest, the heatmap with your cells ringed, the cornerbacks your receivers face", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto(dyn("/matchups"));
   await expect(page.getByTestId("matchups-answer")).toContainText(
     // IB-3: the tone first, the rank in words (IX-5: one direction everywhere, 1 = gives up the most)
     "Best matchup in your lineup: Jacory Croskey-Merritt (RB) vs IND, who gives up the 2nd-most to RBs: favorable. Toughest: Denzel Boston (WR) vs PIT, who gives up the 31st-most to WRs: difficult.",
   );
-  await expect(page.getByTestId("starters").getByTestId("player-row")).toHaveCount(8);
-  await expect(page.getByTestId("heatmap").getByTestId("heat-row")).toHaveCount(32);
-  await expect(page.getByTestId("heatmap").locator("thead th")).toHaveText(["", "QB", "RB", "WR", "TE"]); // the dynasty starts no kicker
-  expect(await page.getByTestId("heat-marked").count()).toBeGreaterThanOrEqual(6);
-  await expect(page.getByTestId("heatmap").getByTestId("heat-row").first()).toHaveAttribute("data-row", /IND|LAC|CAR|NO|CIN|DEN|PIT|SF/); // yours first
-  const cbs = page.locator('[data-testid="cb-section"] > [data-testid="cb-card"]'); // your starting receivers (the bench is behind an expander)
+  await expect(
+    page.getByTestId("starters").getByTestId("player-row"),
+  ).toHaveCount(8);
+  await expect(page.getByTestId("heatmap").getByTestId("heat-row")).toHaveCount(
+    32,
+  );
+  await expect(page.getByTestId("heatmap").locator("thead th")).toHaveText([
+    "",
+    "QB",
+    "RB",
+    "WR",
+    "TE",
+  ]); // the dynasty starts no kicker
+  expect(await page.getByTestId("heat-marked").count()).toBeGreaterThanOrEqual(
+    6,
+  );
+  await expect(
+    page.getByTestId("heatmap").getByTestId("heat-row").first(),
+  ).toHaveAttribute("data-row", /IND|LAC|CAR|NO|CIN|DEN|PIT|SF/); // yours first
+  const cbs = page.locator(
+    '[data-testid="cb-section"] > [data-testid="cb-card"]',
+  ); // your starting receivers (the bench is behind an expander)
   await expect(cbs).toHaveCount(3); // IA-1: the tight end is left out, not explained
-  await expect(cbs.nth(1)).toContainText("Likely across from him: DJ Turner II (right corner): the 18th-hardest of 74 starting corners to throw on"); // IB-3
+  await expect(cbs.nth(1)).toContainText(
+    "Likely across from him: DJ Turner II (right corner): the 18th-hardest of 74 starting corners to throw on",
+  ); // IB-3
   await expect(cbs.nth(1).getByTestId("side-bar")).toContainText("Left 47%");
-  await expect(page.getByTestId("cb-section")).not.toContainText("tight ends mostly draw linebackers and safeties");
+  await expect(page.getByTestId("cb-section")).not.toContainText(
+    "tight ends mostly draw linebackers and safeties",
+  );
   await noSidewaysScroll(page);
   void isMobile;
 });
 
 // ---- II-3 (Wave I-I): Players is the Stats Explorer now (its own spec: e2e/ii3); here the shared basics on the dynasty
-test("Players · Stats: the sorted column's leader, search, position, sort, whose — the table scrolls in its box, not the page", async ({ page, isMobile }) => {
+test("Players · Stats: the sorted column's leader, search, position, sort, whose — the table scrolls in its box, not the page", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto(dyn("/players"));
-  await expect(page.getByTestId("players-answer")).toContainText(/Highest fantasy points per game: .+ · \d+ players · Season \(weeks 1–3\)\./);
+  await expect(page.getByTestId("players-answer")).toContainText(
+    /Highest fantasy points per game: .+ · \d+ players · Season \(weeks 1–3\)\./,
+  );
   const table = page.getByTestId("players-table");
   await expect(table.getByTestId("players-table-row")).toHaveCount(50);
   await noSidewaysScroll(page);
   await tap(page, page.getByTestId("pos-WR"), isMobile);
   await expect(page).toHaveURL(/position=WR/);
-  await expect(page.getByTestId("players-answer")).toContainText("Highest target share:");
-  await page.getByTestId("sort-points").evaluate((n) => n.scrollIntoView({ block: "center" })); // clear of the phone's tab bar
+  await expect(page.getByTestId("players-answer")).toContainText(
+    "Highest target share:",
+  );
+  await page
+    .getByTestId("sort-points")
+    .evaluate((n) => n.scrollIntoView({ block: "center" })); // clear of the phone's tab bar
   await tap(page, page.getByTestId("sort-points"), isMobile);
   await expect(page).toHaveURL(/sort=points&dir=desc/);
   await openFilters(page); // IX-3 round 2
   await page.getByTestId("players-search").fill("st. brown");
   await expect(table.getByTestId("players-table-row")).toHaveCount(1);
-  await expect(table.getByTestId("players-table-row")).toContainText("Amon-Ra St. Brown");
+  await expect(table.getByTestId("players-table-row")).toContainText(
+    "Amon-Ra St. Brown",
+  );
   await expect(table.getByTestId("players-table-row")).toHaveClass(/ll-mine/); // yours
   await openFilters(page); // IX-3 round 2
   await page.getByTestId("players-search").fill("");
@@ -399,79 +595,168 @@ test("Players · Stats: the sorted column's leader, search, position, sort, whos
   for (const row of await mine.all()) await expect(row).toHaveClass(/ll-mine/);
 });
 
-test("Receivers: /receivers lands on the Stats WR / TE preset; the role cards keep their own view (biggest share first, TE switch)", async ({ page, isMobile }) => {
+test("Receivers: /receivers lands on the Stats WR / TE preset; the role cards keep their own view (biggest share first, TE switch)", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto(dyn("/receivers"));
   await expect(page).toHaveURL(/\/players\?.*position=WRTE/);
   await expect(page.getByTestId("players-table")).toBeVisible();
   await openFilters(page); // IX-3 round 2
   await expect(page.getByTestId("role-cards")).toBeVisible();
   await page.goto(dyn("/receivers", "&view=cards"));
-  await expect(page.getByTestId("receivers-answer")).toContainText("Biggest share of his team's targets: Jaxon Smith-Njigba (44%; the top-12 WRs average 29%).");
+  await expect(page.getByTestId("receivers-answer")).toContainText(
+    "Biggest share of his team's targets: Jaxon Smith-Njigba (44%; the top-12 WRs average 29%).",
+  );
   const detail = page.getByTestId("receivers-detail");
   await expect(detail).toBeVisible(); // stacked on a phone (the answer first), on the right at 1300
-  await expect(detail.getByTestId("role-bars").getByTestId("bar")).toHaveCount(6); // routes are filled in after the season: not a 0
-  await expect(detail.getByTestId("role-bars")).not.toContainText("On the field for pass plays");
-  await expect(detail.getByTestId("role-bars")).toContainText("Share of his team's targets");
-  await tap(page, page.getByTestId("receivers-list").getByTestId("player-row").nth(1).locator(".ll-label, [data-testid=row-value]").first(), isMobile);
+  await expect(detail.getByTestId("role-bars").getByTestId("bar")).toHaveCount(
+    6,
+  ); // routes are filled in after the season: not a 0
+  await expect(detail.getByTestId("role-bars")).not.toContainText(
+    "On the field for pass plays",
+  );
+  await expect(detail.getByTestId("role-bars")).toContainText(
+    "Share of his team's targets",
+  );
+  await tap(
+    page,
+    page
+      .getByTestId("receivers-list")
+      .getByTestId("player-row")
+      .nth(1)
+      .locator(".ll-label, [data-testid=row-value]")
+      .first(),
+    isMobile,
+  );
   await expect(page).toHaveURL(/pick=/);
   await tap(page, page.getByTestId("pos-TE"), isMobile);
-  await expect(page.getByTestId("receivers-answer")).toContainText("top-12 TEs average");
+  await expect(page.getByTestId("receivers-answer")).toContainText(
+    "top-12 TEs average",
+  );
   await noSidewaysScroll(page);
 });
 // ---- end II-3
 
-test("Compare: opens on your closest call (same numbers as My Week), paired bars, pick another player", async ({ page, isMobile }) => {
+test("Compare: opens on your closest call (same numbers as My Week), paired bars, pick another player", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto(dyn("/compare"));
   await expect(page).toHaveURL(/a=00-0038797&b=00-0036919/); // My Week's first card: Emanuel Wilson over Kenny Gainwell
-  await expect(page.getByTestId("compare-answer")).toContainText("Emanuel Wilson projects 8.7, Kenny Gainwell 8.2 in week 4");
-  await expect(page.getByTestId("compare-card-a").getByTestId("card-name")).toHaveText("Wilson"); // shown in capitals (CSS)
-  await expect(page.getByTestId("compare-card-b").getByTestId("card-name")).toHaveText("Gainwell");
-  expect(await page.getByTestId("compare-group").count()).toBeGreaterThanOrEqual(4);
-  await expect(page.getByTestId("compare-group").first().getByTestId("pair").first().getByTestId("pair-a")).toHaveText("8.7");
-  await expect(page.getByTestId("compare-next").locator("tbody tr")).toHaveCount(4);
+  await expect(page.getByTestId("compare-answer")).toContainText(
+    "Emanuel Wilson projects 8.7, Kenny Gainwell 8.2 in week 4",
+  );
+  await expect(
+    page.getByTestId("compare-card-a").getByTestId("card-name"),
+  ).toHaveText("Wilson"); // shown in capitals (CSS)
+  await expect(
+    page.getByTestId("compare-card-b").getByTestId("card-name"),
+  ).toHaveText("Gainwell");
+  expect(
+    await page.getByTestId("compare-group").count(),
+  ).toBeGreaterThanOrEqual(4);
+  await expect(
+    page
+      .getByTestId("compare-group")
+      .first()
+      .getByTestId("pair")
+      .first()
+      .getByTestId("pair-a"),
+  ).toHaveText("8.7");
+  await expect(
+    page.getByTestId("compare-next").locator("tbody tr"),
+  ).toHaveCount(4);
   await noSidewaysScroll(page);
   await page.getByTestId("compare-search-b").fill("kittle");
-  await tap(page, page.getByTestId("compare-hits-b").getByRole("button", { name: /George Kittle/ }), isMobile);
+  await tap(
+    page,
+    page
+      .getByTestId("compare-hits-b")
+      .getByRole("button", { name: /George Kittle/ }),
+    isMobile,
+  );
   await expect(page).toHaveURL(/b=00-0033288/);
-  await expect(page.getByTestId("compare-answer")).toContainText("George Kittle 10.4");
+  await expect(page.getByTestId("compare-answer")).toContainText(
+    "George Kittle 10.4",
+  );
 });
 
-test("the Test League (no database): Trends, Matchups and Compare answer on fixtures", async ({ page, isMobile }) => {
+test("the Test League (no database): Trends, Matchups and Compare answer on fixtures", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto(`/trends?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("trends-answer")).toBeVisible();
   await tap(page, page.getByTestId("sub-matchups"), isMobile);
-  await expect(page).toHaveURL(new RegExp(`/matchups\\?league=${TEST_LEAGUE}&team=3$`));
-  await expect(page.getByTestId("heatmap").locator("thead th")).toHaveText(["", "QB", "RB", "WR", "TE", "K"]);
-  await expect(page.getByTestId("matchups-answer")).toContainText("Best matchup in your lineup:");
+  await expect(page).toHaveURL(
+    new RegExp(`/matchups\\?league=${TEST_LEAGUE}&team=3$`),
+  );
+  await expect(page.getByTestId("heatmap").locator("thead th")).toHaveText([
+    "",
+    "QB",
+    "RB",
+    "WR",
+    "TE",
+    "K",
+  ]);
+  await expect(page.getByTestId("matchups-answer")).toContainText(
+    "Best matchup in your lineup:",
+  );
   await tap(page, page.getByTestId("sub-compare"), isMobile);
   await expect(page.getByTestId("compare-answer")).toContainText("projects");
   await noSidewaysScroll(page);
 });
 
-test("headshots: a picture when it loads, the silhouette when it does not", async ({ page }) => {
+test("headshots: a picture when it loads, the silhouette when it does not", async ({
+  page,
+}) => {
   // one picture served (a tiny PNG); every other headshot is aborted by the fixture server → silhouette
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-  await page.route(/zvo9xatffmqn9lnukpgk/, (r) => r.fulfill({ status: 200, contentType: "image/png", body: png }));
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page.route(/zvo9xatffmqn9lnukpgk/, (r) =>
+    r.fulfill({ status: 200, contentType: "image/png", body: png }),
+  );
   await page.goto(dyn("/matchups"));
   const nix = page.getByTestId("starters").getByTestId("player-row").first();
   await expect(nix).toContainText("Bo Nix");
-  await expect.poll(() => nix.locator("img").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1);
-  await expect(page.getByTestId("starters").getByTestId("player-row").nth(1).getByTestId("silhouette")).toBeVisible();
+  await expect
+    .poll(() =>
+      nix
+        .locator("img")
+        .evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth),
+    )
+    .toBe(1);
+  await expect(
+    page
+      .getByTestId("starters")
+      .getByTestId("player-row")
+      .nth(1)
+      .getByTestId("silhouette"),
+  ).toBeVisible();
 });
 
-test("the decisions tabs say what is coming; the bottom bar on a phone, the top bar on a desktop", async ({ page, isMobile }) => {
+test("the decisions tabs say what is coming; the bottom bar on a phone, the top bar on a desktop", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto(dyn("/"));
   await expect(page.getByTestId("decision-card").first()).toBeVisible();
   const bar = (await page.getByTestId("tabs").boundingBox())!;
-  if (isMobile) expect(bar.y + bar.height).toBeGreaterThan(page.viewportSize()!.height - 2);
+  if (isMobile)
+    expect(bar.y + bar.height).toBeGreaterThan(page.viewportSize()!.height - 2);
   else expect(bar.y).toBeLessThan(80);
   await tap(page, page.getByTestId("tab-waivers"), isMobile); // IB-1: the four tabs by task
   await expect(page).toHaveURL(/\/waivers\?/);
   await expect(page.getByTestId("waivers")).toBeVisible();
   await tap(page, page.getByTestId("tab-trades"), isMobile);
-  for (const s of ["trades", "trade-calc"]) await expect(page.getByTestId(`sub-${s}`)).toBeVisible();
+  for (const s of ["trades", "trade-calc"])
+    await expect(page.getByTestId(`sub-${s}`)).toBeVisible();
   await tap(page, page.getByTestId("tab-myteam"), isMobile);
-  for (const s of ["team", "league"]) await expect(page.getByTestId(`sub-${s}`)).toBeVisible();
+  for (const s of ["team", "league"])
+    await expect(page.getByTestId(`sub-${s}`)).toBeVisible();
   await tap(page, page.getByTestId("tab-players"), isMobile);
   await expect(page).toHaveURL(/\/players\?/); // ---- II-3: the Players tab opens Stats
 });
@@ -479,23 +764,48 @@ test("the decisions tabs say what is coming; the bottom bar on a phone, the top 
 // ---- DY-1 (Iteration 39): the Draft screen on the Test League's three synthetic drafts (web/fixtures/draft-intel_<league>.json,
 // recorded by api/tests/test_dy1.py): the answer first, the tiles, one mix bar and one profile per manager (you marked),
 // the timing dots, your tendencies, the league's mix; the Research row has the Draft sub-tab; no sideways scroll
-test("Draft: the answer first, a mix bar and a profile per manager, the timing dots, your tendencies (Test League)", async ({ page, isMobile }, info) => {
+test("Draft: the answer first, a mix bar and a profile per manager, the timing dots, your tendencies (Test League)", async ({
+  page,
+  isMobile,
+}, info) => {
   await page.goto(`/draft?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("draft-answer")).toContainText("3 drafts (2024–2026), 450 picks");
-  await expect(page.getByTestId("draft-answer")).toContainText("9 of 10 managers have a clear tendency");
-  await expect(page.getByTestId("tile-returning").getByTestId("stat-value")).toHaveText("9 / 10");
+  await expect(page.getByTestId("draft-answer")).toContainText(
+    "3 drafts (2024–2026), 450 picks",
+  );
+  await expect(page.getByTestId("draft-answer")).toContainText(
+    "9 of 10 managers have a clear tendency",
+  );
+  await expect(
+    page.getByTestId("tile-returning").getByTestId("stat-value"),
+  ).toHaveText("9 / 10");
   await expect(page.getByTestId("mix-row")).toHaveCount(10);
-  await expect(page.locator('[data-testid="mix-row"][data-you]')).toHaveCount(1);
-  await expect(page.locator('[data-testid="mix-row"][data-you]')).toContainText("(you)");
+  await expect(page.locator('[data-testid="mix-row"][data-you]')).toHaveCount(
+    1,
+  );
+  await expect(page.locator('[data-testid="mix-row"][data-you]')).toContainText(
+    "(you)",
+  );
   await expect(page.getByTestId("profile-row")).toHaveCount(10);
-  await expect(page.locator('[data-testid="profile-row"][data-you]')).toContainText("Manager 3 (you)");
-  await expect(page.locator('[data-testid="profile-row"][data-you]')).toContainText("Early elite TE");
+  await expect(
+    page.locator('[data-testid="profile-row"][data-you]'),
+  ).toContainText("Manager 3 (you)");
+  await expect(
+    page.locator('[data-testid="profile-row"][data-you]'),
+  ).toContainText("Early elite TE");
   await expect(page.getByTestId("dot-qb")).toHaveCount(29); // one per manager per draft: nine × 3 + Manager 10's two
   await expect(page.getByTestId("dot-te")).toHaveCount(29);
-  await expect(page.getByTestId("draft-you")).toContainText("TE in R3 every year");
-  await expect(page.getByTestId("draft-takeaways")).toContainText("Predictable patterns");
-  await expect(page.getByTestId("draft-league-mix")).toContainText("All managers");
-  await expect(page.getByTestId("draft-profiles")).toContainText("No longer in the league: Old Manager (2024)");
+  await expect(page.getByTestId("draft-you")).toContainText(
+    "TE in R3 every year",
+  );
+  await expect(page.getByTestId("draft-takeaways")).toContainText(
+    "Predictable patterns",
+  );
+  await expect(page.getByTestId("draft-league-mix")).toContainText(
+    "All managers",
+  );
+  await expect(page.getByTestId("draft-profiles")).toContainText(
+    "No longer in the league: Old Manager (2024)",
+  );
   await expect(page.getByTestId("sub-draft")).toBeVisible(); // the Research row's sub-tab, lit
   await noSidewaysScroll(page);
   await shot(page, "draft", info.project.name);
@@ -509,17 +819,34 @@ test("Draft: the answer first, a mix bar and a profile per manager, the timing d
 
 // ---- DY-3 (Iteration 39): the Dynasty screen on the recorded answers (web/fixtures/dynasty_<league>.json: the Test
 // League in one QB with team 3, the house dynasty league in superflex with team 12)
-test("Rookies: the class and its stage first, the consensus order, who has each rookie here, your rookies, the filters", async ({ page, isMobile }, info) => {
+test("Rookies: the class and its stage first, the consensus order, who has each rookie here, your rookies, the filters", async ({
+  page,
+  isMobile,
+}, info) => {
   // ---- DY-5 (Iteration 39): the rookie board on the Test League (team 3), from web/fixtures/rookies_<league>.json
   await page.goto(`/rookies?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("rookies-head")).toContainText("Rookie rankings: the 2026 class");
-  await expect(page.getByTestId("rookies-answer")).toContainText("146 rookies in the experts' consensus order (after the NFL draft: this class as it stands today), from DynastyProcess on 11 Dec 2026.");
-  await expect(page.getByTestId("rookies-answer")).toContainText("are free agents in Test League; you have ");
-  await expect(page.getByTestId("tile-class").getByTestId("stat-value")).toHaveText("2026");
-  await expect(page.getByTestId("tile-ranked").getByTestId("stat-value")).toHaveText("146");
-  await expect(page.getByTestId("tile-ranked")).toContainText("24 QB · 35 RB · 57 WR · 30 TE");
+  await expect(page.getByTestId("rookies-head")).toContainText(
+    "Rookie rankings: the 2026 class",
+  );
+  await expect(page.getByTestId("rookies-answer")).toContainText(
+    "146 rookies in the experts' consensus order (after the NFL draft: this class as it stands today), from DynastyProcess on 11 Dec 2026.",
+  );
+  await expect(page.getByTestId("rookies-answer")).toContainText(
+    "are free agents in Test League; you have ",
+  );
+  await expect(
+    page.getByTestId("tile-class").getByTestId("stat-value"),
+  ).toHaveText("2026");
+  await expect(
+    page.getByTestId("tile-ranked").getByTestId("stat-value"),
+  ).toHaveText("146");
+  await expect(page.getByTestId("tile-ranked")).toContainText(
+    "24 QB · 35 RB · 57 WR · 30 TE",
+  );
   await expect(page.getByTestId("rk-row")).toHaveCount(60); // the first 60, then "Show all"
-  await expect(page.getByTestId("rk-row").first()).toContainText("Jeremiyah Love");
+  await expect(page.getByTestId("rk-row").first()).toContainText(
+    "Jeremiyah Love",
+  );
   await expect(page.getByTestId("rk-row").first()).toContainText("RB1");
   await expect(page.getByTestId("rookies-you")).toBeVisible();
   await expect(page.getByTestId("sub-rookies")).toBeVisible();
@@ -535,19 +862,38 @@ test("Rookies: the class and its stage first, the consensus order, who has each 
   const rows = page.getByTestId("rk-row");
   const n = await rows.count();
   expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < Math.min(n, 5); i++) await expect(rows.nth(i)).not.toContainText(/^(?!.*(free agent|not on Sleeper yet)).*$/);
-  if (!isMobile) await expect(page.getByTestId("rookies-list")).toContainText("Spread");
+  for (let i = 0; i < Math.min(n, 5); i++)
+    await expect(rows.nth(i)).not.toContainText(
+      /^(?!.*(free agent|not on Sleeper yet)).*$/,
+    );
+  if (!isMobile)
+    await expect(page.getByTestId("rookies-list")).toContainText("Spread");
 });
 
-test("Prospects: our board for the next class — our ranks first, the seed below, the filters, the method", async ({ page, isMobile }, info) => {
+test("Prospects: our board for the next class — our ranks first, the seed below, the filters, the method", async ({
+  page,
+  isMobile,
+}, info) => {
   // ---- DY-7 (Iteration 39): the prospect board (no league is read), from web/fixtures/prospects.json
   await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("prospects-head")).toContainText("The 2027 class: our board");
-  await expect(page.getByTestId("prospects-answer")).toContainText("5 of 79 prospects ranked by us (last change 16 Dec 2026); the rest sit below them in seed order.");
-  await expect(page.getByTestId("prospects-answer")).toContainText("The seed is the 2026 college season's production, from cfbfastR-data on 16 Dec 2026, not a talent grade.");
-  await expect(page.getByTestId("tile-class").getByTestId("stat-value")).toHaveText("2027");
-  await expect(page.getByTestId("tile-board").getByTestId("stat-value")).toHaveText("79");
-  await expect(page.getByTestId("tile-ranked").getByTestId("stat-value")).toHaveText("5");
+  await expect(page.getByTestId("prospects-head")).toContainText(
+    "The 2027 class: our board",
+  );
+  await expect(page.getByTestId("prospects-answer")).toContainText(
+    "5 of 79 prospects ranked by us (last change 16 Dec 2026); the rest sit below them in seed order.",
+  );
+  await expect(page.getByTestId("prospects-answer")).toContainText(
+    "The seed is the 2026 college season's production, from cfbfastR-data on 16 Dec 2026, not a talent grade.",
+  );
+  await expect(
+    page.getByTestId("tile-class").getByTestId("stat-value"),
+  ).toHaveText("2027");
+  await expect(
+    page.getByTestId("tile-board").getByTestId("stat-value"),
+  ).toHaveText("79");
+  await expect(
+    page.getByTestId("tile-ranked").getByTestId("stat-value"),
+  ).toHaveText("5");
   await expect(page.getByTestId("pr-row")).toHaveCount(60); // the first 60, then "Show all"
   const rows = page.getByTestId("pr-row");
   await expect(rows.first()).toContainText("Jackson Gutierrez");
@@ -555,9 +901,15 @@ test("Prospects: our board for the next class — our ranks first, the seed belo
   await expect(rows.first()).toContainText("QB1");
   await expect(rows.first().locator(".text-accent").first()).toHaveText("1"); // our rank, in the accent color
   await expect(rows.nth(5)).not.toHaveAttribute("data-ranked"); // the sixth row is the seed's first (the hidden row is gone)
-  await expect(page.locator('[data-testid="pr-row"][data-ranked]')).toHaveCount(5);
-  await expect(page.getByTestId("prospects-howto")).toContainText("Seeded from the 2026 college season");
-  await expect(page.getByTestId("prospects-howto")).toContainText("touchdown catch to the passer only");
+  await expect(page.locator('[data-testid="pr-row"][data-ranked]')).toHaveCount(
+    5,
+  );
+  await expect(page.getByTestId("prospects-howto")).toContainText(
+    "Seeded from the 2026 college season",
+  );
+  await expect(page.getByTestId("prospects-howto")).toContainText(
+    "touchdown catch to the passer only",
+  );
   await expect(page.getByTestId("sub-prospects")).toBeVisible();
   await noSidewaysScroll(page);
   await shot(page, "prospects", info.project.name);
@@ -571,106 +923,370 @@ test("Prospects: our board for the next class — our ranks first, the seed belo
   const n = await page.getByTestId("pr-row").count();
   expect(n).toBeGreaterThan(5);
   expect(n).toBeLessThan(60);
-  for (let i = 0; i < Math.min(n, 5); i++) await expect(page.getByTestId("pr-row").nth(i)).toContainText("(FBS)");
+  for (let i = 0; i < Math.min(n, 5); i++)
+    await expect(page.getByTestId("pr-row").nth(i)).toContainText("(FBS)");
   await page.getByTestId("prospects-pos-RB").click();
   await expect(page).toHaveURL(/position=RB/);
   await expect(page.getByTestId("pr-row").first()).toContainText("RB1");
-  if (!isMobile) await expect(page.getByTestId("prospects-list")).toContainText("Per game");
+  if (!isMobile)
+    await expect(page.getByTestId("prospects-list")).toContainText("Per game");
 });
 
-test("Prospects: a tap opens the prospect — his numbers, our note, his highlight tape embedded from YouTube when the row has one", async ({ context, page }, info) => {
+test("Prospects: a tap opens the prospect — his numbers, our note, his highlight tape embedded from YouTube when the row has one", async ({
+  context,
+  page,
+}, info) => {
   // the tape is never fetched in a test: the embed's frame is aborted (youtube-nocookie.com is the CSP's frame-src)
   await context.route(/youtube-nocookie\.com/, (route) => route.abort());
   await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
   const rows = page.getByTestId("pr-row");
   await expect(rows.first()).toContainText("Jackson Gutierrez");
   await expect(rows.first().getByTestId("pr-tape")).toBeVisible(); // the row says it has a tape
-  await expect(page.locator('[data-testid="pr-row"][data-tape]')).toHaveCount(2);
+  await expect(page.locator('[data-testid="pr-row"][data-tape]')).toHaveCount(
+    2,
+  );
   await rows.first().click();
   const sheet = page.getByTestId("pr-sheet");
   await expect(sheet).toBeVisible();
   await expect(page).toHaveURL(/player=5220473/);
-  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
-  await expect(page.getByTestId("pr-sheet-notes")).toContainText("The one we want");
-  await expect(page.getByTestId("pr-sheet-tape").locator("iframe")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abcdefghijk");
-  await expect(page.getByTestId("pr-sheet-stats")).toContainText("Rushing yards");
+  await expect(page.getByTestId("pr-sheet-name")).toContainText(
+    "Jackson Gutierrez",
+  );
+  await expect(page.getByTestId("pr-sheet-notes")).toContainText(
+    "The one we want",
+  );
+  await expect(
+    page.getByTestId("pr-sheet-tape").locator("iframe"),
+  ).toHaveAttribute(
+    "src",
+    "https://www.youtube-nocookie.com/embed/abcdefghijk",
+  );
+  // ---- DY-8: the film library — the hand-picked tape leads, then the approved film under Highlights and Game film
+  await expect(
+    page.getByTestId("pr-film-highlights").getByTestId("pr-film-item"),
+  ).toHaveCount(1);
+  await expect(
+    page.getByTestId("pr-film-game").getByTestId("pr-film-item"),
+  ).toHaveCount(2);
+  await expect(page.getByTestId("pr-film-watch")).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=abcdefghijk",
+  );
+  await page
+    .getByTestId("pr-film-game")
+    .getByTestId("pr-film-item")
+    .first()
+    .click();
+  await expect(
+    page.getByTestId("pr-sheet-tape").locator("iframe"),
+  ).toHaveAttribute(
+    "src",
+    "https://www.youtube-nocookie.com/embed/gamefilm001",
+  );
+  await expect(page.getByTestId("pr-film-game")).toContainText(
+    "Every dropback, as the uploader describes it",
+  );
+  await page
+    .getByTestId("pr-film-markers")
+    .getByRole("button", { name: /3:51/ })
+    .click();
+  await expect(
+    page.getByTestId("pr-sheet-tape").locator("iframe"),
+  ).toHaveAttribute(
+    "src",
+    "https://www.youtube-nocookie.com/embed/gamefilm001?start=231",
+  );
+  await expect(page.getByTestId("pr-film-watch")).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=gamefilm001&t=231s",
+  );
+  await page
+    .getByTestId("pr-film-game")
+    .getByTestId("pr-film-item")
+    .nth(1)
+    .click(); // embedding off: a link, no iframe
+  await expect(page.getByTestId("pr-sheet-tape")).toHaveCount(0);
+  await expect(page.getByTestId("pr-film-linkonly")).toBeVisible();
+  await expect(page.getByTestId("pr-film-watch")).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=linkonly001",
+  );
+  await page
+    .getByTestId("pr-film-highlights")
+    .getByTestId("pr-film-item")
+    .click();
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText(
+    "Rushing yards",
+  );
   await expect(page.getByTestId("pr-sheet-stats")).toContainText("1,776");
-  await expect(sheet.getByRole("link", { name: "His ESPN page" })).toHaveAttribute("href", "https://www.espn.com/college-football/player/_/id/5220473");
+  await expect(
+    sheet.getByRole("link", { name: "His ESPN page" }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.espn.com/college-football/player/_/id/5220473",
+  );
   await shot(page, "prospect-sheet", info.project.name);
-  // × closes it and the URL forgets him; a row without a tape says so
+  // × closes it and the URL forgets him; a row without film shows no film section at all (DY-8: no "no tape" line)
   await page.getByTestId("pr-sheet-close").click();
   await expect(sheet).toBeHidden();
   await expect(page).not.toHaveURL(/player=/);
   await rows.nth(2).click();
   await expect(sheet).toBeVisible();
-  await expect(page.getByTestId("pr-sheet-no-tape")).toHaveText("No highlight tape yet.");
+  await expect(page.getByTestId("pr-sheet-name")).toBeVisible();
+  await expect(page.getByTestId("pr-film")).toHaveCount(0);
   await expect(page.getByTestId("pr-sheet-tape")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   // a link straight to a prospect opens him
   await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=5220473`);
-  await expect(page.getByTestId("pr-sheet-name")).toContainText("Jackson Gutierrez");
+  await expect(page.getByTestId("pr-sheet-name")).toContainText(
+    "Jackson Gutierrez",
+  );
 });
 
-test("Recap: the standings first, every section says its basis, the rookie drafts said when none, your rows marked", async ({ page }, info) => {
+// ---- DY-9 (Iteration 39): the outside rookie rankings on the Prospects screen, from web/fixtures/prospects_ranked.json
+// (api/tests/test_dy9.py: the real 2026-12-17 snapshot; Draft Sharks and Ultimate Big Board checked, the rest not)
+test("Prospects: the ISAF consensus first — the format, the ranking, the scope, the comparison, the sources", async ({
+  page,
+}, info) => {
+  const ranked = readFileSync(
+    join(import.meta.dirname, "..", "fixtures", "prospects_ranked.json"),
+    "utf8",
+  );
+  await page.route(/\/api\/prospects(\?|$)/, (route) =>
+    route.fulfill({ contentType: "application/json", body: ranked }),
+  );
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&format=superflex`);
+  const rows = page.getByTestId("pr-row");
+  await expect(rows).toHaveCount(50); // the top 50 by default
+  await expect(rows.first()).toContainText("Jeremiah Smith");
+  await expect(rows.nth(2)).toContainText("Drew Mestemaker");
+  await expect(rows.nth(2).getByTestId("pr-rank")).toHaveText("3");
+  await expect(page.getByTestId("prospects-by")).toHaveValue("consensus");
+  // the providers whose terms are not checked are not offered; a 1QB board never offers FreeGM
+  const options = page.getByTestId("prospects-by").locator("option");
+  await expect(options).toHaveText([
+    "ISAF Consensus",
+    "Draft Sharks",
+    "Ultimate Big Board — NFL Draft",
+    "Our board",
+    "Production (seed)",
+  ]);
+  // 1QB: another order, never a Superflex rank in its place
+  await page.getByTestId("prospects-format-1qb").click();
+  await expect(rows.nth(2)).toContainText("Jadan Baugh");
+  await expect(
+    page
+      .locator('[data-testid="pr-row"]', { hasText: "Drew Mestemaker" })
+      .getByTestId("pr-rank"),
+  ).toHaveText("14");
+  await expect(
+    page.locator('[data-testid="pr-row"]', { hasText: "John Mateer" }),
+  ).toHaveCount(0); // unranked in 1QB
+  await page.getByTestId("prospects-show-all").click();
+  await page.getByTestId("prospects-more").click(); // the first 60 of everyone, then all of them
+  await expect(
+    page
+      .locator('[data-testid="pr-row"]', { hasText: "John Mateer" })
+      .first()
+      .getByTestId("pr-rank"),
+  ).toHaveText("—");
+  // one provider re-orders the whole class, not the consensus top 50
+  await page.getByTestId("prospects-show-50").click();
+  await page.getByTestId("prospects-by").selectOption("draftsharks");
+  await expect(rows.first().getByTestId("pr-rank")).toHaveText("1");
+  await expect(
+    page.locator('[data-testid="pr-row"]', { hasText: "Carlos Hernandez" }),
+  ).toHaveCount(0); // DS 1QB 75: past 50
+  await expect(page.getByTestId("prospects-rank-words")).toContainText(
+    "Draft Sharks rank in 1QB",
+  );
+  // the comparison: the checked provider and the NFL rank as columns, sortable, missing last
+  await page.getByTestId("prospects-view-compare").click();
+  const table = page.getByTestId("prospects-compare");
+  await expect(table.locator("th")).toHaveText([
+    "Prospect",
+    "Pos",
+    "College",
+    "ISAF ↑",
+    "Draft Sharks",
+    "NFL Draft",
+    "Sources",
+  ]);
+  await page.getByTestId("compare-sort-nfl").click();
+  await expect(page.getByTestId("compare-row").first()).toContainText(
+    "Jeremiah Smith",
+  );
+  await page.getByTestId("compare-sort-nfl").click(); // descending: the worst NFL rank first, the missing still last
+  await expect(
+    page.getByTestId("compare-row").last().locator("td").nth(5),
+  ).toHaveText("—");
+  // the sources and the method, with the snapshot date
+  await expect(page.getByTestId("prospects-sources")).toContainText(
+    "ISAF Consensus aggregates publicly available dynasty rookie rankings",
+  );
+  await expect(page.getByTestId("prospects-source-list")).toContainText(
+    "FreeGM — not in 1QB",
+  );
+  await expect(page.getByTestId("prospects-source-list")).toContainText(
+    "The Big Board — in the 1QB consensus; its own ranks are not shown until we have checked its terms",
+  );
+  await expect(page.getByTestId("prospects-snapshot")).toContainText(
+    "Collected 17 Dec 2026",
+  );
+  await shot(page, "prospects-compare", info.project.name);
+  // a player's sheet: both consensus ranks, the NFL rank, the coverage, the checked provider's own ranks
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&format=superflex`);
+  await rows.nth(2).click();
+  const ranks = page.getByTestId("pr-sheet-ranks");
+  await expect(ranks).toContainText("ISAF Superflex3");
+  await expect(ranks).toContainText("ISAF 1QB14");
+  await expect(ranks).toContainText(
+    "Ranked by 4 of 4 Superflex and 3 of 3 1QB sources",
+  );
+  await expect(page.getByTestId("pr-sheet-sources")).toContainText(
+    "Draft Sharks: 1QB 15 · SF 3",
+  );
+  await page.keyboard.press("Escape");
+  // a ranked player with no board row is still there, and opens
+  await page.goto(
+    `/prospects?league=${TEST_LEAGUE}&team=3&format=superflex&show=ranked`,
+  );
+  await page
+    .locator('[data-testid="pr-row"]', { hasText: "Brendan Sorsby" })
+    .click();
+  await expect(page.getByTestId("pr-sheet-offboard")).toBeVisible();
+  await expect(page.getByTestId("pr-sheet-stats")).toHaveCount(0);
+  await expect(page.getByTestId("pr-sheet-ranks")).toContainText(
+    "ISAF Superflex55",
+  );
+});
+
+test("Recap: the standings first, every section says its basis, the rookie drafts said when none, your rows marked", async ({
+  page,
+}, info) => {
   // ---- DY-2 (Iteration 39): the season recap on the Test League (two scored weeks with player points, no starters,
   // a redraft chain: no rookie draft to grade), from web/fixtures/recap_<league>.json
   await page.goto(`/recap?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("recap-head")).toContainText("Test League: the 2026 season recap");
-  await expect(page.getByTestId("recap-answer")).toContainText("2 weeks scored, the regular season is still going");
-  await expect(page.getByTestId("recap-answer")).toContainText("You are Team 3.");
-  await expect(page.getByTestId("tile-weeks").getByTestId("stat-value")).toHaveText("2");
-  await expect(page.getByTestId("tile-teams").getByTestId("stat-value")).toHaveText("10");
-  await expect(page.getByTestId("tile-trades").getByTestId("stat-value")).toHaveText("1");
+  await expect(page.getByTestId("recap-head")).toContainText(
+    "Test League: the 2026 season recap",
+  );
+  await expect(page.getByTestId("recap-answer")).toContainText(
+    "2 weeks scored, the regular season is still going",
+  );
+  await expect(page.getByTestId("recap-answer")).toContainText(
+    "You are Team 3.",
+  );
+  await expect(
+    page.getByTestId("tile-weeks").getByTestId("stat-value"),
+  ).toHaveText("2");
+  await expect(
+    page.getByTestId("tile-teams").getByTestId("stat-value"),
+  ).toHaveText("10");
+  await expect(
+    page.getByTestId("tile-trades").getByTestId("stat-value"),
+  ).toHaveText("1");
   await expect(page.getByTestId("standing-row")).toHaveCount(10);
-  await expect(page.locator('[data-testid="standing-row"][data-you]')).toHaveCount(1);
-  await expect(page.locator('[data-testid="standing-row"][data-you]')).toContainText("Team 3");
+  await expect(
+    page.locator('[data-testid="standing-row"][data-you]'),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('[data-testid="standing-row"][data-you]'),
+  ).toContainText("Team 3");
   await expect(page.getByTestId("recap-chaos")).toContainText("Closest game");
-  await expect(page.getByTestId("recap-positions")).toContainText("Sleeper did not record who started, so every rostered player counts");
+  await expect(page.getByTestId("recap-positions")).toContainText(
+    "Sleeper did not record who started, so every rostered player counts",
+  );
   await expect(page.getByTestId("pos-row")).toHaveCount(10);
   await expect(page.getByTestId("recap-mvp")).toContainText("Josh Allen");
   await expect(page.getByTestId("mvp-row")).toHaveCount(10);
-  await expect(page.getByTestId("recap-waivers")).toContainText("18 adds this season");
-  await expect(page.getByTestId("recap-trades")).toContainText("1 trade this season");
+  await expect(page.getByTestId("recap-waivers")).toContainText(
+    "18 adds this season",
+  );
+  await expect(page.getByTestId("recap-trades")).toContainText(
+    "1 trade this season",
+  );
   await expect(page.getByTestId("trade-row")).toContainText("De'Von Achane");
-  await expect(page.getByTestId("trade-row")).toContainText("points since: not known"); // the trade is in the current, unscored week
-  await expect(page.getByTestId("rookies-unavailable")).toHaveText("This league's chain has no rookie draft to grade.");
-  await expect(page.getByTestId("bench-unavailable")).toContainText("Sleeper did not record who started");
+  await expect(page.getByTestId("trade-row")).toContainText(
+    "points since: not known",
+  ); // the trade is in the current, unscored week
+  await expect(page.getByTestId("rookies-unavailable")).toHaveText(
+    "This league's chain has no rookie draft to grade.",
+  );
+  await expect(page.getByTestId("bench-unavailable")).toContainText(
+    "Sleeper did not record who started",
+  );
   await expect(page.getByTestId("history-row")).toHaveCount(10); // ten franchises (rosters); the manager who left is named on his old roster's line
-  await expect(page.locator('[data-testid="history-row"][data-you]')).toContainText("Team 3");
-  await expect(page.getByTestId("recap-history")).toContainText("3 seasons in this league's history");
-  await expect(page.getByTestId("superlative").first()).toContainText("The Juggernaut");
+  await expect(
+    page.locator('[data-testid="history-row"][data-you]'),
+  ).toContainText("Team 3");
+  await expect(page.getByTestId("recap-history")).toContainText(
+    "3 seasons in this league's history",
+  );
+  await expect(page.getByTestId("superlative").first()).toContainText(
+    "The Juggernaut",
+  );
   await expect(page.getByTestId("sub-recap")).toBeVisible();
   await noSidewaysScroll(page);
   await shot(page, "recap", info.project.name);
   // the house dynasty league: no player points at all — the sections built on them say so
   await page.goto(dyn("/recap"));
-  await expect(page.getByTestId("recap-answer")).toContainText("2 weeks scored");
+  await expect(page.getByTestId("recap-answer")).toContainText(
+    "2 weeks scored",
+  );
   await expect(page.getByTestId("standing-row")).toHaveCount(12);
-  await expect(page.getByTestId("positions-unavailable")).toContainText("did not record player points");
-  await expect(page.getByTestId("mvp-unavailable")).toContainText("did not record player points");
-  await expect(page.getByTestId("recap-waivers")).toContainText("What the pickups scored is not known");
+  await expect(page.getByTestId("positions-unavailable")).toContainText(
+    "did not record player points",
+  );
+  await expect(page.getByTestId("mvp-unavailable")).toContainText(
+    "did not record player points",
+  );
+  await expect(page.getByTestId("recap-waivers")).toContainText(
+    "What the pickups scored is not known",
+  );
   await expect(page.getByTestId("trade-row")).toHaveCount(4);
 });
 
-test("Dynasty: the answer first, the list in the league's flavour, your rows marked, the roster totals, the picks", async ({ page, isMobile }, info) => {
+test("Dynasty: the answer first, the list in the league's flavour, your rows marked, the roster totals, the picks", async ({
+  page,
+  isMobile,
+}, info) => {
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText("Values in one quarterback (this league starts one quarterback)");
-  await expect(page.getByTestId("dynasty-answer")).toContainText("from DynastyProcess on 11 Dec 2026: 155 players and 85 picks");
-  await expect(page.getByTestId("dynasty-answer")).toContainText("Your roster's total ranks");
-  await expect(page.getByTestId("tile-valued").getByTestId("stat-value")).toHaveText("155");
+  await expect(page.getByTestId("dynasty-answer")).toContainText(
+    "Values in one quarterback (this league starts one quarterback)",
+  );
+  await expect(page.getByTestId("dynasty-answer")).toContainText(
+    "from DynastyProcess on 11 Dec 2026: 155 players and 85 picks",
+  );
+  await expect(page.getByTestId("dynasty-answer")).toContainText(
+    "Your roster's total ranks",
+  );
+  await expect(
+    page.getByTestId("tile-valued").getByTestId("stat-value"),
+  ).toHaveText("155");
   await expect(page.getByTestId("dyn-row")).toHaveCount(60); // the first 60, then "Show all"
-  await expect(page.getByTestId("dyn-row").first()).toContainText("Jaxon Smith-Njigba");
+  await expect(page.getByTestId("dyn-row").first()).toContainText(
+    "Jaxon Smith-Njigba",
+  );
   await expect(page.getByTestId("dyn-row").first()).toContainText("10,256");
-  await expect(page.locator('[data-testid="dyn-row"][data-you]').first()).toContainText("you");
-  await expect(page.getByTestId("dynasty-flavour-1qb")).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.locator('[data-testid="dyn-row"][data-you]').first(),
+  ).toContainText("you");
+  await expect(page.getByTestId("dynasty-flavour-1qb")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   // the redesign: roster totals and pick prices are views of their own (?view=)
   await page.getByTestId("dynasty-views-rosters").click();
   await expect(page.getByTestId("dyn-roster")).toHaveCount(10);
-  await expect(page.locator('[data-testid="dyn-roster"][data-you]')).toContainText("(you)");
+  await expect(
+    page.locator('[data-testid="dyn-roster"][data-you]'),
+  ).toContainText("(you)");
   await page.getByTestId("dynasty-views-picks").click();
   await expect(page.getByTestId("dyn-pick")).toHaveCount(12);
-  await expect(page.getByTestId("dyn-pick").first()).toContainText("2026 Pick 1.01");
+  await expect(page.getByTestId("dyn-pick").first()).toContainText(
+    "2026 Pick 1.01",
+  );
   await page.getByTestId("dynasty-views-players").click();
   await expect(page.getByTestId("dyn-row")).toHaveCount(60);
   await expect(page.getByTestId("sub-dynasty")).toBeVisible();
@@ -689,8 +1305,13 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   await expect(page.getByTestId("dyn-row")).toHaveCount(155);
   // the house dynasty league opens in superflex, with its twelve rosters
   await page.goto(`/dynasty?league=${DYNASTY}&team=12`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText("Values in superflex (this league starts two quarterback slots)");
-  await expect(page.getByTestId("dynasty-flavour-sf")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("dynasty-answer")).toContainText(
+    "Values in superflex (this league starts two quarterback slots)",
+  );
+  await expect(page.getByTestId("dynasty-flavour-sf")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page.getByTestId("dyn-row").first()).toContainText("Josh Allen");
   await page.getByTestId("dynasty-views-rosters").click(); // the redesign: the rosters are a view
   await expect(page.getByTestId("dyn-roster")).toHaveCount(12);
@@ -705,20 +1326,37 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
 // every screen, light and dark, at this project's size: no sideways scroll, the screen's answer on screen; screenshots
 const SCREENS: { name: string; url: string; ready: string }[] = [
   { name: "week", url: dyn("/"), ready: "decision-card" },
-  { name: "ros", url: dyn("/ros", "&position=WR&view=points"), ready: "ros-answer" }, // IB-3: the scoring view (lineup: ib3)
-  { name: "player", url: `/player/00-0036963?league=${DYNASTY}&team=12`, ready: "game-log-answer" },
+  {
+    name: "ros",
+    url: dyn("/ros", "&position=WR&view=points"),
+    ready: "ros-answer",
+  }, // IB-3: the scoring view (lineup: ib3)
+  {
+    name: "player",
+    url: `/player/00-0036963?league=${DYNASTY}&team=12`,
+    ready: "game-log-answer",
+  },
   { name: "trends", url: dyn("/trends"), ready: "trends-answer" },
   { name: "matchups", url: dyn("/matchups"), ready: "cb-card" },
   { name: "players", url: dyn("/players"), ready: "players-table" },
-  { name: "receivers", url: dyn("/receivers", "&view=cards"), ready: "receivers-detail" }, // ---- II-3: the role cards
+  {
+    name: "receivers",
+    url: dyn("/receivers", "&view=cards"),
+    ready: "receivers-detail",
+  }, // ---- II-3: the role cards
   { name: "compare", url: dyn("/compare"), ready: "compare-group" },
   { name: "about", url: dyn("/about"), ready: "record-answer" },
   { name: "leagues", url: "/leagues", ready: "username-form" },
 ];
 for (const scheme of ["light", "dark"] as const) {
-  test(`every screen in ${scheme}: no sideways scroll, the answer on screen (screenshots)`, async ({ browser }, info) => {
+  test(`every screen in ${scheme}: no sideways scroll, the answer on screen (screenshots)`, async ({
+    browser,
+  }, info) => {
     test.setTimeout(120_000);
-    const ctx = await browser.newContext({ ...info.project.use, colorScheme: scheme });
+    const ctx = await browser.newContext({
+      ...info.project.use,
+      colorScheme: scheme,
+    });
     await serveFixtures(ctx);
     const page = await ctx.newPage();
     for (const s of SCREENS) {
@@ -726,10 +1364,16 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page.getByTestId(s.ready).first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await noSidewaysScroll(page);
-      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      if (scheme === "dark") expect(bg, `${s.name}: dark background`).toBe("rgb(11, 16, 23)");
+      const bg = await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor,
+      );
+      if (scheme === "dark")
+        expect(bg, `${s.name}: dark background`).toBe("rgb(11, 16, 23)");
       else expect(bg, `${s.name}: light background`).toBe("rgb(242, 244, 247)");
-      await page.screenshot({ path: join(G3_SHOTS, `g3_${s.name}_${info.project.name}_${scheme}.png`), fullPage: true });
+      await page.screenshot({
+        path: join(G3_SHOTS, `g3_${s.name}_${info.project.name}_${scheme}.png`),
+        fullPage: true,
+      });
     }
     await ctx.close();
   });

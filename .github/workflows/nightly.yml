@@ -213,6 +213,8 @@ jobs:
         env:
           LEAGUE_LAB_HOSTED_ADMIN_URL: ${{ secrets.LEAGUE_LAB_HOSTED_ADMIN_URL }}
           LEAGUE_LAB_HOSTED_APP_PASSWORD: ${{ secrets.LEAGUE_LAB_HOSTED_APP_PASSWORD }}
+          # DY-8: the film scan's YouTube Data API key (restricted to that API). Unset: the scan is skipped, nothing fails
+          LEAGUE_LAB_YOUTUBE_API_KEY: ${{ secrets.LEAGUE_LAB_YOUTUBE_API_KEY }}
           NIGHTLY_BACKTESTS: ${{ inputs.backtests && '1' || '' }}
           # Wave I-G (M4): the bonuses of a projected line priced at their odds (docs/METRICS.md § "The record's pricing
           # column"). `project` writes the mode into ops.projections.pricing and every request follows that record, so

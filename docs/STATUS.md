@@ -23870,6 +23870,70 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-9 — outside rookie rankings and the ISAF consensus (2026-12-18; one developer, cloud sandbox)
+
+* **Task**: DY-9 (PROJECT_PLAN § Iteration 39, new row), from Andrew's brief and four CSVs. Only the all-candidates
+  file is ingested; the other three are subsets and are used only to check.
+* **Files**: `config/prospect_rankings/2027_2026-12-17.csv` (new), `scripts/hosted_prospect_rankings.sql` (new),
+  `scripts/prospect_rankings_load.py` (new), `src/league_lab/prospect_rankings.py` (new), `src/league_lab/prospects.py`
+  (`build(keep=…)`), `scripts/prospects_seed.py` (`ranked_ids`), `scripts/sync_to_hosted.sh` (the DY-9 step inside
+  DY-7's, before the seed), `api/league_lab_api/prospects.py` (`rankings`, `rk`, `id`, `on_board`),
+  `web/src/lib/api.ts`, `web/src/routes/Prospects.svelte`, `web/e2e/fixtures.spec.ts`,
+  `web/fixtures/prospects_ranked.json` (new), `api/tests/fixtures/ff/prospects_board_ranked.csv` (new: the real seed rows
+  of 98 ranked players), `api/tests/test_dy7.py`, `api/tests/test_dy9.py` (new), `tests/test_dy9_rankings.py` (new),
+  docs/PROSPECT_RANKINGS_TERMS.md (new), HOSTING, PROJECT_PLAN, HANDOFF.
+* **Evidence**:
+  * The rebuilt consensus equals the snapshot's rank, score and source count for all 127 players in both formats: 0
+    differences, 99 ranked in 1QB and 118 in Superflex.
+  * The top 50 in each format equals the 1QB and Superflex files.
+  * Identity against cfbfastR-data's 2026 roster: 123 `auto`. Kalieb Osborne is one of them, but the roster lists him
+    as a freshman, so he has no board row. Easton Messer is `school_differs` (FIU in the file, Florida Atlantic on the
+    roster). Brendan Sorsby, Giovanni Lopez and Jambres Dubar are `unmatched` (on no 2026 roster). All 127 are shown.
+  * Seed with the links: 1,954 → 1,958 rows (Ahmad Hardy, Dante Dowdell, Caden Durham, Dorian Thomas were under the
+    25-point floor).
+  * Loaded twice into a local PostgreSQL 16: 483 ranks and 254 consensus rows, then 0 and 0. A `confirmed` decision
+    and Andrew's `source_url` / `public_ok` survive a reload, and `league_lab_app` can read but not write.
+  * `make pytest` 1870 passed; api `test_dy7` / `test_dy8` / `test_dy9` 28 passed; fixture e2e "Prospects" 6 of 6
+    (phone and desktop); lint clean.
+  * The whole api suite did not finish in this sandbox (it stops at 59% after 15 minutes, on tests that wait on
+    hosts the sandbox cannot reach). The 30 that fail there (`test_ic3`, `test_ih2`, `test_ii5`, `test_ik*`, `test_in1`,
+    `test_io4`) fail the same 30 on `main` without this change. The files after that point were not run; none of them
+    names prospects or film.
+* **Not verified**: nothing ran on Neon. The providers' terms and URLs are unknown (none is shown). How the CSV was
+  collected is unknown. Kalieb Osborne's eligibility conflicts with the roster.
+* **Next**: Andrew decides the 4 identities and checks the providers' terms (HOSTING § "Outside rankings",
+  docs/PROSPECT_RANKINGS_TERMS.md).
+
+## DY-8 — the film library, first slice: college prospects (2026-12-17; one developer, cloud sandbox)
+
+* **Task**: DY-8 (PROJECT_PLAN § Iteration 39, new row). Source: Andrew's handoff "ISAF | Automating college and NFL
+  film discovery" (an upload, not in the repository). **Scoped down on purpose**: pass 1 to 3 for the prospect board
+  only. The NFL cards (PlayerPane, GameLog, gsis_id, weekly game verification) are DY-8b. The `film.review` table already
+  has the NFL key and its unique index.
+* **Files**: `scripts/hosted_film.sql` (new), `scripts/film_scan.py` (new), `src/league_lab/film.py` (new; `youtube_id`
+  moved here, and `league_lab_api.prospects.youtube_id` is now an alias), `api/league_lab_api/prospects.py` (`film` count
+  on each row, the film route), `scripts/sync_to_hosted.sh` (the DY-8 step after DY-7),
+  `.github/workflows/nightly.yml` (the key's env line), `web/src/lib/api.ts`, `web/src/routes/Prospects.svelte` (the
+  film section; "No highlight tape yet." is gone), `web/e2e/fixtures.{ts,spec.ts}`, `web/fixtures/prospects.json`
+  (re-recorded), `web/fixtures/prospect_film.json` (new), `api/tests/test_dy7.py` (FakeDB answers the film SQL),
+  `api/tests/test_dy8.py` (new), `tests/test_dy8_film.py` (new), HOSTING § "The film library", PROJECT_PLAN, HANDOFF.
+* **Evidence**: `make pytest` 1861 passed, 34 skipped. `api` pytest: 202 passed, 1 failed:
+  `test_ic3.py::test_user_leagues_carry_cards` answers 503 "busy", and it fails the same way with these changes
+  stashed, so it is not this change. `tests/test_dy8_film.py` with `LEAGUE_LAB_FILM_TEST_DSN` set ran against a local
+  PostgreSQL 16 (initdb in the sandbox). It applied both SQL files twice and checked: two scans → 5 proposals, no
+  duplicates; same-name targets both proposed and flagged; a board pin no longer on YouTube listed in `broken_pins`;
+  `prospects.board`'s hand columns and `updated_at` unchanged; approve through `film.inbox` with hints → season 2026,
+  game, every_target, unverified; approval without a season → CheckViolation; `league_lab_app` reads
+  `film.published_prospect`, and `film.review`, `video_cache`, `inbox` and `source` are refused; a rejection survives a
+  rescan; hiding the prospect or expiring the cache unpublishes; expiry deletes 4 cache rows and 4 stale reviews and
+  keeps the approved one as "not checked". Fixture e2e "Prospects" passed 4 of 4 (phone and desktop). `npm run lint`
+  and `make lint` are clean.
+* **Not verified**: no YouTube call was made. The sandbox has no key, and youtube.com is not reachable from here. The
+  five example videos in the handoff were not opened. Nothing ran on Neon. DataGrip's editing of the `film.inbox` view
+  (an INSTEAD OF trigger) was tested through SQL `update`, not in DataGrip.
+* **Next**: Andrew adds the key, sources and short list (HOSTING § "The film library") → a `--dry-run` → the first
+  nightly → review in DataGrip → check playback on isuckatfantasy.io. Then DY-8b.
+
 ## DY-7b — a prospect opens; his highlight tape from YouTube (2026-12-16, night; one developer, cloud sandbox)
 
 * **Why**: Andrew: "In our prospect pool, I would like to be able to click and open these players. I don't know if
