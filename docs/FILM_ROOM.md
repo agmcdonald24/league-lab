@@ -83,3 +83,34 @@ Native `youtube-nocookie` iframe, one per screen, keyed so a change of video add
 `referrerpolicy="strict-origin-when-cross-origin"`, title, fullscreen; no autoplay, no overlay. Under every placement:
 the original title, **Uploaded by [channel] on YouTube** (linked to the channel), **Watch on YouTube ↗**. A
 non-embeddable item shows the credit and the link only. ISAF stats sit apart, labelled as ISAF data.
+
+## Round 3 contract (2026-12-18, the "Film Room implementation" brief: card, grouping, filters, box score, sources)
+
+All additive. Existing flat responses stay usable.
+
+**Pipeline → views (owner: pipeline).** `film.source.priority int` (lower leads; seeded once from
+`config/film/sources.json`, never overwritten: Curtain Call Replays `UC_hzY5r_WT4C5gi0Tl2u0yg` = 10, others 50, search
+uploaders 90). `film.review.angle text` (null | `all22` | `broadcast` | `endzone`), `film.review.tags text[]` (e.g.
+`{qb_concepts}`), coverage gains `every_route`. `film.playback (video_id pk, status, reason, checked_at)` with status
+`confirmed | untested | restricted | unavailable` (metadata: not embeddable → restricted; public+embeddable → untested;
+`confirmed` only from a trusted signal). `film.published_nfl` and `film.published_prospect` append: `source_priority`,
+`playback`, `angle`, `tags`, `channel_priority_rank` not needed — API sorts.
+
+**FilmItem gains** `source_priority`, `playback`, `angle`, `tags`, `group_key`.
+
+**Grouped endpoint (owner: API).** `GET /api/film/groups` — same filters as `/api/film` plus `player` (canonical id:
+gsis or `CLASS:ATHLETE`), `opponent` (exact normalised team/school), `school`, `class_year`, `phase`, `coverage`,
+`scope` (`all | my_team | watchlist | free_agents | opponent`, with `league`, `team`; private scopes never cached shared),
+`auto_week` (1 = the week was the automatic default; a player search widens it). Filters → eligibility → grouping →
+count → page. Group key: NFL `n:{gsis}:{season}:{phase}:{game_id}`; college game `c:{class}:{athlete}:{season}:{game_id}`;
+season/multi-game `s:{player}:{level}:{season}:{scope}`; unresolved `v:{player}:{video_id}`. Response:
+`{available, level, groups:[{key, kind ('game'|'season'|'multi_game'|'video'), player, season, phase, week, game_id,
+game_date, team, opponent, stat_line|null, videos (distinct count), lead (FilmItem), sources [FilmItem, ≤ 12, ordered:
+priority, playable first, coverage match, newest, video_id]}], total_groups, total_videos, page, per_page, facets
+{seasons, weeks, positions, channels, opponents, schools, class_years, coverages}, latest, week_was_auto, filters}`.
+
+**Box score (owner: API).** `GET /api/player/{gsis}/film/line?game_id=&league=` →
+`{position, scoring, game_id, season, phase, sample_n, metrics:[{key, label, game, season_avg}], words}` from the
+existing marts only (QB: attempts, pass yds, pass TD, INT, rush yds; RB: carries, rush yds, targets, catches, rec yds;
+WR/TE: targets, catches, rec yds, target share, snap share; all: fantasy points in the league's scoring, expected points
+when the mart has them). Null = unavailable (em dash), 0 = zero.
