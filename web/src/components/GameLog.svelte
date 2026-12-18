@@ -7,9 +7,16 @@
   import Card from "./Card.svelte";
   import LineChart from "./LineChart.svelte";
   import Tabs from "./Tabs.svelte";
+  import { hasGameFilm, wantFilm } from "../lib/film-selection.svelte"; // ---- DY-8b round 3: the games with film
 
-  let { gsis, league, season, onauth, leagueName = "this league" }: { gsis: string; league: string; season: number; onauth: () => void; leagueName?: string } =
-    $props();
+  let {
+    gsis,
+    league,
+    season,
+    onauth,
+    leagueName = "this league",
+    onwatch,
+  }: { gsis: string; league: string; season: number; onauth: () => void; leagueName?: string; onwatch?: (game: string) => void } = $props();
 
   let pick = $state<number | null>(null);
   const shown = $derived(pick ?? season);
@@ -18,8 +25,37 @@
 
   const played = $derived((r.data?.games ?? []).filter((g) => g.played));
   const points = $derived(
-    played.map((g) => ({ week: g.week, label: `Week ${g.week} ${g.is_home ? "vs" : "at"} ${g.opponent ?? "?"}`, actual: g.points, expected: g.expected_points })),
+    played.map((g) => ({
+      week: g.week,
+      label: `Week ${g.week} ${g.is_home ? "vs" : "at"} ${g.opponent ?? "?"}`,
+      actual: g.points,
+      expected: g.expected_points,
+      key: g.game_id ?? null,
+    })),
   );
+  // ---- DY-8b round 3 (the brief § 1.3): a game with footage gets "Watch Week N" — beside the picked week's summary and
+  // in the table — joined by its game id with the season and phase checked (lib/film-selection: never a neighbour week)
+  $effect(() => {
+    if (onwatch) wantFilm(gsis, season, onauth);
+  });
+  type Row = { game_id?: string | null; season?: number | null; season_type?: string | null };
+  const rowsByKey = $derived(new Map(played.map((g) => [g.game_id ?? "", g as Row])));
+  function filmFor(key: string | null | undefined): string | null {
+    if (!onwatch || !key) return null;
+    const g = rowsByKey.get(key);
+    return g && hasGameFilm(key, g.season ?? shown, g.season_type ?? null) ? key : null;
+  }
+  let focus = $state<number | null>(null);
+  let picked = $state<number | null>(null); // the last week read on the chart (stays when the pointer leaves)
+  $effect(() => {
+    if (focus !== null) picked = focus;
+  });
+  $effect(() => {
+    void shown;
+    picked = null;
+  });
+  const pickedPoint = $derived(picked === null ? null : (points.find((p) => p.week === picked) ?? null));
+  const filmWeeks = $derived(points.filter((p) => filmFor(p.key)));
   const avg = (xs: (number | null)[]) => {
     const v = xs.filter((x): x is number => x !== null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
@@ -42,6 +78,19 @@
   const ppg = $derived(avg(played.map((g) => g.points)));
   const xppg = $derived(avg(played.map((g) => g.expected_points)));
 </script>
+
+{#snippet watch(p: { week: number; label?: string; key?: string | null }, testid: string)}
+  <button
+    type="button"
+    class="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent px-3 text-sm font-semibold text-accent hover:bg-accent-soft"
+    onclick={() => p.key && onwatch?.(p.key)}
+    data-game={p.key}
+    data-testid={testid}><span aria-hidden="true">▶</span> Watch Week {p.week}</button
+  >
+{/snippet}
+{#snippet watchCell(p: { week: number; label?: string; key?: string | null })}
+  {#if filmFor(p.key)}{@render watch(p, "game-log-table-watch")}{/if}
+{/snippet}
 
 <Card title="Points by week" testid="game-log">
   {#snippet action()}
@@ -72,7 +121,23 @@
         ({pts1(Math.abs(ppg! - xppg))} {ppg! - xppg >= 0 ? "above" : "below"} what his opportunities suggest over {points.length} game{points.length === 1 ? "" : "s"}:
         an observed gap, not a forecast){/if}, in {leagueName} scoring.
     </p>
-    <LineChart {points} actualLabel="Points" expectedLabel="Expected points" />
+    <LineChart {points} actualLabel="Points" expectedLabel="Expected points" bind:focus rowAction={onwatch ? watchCell : undefined} />
+    {#if onwatch}
+      <!-- ---- DY-8b round 3: the week read on the chart, and its film when there is some -->
+      <div class="mt-2 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="game-log-picked">
+        {#if pickedPoint}
+          <span class="text-ink-2"><strong class="text-ink">{pickedPoint.label}</strong>: {pts1(pickedPoint.actual)} points</span>
+          {#if filmFor(pickedPoint.key)}
+            {@render watch(pickedPoint, "game-log-watch")}
+          {:else}
+            <span class="text-ink-3" data-testid="game-log-nofilm">No film of this game in our library.</span>
+          {/if}
+        {:else if filmWeeks.length}
+          <span class="text-ink-3">Film of {filmWeeks.length} game{filmWeeks.length === 1 ? "" : "s"}:</span>
+          {#each filmWeeks.slice(-3).reverse() as p (p.key)}{@render watch(p, "game-log-watch")}{/each}
+        {/if}
+      </div>
+    {/if}
     <!-- ---- IX-2 -->
     {#if marked.length}
       <ul class="mt-3 space-y-1 text-sm leading-snug text-ink-2" data-testid="game-log-marks">

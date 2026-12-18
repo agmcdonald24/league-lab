@@ -4894,3 +4894,34 @@ export function filmGroupsPath(f: FilmGroupsQuery): string {
   return `/api/film/groups?${qs.toString()}`;
 }
 // ---- end DY-8b round 3 · Film Room groups
+// ---- DY-8b round 3 · the player card's film (docs/FILM_ROOM.md "Round 3 contract"; owner: the card worker). Read
+// through a structural view so the FilmItem fields another block adds (source_priority, playback, …) never clash.
+export type FilmPlayback = "confirmed" | "untested" | "restricted" | "unavailable";
+/** The round-3 fields of a FilmItem, as the card reads them (all optional: an older answer lacks them). */
+export interface FilmItemR3Fields {
+  source_priority?: number | null;
+  playback?: FilmPlayback | null;
+  angle?: string | null;
+  tags?: string[] | null;
+  group_key?: string | null;
+}
+/** GET /api/player/{gsis}/film/line?game_id=&league= — the game's box score beside its film (ISAF data, the marts). */
+export interface FilmLineMetric {
+  key: string;
+  label: string;
+  game: number | null; // null: unavailable (an em dash), 0: a real zero
+  season_avg: number | null;
+}
+export interface FilmLine {
+  position: string | null;
+  scoring: string | null; // the league's scoring label
+  game_id: string;
+  season: number | null;
+  phase: string | null;
+  sample_n: number | null; // the appearances averaged (the selected game included)
+  metrics: FilmLineMetric[];
+  words: string | null;
+}
+export const filmLinePath = (gsis: string, gameId: string, league: string) =>
+  `/api/player/${encodeURIComponent(gsis)}/film/line?game_id=${encodeURIComponent(gameId)}&league=${encodeURIComponent(league)}`;
+// ---- end DY-8b round 3 · the player card's film

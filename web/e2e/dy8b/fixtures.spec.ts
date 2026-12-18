@@ -13,7 +13,12 @@ async function oneFrame(page: Page, id: string, start = 0) {
   const frames = page.locator("iframe");
   await expect(frames).toHaveCount(1);
   const src = await frames.getAttribute("src");
-  expect(src).toBe(`https://www.youtube-nocookie.com/embed/${id}${start ? `?start=${start}` : ""}`);
+  // DY-8b round 3: the frame asks for the player's events (enablejsapi=1, our origin) — still no autoplay, no script
+  const u = new URL(src!);
+  expect(`${u.origin}${u.pathname}`).toBe(`https://www.youtube-nocookie.com/embed/${id}`);
+  expect(u.searchParams.get("start")).toBe(start ? String(start) : null);
+  expect(u.searchParams.get("enablejsapi")).toBe("1");
+  expect(u.searchParams.get("origin")).toBe(new URL(page.url()).origin);
   expect(src).not.toMatch(/autoplay/);
   await expect(frames).toHaveAttribute("referrerpolicy", "strict-origin-when-cross-origin");
   await expect(frames).toHaveAttribute("allowfullscreen", "");
@@ -29,9 +34,13 @@ test.beforeEach(async ({ context }) => {
 test("the NFL drawer and the full page: his latest game with film, a week picker of film weeks only, the line apart", async ({ page }, info) => {
   await page.goto(`/players?league=${TEST_LEAGUE}&team=3&pane=00-0034857`);
   await expect(page.getByTestId("pane")).toBeVisible();
-  // on the card's first view (the Overview), no tab to find it under
+  // DY-8b round 3: the Overview's first screen says the film ("Watch film · Week 14 vs CIN"); one tap opens the Film tab
   await expect(page.getByTestId("drawer-overview")).toBeVisible();
-  const film = page.getByTestId("drawer-overview").getByTestId("pane-film");
+  await expect(page.getByTestId("pane-watch-film")).toContainText("Watch film · Week 14 vs CIN");
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByTestId("pane-watch-film").click();
+  await expect(page.getByTestId("drawer-tab-film")).toHaveAttribute("aria-selected", "true");
+  const film = page.getByTestId("drawer-film").getByTestId("pane-film");
   await expect(film).toBeVisible();
   await expect(page.getByTestId("pane-film-label")).toContainText("2026 Week 14 vs CIN");
   await oneFrame(page, "o0asGzaUTO8");

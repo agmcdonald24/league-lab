@@ -6,12 +6,14 @@
   import { pts1 } from "../lib/card";
   import { areaPath, extent, linear, linePath, niceTicks } from "../lib/chart";
   import { SERIES } from "../lib/theme";
+  import type { Snippet } from "svelte";
 
   export interface WeekPoint {
     week: number;
     label?: string; // "W3 vs DAL"
     actual: number | null;
     expected?: number | null;
+    key?: string | null; // DY-8b round 3: the row's game id (the game log's film action)
   }
 
   let {
@@ -21,10 +23,20 @@
     height = 200,
     unit = "pts",
     testid = "line-chart",
-  }: { points: WeekPoint[]; actualLabel?: string; expectedLabel?: string; height?: number; unit?: string; testid?: string } = $props();
+    focus = $bindable(null),
+    rowAction,
+  }: {
+    points: WeekPoint[];
+    actualLabel?: string;
+    expectedLabel?: string;
+    height?: number;
+    unit?: string;
+    testid?: string;
+    focus?: number | null; // DY-8b round 3: the week shown, readable by the chart's owner (the game log)
+    rowAction?: Snippet<[WeekPoint]>; // DY-8b round 3: a control at the end of a table row (the game log's "Watch Week N")
+  } = $props();
 
   let width = $state(340);
-  let focus = $state<number | null>(null);
 
   const M = { l: 30, r: 14, t: 10, b: 22 };
   const hasExpected = $derived(points.some((p) => p.expected !== null && p.expected !== undefined));
@@ -143,7 +155,7 @@
         ><tr class="ll-label text-left"
           ><th class="py-1 font-semibold">Week</th><th class="py-1 text-right font-semibold">{actualLabel}</th>{#if hasExpected}<th
               class="py-1 text-right font-semibold">{expectedLabel}</th
-            >{/if}</tr
+            >{/if}{#if rowAction}<th class="py-1 text-right font-semibold"><span class="sr-only">Film</span></th>{/if}</tr
         ></thead
       >
       <tbody>
@@ -151,7 +163,7 @@
           <tr class="border-t border-line"
             ><td class="py-1">{p.label ?? p.week}</td><td class="py-1 text-right">{f(p.actual)}</td>{#if hasExpected}<td class="py-1 text-right text-ink-2"
                 >{f(p.expected)}</td
-              >{/if}</tr
+              >{/if}{#if rowAction}<td class="py-1 text-right">{@render rowAction(p)}</td>{/if}</tr
           >
         {/each}
       </tbody>

@@ -1,0 +1,246 @@
+{
+ "gsis_id": "00-0037248",
+ "player_name": "James Cook",
+ "position": "RB",
+ "team": "BUF",
+ "header": "RB \u00b7 BUF \u00b7 on **Fixture Falcons** (fixture_user)",
+ "league_id": "9000000000000000001",
+ "league_name": "Test League",
+ "season": 2026,
+ "week": 4,
+ "rostered_by_roster_id": 3,
+ "is_free_agent": false,
+ "injury_status": null,
+ "locked": false,
+ "proj_points": 17.39,
+ "sections": {
+  "usage": {
+   "title": "**Usage** \u2014 his share of the team's opportunities",
+   "blocks": [
+    {
+     "kind": "metrics",
+     "metrics": [
+      {
+       "label": "Carry share",
+       "value": "67.8%",
+       "delta": null,
+       "trend": null,
+       "help": null
+      },
+      {
+       "label": "Target share",
+       "value": "7.5%",
+       "delta": null,
+       "trend": null,
+       "help": null
+      },
+      {
+       "label": "Snap share",
+       "value": "53.5%",
+       "delta": null,
+       "trend": null,
+       "help": null
+      },
+      {
+       "label": "Red-zone share",
+       "value": "91.7%",
+       "delta": null,
+       "trend": null,
+       "help": null
+      }
+     ]
+    },
+    {
+     "kind": "caption",
+     "text": "Season to date, 2 games. Trend: not enough games yet. Trends are called from a player's fourth game."
+    }
+   ]
+  },
+  "projection": {
+   "title": "**Projection** \u2014 week 4, Test League scoring",
+   "blocks": [
+    {
+     "kind": "metrics",
+     "metrics": [
+      {
+       "label": "Projected",
+       "value": "17.4",
+       "delta": null,
+       "trend": null,
+       "help": null
+      },
+      {
+       "label": "Most weeks",
+       "value": "12\u201323",
+       "delta": null,
+       "trend": null,
+       "help": "Half his weeks land in this range: a quarter below it, a quarter above"
+      },
+      {
+       "label": "Floor",
+       "value": "9.2",
+       "delta": null,
+       "trend": null,
+       "help": "One week in ten he scores less"
+      },
+      {
+       "label": "Ceiling",
+       "value": "29.1",
+       "delta": null,
+       "trend": null,
+       "help": "One week in ten he scores more"
+      }
+     ]
+    },
+    {
+     "kind": "markdown",
+     "text": "Stat line: 19.6 carries for 103 yds, 0.78 TD \u00b7 2.5 targets, 1.7 catches for 13 yds, 0.06 TD"
+    },
+    {
+     "kind": "markdown",
+     "text": "Rest of season: **188 points** over 12 games (likely 152\u2013224), **RB8** in this league \u00b7 playoffs (weeks 15\u201316): 32"
+    },
+    {
+     "kind": "caption",
+     "text": "Week by week (weeks 4\u201316, through this league's final): wk 4 17.4 \u00b7 5 15.8 \u00b7 6 14.6 \u00b7 7 14.5 \u00b7 8 17.9 \u00b7 9 14.4 \u00b7 10 14.5 \u00b7 11 18.3 \u00b7 12 14.8 \u00b7 13 bye \u00b7 14 14.5 \u00b7 15 17.0 \u00b7 16 14.5. Only week 4 has betting lines yet: the later weeks lean on his usage and the schedule."
+    },
+    {
+     "kind": "markdown",
+     "text": "Next: week 4 vs TEN \u2014 TEN ranks **#13** of 32 vs RB (1 = gives up the most)"
+    },
+    {
+     "kind": "caption",
+     "text": "Next 4: wk 4 vs TEN (#13) \u00b7 wk 5 @ ATL (#31) \u00b7 wk 6 @ CLE (#21) \u00b7 wk 7 vs CIN (#24)"
+    }
+   ]
+  },
+  "availability": {
+   "title": "**Availability**",
+   "blocks": [
+    {
+     "kind": "markdown",
+     "text": "Rostered by **Fixture Falcons** (fixture_user).  \nNo injury designation.  \nBye: week 13.  \nWeek 4 kickoff Sun Oct 4, 1:00 PM ET \u2014 not locked yet."
+    }
+   ]
+  },
+  "signals": {
+   "title": "**Signals** \u2014 has his role changed lately?",
+   "blocks": [
+    {
+     "kind": "markdown",
+     "text": "Role: **no role change detected** in his last three games: his share of the snaps, targets and carries is where it has been.  \nUpside: nothing beyond the projection above."
+    },
+    {
+     "kind": "caption",
+     "text": "A role alert needs his share of the snaps, targets or carries to jump (or fall) well past his usual swing, in every one of his last one to three games. The what-if re-runs the same projection with his last three games at the new level, in Test League scoring."
+    }
+   ]
+  }
+ },
+ "howto": "- **Usage** is the work he gets: his share of his team's targets or carries, of its plays, of the quarterback's first looks and of the red-zone chances. The arrow is the last 3 games: up means a growing role.\n- **Projection** is this week's projected points in Test League scoring. **Most weeks** is the range half his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the defense that gives up the most to his position.\n- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage and the schedule.\n- **Availability** says whose team he is on (or that he is a free agent), his injury status, and whether his game has started.\n- **Value** compares what he scores with what his work is usually worth (above = running hot, below = due), and says where he sits in his team's best lineup this week and how much that lineup would lose without him.",
+ "viewer_roster_id": null,
+ "missing": [
+  "value"
+ ],
+ "ros": {
+  "points": 188.2,
+  "games": 12,
+  "p10": 152.1,
+  "p90": 224.3,
+  "pos_rank": 8,
+  "playoff_points": 31.55,
+  "from_week": 4,
+  "last_week": 16
+ },
+ "why": {
+  "per": "week",
+  "points": 17.39,
+  "pieces": [
+   {
+    "stat": "carries",
+    "label": "carries",
+    "value": 19.6,
+    "each": 0.0,
+    "points": 0.0,
+    "words": "19.6 carries (no points on their own)"
+   },
+   {
+    "stat": "rushing_yards",
+    "label": "rushing yards",
+    "value": 102.8,
+    "each": 0.1,
+    "points": 10.28,
+    "words": "103 rushing yards \u00d7 0.1 = +10.3"
+   },
+   {
+    "stat": "rushing_tds",
+    "label": "rushing TDs",
+    "value": 0.78,
+    "each": 6.0,
+    "points": 4.68,
+    "words": "0.78 rushing TDs \u00d7 6 = +4.7"
+   },
+   {
+    "stat": "targets",
+    "label": "targets",
+    "value": 2.5,
+    "each": 0.0,
+    "points": 0.0,
+    "words": "2.5 targets (no points on their own)"
+   },
+   {
+    "stat": "receptions",
+    "label": "catches",
+    "value": 1.7,
+    "each": 0.5,
+    "points": 0.85,
+    "words": "1.7 catches \u00d7 0.5 = +0.8"
+   },
+   {
+    "stat": "receiving_yards",
+    "label": "receiving yards",
+    "value": 13.3,
+    "each": 0.1,
+    "points": 1.33,
+    "words": "13.3 receiving yards \u00d7 0.1 = +1.3"
+   },
+   {
+    "stat": "receiving_tds",
+    "label": "receiving TDs",
+    "value": 0.06,
+    "each": 6.0,
+    "points": 0.36,
+    "words": "0.06 receiving TDs \u00d7 6 = +0.4"
+   },
+   {
+    "stat": "fumbles_lost_total",
+    "label": "fumbles lost",
+    "value": 0.07,
+    "each": -2.0,
+    "points": -0.14,
+    "words": "0.07 fumbles lost \u00d7 -2 = -0.1"
+   }
+  ],
+  "sentence": "19.6 carries \u2192 103 rush yards \u2192 2.5 targets \u2192 1.7 catches \u2192 13.3 yards \u2192 0.84 TDs \u2192 17.4 points this week",
+  "games": null,
+  "total": null
+ },
+ "market": {
+  "market_points": null,
+  "ours": 17.39,
+  "ratio": null,
+  "week": 4,
+  "words": null,
+  "why": "Sleeper's number for this week is not in yet.",
+  "far": false
+ },
+ "leans_on": {
+  "features": [
+   "share of his team's carries, last 3 games",
+   "rushing yards per game, season",
+   "share of his team's targets, season"
+  ],
+  "words": "For RBs the model leans most on **share of his team's carries, last 3 games**. Next: rushing yards per game, season \u00b7 share of his team's targets, season.",
+  "scored_in": "League of Scrubs"
+ }
+}
