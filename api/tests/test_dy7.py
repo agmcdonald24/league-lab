@@ -91,6 +91,8 @@ class FakeDB:
                 rows = [{k: v for k, v in r.items() if k != "highlight_url"} for r in rows]
             rows.sort(key=lambda r: (r["our_rank"] is None, r["our_rank"] or 0, r["seed_rank"]))
             return pd.DataFrame(rows)
+        if sql == PR.RK_CONSENSUS_SQL:                         # ---- DY-9: no rankings loaded (test_dy9 loads them)
+            return pd.DataFrame(columns=["player_key", "ranking_format", "consensus_rank", "snapshot_date"])
         if sql in (PR.FILM_COUNT_SQL, PR.FILM_SQL):          # ---- DY-8
             if self.no_film:
                 raise psycopg.errors.UndefinedTable('relation "film.published_prospect" does not exist')

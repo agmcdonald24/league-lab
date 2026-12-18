@@ -50,6 +50,23 @@ def dsn_from_env() -> str | None:
         return None
 
 
+def ranked_ids(dsn: str | None, class_year: int) -> set[str]:
+    """DY-9: the athletes an outside ranking names (prospects.ranking_identity, matched or confirmed): seeded whatever
+    their production. No table, no database: none (the seed is as before)."""
+    if not dsn:
+        return set()
+    try:
+        with psycopg.connect(dsn, connect_timeout=15, application_name="league-lab-prospects-seed") as conn:
+            rows = conn.execute("select distinct athlete_id from prospects.ranking_identity where draft_year = %s "
+                                "and athlete_id is not null and status in ('auto', 'confirmed')", (class_year,)).fetchall()
+    except psycopg.Error as exc:
+        print(f"prospects: no ranked ids to keep ({type(exc).__name__}); the seed is production only", file=sys.stderr)
+        return set()
+    if rows:
+        print(f"prospects: {len(rows)} athletes an outside ranking names are kept whatever their production")
+    return {r[0] for r in rows}
+
+
 def upsert(conn: psycopg.Connection, class_year: int, rows: list[P.Prospect], *, source_files: dict) -> dict:
     """Insert new rows, replace the seed columns of known ones; the hand columns are not named anywhere here."""
     cols = ["class_year", "athlete_id", *SEED_COLS]
@@ -99,7 +116,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"prospects: no {'rosters' if rosters is None else 'play'} file for {season} (not downloaded, none kept); nothing written",
               file=sys.stderr)
         return 2
-    rows = P.build(rosters, stats, season=season, min_points=a.min_points)
+    keep = ranked_ids(a.dsn or dsn_from_env(), class_year)
+    rows = P.build(rosters, stats, season=season, min_points=a.min_points, keep=keep)
     print(f"prospects: {len(rows)} on the {class_year} seed from the {season} season "
           f"({sum(1 for r in rows if r.level == 'FBS')} FBS; "
           + ", ".join(f"{sum(1 for r in rows if r.position == q)} {q}" for q in P.POSITIONS) + f"; read in {time.time() - t0:.1f} s)")

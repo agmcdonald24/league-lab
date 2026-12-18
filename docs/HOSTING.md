@@ -1105,6 +1105,28 @@ value typed into one of them is lost at the next sync. A player who leaves the s
 `--dry-run` builds the seed into `data/prospects_<class>.csv` and writes nothing. **Local**: the pipeline DSN from
 `.env` is the default; `psql … -f scripts/hosted_prospects.sql` first.
 
+## Outside rankings and the ISAF consensus (Iteration 39, DY-9, 2026-12-18)
+
+Others' dynasty rookie rankings for the class, and the ISAF consensus built from them, beside our own board on
+/prospects. The input is a **snapshot file** per class and collection date in `config/prospect_rankings/` (the first:
+`2027_2026-12-17.csv`, 127 players). The nightly loads every file there, after `hosted_prospects.sql` and before the
+seed (`scripts/hosted_prospect_rankings.sql`, then `scripts/prospect_rankings_load.py`). A repeat load inserts
+nothing. The load stops, writing nothing, if its rebuilt consensus does not match the file's own columns.
+
+**Adding a snapshot**: a CSV with the same columns, named `<class>_<date>.csv`, committed to that folder. The older
+ones stay: history is kept, and the page shows the newest.
+
+**Who is who (Andrew, in DataGrip).** The file names players, never ids. The load links a name to an ESPN athlete only
+when name, position and school single out one athlete on the season's roster (`auto`). `prospects.ranking_identity_todo`
+lists the rest, best ranked first. To decide one, set `athlete_id` and `status = 'confirmed'`, or set
+`status = 'rejected'`; the load never overwrites either. Every linked athlete gets a board row at the next seed,
+whatever his production. That is how Ahmad Hardy (8.3 points in 5 games in 2026) is on the board. A ranked player
+with no link is still shown, marked "not on our board".
+
+**What is public.** The consensus is shown, with the disclosure and the provider names. A provider's **own** ranks are
+shown only after `prospects.ranking_sources.public_ok = true` for it (docs/PROSPECT_RANKINGS_TERMS.md: none is checked
+yet). `our_rank` is never written by any of this: our board and the consensus stay separate.
+
 ## The film library (Iteration 39, DY-8, 2026-12-17)
 
 YouTube film of the prospects on the board: the nightly finds uploads on a few channels you approve, proposes the ones

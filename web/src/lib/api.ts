@@ -4201,8 +4201,52 @@ export const rookiesPath = (league: string, team: number | null) =>
 // ---- end DY-5
 // ---- DY-7 (Iteration 39): our prospect board — the next draft class seeded from college production, ranked by hand
 // (GET /api/prospects; api/league_lab_api/prospects.py; the table scripts/hosted_prospects.sql; docs/DYNASTY.md § 4b)
+// ---- DY-9: the outside rookie rankings on a row (null: no source ranks him). A provider's own ranks (src, nfl) and the
+// spread (best/worst/sd) are present only once its terms were checked (the API leaves them out otherwise)
+export type RankFormat = "1qb" | "superflex";
+export interface ConsensusRank {
+  rank: number | null; // null: no source in this format ranks him (never the worst rank)
+  score: number | null;
+  n: number | null; // sources ranking him
+  of: number | null; // sources that apply to the format
+  best?: number | null;
+  worst?: number | null;
+  sd?: number | null;
+}
+export interface ProspectRanks {
+  "1qb": ConsensusRank | null;
+  superflex: ConsensusRank | null;
+  nfl: number | null; // Ultimate Big Board's NFL draft rank (shown only once checked)
+  src: Record<string, Partial<Record<RankFormat, number>>>;
+}
+export interface RankingSource {
+  source_id: string;
+  name: string;
+  url: string | null;
+  formats: string[]; // "1qb" | "superflex" | "nfl_draft"
+  kind: "fantasy_rookie" | "nfl_draft";
+  in_consensus: string[];
+  shown: boolean; // its own ranks are on the page (its terms checked)
+}
+export interface ProspectRankings {
+  available: boolean;
+  words?: string;
+  snapshot_date?: string;
+  snapshot_words?: string | null;
+  methodology?: string;
+  players?: number;
+  ranked?: Record<RankFormat, number>;
+  off_board?: number;
+  sources?: RankingSource[];
+  disclosure?: string;
+  method_words?: string[];
+}
+// ---- end DY-9
 export interface Prospect {
-  athlete_id: string; // the ESPN athlete id (cfbfastR-data's key)
+  id?: string; // DY-9: the row's key — the athlete id, or "rk:<name|pos>" for a ranked player with no board row
+  on_board?: boolean; // DY-9: false: ranked by outside sources, not on our board (no college line)
+  rk?: ProspectRanks | null; // DY-9
+  athlete_id: string | null; // the ESPN athlete id (null: a ranked player with no board row, DY-9) (cfbfastR-data's key)
   name: string;
   position: "QB" | "RB" | "WR" | "TE";
   school: string;
@@ -4240,8 +4284,8 @@ export interface Prospect {
   youtube_id: string | null; // his highlight tape on YouTube (the 11-character id; the page embeds it when his row is opened)
   film?: number; // DY-8: approved videos of him in the film library (0: none; the list comes from prospectFilmPath)
   updated: string | null; // the day a hand column last changed
-  rank: number; // the board's order: our ranks first, then the seed
-  pos_rank: number;
+  rank: number | null; // the board's order: our ranks first, then the seed
+  pos_rank: number | null;
   ranked: boolean;
   line: string; // the season in a few words
 }
@@ -4272,6 +4316,7 @@ export interface Prospects {
   method_words?: string;
   scoring_words?: string;
   caveats?: string[];
+  rankings?: ProspectRankings; // DY-9
   source: ProspectSource;
 }
 export const prospectsPath = (classYear: number | null) =>

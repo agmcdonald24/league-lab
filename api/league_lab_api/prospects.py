@@ -31,6 +31,7 @@ import psycopg
 from fastapi import APIRouter, Response
 from league_lab import film as F
 from league_lab import memo
+from league_lab import prospect_rankings as PRK
 from league_lab import prospects as P
 
 from . import db
@@ -84,7 +85,32 @@ _film_cache = memo.region("prospect_film", ttl=300, max_entries=256)
 _ATHLETE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 NO_FILM_WORDS = "No film of him yet."
 # ---- end DY-8
-db.not_kept(ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
+# ---- DY-9: the outside rookie rankings and the ISAF consensus (scripts/hosted_prospect_rankings.sql). The latest
+# snapshot of the class; a provider's own ranks only where Andrew set public_ok (its terms checked)
+RK_SOURCES_SQL = """
+select source_id, source_name, source_url, ranking_type, formats, public_ok, is_active from prospects.ranking_sources
+"""
+RK_CONSENSUS_SQL = """
+select player_key, ranking_format, consensus_rank, consensus_score, source_count, available_source_count,
+       best_source_rank, worst_source_rank, rank_standard_deviation, snapshot_date
+  from prospects.consensus_rankings
+ where draft_year = %s and methodology_version = %s
+   and snapshot_date = (select max(snapshot_date) from prospects.consensus_rankings
+                         where draft_year = %s and methodology_version = %s)
+"""
+RK_SOURCE_RANKS_SQL = """
+select player_key, source_id, ranking_format, overall_rank
+  from prospects.source_rankings
+ where draft_year = %s and snapshot_date = %s
+"""
+RK_IDENTITY_SQL = """
+select player_key, player_name, position, school, athlete_id, status from prospects.ranking_identity where draft_year = %s
+"""
+RK_HIDDEN_SQL = "select athlete_id from prospects.board where class_year = %s and hidden"
+RK_LINKED = ("auto", "confirmed")
+# ---- end DY-9
+db.not_kept(RK_SOURCES_SQL, RK_CONSENSUS_SQL, RK_SOURCE_RANKS_SQL, RK_IDENTITY_SQL, RK_HIDDEN_SQL,
+            ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
 
 def _position(v: str | None) -> str:
@@ -188,6 +214,7 @@ def build(class_year: int | None) -> dict:
     for i, d in enumerate(df.to_dict("records"), 1):
         pos_n[d["position"]] = pos_n.get(d["position"], 0) + 1
         rows.append(_row(d, i, pos_n[d["position"]], films.get(str(d["athlete_id"]), 0)))
+    rankings = _rankings(class_year, rows)
     seeded = _ts(run.iloc[0]["seeded_at"]) if not run.empty else _ts(df["seeded_at"].max())
     season = _int(run.iloc[0]["season"]) if not run.empty else _int(df["season"].max())
     ranked_at = _ts(df["updated_at"].dropna().max()) if df["updated_at"].notna().any() else None
@@ -200,7 +227,106 @@ def build(class_year: int | None) -> dict:
             "ranked_words": _date_words(ranked_at),
             "method_words": METHOD_WORDS.format(season=season or "last", floor=P.MIN_POINTS),
             "scoring_words": P.SCORING_WORDS, "caveats": list(P.CAVEATS),
+            "rankings": rankings,
             "source": {**P.SOURCE, "season": season}}
+
+
+RANKINGS_OFF = {"available": False, "words": "The outside rookie rankings are not loaded for this class."}
+
+
+def _rankings(class_year: int, rows: list[dict]) -> dict:
+    """DY-9: attach ``rk`` to each board row (in place) and append the ranked players with no visible board row
+    (``on_board: false``: not on the season's roster, a transfer to confirm, a freshman by the roster). The answer's
+    ``rankings`` block: the snapshot, the providers (each with ``shown``: its own ranks are on the page only once its
+    terms were checked, public_ok), the methodology and the disclosure. Every failure leaves the board as it was."""
+    for r in rows:
+        r.setdefault("id", r["athlete_id"])
+        r.setdefault("on_board", True)
+        r.setdefault("rk", None)
+    try:
+        cons = db.query(RK_CONSENSUS_SQL, (class_year, PRK.METHODOLOGY, class_year, PRK.METHODOLOGY))
+        if cons.empty:
+            return RANKINGS_OFF
+        snap = cons["snapshot_date"].iloc[0]
+        srcs = db.query(RK_SOURCES_SQL)
+        ranks = db.query(RK_SOURCE_RANKS_SQL, (class_year, snap))
+        ident = db.query(RK_IDENTITY_SQL, (class_year,))
+        hidden = {str(x) for x in db.query(RK_HIDDEN_SQL, (class_year,))["athlete_id"]}
+    except (psycopg.Error, db.DataNotReady) as exc:
+        log.info("prospects: no outside rankings (%s)", type(exc).__name__)
+        return RANKINGS_OFF
+    shown = {str(d["source_id"]): bool(d["public_ok"]) and bool(d["is_active"]) for d in srcs.to_dict("records")}
+    src_rows = {str(d["source_id"]): d for d in srcs.to_dict("records")}
+    sources = []
+    for sdef in PRK.SOURCES:
+        d = src_rows.get(sdef.source_id, {})
+        sources.append({"source_id": sdef.source_id, "name": _str(d.get("source_name")) or sdef.name,
+                        "url": _str(d.get("source_url")), "formats": list(sdef.formats),
+                        "kind": "nfl_draft" if sdef.formats == (PRK.NFL,) else "fantasy_rookie",
+                        "in_consensus": list(sdef.in_consensus), "shown": shown.get(sdef.source_id, False)})
+    all_shown = {f: all(shown.get(x.source_id, False) for x in PRK.consensus_sources(f)) for f in PRK.FORMATS}
+    per: dict[str, dict] = {}
+    for d in cons.to_dict("records"):
+        f = str(d["ranking_format"])
+        e = {"rank": _int(d["consensus_rank"]), "score": _float(d["consensus_score"]), "n": _int(d["source_count"]),
+             "of": _int(d["available_source_count"])}
+        if all_shown[f]:            # the spread names individual ranks: only when every source in the format is shown
+            e.update(best=_int(d["best_source_rank"]), worst=_int(d["worst_source_rank"]),
+                     sd=_float(d["rank_standard_deviation"]))
+        per.setdefault(str(d["player_key"]), {"1qb": None, "superflex": None, "nfl": None, "src": {}})[f] = e
+    for d in ranks.to_dict("records"):
+        sid = str(d["source_id"])
+        if not shown.get(sid):
+            continue
+        k = str(d["player_key"])
+        if k not in per:
+            continue
+        if str(d["ranking_format"]) == PRK.NFL:
+            per[k]["nfl"] = _int(d["overall_rank"])
+        else:
+            per[k]["src"].setdefault(sid, {})[str(d["ranking_format"])] = _int(d["overall_rank"])
+    by_id = {r["athlete_id"]: r for r in rows}
+    extra = []
+    for d in ident.to_dict("records"):
+        k = str(d["player_key"])
+        rk = per.get(k)
+        if rk is None:
+            continue
+        aid = _str(d.get("athlete_id")) if str(d["status"]) in RK_LINKED else None
+        if aid and aid in hidden:
+            continue                                   # hidden on our board: hidden here too
+        if aid and aid in by_id:
+            by_id[aid]["rk"] = rk
+            continue
+        name = _str(d["player_name"]) or ""
+        extra.append({"id": f"rk:{k}", "athlete_id": aid, "on_board": False, "rk": rk, "name": name,
+                      "position": _str(d["position"]), "school": _str(d.get("school")), "conference": None, "level": None,
+                      "year": None, "year_word": None, "eligible": None, "height_in": None, "height_words": None,
+                      "weight_lb": None, "headshot_url": None, "season": None,
+                      **{c: 0 for c in ("games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int", "rush_att",
+                                        "rush_yds", "rush_td", "rec", "rec_yds", "rec_td")},
+                      "points": None, "ppg": None, "seed_rank": None, "seed_pos_rank": None, "our_rank": None,
+                      "tier": None, "notes": None, "fp_id": None, "sleeper_id": None, "youtube_id": None, "film": 0,
+                      "updated": None, "rank": None, "pos_rank": None, "ranked": False,
+                      "line": "Not on our board: no college line from the season's files"})
+    extra.sort(key=lambda r: (r["rk"]["superflex"] or {}).get("rank") or 999)
+    rows.extend(extra)
+    n = {f: sum(1 for v in per.values() if (v.get(f) or {}).get("rank")) for f in PRK.FORMATS}
+    snap_s = _ts(snap)
+    return {"available": True, "snapshot_date": snap_s, "snapshot_words": _date_words(snap_s),
+            "methodology": PRK.METHODOLOGY, "players": len(per), "ranked": n, "off_board": len(extra),
+            "sources": sources, "disclosure": PRK.DISCLOSURE,
+            "method_words": [
+                "1QB: the mean of Draft Sharks, The Big Board and FantasyTrade Pro. Superflex: the same three and FreeGM. "
+                "Each source counts the same.",
+                f"A published rank counts at most {PRK.CAP}. A player a source does not rank counts as one past the end "
+                f"of its board, at most {PRK.CAP} (The Big Board ranked 48, so 49 there).",
+                "Ties go to the player more sources rank, then the better NFL draft rank (Ultimate Big Board), then the name. "
+                "A player no source ranks in a format has no rank in it.",
+                "Built to find the top 50: ranks past 50 are a low-confidence watchlist.",
+                "Ultimate Big Board ranks NFL draft prospects for the real draft, not for fantasy: it is shown beside "
+                "the consensus, never in it. None of this is ADP: these are projected rookie rankings, not drafts that happened.",
+            ]}
 
 
 def _film_counts(class_year: int) -> dict[str, int]:

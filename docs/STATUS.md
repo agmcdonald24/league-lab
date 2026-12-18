@@ -23870,6 +23870,40 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-9 — outside rookie rankings and the ISAF consensus (2026-12-18; one developer, cloud sandbox)
+
+* **Task**: DY-9 (PROJECT_PLAN § Iteration 39, new row), from Andrew's brief and four CSVs. Only the all-candidates
+  file is ingested; the other three are subsets and are used only to check.
+* **Files**: `config/prospect_rankings/2027_2026-12-17.csv` (new), `scripts/hosted_prospect_rankings.sql` (new),
+  `scripts/prospect_rankings_load.py` (new), `src/league_lab/prospect_rankings.py` (new), `src/league_lab/prospects.py`
+  (`build(keep=…)`), `scripts/prospects_seed.py` (`ranked_ids`), `scripts/sync_to_hosted.sh` (the DY-9 step inside
+  DY-7's, before the seed), `api/league_lab_api/prospects.py` (`rankings`, `rk`, `id`, `on_board`),
+  `web/src/lib/api.ts`, `web/src/routes/Prospects.svelte`, `web/e2e/fixtures.spec.ts`,
+  `web/fixtures/prospects_ranked.json` (new), `api/tests/fixtures/ff/prospects_board_ranked.csv` (new: the real seed rows
+  of 98 ranked players), `api/tests/test_dy7.py`, `api/tests/test_dy9.py` (new), `tests/test_dy9_rankings.py` (new),
+  docs/PROSPECT_RANKINGS_TERMS.md (new), HOSTING, PROJECT_PLAN, HANDOFF.
+* **Evidence**:
+  * The rebuilt consensus equals the snapshot's rank, score and source count for all 127 players in both formats: 0
+    differences, 99 ranked in 1QB and 118 in Superflex.
+  * The top 50 in each format equals the 1QB and Superflex files.
+  * Identity against cfbfastR-data's 2026 roster: 123 `auto`. Kalieb Osborne is one of them, but the roster lists him
+    as a freshman, so he has no board row. Easton Messer is `school_differs` (FIU in the file, Florida Atlantic on the
+    roster). Brendan Sorsby, Giovanni Lopez and Jambres Dubar are `unmatched` (on no 2026 roster). All 127 are shown.
+  * Seed with the links: 1,954 → 1,958 rows (Ahmad Hardy, Dante Dowdell, Caden Durham, Dorian Thomas were under the
+    25-point floor).
+  * Loaded twice into a local PostgreSQL 16: 483 ranks and 254 consensus rows, then 0 and 0. A `confirmed` decision
+    and Andrew's `source_url` / `public_ok` survive a reload, and `league_lab_app` can read but not write.
+  * `make pytest` 1870 passed; api `test_dy7` / `test_dy8` / `test_dy9` 28 passed; fixture e2e "Prospects" 6 of 6
+    (phone and desktop); lint clean.
+  * The whole api suite did not finish in this sandbox (it stops at 59% after 15 minutes, on tests that wait on
+    hosts the sandbox cannot reach). The 30 that fail there (`test_ic3`, `test_ih2`, `test_ii5`, `test_ik*`, `test_in1`,
+    `test_io4`) fail the same 30 on `main` without this change. The files after that point were not run; none of them
+    names prospects or film.
+* **Not verified**: nothing ran on Neon. The providers' terms and URLs are unknown (none is shown). How the CSV was
+  collected is unknown. Kalieb Osborne's eligibility conflicts with the roster.
+* **Next**: Andrew decides the 4 identities and checks the providers' terms (HOSTING § "Outside rankings",
+  docs/PROSPECT_RANKINGS_TERMS.md).
+
 ## DY-8 — the film library, first slice: college prospects (2026-12-17; one developer, cloud sandbox)
 
 * **Task**: DY-8 (PROJECT_PLAN § Iteration 39, new row). Source: Andrew's handoff "ISAF | Automating college and NFL

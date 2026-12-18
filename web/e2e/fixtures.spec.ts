@@ -3,7 +3,7 @@
 // scroll) → rest of season → our record — at 390 × 844 (phone) and 1300 × 900 (desktop), for a league the database
 // has never seen (the fictional Test League) and for the house leagues. Screenshots: SHOTS_DIR (default e2e/.out).
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DYNASTY,
@@ -1041,6 +1041,124 @@ test("Prospects: a tap opens the prospect — his numbers, our note, his highlig
   await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=5220473`);
   await expect(page.getByTestId("pr-sheet-name")).toContainText(
     "Jackson Gutierrez",
+  );
+});
+
+// ---- DY-9 (Iteration 39): the outside rookie rankings on the Prospects screen, from web/fixtures/prospects_ranked.json
+// (api/tests/test_dy9.py: the real 2026-12-17 snapshot; Draft Sharks and Ultimate Big Board checked, the rest not)
+test("Prospects: the ISAF consensus first — the format, the ranking, the scope, the comparison, the sources", async ({
+  page,
+}, info) => {
+  const ranked = readFileSync(
+    join(import.meta.dirname, "..", "fixtures", "prospects_ranked.json"),
+    "utf8",
+  );
+  await page.route(/\/api\/prospects(\?|$)/, (route) =>
+    route.fulfill({ contentType: "application/json", body: ranked }),
+  );
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&format=superflex`);
+  const rows = page.getByTestId("pr-row");
+  await expect(rows).toHaveCount(50); // the top 50 by default
+  await expect(rows.first()).toContainText("Jeremiah Smith");
+  await expect(rows.nth(2)).toContainText("Drew Mestemaker");
+  await expect(rows.nth(2).getByTestId("pr-rank")).toHaveText("3");
+  await expect(page.getByTestId("prospects-by")).toHaveValue("consensus");
+  // the providers whose terms are not checked are not offered; a 1QB board never offers FreeGM
+  const options = page.getByTestId("prospects-by").locator("option");
+  await expect(options).toHaveText([
+    "ISAF Consensus",
+    "Draft Sharks",
+    "Ultimate Big Board — NFL Draft",
+    "Our board",
+    "Production (seed)",
+  ]);
+  // 1QB: another order, never a Superflex rank in its place
+  await page.getByTestId("prospects-format-1qb").click();
+  await expect(rows.nth(2)).toContainText("Jadan Baugh");
+  await expect(
+    page
+      .locator('[data-testid="pr-row"]', { hasText: "Drew Mestemaker" })
+      .getByTestId("pr-rank"),
+  ).toHaveText("14");
+  await expect(
+    page.locator('[data-testid="pr-row"]', { hasText: "John Mateer" }),
+  ).toHaveCount(0); // unranked in 1QB
+  await page.getByTestId("prospects-show-all").click();
+  await page.getByTestId("prospects-more").click(); // the first 60 of everyone, then all of them
+  await expect(
+    page
+      .locator('[data-testid="pr-row"]', { hasText: "John Mateer" })
+      .first()
+      .getByTestId("pr-rank"),
+  ).toHaveText("—");
+  // one provider re-orders the whole class, not the consensus top 50
+  await page.getByTestId("prospects-show-50").click();
+  await page.getByTestId("prospects-by").selectOption("draftsharks");
+  await expect(rows.first().getByTestId("pr-rank")).toHaveText("1");
+  await expect(
+    page.locator('[data-testid="pr-row"]', { hasText: "Carlos Hernandez" }),
+  ).toHaveCount(0); // DS 1QB 75: past 50
+  await expect(page.getByTestId("prospects-rank-words")).toContainText(
+    "Draft Sharks rank in 1QB",
+  );
+  // the comparison: the checked provider and the NFL rank as columns, sortable, missing last
+  await page.getByTestId("prospects-view-compare").click();
+  const table = page.getByTestId("prospects-compare");
+  await expect(table.locator("th")).toHaveText([
+    "Prospect",
+    "Pos",
+    "College",
+    "ISAF ↑",
+    "Draft Sharks",
+    "NFL Draft",
+    "Sources",
+  ]);
+  await page.getByTestId("compare-sort-nfl").click();
+  await expect(page.getByTestId("compare-row").first()).toContainText(
+    "Jeremiah Smith",
+  );
+  await page.getByTestId("compare-sort-nfl").click(); // descending: the worst NFL rank first, the missing still last
+  await expect(
+    page.getByTestId("compare-row").last().locator("td").nth(5),
+  ).toHaveText("—");
+  // the sources and the method, with the snapshot date
+  await expect(page.getByTestId("prospects-sources")).toContainText(
+    "ISAF Consensus aggregates publicly available dynasty rookie rankings",
+  );
+  await expect(page.getByTestId("prospects-source-list")).toContainText(
+    "FreeGM — not in 1QB",
+  );
+  await expect(page.getByTestId("prospects-source-list")).toContainText(
+    "The Big Board — in the 1QB consensus; its own ranks are not shown until we have checked its terms",
+  );
+  await expect(page.getByTestId("prospects-snapshot")).toContainText(
+    "Collected 17 Dec 2026",
+  );
+  await shot(page, "prospects-compare", info.project.name);
+  // a player's sheet: both consensus ranks, the NFL rank, the coverage, the checked provider's own ranks
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&format=superflex`);
+  await rows.nth(2).click();
+  const ranks = page.getByTestId("pr-sheet-ranks");
+  await expect(ranks).toContainText("ISAF Superflex3");
+  await expect(ranks).toContainText("ISAF 1QB14");
+  await expect(ranks).toContainText(
+    "Ranked by 4 of 4 Superflex and 3 of 3 1QB sources",
+  );
+  await expect(page.getByTestId("pr-sheet-sources")).toContainText(
+    "Draft Sharks: 1QB 15 · SF 3",
+  );
+  await page.keyboard.press("Escape");
+  // a ranked player with no board row is still there, and opens
+  await page.goto(
+    `/prospects?league=${TEST_LEAGUE}&team=3&format=superflex&show=ranked`,
+  );
+  await page
+    .locator('[data-testid="pr-row"]', { hasText: "Brendan Sorsby" })
+    .click();
+  await expect(page.getByTestId("pr-sheet-offboard")).toBeVisible();
+  await expect(page.getByTestId("pr-sheet-stats")).toHaveCount(0);
+  await expect(page.getByTestId("pr-sheet-ranks")).toContainText(
+    "ISAF Superflex55",
   );
 });
 
