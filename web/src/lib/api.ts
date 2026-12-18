@@ -4786,3 +4786,111 @@ export interface Recap {
 export const recapPath = (league: string, team: number | null) =>
   `/api/recap?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
 // ---- end DY-2
+
+// ---- DY-8b round 3 · Film Room groups (web: the Film Room worker; docs/FILM_ROOM.md § "Round 3 contract").
+// GET /api/film/groups: filters → eligibility → grouping → count → page; one row per player-game (or season reel,
+// multi-game cut, unresolved upload). Additive: /api/film stays usable. Facet lists are read leniently (a plain value or
+// {key, label}) so a facet that gains a label needs no change here.
+export type FilmPlayback = "confirmed" | "untested" | "restricted" | "unavailable";
+export type FilmRoomItem = FilmItem & {
+  source_priority?: number | null; // lower leads (Curtain Call Replays = 10)
+  playback?: FilmPlayback | null;
+  angle?: "all22" | "broadcast" | "endzone" | null;
+  tags?: string[] | null; // e.g. ["qb_concepts"]
+  group_key?: string | null;
+};
+export type FilmGroupKind = "game" | "season" | "multi_game" | "video";
+export interface FilmGroup {
+  key: string; // n:{gsis}:{season}:{phase}:{game_id} · c:{class}:{athlete}:{season}:{game_id} · s:… · v:…
+  kind: FilmGroupKind;
+  player: FilmPlayerRef;
+  season: number | null;
+  phase: "regular" | "post" | "pre" | null;
+  week: number | null;
+  game_id: string | null;
+  game_date: string | null;
+  team: string | null; // team (NFL) or school (college) at game time
+  opponent: string | null;
+  stat_line: string | null;
+  videos: number; // distinct uploads in the group
+  lead: FilmRoomItem;
+  sources: FilmRoomItem[]; // ≤ 12: priority, playable first, coverage match, newest, video_id
+}
+export type FilmFacetOption = string | number | { key: string | number; label?: string | null; n?: number | null };
+export interface FilmGroupFacets {
+  seasons: number[];
+  weeks: number[];
+  positions: string[];
+  channels: { channel_id: string; channel: string }[];
+  opponents?: FilmFacetOption[];
+  schools?: FilmFacetOption[];
+  class_years?: FilmFacetOption[];
+  coverages?: FilmFacetOption[];
+  players?: FilmPlayerRef[]; // optional: the selector falls back to search / the board when absent
+}
+export type FilmScope = "all" | "my_team" | "watchlist" | "free_agents" | "opponent";
+export interface FilmGroups {
+  available: boolean;
+  level: FilmLevel;
+  groups: FilmGroup[];
+  total_groups: number;
+  total_videos: number;
+  page: number;
+  per_page: number;
+  facets: FilmGroupFacets;
+  latest: { season: number; week: number } | null;
+  week_was_auto: boolean;
+  filters?: Record<string, unknown>;
+  empty_hint?: { kind?: string; words?: string | null; week?: string | number | null } | string | null;
+  scope_week?: number | null; // the week "My opponent" is read for
+  words?: string | null;
+}
+export interface FilmGroupsQuery {
+  level: FilmLevel;
+  season?: number | null;
+  week?: number | null;
+  auto_week?: boolean;
+  position?: string | null;
+  player?: string | null; // gsis id, or CLASS:ATHLETE
+  q?: string | null;
+  type?: FilmType | null;
+  channel?: string | null;
+  opponent?: string | null;
+  school?: string | null;
+  class_year?: number | null;
+  phase?: string | null;
+  coverage?: string | null;
+  scope?: FilmScope | null;
+  league?: string | null;
+  team?: number | null;
+  page?: number;
+  per_page?: number;
+}
+export function filmGroupsPath(f: FilmGroupsQuery): string {
+  const qs = new URLSearchParams({ level: f.level });
+  const put = (k: string, v: string | number | null | undefined) => {
+    if (v !== null && v !== undefined && v !== "") qs.set(k, String(v));
+  };
+  put("season", f.season);
+  put("week", f.week);
+  if (f.auto_week && f.week != null) put("auto_week", 1);
+  put("position", f.position);
+  put("player", f.player);
+  put("q", f.q?.trim());
+  put("type", f.type);
+  put("channel", f.channel);
+  put("opponent", f.opponent);
+  put("school", f.school);
+  put("class_year", f.class_year);
+  put("phase", f.phase);
+  put("coverage", f.coverage);
+  if (f.scope && f.scope !== "all") {
+    put("scope", f.scope);
+    put("league", f.league);
+    put("team", f.team);
+  }
+  if (f.page && f.page > 1) put("page", f.page);
+  put("per_page", f.per_page);
+  return `/api/film/groups?${qs.toString()}`;
+}
+// ---- end DY-8b round 3 · Film Room groups

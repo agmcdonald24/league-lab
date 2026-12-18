@@ -76,6 +76,147 @@ function filmList(q: URLSearchParams): string | null {
 }
 // ---- end DY-8b
 
+// ---- DY-8b round 3 · Film Room groups (the Film Room worker): GET /api/film/groups on fixtures — the level's raw catalog
+// (web/fixtures/film/film_<level>.json) filtered, then grouped (docs/FILM_ROOM.md § "Round 3 contract" keys), then
+// counted, then paged: never the first page of raw uploads collapsed. Scopes answer from fixed fixture memberships.
+interface RawFilm {
+  video_id: string;
+  level: string;
+  section: string;
+  title: string | null;
+  channel: string | null;
+  channel_id: string;
+  published: string | null;
+  season: number | null;
+  phase: string | null;
+  week: number | null;
+  game_id: string | null;
+  game_date: string | null;
+  opponent: string | null;
+  team: string | null;
+  scope: string | null;
+  coverage: string | null;
+  embed: boolean;
+  source_priority?: number;
+  playback?: string;
+  player: { gsis_id: string | null; class_year: number | null; athlete_id: string | null; name: string; position: string; team: string | null; school: string | null };
+}
+const SCOPE_MEMBERS: Record<string, string[]> = {
+  my_team: ["00-0034857", "00-0037248"], // Allen, Cook
+  watchlist: ["00-0037834"],
+  opponent: ["00-0037834"], // Purdy
+  free_agents: ["00-0099001", "00-0099002"],
+};
+const STAT_LINES: Record<string, string> = {
+  "n:00-0037834:2026:regular:2026_15_SF_LAC": "24 of 33 · 281 pass yds · 2 TD · 1 INT (fixture)",
+  "n:00-0037248:2026:regular:2026_12_BUF_PIT": "19 carries · 104 rush yds · 3 catches (fixture)",
+};
+const filmKey = (p: RawFilm["player"]) => p.gsis_id ?? `${p.class_year}:${p.athlete_id}`;
+function groupKey(f: RawFilm): { key: string; kind: string } {
+  const who = filmKey(f.player);
+  if (f.scope === "game" && f.game_id)
+    return f.level === "nfl"
+      ? { key: `n:${who}:${f.season}:${f.phase}:${f.game_id}`, kind: "game" }
+      : { key: `c:${f.player.class_year}:${f.player.athlete_id}:${f.season}:${f.game_id}`, kind: "game" };
+  if (f.scope === "season" || f.scope === "multi_game") return { key: `s:${who}:${f.level}:${f.season}:${f.scope}`, kind: f.scope };
+  return { key: `v:${who}:${f.video_id}`, kind: "video" };
+}
+function filmGroups(q: URLSearchParams): string | null {
+  const level = q.get("level") === "college" ? "college" : "nfl";
+  const raw = file(`film/film_${level}.json`);
+  if (raw === null) return null;
+  const d = JSON.parse(raw) as { items: RawFilm[]; facets: Record<string, unknown>; latest: unknown };
+  const num = (k: string) => (q.get(k) ? Number(q.get(k)) : null);
+  const str = (k: string) => q.get(k) || null;
+  const text = (str("q") ?? "").trim().toLowerCase();
+  const player = str("player");
+  const scope = str("scope") ?? "all";
+  // an automatic week widens to the season when a player or a text search is asked
+  const widened = q.get("auto_week") === "1" && (!!player || !!text);
+  const season = num("season");
+  const week = widened ? null : num("week");
+  const members = scope !== "all" ? (SCOPE_MEMBERS[scope] ?? []) : null;
+  const items = d.items.filter(
+    (f) =>
+      (season === null || f.season === season) &&
+      (week === null || f.week === week) &&
+      (!str("position") || f.player.position === str("position")) &&
+      (!str("type") || f.section === str("type")) &&
+      (!str("channel") || f.channel_id === str("channel")) &&
+      (!player || filmKey(f.player) === player) &&
+      (!str("opponent") || f.opponent === str("opponent")) &&
+      (!str("school") || f.team === str("school")) &&
+      (num("class_year") === null || f.player.class_year === num("class_year")) &&
+      (!str("phase") || f.phase === str("phase")) &&
+      (!str("coverage") || f.coverage === str("coverage")) &&
+      (!members || members.includes(f.player.gsis_id ?? "")) &&
+      (!text || [f.title, f.channel, f.opponent, f.player.name].some((t) => (t ?? "").toLowerCase().includes(text))),
+  );
+  const byKey = new Map<string, { kind: string; items: RawFilm[] }>();
+  for (const f of items) {
+    const { key, kind } = groupKey(f);
+    if (!byKey.has(key)) byKey.set(key, { kind, items: [] });
+    if (!byKey.get(key)!.items.some((x) => x.video_id === f.video_id)) byKey.get(key)!.items.push(f);
+  }
+  const playable = (f: RawFilm) => f.embed && f.playback !== "restricted" && f.playback !== "unavailable";
+  const groups = [...byKey.entries()].map(([key, g]) => {
+    const sources = [...g.items].sort(
+      (a, b) =>
+        (a.source_priority ?? 50) - (b.source_priority ?? 50) ||
+        Number(playable(b)) - Number(playable(a)) ||
+        (b.published ?? "").localeCompare(a.published ?? "") ||
+        a.video_id.localeCompare(b.video_id),
+    );
+    const f = sources[0];
+    return {
+      key,
+      kind: g.kind,
+      player: f.player,
+      season: f.season,
+      phase: f.phase,
+      week: f.week,
+      game_id: f.game_id,
+      game_date: f.game_date,
+      team: f.team,
+      opponent: f.opponent,
+      stat_line: STAT_LINES[key] ?? null,
+      videos: sources.length,
+      lead: { ...f, group_key: key },
+      sources: sources.slice(0, 12).map((x) => ({ ...x, group_key: key })),
+    };
+  });
+  groups.sort(
+    (a, b) =>
+      (b.season ?? 0) - (a.season ?? 0) ||
+      (b.week ?? -1) - (a.week ?? -1) ||
+      a.player.name.localeCompare(b.player.name) ||
+      a.key.localeCompare(b.key),
+  );
+  const page = num("page") ?? 1;
+  const per = Math.min(num("per_page") ?? 20, 50);
+  const name = player ? d.items.find((f) => filmKey(f.player) === player)?.player.name : null;
+  const empty_hint =
+    !groups.length && player && week !== null && name ? { kind: "all_weeks", words: `No film of ${name} in Week ${week}.`, week: "all" } : null;
+  const inSeason = d.items.filter((f) => season === null || f.season === season);
+  return JSON.stringify({
+    available: true,
+    level,
+    groups: groups.slice((page - 1) * per, page * per),
+    total_groups: groups.length,
+    total_videos: new Set(items.map((f) => f.video_id)).size,
+    page,
+    per_page: per,
+    facets: { ...d.facets, weeks: [...new Set(inSeason.map((f) => f.week).filter((w) => w !== null))].sort((a, b) => a! - b!) },
+    latest: d.latest,
+    week_was_auto: q.get("auto_week") === "1" && !widened,
+    filters: Object.fromEntries(q.entries()),
+    empty_hint,
+    scope_week: scope !== "all" ? 15 : null,
+    words: null,
+  });
+}
+// ---- end DY-8b round 3 · Film Room groups
+
 const json = (route: Route, status: number, body: string) =>
   route.fulfill({
     status,
@@ -205,6 +346,7 @@ export async function serveFixtures(
     else if (p === "/api/prospects/2027/5220473/film")
       body = file("prospect_film.json"); // ---- DY-8: one prospect's film recorded
     // ---- DY-8b: the Film Room's catalog (filtered here like the API) and a player's own film (web/fixtures/film)
+    else if (p === "/api/film/groups") body = filmGroups(q); // ---- DY-8b round 3 · Film Room groups
     else if (p === "/api/film") body = filmList(q);
     else if ((m = p.match(/^\/api\/player\/([^/]+)\/film$/))) {
       const raw = file(`film/player_${decodeURIComponent(m[1])}.json`);
