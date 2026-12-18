@@ -382,7 +382,7 @@ PAGES: dict[str, tuple[str, str]] = {
     "/dfs": (f"Daily fantasy values · {APP_NAME}",
              "This week's projections in DraftKings and FanDuel scoring, with the context the projection does not hold."),
 }
-SITEMAP_PATHS = ("/home", "/blog", "/players", "/matchups", "/trade-calc", "/dfs")
+SITEMAP_PATHS = ("/blog", "/players", "/matchups", "/trade-calc", "/dfs")   # SEO-1: "/home" canonicalises to "/"
 
 
 def preview(path: str) -> dict[str, Any] | None:
@@ -391,7 +391,8 @@ def preview(path: str) -> dict[str, Any] | None:
     p = "/" + path.strip("/") if path.strip("/") else "/"
     if p in PAGES:
         title, desc = PAGES[p]
-        return {"title": title, "description": desc, "url": ORIGIN + ("/" if p == "/" else p), "image": DEFAULT_IMAGE,
+        # SEO-1: "/home" is the same page as "/" for search engines (its canonical is "/"; only "/" is in the sitemap)
+        return {"title": title, "description": desc, "url": ORIGIN + ("/" if p in ("/", "/home") else p), "image": DEFAULT_IMAGE,
                 "type": "website", "status": 200}
     m = re.fullmatch(r"/blog/([^/]+)", p)
     if m and m.group(1) == "new":                    # ---- IO-3: the editor's address is the web app's, never a post
@@ -470,6 +471,20 @@ def sitemap() -> str:
     from . import player_share
     urls += [(f"{ORIGIN}/player/{g}", None) for g in player_share.top()]
     # ---- end IP-5
+    # ---- SEO-1: every published public page (public.registry: indexable, in the sitemap), with the date its content
+    # last changed — the nightly's publication record first (public.publish), else the data's own date; never "now"
+    try:
+        from .public import config as pc
+        from .public import publish as pub
+        from .public import registry as reg
+        if pc.indexing_on():
+            known_dates = pub.lastmods()
+            urls += [(pc.url(e.path), known_dates.get(e.path) or e.updated) for e in reg.entries() if e.indexable]
+    except Exception:  # noqa: BLE001 - the sitemap stands without them
+        pass
+    seen: set[str] = set()
+    urls = [(u, d) for u, d in urls if not (u in seen or seen.add(u))]
+    # ---- end SEO-1
     body = "".join(f"<url><loc>{html.escape(u)}</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>" for u, d in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
             + body + "</urlset>\n")

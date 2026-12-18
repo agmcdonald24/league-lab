@@ -17,6 +17,13 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   `LEAGUE_LAB_YOUTUBE_API_KEY` and `film.source` / `film.target` rows exist (HOSTING § "The film library"). The NFL
   cards are DY-8b. Traps: a title match is only a proposal (rule 3 holds); `test_dy8_film.py`'s Postgres test needs
   `LEAGUE_LAB_FILM_TEST_DSN` pointing at a scratch database it may drop schemas in.
+* **SEO-1, search discoverability (2026-12-18)**: public pages are server-rendered into the shell (dynasty and
+  rookie rankings, the ISAF consensus 1QB/superflex rookie rankings (DY-9) for the next class, prospects with historical comparisons, NFL player profiles and leaderboards, research), with robots.txt per host, a sitemap
+  with content dates, JSON-LD, real 404s, and the nightly's publication record + IndexNow. Read `docs/SEO.md`; the
+  owner's steps are in `docs/OWNER_SETUP.md`. Traps:
+  * a new SPA path goes in `api/league_lab_api/public/spa.py` too, or it answers 404 (a test compares the two);
+  * a new public page is a family module in `public/` (`resolve` + `entries`), writing HTML only through `markup`;
+  * the e2e run rewrites `docs/handbacks/` (restore before committing).
 * **The ISAF redesign's sixth slice is in** (2026-12-17): league setup (the head, the step pills, the platform
   cards, Try again on a platform failure, the scoring-estimate line before the team choice) and the phone's
   one-control league + team picker — `docs/STATUS.md` § "sixth slice", `docs/DESIGN.md`. Still open from the brief:

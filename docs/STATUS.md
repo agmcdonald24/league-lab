@@ -24257,3 +24257,134 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   home's "Who should you start this week?" and top projections (p. 9), research / setup / support / editorial, the
   one-control league + team picker under 768 px, the Waivers sort control (there is no sort in the answer to drive it)
   and the "Compare other drops" link (no screen lists the alternative drops yet).
+
+## SEO-1 — search discoverability and automated publishing (2026-12-18; lead + six agents, cloud sandbox)
+
+Task SEO-1. Plan sections touched: none of MVP1's contracts; a new public layer (`docs/SEO.md`). Branch
+`claude/amazing-heisenberg-u2i9kw`; commits `07e0f77` (core) → `f573d63` (families) → `5f97306` (publication) →
+`acb7b30` (gate, smoke, docs) → `b01d544` (web) → the `/home` canonical and this entry. The owner's steps:
+`docs/OWNER_SETUP.md`.
+
+**The audit, production before the change.** Raw HTML (Googlebot user agent) on every page:
+* 0 `<h1>`, 0 tables, 0 player names.
+* **Every screen without a preview carried `canonical = https://isuckatfantasy.io/`** (`/rookies`, `/prospects`,
+  `/dynasty`, `/player/<id>`, `/trends` …).
+* Unknown paths answered 200.
+* The sitemap had 11 URLs.
+* robots.txt allowed every crawler, training crawlers included.
+* No structured data.
+* Cloudflare answered 200 to every crawler user agent tried.
+* Detail in docs/SEO.md § 1.
+
+**What is built.**
+* **`api/league_lab_api/public/`:** the page model, escaped markup, the registry, and the shell renderer, which puts
+  the page into `#app` and its head between the `ll:seo` markers.
+* **Four families:**
+  * dynasty: 1QB and Superflex rankings with distinct canonicals, draft picks, the rookie class by consensus, 1QB value
+    and Superflex value;
+  * prospects: the board, plus published profiles, gated by eligibility;
+  * NFL: `/player/<gsis>` profiles, `/nfl` hub, season × position leaderboards;
+  * research: hit rates by draft capital, and college production vs draft capital.
+* **Routes:**
+  * host-aware robots.txt (training crawlers disallowed; any host but the real one `Disallow: /`);
+  * the sitemap with content dates, llms.txt, the IndexNow key file;
+  * `/data/*.csv` (ISAF's own data only), `/api/public/page`, `/api/public/status` (with crawler counts);
+  * real 404s; own canonicals on the app's other screens; `/home` → `/`.
+* **Publication:** the nightly records content hashes in schema `publish` on Neon and sends added, changed and retired
+  URLs to IndexNow. It is non-fatal, guarded against mass retirement, and preflighted against the live key file.
+  `scripts/seo_check.py` checks the site.
+* **Web:** the app clears the server's page and opens the canonical paths on its own screens; a public screen frames
+  research and NFL pages.
+
+**Evidence.**
+* **Release gate** (`scripts/gate.sh`, no database): root 783 ran / 0 skipped / 0 failed; api 168 ran / 0 skipped / 0
+  failed, 128 of them new (`test_seo_*`); ruff ok; web lint + type check ok (0 errors, 0 warnings); build ok.
+* **`scripts/seo_check.py --local --strict`** (no database, so no prospect or NFL pages):
+  * 19 sitemap URLs, 19 clean, 0 hard failures, 264 internal links, 0 broken;
+  * the warnings are the existing pages with empty bodies (home, blog, tools).
+* **The rendered pages, read in full** (live DynastyProcess data from GitHub): `/dynasty/rankings/superflex` lists 606
+  players with the top 150 in HTML (69 KB); `/dynasty/rookie-rankings/2026` has 146 rookies;
+  `/dynasty/rookie-rankings/2027` returns 404 (no source carries 2027 yet).
+* **Agents' runs:**
+  * e2e `seo1` 10 passed;
+  * the full fixtures e2e 714 passed / 0 failed / 64 skipped (before the last App change; the affected specs were
+    re-run, all green);
+  * a real-API Playwright check with JavaScript off and on, at phone and desktop sizes, with no horizontal overflow;
+  * the publication pipeline end to end on a throwaway Postgres 16: run 1 added 10, run 2 left 10 unchanged; the app
+    role is refused writes.
+* **Production check:** `seo_check --sample 10 --strict` (before deploy) failed on the soft 404 and the missing key
+  file, both fixed on the branch.
+
+**Not verified here.**
+* Nothing ran against Neon: the prospect and NFL families were tested on fixtures, so their live page counts are
+  unknown until the first nightly.
+* Search Console, Bing and Cloudflare need the owner.
+* `www.isuckatfantasy.io` is not reachable from this sandbox.
+
+**Data partitions touched:** none. Schema `publish` is created by the next nightly.
+
+**Unresolved.**
+* No third-party 2027 rookie ranking exists until FantasyPros flips its rookie page (late January to early February).
+  The 2027 1QB/superflex pages come from the ISAF Consensus (DY-9; below).
+* FantasyPros's terms are unread (DYNASTY_TERMS); the dynasty pages carry a kill switch.
+* The licence for ISAF's CSV aggregates is not chosen.
+* Blog posts and the rankings and tools pages are still head-only (no body before JavaScript). The home page now has a
+  section-link body (addendum below).
+
+**Next:**
+* SEO-2 (low priority; the owner has no plans to write more posts): server-render the blog posts.
+* Owner setup steps 1–7.
+* After the first nightly, read `publish.runs` and the step summary.
+
+### SEO-1 addendum — ISAF's own 1QB/superflex rookie rankings and prospect comparisons (2026-12-18)
+
+Owner: "assume that data is going to be in there for the 2027 1QB and Superflex rankings."
+
+**Files changed:**
+* `scripts/hosted_prospects.sql`: hand columns `rank_1qb`, `rank_sf` (nullable int ≥ 1, additive, idempotent).
+* `api/league_lab_api/prospects.py`: reads them, with a fallback for a board without them.
+* `public/dynasty_pages.py`: `/dynasty/rookie-rankings/<class>/{1qb,superflex}` and the class overview from them; the
+  hub links them.
+* `public/prospect_pages.py`: the ranks on the board and profiles; historical statistical comparisons on published
+  profiles.
+* `scripts/build_research_data.py` → `public/research_data/prospect_comps.json`.
+* `web/src/lib/router.svelte.ts`: class paths open the public screen.
+* Tests: `test_dy7`, `test_seo_dynasty`, `test_seo_prospects`, e2e `seo1`.
+* Docs: `SEO.md` §§ 3 and 6; `OWNER_SETUP.md` § 8.
+
+**Contract.** A format page exists once at least 10 prospects of the newest board class carry that rank. Below that
+there is no page, no link and no sitemap entry. The pages are ISAF's own data, so `LEAGUE_LAB_PUBLIC_THIRD_PARTY` does
+not hide them. For a class that is also FantasyPros's, ours replace the DynastyProcess value pages at the same path.
+
+**Comparisons.**
+* Pool: the drafted QB/RB/WR/TE of 2015–2023 (QB 59, RB 117, WR 164, TE 74).
+* Method: z-scored per-game lines from one college season, Euclidean distance.
+* Labelled "statistical neighbours, not projections", with a link to RM-1 (draft capital beats production).
+* Receiving TDs are excluded (the play file undercounts them).
+
+**Validation.**
+* `scripts/gate.sh` passed: root 783 / 0 failed; api 186 / 0 failed; ruff; web lint; build.
+* e2e `seo1`: 10 passed.
+* `build_research_data.py --check`: up to date.
+* `hosted_prospects.sql` on a throwaway Postgres 16: applied over the base schema, then run twice, clean; the
+  constraints are present.
+* `tests/test_in1.py::test_the_shell_previews_each_public_path` still fails without a database (503 for an unknown blog
+  post). The base commit has the same failure; it is one of its 14 database-dependent failures.
+
+**Not verified here.** No ranks exist yet, so the live 2027 pages have not been seen with real data.
+
+**Home page body and breadcrumb canonical (same day).**
+* `/` keeps IN-1's head; `#app` now holds a fixed body (`public/home.py`): one h1 and links to every public section.
+  With JavaScript off: 1 h1 and 23 links. With JavaScript on the app clears it, as on every server-rendered page. A
+  `?league=` link gets no body.
+* BreadcrumbList JSON-LD names `/` for the visible "Home" crumb, which links to `/home`, the canonical's alias. The
+  visible links stay `/home`, because `/` opens a remembered league's week.
+* Gate passed again: api 188 / 0 failed.
+
+**Merged with DY-8/DY-9 (same day): the format rankings use the ISAF Consensus.** DY-9 landed with
+`prospects.consensus_rankings`, which holds 1QB and superflex ranks for 2027. The hand columns `rank_1qb` / `rank_sf` from the first
+addendum were never deployed and are removed (the `hosted_prospects.sql` change is reverted). `prospect_pages._board`
+copies each row's consensus `rk` into `rank_1qb` / `rank_sf`, and `dynasty_pages` reads `rk`. The consensus is built
+from outside rankings whose terms are unchecked, so it follows `LEAGUE_LAB_PUBLIC_THIRD_PARTY` like DynastyProcess. With
+the switch off, the prospect pages drop it and the dynasty format pages are noindex. Every page that shows it names the
+providers and carries DY-9's disclosure.
