@@ -155,6 +155,43 @@ def _sql_facets(level: str) -> str:
             f"from {L['from']} group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10")
 
 
+def _sql_players(level: str) -> str:
+    """One row per (season, player) at this level: the facet's player picker (id, name, position, team or school —
+    his latest team that season)."""
+    L = LEVEL[level]
+    pid = "f.gsis_id" if level == "nfl" else "f.class_year::text || ':' || f.athlete_id"
+    when = "f.game_date desc nulls last, f.week desc nulls last" if level == "nfl" else "f.week desc nulls last"
+    return (f"select distinct on (f.season, {pid}) f.season, {pid} as id, {L['name']} as name, "
+            f"{L['position']} as position, {L['team']} as team_or_school from {L['from']} "
+            f"where {pid} is not null order by f.season, {pid}, {when}, f.published_at desc nulls last")
+
+
+_players_cache = memo.region("film_players", ttl=TTL_S, max_entries=4)
+
+
+def players_facet(level: str, season: int | None) -> list[dict]:
+    """[{id, name, position, team_or_school}] of ``season`` (the season filter, else the latest), by name; [] when it
+    cannot be read (the rest of the answer does not depend on it)."""
+    rows = _players_cache.get(level)
+    if rows is None:
+        try:
+            rows = _query(_sql_players(level), ()).to_dict("records")
+        except (psycopg.Error, db.DataNotReady) as exc:
+            log.info("film: no player facet (%s)", type(exc).__name__)
+            return []
+        _players_cache.put(level, rows)
+    by: dict[str, tuple[int, dict]] = {}          # one per player (no season: his newest season's row)
+    for r in rows:
+        sea = FI.i(r["season"])
+        if season is not None and sea != season:
+            continue
+        pid = FI.s(r["id"])
+        if pid and (pid not in by or (sea or 0) > by[pid][0]):
+            by[pid] = (sea or 0, {"id": pid, "name": FI.s(r["name"]), "position": FI.s(r["position"]),
+                                  "team_or_school": FI.s(r["team_or_school"])})
+    return sorted((x for _s, x in by.values()), key=lambda x: ((x["name"] or "").lower(), x["id"]))
+
+
 def player_sql() -> str:
     return f"select {cols('nfl')} from {NFL_FROM} where f.gsis_id = %s order by {NFL_ORDER}"
 
@@ -376,7 +413,7 @@ def _facets(rows: list[dict], season: int | None) -> tuple[dict, dict | None]:
 
 
 EMPTY_FACETS = {"seasons": [], "weeks": [], "positions": [], "channels": [], "opponents": [], "schools": [],
-                "class_years": [], "coverages": []}
+                "class_years": [], "coverages": [], "players": []}
 
 
 def _unavailable(level: str, page: int, per_page: int) -> dict:
@@ -403,7 +440,10 @@ def all_weeks_hint(level: str, flt: dict, auto: bool, count_fn) -> dict | None:
         n = count_fn({k: v for k, v in flt.items() if k != "week"})
     except (psycopg.Error, db.DataNotReady):
         return None
-    return {"all_weeks": True} if n else None
+    if not n:
+        return None
+    return {"all_weeks": True,
+            "words": f"No film of this player in week {flt['week']}. Show all weeks to see his other games."}
 
 
 def _count(level: str, flt: dict) -> int:
@@ -428,6 +468,7 @@ def list_build(level: str, page: int, per_page: int, auto: bool = False, **flt) 
         log.info("film: %s list not available (%s)", level, type(exc).__name__)
         return _unavailable(level, page, per_page)
     facets, latest = _facets(frows, norm.get("season"))
+    facets["players"] = players_facet(level, norm.get("season", latest["season"] if latest else None))
     items = _items(rows, level)
     hint = all_weeks_hint(level, flt, auto, lambda f: _count(level, f)) if total == 0 else None
     words = None if items else (EMPTY_WORDS if not frows else NO_MATCH_WORDS)
@@ -542,6 +583,7 @@ def clear() -> None:
     film_groups.clear()
     film_line.clear()
     _cols_cache.clear()
+    _players_cache.clear()
     _list_cache.clear()
     _facet_cache.clear()
     _player_cache.clear()
