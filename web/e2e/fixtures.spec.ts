@@ -870,89 +870,96 @@ test("Rookies: the class and its stage first, the consensus order, who has each 
     await expect(page.getByTestId("rookies-list")).toContainText("Spread");
 });
 
-test("Prospects: our board for the next class — our ranks first, the seed below, the filters, the method", async ({
+// ---- DY-10 (Iteration 39): the Rookie Big Board. Without outside rankings (web/fixtures/prospects.json) the screen opens
+// on the Prospect Explorer — production sorted and filtered, never called a rank — and the ISAF Scouting Board holds the
+// editor's ranks; a prospect opens on his own page (the public canonical path), with his film.
+test("Prospects: no outside rankings — the Explorer (sort, search, filters, pages), the Scouting Board", async ({
   page,
-  isMobile,
 }, info) => {
-  // ---- DY-7 (Iteration 39): the prospect board (no league is read), from web/fixtures/prospects.json
   await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("prospects-head")).toContainText(
-    "The 2027 class: our board",
+  await expect(page.getByTestId("prospects-title")).toHaveText(
+    "2027 Rookie Big Board",
   );
-  await expect(page.getByTestId("prospects-answer")).toContainText(
-    "5 of 79 prospects ranked by us (last change 16 Dec 2026); the rest sit below them in seed order.",
-  );
-  await expect(page.getByTestId("prospects-answer")).toContainText(
-    "The seed is the 2026 college season's production, from cfbfastR-data on 16 Dec 2026, not a talent grade.",
-  );
-  await expect(
-    page.getByTestId("tile-class").getByTestId("stat-value"),
-  ).toHaveText("2027");
-  await expect(
-    page.getByTestId("tile-board").getByTestId("stat-value"),
-  ).toHaveText("79");
-  await expect(
-    page.getByTestId("tile-ranked").getByTestId("stat-value"),
-  ).toHaveText("5");
-  await expect(page.getByTestId("pr-row")).toHaveCount(60); // the first 60, then "Show all"
+  const mode = page.getByTestId("prospects-mode");
+  await expect(mode).not.toContainText("Big Board"); // no consensus for this class: no empty board offered
+  await expect(mode).toContainText("Prospect Explorer");
+  await expect(mode).toContainText("ISAF Scouting Board");
   const rows = page.getByTestId("pr-row");
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByTestId("prospects-count")).toHaveText(
+    "Showing 50 of 79 prospects",
+  );
+  await page.getByTestId("prospects-more").click();
+  await expect(rows).toHaveCount(79);
+  await expect(page.getByTestId("prospects-count")).toHaveText(
+    "Showing 79 of 79 prospects",
+  );
+  // a position brings its own columns; a column sorts the whole class, most first
+  await page.getByTestId("prospects-pos-QB").click();
+  await expect(page).toHaveURL(/position=QB/);
+  await expect(
+    page.getByTestId("prospects-explorer").locator("thead"),
+  ).toContainText("Cmp%");
+  await expect(
+    page.getByTestId("prospects-explorer").locator("thead"),
+  ).toContainText("Y/A");
+  await page.getByTestId("xsort-pass_yds").click();
+  await expect(page).toHaveURL(/sort=pass_yds/);
+  await expect(rows.first()).toContainText("Darian Mensah");
+  await expect(rows.nth(1)).toContainText("Caden Veltkamp");
+  await page.getByTestId("xsort-pass_yds").click(); // reversed
+  await expect(page).toHaveURL(/dir=asc/);
+  await expect(rows.first()).not.toContainText("Darian Mensah");
+  // search, then reset everything
+  await page.getByTestId("prospects-search").fill("veltkamp");
+  await expect(page).toHaveURL(/q=veltkamp/);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Caden Veltkamp");
+  await page.getByTestId("prospects-reset").click();
+  await expect(page).not.toHaveURL(/q=|position=|sort=/);
+  await expect(page.getByTestId("prospects-search")).toHaveValue("");
+  // the secondary filters live behind Filters
+  await expect(page.getByTestId("prospects-filters")).toHaveCount(0);
+  await page.getByTestId("prospects-filters-toggle").click();
+  await page.getByTestId("prospects-level-FCS").click();
+  await expect(page).toHaveURL(/level=FCS/);
+  await expect(page.getByTestId("prospects-filters-toggle")).toHaveText(
+    "Filters (1)",
+  );
+  const n = await rows.count();
+  expect(n).toBeGreaterThan(0);
+  expect(n).toBeLessThan(50);
+  await page.getByTestId("prospects-film-only").check();
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByTestId("prospects-empty")).toBeVisible();
+  await page.getByTestId("prospects-reset").click();
+  // the editor's own board: separate, in its own order
+  await mode.getByText("ISAF Scouting Board").click();
+  await expect(page).toHaveURL(/mode=scouting/);
+  await expect(rows).toHaveCount(5);
   await expect(rows.first()).toContainText("Jackson Gutierrez");
-  await expect(rows.first()).toContainText("tier 1");
-  await expect(rows.first()).toContainText("QB1");
-  await expect(rows.first().locator(".text-accent").first()).toHaveText("1"); // our rank, in the accent color
-  await expect(rows.nth(5)).not.toHaveAttribute("data-ranked"); // the sixth row is the seed's first (the hidden row is gone)
-  await expect(page.locator('[data-testid="pr-row"][data-ranked]')).toHaveCount(
-    5,
+  await expect(page.getByTestId("prospects-scouting")).toContainText(
+    "Separate from the ISAF Consensus",
   );
-  await expect(page.getByTestId("prospects-howto")).toContainText(
-    "Seeded from the 2026 college season",
-  );
-  await expect(page.getByTestId("prospects-howto")).toContainText(
-    "touchdown catch to the passer only",
-  );
-  await expect(page.getByTestId("sub-prospects")).toBeVisible();
-  await noSidewaysScroll(page);
-  await shot(page, "prospects", info.project.name);
-  // the filters are on the screen (one answer holds the whole board)
-  await page.getByTestId("prospects-who-ranked").click();
-  await expect(page).toHaveURL(/who=ranked/);
-  await expect(page.getByTestId("pr-row")).toHaveCount(5);
-  await page.getByTestId("prospects-who-all").click();
-  await page.getByTestId("prospects-level-FBS").click();
-  await expect(page).toHaveURL(/level=FBS/);
-  const n = await page.getByTestId("pr-row").count();
-  expect(n).toBeGreaterThan(5);
-  expect(n).toBeLessThan(60);
-  for (let i = 0; i < Math.min(n, 5); i++)
-    await expect(page.getByTestId("pr-row").nth(i)).toContainText("(FBS)");
-  await page.getByTestId("prospects-pos-RB").click();
-  await expect(page).toHaveURL(/position=RB/);
-  await expect(page.getByTestId("pr-row").first()).toContainText("RB1");
-  if (!isMobile)
-    await expect(page.getByTestId("prospects-list")).toContainText("Per game");
+  await shot(page, "prospects-explorer", info.project.name);
 });
 
-test("Prospects: a tap opens the prospect — his numbers, our note, his highlight tape embedded from YouTube when the row has one", async ({
+test("Prospects: a prospect's own page — overview, production, film from the library, Back to the board", async ({
   context,
   page,
 }, info) => {
   // the tape is never fetched in a test: the embed's frame is aborted (youtube-nocookie.com is the CSP's frame-src)
   await context.route(/youtube-nocookie\.com/, (route) => route.abort());
-  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3`);
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&mode=scouting`);
   const rows = page.getByTestId("pr-row");
   await expect(rows.first()).toContainText("Jackson Gutierrez");
-  await expect(rows.first().getByTestId("pr-tape")).toBeVisible(); // the row says it has a tape
-  await expect(page.locator('[data-testid="pr-row"][data-tape]')).toHaveCount(
-    2,
-  );
-  await rows.first().click();
-  const sheet = page.getByTestId("pr-sheet");
-  await expect(sheet).toBeVisible();
-  await expect(page).toHaveURL(/player=5220473/);
-  await expect(page.getByTestId("pr-sheet-name")).toContainText(
+  await rows.first().getByTestId("pr-link").click();
+  await expect(page).toHaveURL(/\/prospects\/2027\/5220473-jackson-gutierrez/);
+  const profile = page.getByTestId("pr-profile");
+  await expect(page.getByTestId("pr-profile-name")).toHaveText(
     "Jackson Gutierrez",
   );
-  await expect(page.getByTestId("pr-sheet-notes")).toContainText(
+  await expect(page.getByTestId("pr-profile-scouting")).toContainText(
     "The one we want",
   );
   await expect(
@@ -961,7 +968,7 @@ test("Prospects: a tap opens the prospect — his numbers, our note, his highlig
     "src",
     "https://www.youtube-nocookie.com/embed/abcdefghijk",
   );
-  // ---- DY-8: the film library — the hand-picked tape leads, then the approved film under Highlights and Game film
+  // ---- DY-8: the hand-picked tape leads, then the approved film under Highlights and Game film
   await expect(
     page.getByTestId("pr-film-highlights").getByTestId("pr-film-item"),
   ).toHaveCount(1);
@@ -1011,42 +1018,45 @@ test("Prospects: a tap opens the prospect — his numbers, our note, his highlig
     "href",
     "https://www.youtube.com/watch?v=linkonly001",
   );
-  await page
-    .getByTestId("pr-film-highlights")
-    .getByTestId("pr-film-item")
-    .click();
-  await expect(page.getByTestId("pr-sheet-stats")).toContainText(
-    "Rushing yards",
-  );
+  // production by kind, with the efficiency the line implies
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText("Rushing");
   await expect(page.getByTestId("pr-sheet-stats")).toContainText("1,776");
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText(
+    "Yards / carry",
+  );
   await expect(
-    sheet.getByRole("link", { name: "His ESPN page" }),
+    profile.getByRole("link", { name: "ESPN player page" }),
   ).toHaveAttribute(
     "href",
     "https://www.espn.com/college-football/player/_/id/5220473",
   );
-  await shot(page, "prospect-sheet", info.project.name);
-  // × closes it and the URL forgets him; a row without film shows no film section at all (DY-8: no "no tape" line)
-  await page.getByTestId("pr-sheet-close").click();
-  await expect(sheet).toBeHidden();
-  await expect(page).not.toHaveURL(/player=/);
-  await rows.nth(2).click();
-  await expect(sheet).toBeVisible();
-  await expect(page.getByTestId("pr-sheet-name")).toBeVisible();
-  await expect(page.getByTestId("pr-film")).toHaveCount(0);
+  await shot(page, "prospect-profile", info.project.name);
+  // Back returns to the board as it was
+  await page.getByTestId("pr-profile-back").click();
+  await expect(page).toHaveURL(/\/prospects\?.*mode=scouting/);
+  await expect(rows).toHaveCount(5);
+  // a prospect without film says so; nothing is embedded
+  await rows.nth(2).getByTestId("pr-link").click();
+  await expect(page.getByTestId("pr-film-none")).toBeVisible();
   await expect(page.getByTestId("pr-sheet-tape")).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
-  // a link straight to a prospect opens him
-  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=5220473`);
-  await expect(page.getByTestId("pr-sheet-name")).toContainText(
+  // a link straight to a prospect opens him (the canonical path, and the older ?player= link)
+  await page.goto(
+    `/prospects/2027/5220473-jackson-gutierrez?league=${TEST_LEAGUE}&team=3`,
+  );
+  await expect(page.getByTestId("pr-profile-name")).toHaveText(
     "Jackson Gutierrez",
   );
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=5220473`);
+  await expect(page.getByTestId("pr-profile-name")).toHaveText(
+    "Jackson Gutierrez",
+  );
+  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&player=999`);
+  await expect(page.getByTestId("pr-missing")).toBeVisible();
 });
 
-// ---- DY-9 (Iteration 39): the outside rookie rankings on the Prospects screen, from web/fixtures/prospects_ranked.json
-// (api/tests/test_dy9.py: the real 2026-12-17 snapshot; Draft Sharks and Ultimate Big Board checked, the rest not)
-test("Prospects: the ISAF consensus first — the format, the ranking, the scope, the comparison, the sources", async ({
+// ---- the Big Board with the outside rankings (web/fixtures/prospects_ranked.json; api/tests/test_dy9.py: the real
+// 2026-12-17 snapshot; Draft Sharks and Ultimate Big Board cleared, the rest not)
+test("Prospects: the Big Board — format, source over the whole class, position keeps the overall rank, compare, methodology", async ({
   page,
 }, info) => {
   const ranked = readFileSync(
@@ -1058,107 +1068,114 @@ test("Prospects: the ISAF consensus first — the format, the ranking, the scope
   );
   await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&format=superflex`);
   const rows = page.getByTestId("pr-row");
-  await expect(rows).toHaveCount(50); // the top 50 by default
+  await expect(rows).toHaveCount(50); // the consensus top 50 by default
+  await expect(page.getByTestId("prospects-count")).toContainText(
+    "the top 50 by ISAF Consensus, Superflex",
+  );
   await expect(rows.first()).toContainText("Jeremiah Smith");
   await expect(rows.nth(2)).toContainText("Drew Mestemaker");
   await expect(rows.nth(2).getByTestId("pr-rank")).toHaveText("3");
-  await expect(page.getByTestId("prospects-by")).toHaveValue("consensus");
-  // the providers whose terms are not checked are not offered; a 1QB board never offers FreeGM
-  const options = page.getByTestId("prospects-by").locator("option");
-  await expect(options).toHaveText([
+  await expect(rows.nth(2).getByTestId("pr-other")).toHaveText("14"); // his 1QB consensus beside it
+  await expect(page.getByTestId("tile-ranked")).toContainText("118");
+  // only cleared providers are offered; a 1QB board never offers FreeGM
+  await expect(
+    page.getByTestId("prospects-source").locator("option"),
+  ).toHaveText([
     "ISAF Consensus",
     "Draft Sharks",
-    "Ultimate Big Board — NFL Draft",
-    "Our board",
-    "Production (seed)",
+    "Ultimate Big Board (NFL Draft)",
   ]);
   // 1QB: another order, never a Superflex rank in its place
   await page.getByTestId("prospects-format-1qb").click();
+  await expect(page).toHaveURL(/format=1qb/);
   await expect(rows.nth(2)).toContainText("Jadan Baugh");
-  await expect(
-    page
-      .locator('[data-testid="pr-row"]', { hasText: "Drew Mestemaker" })
-      .getByTestId("pr-rank"),
-  ).toHaveText("14");
+  await expect(page.getByTestId("tile-ranked")).toContainText("99");
   await expect(
     page.locator('[data-testid="pr-row"]', { hasText: "John Mateer" }),
   ).toHaveCount(0); // unranked in 1QB
-  await page.getByTestId("prospects-show-all").click();
-  await page.getByTestId("prospects-more").click(); // the first 60 of everyone, then all of them
+  await page.getByTestId("prospects-filters-toggle").click();
+  await page.getByTestId("prospects-show-ranked").click();
+  await expect(rows).toHaveCount(99);
+  await expect(
+    page.locator('[data-testid="pr-row"]', { hasText: "John Mateer" }),
+  ).toHaveCount(0); // still: unranked is not last, it is absent
+  await page.getByTestId("prospects-show-50").click();
+  // one provider re-ranks the whole class: its own top 50, not the consensus top 50 re-sorted
+  await page.getByTestId("prospects-source").selectOption("draftsharks");
+  await expect(page).toHaveURL(/source=draftsharks/);
+  await expect(rows).toHaveCount(50);
   await expect(
     page
-      .locator('[data-testid="pr-row"]', { hasText: "John Mateer" })
-      .first()
+      .locator('[data-testid="pr-row"]', { hasText: "Omarion Miller" })
       .getByTestId("pr-rank"),
-  ).toHaveText("—");
-  // one provider re-orders the whole class, not the consensus top 50
-  await page.getByTestId("prospects-show-50").click();
-  await page.getByTestId("prospects-by").selectOption("draftsharks");
-  await expect(rows.first().getByTestId("pr-rank")).toHaveText("1");
+  ).toHaveText("35"); // consensus 55
   await expect(
     page.locator('[data-testid="pr-row"]', { hasText: "Carlos Hernandez" }),
   ).toHaveCount(0); // DS 1QB 75: past 50
-  await expect(page.getByTestId("prospects-rank-words")).toContainText(
-    "Draft Sharks rank in 1QB",
-  );
-  // the comparison: the checked provider and the NFL rank as columns, sortable, missing last
-  await page.getByTestId("prospects-view-compare").click();
-  const table = page.getByTestId("prospects-compare");
-  await expect(table.locator("th")).toHaveText([
+  // a position keeps the published overall rank
+  await page.getByTestId("prospects-pos-RB").click();
+  await expect(rows.first()).toContainText("Jadan Baugh");
+  await expect(rows.first().getByTestId("pr-rank")).toHaveText("3");
+  await page.getByTestId("prospects-pos-ALL").click();
+  // compare: the other cleared columns, each sortable; the NFL board stands apart; one selection state
+  await page.getByTestId("prospects-compare-toggle").check();
+  await expect(page).toHaveURL(/compare=1/);
+  const head = page.getByTestId("prospects-board").locator("thead th");
+  await expect(head).toHaveText([
+    "Rank ↑",
     "Prospect",
     "Pos",
-    "College",
-    "ISAF ↑",
-    "Draft Sharks",
+    "Superflex",
+    "ISAF",
     "NFL Draft",
     "Sources",
+    "Last college season",
+    "Film",
   ]);
-  await page.getByTestId("compare-sort-nfl").click();
-  await expect(page.getByTestId("compare-row").first()).toContainText(
-    "Jeremiah Smith",
+  await page.getByTestId("sort-ultimatebigboard").click();
+  await expect(page).toHaveURL(/source=ultimatebigboard/);
+  await expect(page.getByTestId("prospects-source")).toHaveValue(
+    "ultimatebigboard",
   );
-  await page.getByTestId("compare-sort-nfl").click(); // descending: the worst NFL rank first, the missing still last
-  await expect(
-    page.getByTestId("compare-row").last().locator("td").nth(5),
-  ).toHaveText("—");
-  // the sources and the method, with the snapshot date
+  await expect(page.getByTestId("prospects-count")).toContainText(
+    "not a fantasy ranking",
+  );
+  await expect(rows.first()).toContainText("Jeremiah Smith");
+  await expect(rows.first().getByTestId("pr-rank")).toHaveText("1");
+  await page.getByTestId("sort-ultimatebigboard").click(); // reversed: 50 down to 1, the unranked never shown as last
+  await expect(page).toHaveURL(/dir=desc/);
+  await expect(rows.last().getByTestId("pr-rank")).toHaveText("1");
+  await page.getByTestId("prospects-reset").click();
+  await expect(page).not.toHaveURL(/source=|dir=/);
+  await expect(page.getByTestId("prospects-source")).toHaveValue("consensus");
+  // the methodology: below the board, closed until asked
+  await page.getByTestId("prospects-method").locator("summary").click();
   await expect(page.getByTestId("prospects-sources")).toContainText(
     "ISAF Consensus aggregates publicly available dynasty rookie rankings",
   );
   await expect(page.getByTestId("prospects-source-list")).toContainText(
-    "FreeGM — not in 1QB",
+    "FreeGM — publishes Superflex only; not in the 1QB consensus",
   );
   await expect(page.getByTestId("prospects-source-list")).toContainText(
-    "The Big Board — in the 1QB consensus; its own ranks are not shown until we have checked its terms",
+    "The Big Board — in the 1QB consensus; contributes to the consensus only",
+  );
+  await expect(page.getByTestId("prospects-source-list")).toContainText(
+    "Draft Sharks — in the 1QB consensus; ranks shown for comparison",
   );
   await expect(page.getByTestId("prospects-snapshot")).toContainText(
     "Collected 17 Dec 2026",
   );
-  await shot(page, "prospects-compare", info.project.name);
-  // a player's sheet: both consensus ranks, the NFL rank, the coverage, the checked provider's own ranks
-  await page.goto(`/prospects?league=${TEST_LEAGUE}&team=3&format=superflex`);
-  await rows.nth(2).click();
-  const ranks = page.getByTestId("pr-sheet-ranks");
-  await expect(ranks).toContainText("ISAF Superflex3");
-  await expect(ranks).toContainText("ISAF 1QB14");
-  await expect(ranks).toContainText(
-    "Ranked by 4 of 4 Superflex and 3 of 3 1QB sources",
-  );
-  await expect(page.getByTestId("pr-sheet-sources")).toContainText(
-    "Draft Sharks: 1QB 15 · SF 3",
-  );
-  await page.keyboard.press("Escape");
-  // a ranked player with no board row is still there, and opens
-  await page.goto(
-    `/prospects?league=${TEST_LEAGUE}&team=3&format=superflex&show=ranked`,
-  );
-  await page
-    .locator('[data-testid="pr-row"]', { hasText: "Brendan Sorsby" })
-    .click();
+  await shot(page, "prospects-board", info.project.name);
+  // a ranked player with no college line opens too, and says why there are no numbers
+  await page.getByTestId("prospects-format-superflex").click();
+  await page.getByTestId("prospects-show-ranked").click(); // the filters are still open
+  await page.getByTestId("prospects-search").fill("sorsby");
+  await expect(rows).toHaveCount(1);
+  await rows.first().getByTestId("pr-link").click();
+  await expect(page).toHaveURL(/player=rk%3A/);
   await expect(page.getByTestId("pr-sheet-offboard")).toBeVisible();
-  await expect(page.getByTestId("pr-sheet-stats")).toHaveCount(0);
-  await expect(page.getByTestId("pr-sheet-ranks")).toContainText(
-    "ISAF Superflex55",
+  await expect(page.getByTestId("pr-profile-ranks")).toContainText(
+    "ISAF Consensus · Superflex",
   );
 });
 

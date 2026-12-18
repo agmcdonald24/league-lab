@@ -4299,6 +4299,7 @@ export interface ProspectSource {
 }
 export interface Prospects {
   available: boolean;
+  classes?: number[]; // DY-10: the classes on the board, newest first (the class picker)
   reason?: "no_table" | "empty";
   words?: string;
   class_year: number | null;

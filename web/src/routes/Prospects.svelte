@@ -1,32 +1,84 @@
 <script lang="ts">
-  // ---- DY-7 (Iteration 39): our prospect board — the next NFL draft class, seeded from college production and ranked by
-  // hand (GET /api/prospects; api/league_lab_api/prospects.py; the table scripts/hosted_prospects.sql, the seed
-  // scripts/prospects_seed.py; docs/DYNASTY.md § 4b). The same board for every visitor: no league is read. Our ranks come
-  // first (ties kept, broken by the seed); a player we have not ranked sits below them in seed order, labelled as such.
-  // The seed is production, not talent — the screen says so, with the caveats the source carries.
-  import {
-    prospectFilmPath,
-    prospectsPath,
-    type FilmItem,
-    type Prospect,
-    type ProspectFilm,
-    type Prospects,
-    type RankFormat,
-    type RankingSource,
-  } from "../lib/api";
+  // ---- DY-10 (Iteration 39): the Rookie Big Board — the next class for dynasty, around five questions: who is best,
+  // how 1QB and Superflex differ, how the sources see them, what the college line says, where the film is.
+  // (GET /api/prospects; api/league_lab_api/prospects.py; DY-7 board, DY-8 film, DY-9 consensus; docs/DYNASTY.md § 4b.)
+  // Three modes: Big Board (the ISAF Consensus or one cleared source, top 50 by default), Explorer (every prospect in
+  // the class, sorted by any column; production order is never called a rank) and the ISAF Scouting Board (the
+  // editor's hand ranks, shown only when there are some). One processing order everywhere: the class and format, then
+  // the ranking or sort over the whole universe, then position / search / filters, then the display scope. A prospect
+  // opens on his own page (the public canonical path), not in a dialog.
+  import { prospectsPath, type Prospect, type Prospects, type RankFormat, type RankingSource } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { Remote } from "../lib/remote.svelte";
-  import { route, setParams } from "../lib/router.svelte";
-  import { positionColor } from "../lib/theme";
-  import Card from "../components/Card.svelte";
-  import Headshot from "../components/Headshot.svelte";
+  import { back, navigate, route, setParams } from "../lib/router.svelte";
   import Chips from "../components/Chips.svelte";
   import ErrorCard from "../components/ErrorCard.svelte";
-  import ScreenHead from "../components/ScreenHead.svelte";
-  import StatTile from "../components/StatTile.svelte";
+  import Headshot from "../components/Headshot.svelte";
+  import PosBadge from "../components/PosBadge.svelte";
+  import Tabs from "../components/Tabs.svelte";
+  import ProspectProfile from "../components/prospects/ProspectProfile.svelte";
 
   let { options, league, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
+  const p = (k: string) => route.current.params.get(k);
+  const classParam = $derived.by(() => {
+    const c = Number(p("class"));
+    return Number.isInteger(c) && c >= 2020 && c <= 2100 ? c : null;
+  });
+  const r = new Remote<Prospects>();
+  $effect(() => r.load(prospectsPath(classParam), onauth));
+  const d = $derived(r.data);
+  const ready = $derived(d !== null && d.available);
+  const rk = $derived(d?.rankings?.available ? d.rankings : null);
+  const cy = $derived(d?.class_year ?? null);
+
+  // ---- format: the URL, else the user's own league when its label says (Superflex / 2QB, or a known label without),
+  // else Superflex
+  const leagueFormat = $derived.by((): { f: RankFormat; from: string | null } => {
+    const o = options.find((x) => x.league_id === league);
+    if (!o || !o.mine || !o.scoring_label) return { f: "superflex", from: null };
+    return { f: /superflex|\b2QB\b/i.test(o.scoring_label) ? "superflex" : "1qb", from: o.name };
+  });
+  const rf = $derived.by((): RankFormat => {
+    const f = p("format");
+    return f === "1qb" || f === "superflex" ? f : leagueFormat.f;
+  });
+  const fmtWord = (f: RankFormat) => (f === "1qb" ? "1QB" : "Superflex");
+  const other = $derived<RankFormat>(rf === "1qb" ? "superflex" : "1qb");
+
+  // ---- mode
+  const hasScouting = $derived((d?.n_ranked ?? 0) > 0);
+  const mode = $derived.by(() => {
+    const m = p("mode");
+    if (m === "explore") return "explore";
+    if (m === "scouting" && hasScouting) return "scouting";
+    return rk ? "board" : "explore";
+  });
+  const MODES = $derived([
+    ...(rk ? [{ key: "board", label: "Big Board" }] : []),
+    { key: "explore", label: "Prospect Explorer" },
+    ...(hasScouting ? [{ key: "scouting", label: "ISAF Scouting Board" }] : []),
+  ]);
+
+  // ---- the ranking sources: the consensus, each cleared provider publishing this format, the cleared NFL board
+  type Src = { key: string; label: string; kind: "consensus" | "source" | "nfl"; source?: RankingSource };
+  const SRCS = $derived.by((): Src[] => {
+    const out: Src[] = [{ key: "consensus", label: "ISAF Consensus", kind: "consensus" }];
+    for (const s of rk?.sources ?? []) {
+      if (!s.shown) continue;
+      if (s.kind === "nfl_draft") out.push({ key: s.source_id, label: `${s.name} (NFL Draft)`, kind: "nfl", source: s });
+      else if (s.formats.includes(rf)) out.push({ key: s.source_id, label: s.name, kind: "source", source: s });
+    }
+    return out;
+  });
+  const src = $derived(SRCS.find((s) => s.key === (p("source") ?? p("by"))) ?? SRCS[0]);
+  const provCols = $derived(SRCS.filter((s) => s.kind === "source"));
+  const nflCol = $derived(SRCS.find((s) => s.kind === "nfl") ?? null);
+  const contributing = $derived((rk?.sources ?? []).filter((s) => s.in_consensus.includes(rf)));
+  const rankOf = (x: Prospect, s: Src = src, f: RankFormat = rf): number | null =>
+    s.kind === "consensus" ? (x.rk?.[f]?.rank ?? null) : s.kind === "nfl" ? (x.rk?.nfl ?? null) : (x.rk?.src?.[s.key]?.[f] ?? null);
+
+  // ---- filters (URL state)
   const POSITIONS = [
     { key: "ALL", label: "All" },
     { key: "QB", label: "QB" },
@@ -34,584 +86,526 @@
     { key: "WR", label: "WR" },
     { key: "TE", label: "TE" },
   ];
-  const LEVELS = [
-    { key: "all", label: "Every level" },
-    { key: "FBS", label: "FBS" },
-    { key: "FCS", label: "FCS" },
-  ];
-  const WHO = [
-    { key: "all", label: "Everyone" },
-    { key: "ranked", label: "Ranked by us" },
-  ];
-  const pos = $derived(POSITIONS.some((p) => p.key === route.current.params.get("position")) ? (route.current.params.get("position") as string) : "ALL");
-  const level = $derived(LEVELS.some((l) => l.key === route.current.params.get("level")) ? (route.current.params.get("level") as string) : "all");
-  const who = $derived(route.current.params.get("who") === "ranked" ? "ranked" : "all");
-  const showAll = $derived(route.current.params.get("all") === "1");
-  const classParam = $derived.by(() => {
-    const c = Number(route.current.params.get("class"));
-    return Number.isInteger(c) && c >= 2020 && c <= 2100 ? c : null;
-  });
-
-  const r = new Remote<Prospects>();
-  $effect(() => r.load(prospectsPath(classParam), onauth));
-  const d = $derived(r.data);
-  const ready = $derived(d !== null && d.available);
-  // ---- DY-9: the outside rookie rankings. Loaded (d.rankings.available): the board opens on the ISAF consensus, top 50, in
-  // the league's format (Superflex when the league says nothing); `by` re-orders every prospect by one ranking, missing
-  // ranks last; the scope cuts on that ranking's overall number, so a position filter keeps the overall rank. A
-  // provider appears only for the formats it publishes and only once its terms were checked (`shown`). Not loaded:
-  // the board as before (our ranks, then the seed).
-  const rk = $derived(d?.rankings?.available ? d.rankings : null);
-  const leagueFormat = $derived.by((): RankFormat => {
-    const label = options.find((o) => o.league_id === league)?.scoring_label ?? null;
-    if (label === null) return "superflex";
-    return /superflex|\b2QB\b/i.test(label) ? "superflex" : "1qb";
-  });
-  const rf = $derived.by((): RankFormat => {
-    const f = route.current.params.get("format");
-    return f === "1qb" || f === "superflex" ? f : leagueFormat;
-  });
-  const FORMATS = [
-    { key: "superflex", label: "Superflex" },
-    { key: "1qb", label: "1QB" },
-  ];
-  type By = { key: string; label: string; kind: "consensus" | "source" | "nfl" | "our" | "seed"; source?: RankingSource };
-  const BYS = $derived.by((): By[] => {
-    const out: By[] = [];
-    if (rk) out.push({ key: "consensus", label: "ISAF Consensus", kind: "consensus" });
-    for (const s of rk?.sources ?? []) {
-      if (!s.shown) continue;
-      if (s.kind === "nfl_draft") out.push({ key: s.source_id, label: `${s.name} — NFL Draft`, kind: "nfl", source: s });
-      else if (s.formats.includes(rf)) out.push({ key: s.source_id, label: s.name, kind: "source", source: s });
-    }
-    out.push({ key: "our", label: "Our board", kind: "our" }, { key: "seed", label: "Production (seed)", kind: "seed" });
-    return out;
-  });
-  const by = $derived(BYS.find((b) => b.key === route.current.params.get("by")) ?? BYS[0]);
+  const pos = $derived(POSITIONS.some((x) => x.key === p("position")) ? (p("position") as string) : "ALL");
+  const q = $derived((p("q") ?? "").trim());
+  const level = $derived(p("level") === "FBS" || p("level") === "FCS" ? (p("level") as string) : "all");
+  const elig = $derived(p("elig") === "yes" || p("elig") === "redshirt" ? (p("elig") as string) : "all");
+  const filmOnly = $derived(p("film") === "1");
   const SCOPES = [
     { key: "25", label: "Top 25" },
     { key: "50", label: "Top 50" },
     { key: "ranked", label: "All ranked" },
-    { key: "all", label: "All prospects" },
   ];
-  const scope = $derived.by(() => {
-    const s = route.current.params.get("show");
-    return SCOPES.some((x) => x.key === s) ? (s as string) : rk ? "50" : "all";
-  });
-  const rankOf = (x: Prospect, b: By = by): number | null => {
-    if (b.kind === "consensus") return x.rk?.[rf]?.rank ?? null;
-    if (b.kind === "source") return x.rk?.src?.[b.key]?.[rf] ?? null;
-    if (b.kind === "nfl") return x.rk?.nfl ?? null;
-    if (b.kind === "our") return x.on_board === false ? null : x.rank;
-    return x.seed_rank;
+  const scope = $derived(SCOPES.some((x) => x.key === p("show")) ? (p("show") as string) : "50");
+  const dir = $derived(p("dir") === "desc" ? -1 : 1);
+  const compare = $derived(p("compare") === "1" && (provCols.length > 0 || nflCol !== null));
+  const secondary = $derived((level !== "all" ? 1 : 0) + (elig !== "all" ? 1 : 0) + (filmOnly ? 1 : 0) + (mode === "board" && scope !== "50" ? 1 : 0));
+  const anyFilter = $derived(secondary > 0 || pos !== "ALL" || q !== "" || src.key !== "consensus" || p("sort") !== null || dir === -1);
+  let filtersOpen = $state(false);
+  const reset = () =>
+    setParams({ position: null, q: null, level: null, elig: null, film: null, show: null, source: null, by: null, sort: null, dir: null, n: null, compare: null });
+
+  const norm = (s: string | null | undefined) =>
+    (s ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, "");
+  const keep = (x: Prospect) => {
+    if (pos !== "ALL" && x.position !== pos) return false;
+    if (level !== "all" && x.level !== level) return false;
+    if (elig === "yes" && x.eligible !== "yes") return false;
+    if (elig === "redshirt" && x.eligible !== "if redshirted") return false;
+    if (filmOnly && !hasFilm(x)) return false;
+    if (q) {
+      const needle = norm(q);
+      if (!norm(x.name).includes(needle) && !norm(x.school).includes(needle)) return false;
+    }
+    return true;
   };
-  const byRank = (a: Prospect, b: Prospect) => {
-    const ra = rankOf(a);
-    const rb = rankOf(b);
-    if (ra !== rb) return ra === null ? 1 : rb === null ? -1 : ra - rb;
+  const hasFilm = (x: Prospect) => !!x.youtube_id || (x.film ?? 0) > 0;
+  /** nulls last whatever the direction; ties by the format's consensus, then the name */
+  const cmp = (va: number | null, vb: number | null, sign: number, a: Prospect, b: Prospect) => {
+    if (va !== vb) {
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      return (va - vb) * sign;
+    }
     const ca = a.rk?.[rf]?.rank ?? null;
     const cb = b.rk?.[rf]?.rank ?? null;
     if (ca !== cb) return ca === null ? 1 : cb === null ? -1 : ca - cb;
+    const sa = a.seed_rank ?? null;
+    const sb = b.seed_rank ?? null;
+    if (sa !== sb) return sa === null ? 1 : sb === null ? -1 : sa - sb;
     return a.name.localeCompare(b.name);
   };
-  const ordered = $derived(rk ? [...(d?.rows ?? [])].sort(byRank) : (d?.rows ?? []));
-  const rows = $derived(
-    ordered.filter((x) => {
-      if (!(pos === "ALL" || x.position === pos) || !(level === "all" || x.level === level) || !(who === "all" || x.ranked)) return false;
-      if (!rk || scope === "all") return true;
-      const n = rankOf(x);
-      return n !== null && (scope === "ranked" || n <= Number(scope));
-    }),
-  );
-  const LIMIT = 60;
-  const shown = $derived(showAll || (rk && (scope === "25" || scope === "50")) ? rows : rows.slice(0, LIMIT));
-  const cols = $derived((rk?.sources ?? []).filter((s) => s.shown && s.kind === "fantasy_rookie" && s.formats.includes(rf)));
-  const nflShown = $derived((rk?.sources ?? []).some((s) => s.shown && s.kind === "nfl_draft"));
-  const fmtWord = (f: RankFormat) => (f === "1qb" ? "1QB" : "Superflex");
-  const view = $derived(rk && route.current.params.get("view") === "compare" ? "compare" : "list");
-  const VIEWS = [
-    { key: "list", label: "Board" },
-    { key: "compare", label: "Compare rankings" },
-  ];
-  // the comparison table's own sort (a column header; missing ranks last both ways)
-  let sortKey = $state<string>("consensus");
-  let sortDir = $state<1 | -1>(1);
-  const cellOf = (x: Prospect, key: string): number | null =>
-    key === "consensus" ? (x.rk?.[rf]?.rank ?? null) : key === "nfl" ? (x.rk?.nfl ?? null) : key === "coverage" ? (x.rk?.[rf]?.n ?? null) : (x.rk?.src?.[key]?.[rf] ?? null);
-  const compared = $derived(
-    [...rows].sort((a, b) => {
-      const va = cellOf(a, sortKey);
-      const vb = cellOf(b, sortKey);
-      if (va === vb) return byRank(a, b);
-      if (va === null) return 1;
-      if (vb === null) return -1;
-      return (va - vb) * sortDir * (sortKey === "coverage" ? -1 : 1);
-    }),
-  );
-  const sortBy = (key: string) => {
-    if (sortKey === key) sortDir = sortDir === 1 ? -1 : 1;
-    else {
-      sortKey = key;
-      sortDir = 1;
-    }
-  };
-  const ariaSort = (key: string) => (sortKey === key ? (sortDir === 1 ? "ascending" : "descending") : "none");
-  // ---- end DY-9
-  const fmt = (v: number | null) => (v === null ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: 1 }));
-  const whoWords = (x: Prospect) => `${x.year_word ?? ""}${x.eligible === "if redshirted" ? " · eligible if redshirted" : ""}`;
-  const fbs = $derived(d?.by_level?.FBS ?? 0);
 
-  // a tap on a row opens the prospect (?player=<athlete id>: linkable, Back closes it): his line, our note, the season's
-  // numbers, his ESPN page, and his highlight tape when a YouTube link is on his row — embedded from
-  // youtube-nocookie.com (the CSP's frame-src), loaded only once the sheet is open. Escape and × close it.
-  const openId = $derived(route.current.params.get("player"));
-  const open = $derived(openId ? ((d?.rows ?? []).find((x) => (x.id ?? x.athlete_id) === openId) ?? null) : null);
-  let sheet: HTMLDialogElement | undefined = $state();
-  let opener: HTMLElement | null = null;
-  $effect(() => {
-    if (!sheet) return;
-    if (open && !sheet.open) sheet.showModal();
-    else if (!open && sheet.open) sheet.close();
-  });
-  const show = (x: Prospect, e: Event) => {
-    opener = e.currentTarget as HTMLElement;
-    setParams({ player: x.id ?? x.athlete_id });
-  };
-  const hide = () => {
-    if (openId) setParams({ player: null });
-    opener?.focus();
-    opener = null;
-  };
-  // ---- DY-8: the film library. A row with a hand-picked tape or approved film says so; his sheet asks for the list only
-  // when the library has some (no YouTube call, ever: the API reads Postgres). The hand-picked tape leads, then the
-  // approved film without a repeated id, under Highlights and Game film when there is more than one. One player at a
-  // time: picking a video or a jump point swaps the src; closing the sheet unmounts it.
-  const hasFilm = (x: Prospect) => !!x.youtube_id || (x.film ?? 0) > 0;
-  const fr = new Remote<ProspectFilm>();
-  $effect(() => fr.load(open?.athlete_id && d?.class_year && (open.film ?? 0) > 0 ? prospectFilmPath(d.class_year, open.athlete_id) : null, onauth));
-  const pinOnly = (x: Prospect): FilmItem[] =>
-    x.youtube_id
-      ? [
-          {
-            video_id: x.youtube_id, kind: "pin", section: "highlights", title: null, channel: null, channel_url: null, published: null,
-            length: null, season: null, phase: null, opponent: null, scope: null, coverage: null, coverage_words: null, verified: false,
-            embed: true, watch_url: `https://www.youtube.com/watch?v=${x.youtube_id}`, markers: [],
-          },
-        ]
-      : [];
-  const films = $derived(
-    open ? (fr.data?.available && fr.data.athlete_id === open.athlete_id && fr.data.items.length ? fr.data.items : pinOnly(open)) : [],
+  // ---- Big Board: rank the whole universe by the active source, then filter, then the scope on that source's overall
+  // rank (a position filter keeps the overall number), then the direction
+  const boardRanked = $derived(
+    (d?.rows ?? [])
+      .map((x) => ({ x, n: rankOf(x) }))
+      .filter((e) => e.n !== null)
+      .sort((a, b) => cmp(a.n, b.n, 1, a.x, b.x)),
   );
-  let pick = $state<string | null>(null);
-  let start = $state(0);
-  $effect(() => {
-    void openId;
-    pick = null;
-    start = 0;
+  const boardRows = $derived.by(() => {
+    const cap = scope === "ranked" ? Infinity : Number(scope);
+    const list = boardRanked.filter((e) => (e.n as number) <= cap && keep(e.x));
+    return dir === -1 ? [...list].reverse() : list;
   });
-  const playing = $derived(films.find((f) => f.video_id === pick) ?? films[0] ?? null);
-  const SECTIONS: [FilmItem["section"], string][] = [
-    ["highlights", "Highlights"],
-    ["game", "Game film"],
-  ];
-  const filmWords = (f: FilmItem) =>
-    [f.season, f.phase === "post" ? "postseason" : null, f.opponent ? `vs ${f.opponent}` : null, f.coverage_words, f.length]
-      .filter((v) => v !== null && v !== "")
-      .join(" · ");
-  const choose = (f: FilmItem, at = 0) => {
-    pick = f.video_id;
-    start = at;
+  const hasRange = $derived(boardRows.some((e) => e.x.rk?.[rf]?.best != null)); // the spread names single ranks: only when every source is cleared
+  const setSource = (key: string) => setParams({ source: key === "consensus" ? null : key, by: null, dir: null });
+  const sortRank = (key: string) => {
+    if (key === src.key) setParams({ dir: dir === 1 ? "desc" : null });
+    else setSource(key);
   };
-  const espn = (x: Prospect) => `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id ?? "")}`;
-  const STAT_ROWS: { key: keyof Prospect; label: string; when: (x: Prospect) => boolean }[] = [
-    { key: "games", label: "Games", when: () => true },
-    { key: "pass_cmp", label: "Completions", when: (x) => x.pass_att > 0 },
-    { key: "pass_att", label: "Attempts", when: (x) => x.pass_att > 0 },
-    { key: "pass_yds", label: "Passing yards", when: (x) => x.pass_att > 0 },
-    { key: "pass_td", label: "Passing TD", when: (x) => x.pass_att > 0 },
-    { key: "pass_int", label: "Interceptions", when: (x) => x.pass_att > 0 },
-    { key: "rush_att", label: "Carries", when: (x) => x.rush_att > 0 },
-    { key: "rush_yds", label: "Rushing yards", when: (x) => x.rush_att > 0 },
-    { key: "rush_td", label: "Rushing TD", when: (x) => x.rush_att > 0 },
-    { key: "rec", label: "Catches", when: (x) => x.rec > 0 },
-    { key: "rec_yds", label: "Receiving yards", when: (x) => x.rec > 0 },
-    { key: "rec_td", label: "Receiving TD", when: (x) => x.rec > 0 },
-  ];
+
+  // ---- Explorer: the whole class (and the ranked players with no college line), any column, 50 at a time
+  type Col = { key: string; label: string; title?: string; get: (x: Prospect) => number | null; digits?: number; text?: (x: Prospect) => string };
+  const per = (a: number, b: number) => (b > 0 ? a / b : null);
+  const stat = (key: keyof Prospect, label: string, title?: string): Col => ({
+    key: key as string,
+    label,
+    title,
+    get: (x) => (x.on_board === false ? null : (x[key] as number)),
+  });
+  const COLS: Record<string, Col[]> = {
+    ALL: [stat("games", "G", "Games"), stat("pass_yds", "Pass yds"), stat("rush_yds", "Rush yds"), stat("rec", "Rec", "Catches"), stat("rec_yds", "Rec yds", "Receiving yards (scoring catches may be missing)")],
+    QB: [
+      stat("games", "G", "Games"),
+      { key: "cmp_pct", label: "Cmp%", title: "Completion percentage", get: (x) => (x.on_board === false ? null : per(100 * x.pass_cmp, x.pass_att)), digits: 1 },
+      stat("pass_yds", "Yds", "Passing yards"),
+      { key: "ypa", label: "Y/A", title: "Yards per attempt", get: (x) => (x.on_board === false ? null : per(x.pass_yds, x.pass_att)), digits: 1 },
+      stat("pass_td", "TD", "Passing touchdowns (from play-by-play; may be incomplete)"),
+      stat("pass_int", "INT", "Interceptions"),
+      stat("rush_yds", "Rush yds"),
+    ],
+    RB: [
+      stat("games", "G", "Games"),
+      stat("rush_att", "Car", "Carries"),
+      stat("rush_yds", "Yds", "Rushing yards"),
+      { key: "ypc", label: "YPC", title: "Yards per carry", get: (x) => (x.on_board === false ? null : per(x.rush_yds, x.rush_att)), digits: 1 },
+      stat("rush_td", "TD", "Rushing touchdowns"),
+      stat("rec", "Rec", "Catches"),
+      stat("rec_yds", "Rec yds", "Receiving yards (scoring catches may be missing)"),
+    ],
+    WR: [
+      stat("games", "G", "Games"),
+      stat("rec", "Rec", "Catches"),
+      stat("rec_yds", "Yds", "Receiving yards (scoring catches may be missing)"),
+      { key: "ypr", label: "Y/R", title: "Yards per catch", get: (x) => (x.on_board === false ? null : per(x.rec_yds, x.rec)), digits: 1 },
+      { key: "ypg", label: "Yds/G", title: "Receiving yards per game", get: (x) => (x.on_board === false ? null : per(x.rec_yds, x.games)), digits: 1 },
+    ],
+  };
+  COLS.TE = COLS.WR;
+  const statCols = $derived(COLS[pos] ?? COLS.ALL);
+  const consensusCol = $derived<Col>({ key: "consensus", label: fmtWord(rf), title: `ISAF Consensus, ${fmtWord(rf)}`, get: (x) => x.rk?.[rf]?.rank ?? null });
+  const textCols = ["name", "school"];
+  const sortKey = $derived.by(() => {
+    const s = p("sort");
+    return s && (s === "consensus" || textCols.includes(s) || statCols.some((c) => c.key === s)) ? s : "consensus";
+  });
+  // numbers sort high-first by default (more yards on top), ranks and names low-first
+  const naturalDir = (key: string) => (key === "consensus" || textCols.includes(key) ? 1 : -1);
+  const exploreDir = $derived(p("dir") === "desc" ? -1 : p("dir") === "asc" ? 1 : naturalDir(sortKey));
+  const exploreRows = $derived.by(() => {
+    const list = (d?.rows ?? []).filter(keep);
+    if (textCols.includes(sortKey)) {
+      const k = sortKey as "name" | "school";
+      return list.sort((a, b) => (a[k] ?? "").localeCompare(b[k] ?? "") * exploreDir || a.name.localeCompare(b.name));
+    }
+    const col = sortKey === "consensus" ? consensusCol : (statCols.find((c) => c.key === sortKey) ?? consensusCol);
+    return list.sort((a, b) => cmp(col.get(a), col.get(b), exploreDir, a, b));
+  });
+  const sortExplore = (key: string) => {
+    if (key === sortKey) setParams({ dir: exploreDir === naturalDir(key) ? (naturalDir(key) === 1 ? "desc" : "asc") : null, n: null });
+    else setParams({ sort: key === "consensus" ? null : key, dir: null, n: null });
+  };
+  const PAGE = 50;
+  const exploreN = $derived(Math.max(PAGE, Math.min(5000, Number(p("n")) || PAGE)));
+  const exploreShown = $derived(exploreRows.slice(0, exploreN));
+  const ariaSort = (on: boolean, sign: number) => (on ? (sign === 1 ? "ascending" : "descending") : undefined);
+
+  // ---- ISAF Scouting Board: the editor's ranks, in order
+  const scoutRows = $derived((d?.rows ?? []).filter((x) => x.our_rank !== null && keep(x)).sort((a, b) => (a.our_rank ?? 0) - (b.our_rank ?? 0)));
+
+  // ---- a prospect's own page
+  const slug = (s: string) =>
+    s
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/['’`.]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  const href = (x: Prospect) =>
+    x.athlete_id && x.on_board !== false && cy ? `/prospects/${cy}/${x.athlete_id}${slug(x.name) ? `-${slug(x.name)}` : ""}` : `/prospects?${new URLSearchParams({ ...(cy ? { class: String(cy) } : {}), player: x.id ?? "" })}`;
+  const openId = $derived(p("player"));
+  const open = $derived(openId ? ((d?.rows ?? []).find((x) => (x.id ?? x.athlete_id) === openId) ?? null) : null);
+  const go = (x: Prospect, e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate(href(x));
+  };
+  $effect(() => {
+    if (open) document.title = `${open.name}, ${open.position}, ${open.school ?? ""} — ${cy} Rookie Big Board`;
+  });
+
+  // ---- words
+  const n0 = (v: number | null | undefined, digits = 0) =>
+    v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  const keyLine = (x: Prospect) => {
+    if (x.on_board === false) return "No college line in our files";
+    if (x.position === "QB") return `${n0(x.pass_yds)} pass yds · ${n0(x.pass_td)} TD · ${n0(x.pass_int)} INT${x.rush_yds >= 300 ? ` · ${n0(x.rush_yds)} rush yds` : ""}`;
+    if (x.position === "RB") return `${n0(x.rush_yds)} rush yds · ${n0(x.rush_td)} TD${x.rec ? ` · ${n0(x.rec)} rec` : ""}`;
+    return `${n0(x.rec)} rec · ${n0(x.rec_yds)} yds`;
+  };
+  const sub = (x: Prospect) => [x.school, x.year_word].filter(Boolean).join(" · ");
+  const countWords = $derived.by(() => {
+    if (mode === "board") {
+      const what = scope === "ranked" ? "every ranked prospect" : `the top ${scope}`;
+      const by = src.kind === "nfl" ? `${src.source?.name} NFL Draft big board (a real-draft projection, not a fantasy ranking)` : `${src.label}, ${fmtWord(rf)}`;
+      return `${boardRows.length} shown · ${what} by ${by}${pos !== "ALL" ? ` · ${pos}s keep their overall rank` : ""}`;
+    }
+    if (mode === "explore") return `Showing ${Math.min(exploreN, exploreRows.length).toLocaleString()} of ${exploreRows.length.toLocaleString()} prospects`;
+    return `${scoutRows.length} ranked by the ISAF editor`;
+  });
 </script>
 
+{#snippet rankHead(label: string, key: string, title: string, nfl = false)}
+  <th class="py-2 pr-3 text-right {nfl ? 'italic' : ''}" scope="col" aria-sort={ariaSort(src.key === key, dir)} title={title}>
+    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {src.key === key ? 'text-ink' : ''}" data-testid={`sort-${key}`} onclick={() => sortRank(key)}
+      >{label}{src.key === key ? (dir === 1 ? " ↑" : " ↓") : ""}</button
+    >
+  </th>
+{/snippet}
+
+{#snippet player(x: Prospect)}
+  <a href={href(x)} class="flex min-w-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-accent" data-testid="pr-link" onclick={(e) => go(x, e)}>
+    <Headshot url={x.headshot_url} name={x.name} size={32} />
+    <span class="min-w-0">
+      <span class="block truncate font-semibold text-ink hover:underline">{x.name}{#if hasFilm(x)}<span class="ml-1 text-xs text-accent sm:hidden" aria-label="Film available">▶</span>{/if}</span>
+      <span class="block truncate text-xs text-ink-3">{sub(x) || "—"}</span>
+    </span>
+  </a>
+{/snippet}
+
 <main class="space-y-4" data-testid="prospects">
-  <ScreenHead eyebrow="Research · Prospects" title={d?.class_year ? `The ${d.class_year} class: our board` : "Our prospect board"} testid="prospects-head">
-    {#snippet answer()}
+  {#if open && cy}
+    <ProspectProfile x={open} classYear={cy} {rk} {rf} {onauth} onback={() => back(`/prospects${cy ? `?class=${cy}` : ""}`)} />
+  {:else}
+    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2" data-testid="prospects-head">
+      <div class="min-w-0">
+        <p class="ll-label">Research · Prospects</p>
+        <h1 class="text-2xl leading-tight font-bold text-ink sm:text-3xl" data-testid="prospects-title">{cy ? `${cy} Rookie Big Board` : "Rookie Big Board"}</h1>
+        <p class="mt-1 text-sm text-ink-2" data-testid="prospects-answer">
+          {#if d && !d.available}{d.words}{:else}Explore dynasty rookie rankings, college production, prospect comparisons and game film.{/if}
+        </p>
+      </div>
       {#if ready && d}
-        <span data-testid="prospects-answer"
-          >{d.n_ranked
-            ? `${d.n_ranked} of ${d.total} prospects ranked by us${d.ranked_words ? ` (last change ${d.ranked_words})` : ""}; the rest sit below them in seed order.`
-            : `None of the ${d.total} prospects is ranked by us yet: the board is in seed order.`}
-          The seed is the {d.season} college season's production, from {d.source.name} on {d.seeded_words ?? "an unknown date"}, not a talent grade.{rk
-            ? ` The ISAF consensus of outside rookie rankings (collected ${rk.snapshot_words}) is shown first; our own ranks stay separate, under Our board.`
-            : " This is our board, not a consensus: there is none for this class yet."}</span
-        >
-      {:else if d && !d.available}
-        <span data-testid="prospects-answer">{d.words}</span>
-      {:else}
-        The next draft class, seeded from college production and ranked by hand.
-      {/if}
-    {/snippet}
-  </ScreenHead>
-
-  {#if r.failure}
-    <ErrorCard failure={r.failure} onretry={() => r.load(prospectsPath(classParam), onauth)} />
-  {:else if d && !d.available}
-    <Card testid="prospects-unavailable">
-      <p class="text-base text-ink-2">{d.words}</p>
-      <p class="mt-1 text-sm text-ink-3">
-        {#if d.reason === "empty"}The seed is written by the nightly from {d.source.name}'s college rosters and play data; the first run fills the board.{:else}The board is a table the nightly keeps; until it is there, nothing is shown rather than an empty list.{/if}
-      </p>
-    </Card>
-  {:else if !ready}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
-  {:else if d}
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="prospects-tiles">
-      <StatTile label="Class" value={d.class_year ?? "—"} caption="before the NFL draft" testid="tile-class" />
-      <StatTile
-        label="On the board"
-        value={d.total ?? 0}
-        caption={d.by_position ? `${d.by_position.QB} QB · ${d.by_position.RB} RB · ${d.by_position.WR} WR · ${d.by_position.TE} TE` : ""}
-        testid="tile-board"
-      />
-      <StatTile label="Ranked by us" value={d.n_ranked ?? 0} caption={d.ranked_words ? `last change ${d.ranked_words}` : "none yet: seed order"} testid="tile-ranked" />
-      <StatTile label="Seeded" value={d.seeded_words ?? "—"} size="sm" caption={`from the ${d.season} season · ${fbs} FBS`} testid="tile-seeded" />
-    </div>
-
-    <div class="space-y-4 wide:grid wide:grid-cols-[1.6fr_1fr] wide:items-start wide:gap-4 wide:space-y-0">
-      <Card title="The board" testid="prospects-list">
-        <div class="mb-3 flex flex-wrap items-end gap-x-6 gap-y-2">
+        <dl class="grid w-full grid-cols-3 gap-x-4 text-sm sm:flex sm:w-auto sm:gap-x-6" data-testid="prospects-tiles">
           {#if rk}
-            <div>
-              <div class="ll-label mb-1">League format</div>
-              <Chips items={FORMATS} current={rf} label="League format" testid="prospects-format" onpick={(k) => setParams({ format: k, all: null })} />
-            </div>
-            <div>
-              <label class="ll-label mb-1 block" for="prospects-by">Ranking</label>
-              <select
-                id="prospects-by"
-                class="h-9 rounded-md border border-line bg-page px-2 text-sm text-ink"
-                data-testid="prospects-by"
-                value={by.key}
-                onchange={(e) => setParams({ by: (e.currentTarget as HTMLSelectElement).value, all: null })}
-              >
-                {#each BYS as b (b.key)}<option value={b.key}>{b.label}</option>{/each}
-              </select>
-            </div>
-            <div>
-              <div class="ll-label mb-1">Show</div>
-              <Chips items={SCOPES} current={scope} label="Show" testid="prospects-show" onpick={(k) => setParams({ show: k === "50" ? null : k, all: null })} />
-            </div>
-            <div>
-              <div class="ll-label mb-1">View</div>
-              <Chips items={VIEWS} current={view} label="View" testid="prospects-view" onpick={(k) => setParams({ view: k === "list" ? null : k })} />
-            </div>
+            <div data-testid="tile-ranked"><dt class="ll-label">Ranked prospects</dt><dd class="tabnum text-base font-bold text-ink sm:text-lg">{rk.ranked?.[rf] ?? 0} <span class="text-xs font-semibold text-ink-3">{fmtWord(rf)}</span></dd></div>
+            <div data-testid="tile-sources"><dt class="ll-label">Ranking sources</dt><dd class="tabnum text-base font-bold text-ink sm:text-lg">{contributing.length}</dd></div>
+            <div data-testid="tile-updated"><dt class="ll-label">Rankings updated</dt><dd class="text-base font-bold text-ink sm:text-lg">{rk.snapshot_words}</dd></div>
+          {:else}
+            <div data-testid="tile-board"><dt class="ll-label">College prospects</dt><dd class="tabnum text-lg font-bold text-ink">{d.total}</dd></div>
+            <div data-testid="tile-updated"><dt class="ll-label">Stats updated</dt><dd class="text-lg font-bold text-ink">{d.seeded_words ?? "—"}</dd></div>
           {/if}
-          <div>
-            <div class="ll-label mb-1">Position</div>
-            <Chips items={POSITIONS} current={pos} label="Position" testid="prospects-pos" onpick={(k) => setParams({ position: k === "ALL" ? null : k, all: null })} />
-          </div>
-          <div>
-            <div class="ll-label mb-1">Level</div>
-            <Chips items={LEVELS} current={level} label="Level" testid="prospects-level" onpick={(k) => setParams({ level: k === "all" ? null : k, all: null })} />
-          </div>
-          <div>
-            <div class="ll-label mb-1">Who</div>
-            <Chips items={WHO} current={who} label="Who" testid="prospects-who" onpick={(k) => setParams({ who: k === "all" ? null : k, all: null })} />
-          </div>
-        </div>
-        {#if rk}
-          <p class="mb-2 text-sm text-ink-3" data-testid="prospects-rank-words">
-            The number is the {by.label} rank{by.kind === "consensus" || by.kind === "source" ? ` in ${fmtWord(rf)}` : ""}, overall (a position filter keeps it); "—" means that ranking does not have him, which is not the same as last. Collected {rk.snapshot_words}: projected rookie rankings, not ADP. Points are the season's {d.scoring_words}.
-          </p>
-        {:else}
-          <p class="mb-2 text-sm text-ink-3">
-            A number in the accent color is our rank; a grey one is the seed's place (production order), where we have not ranked yet. Points are the season's {d.scoring_words}.
-          </p>
-        {/if}
-        {#if view === "compare"}
-          <div class="-mx-1 overflow-x-auto" data-testid="prospects-compare">
-            <table class="w-full min-w-[36rem] text-sm">
-              <thead>
-                <tr class="border-b border-line text-left">
-                  <th class="ll-label py-1.5 pr-2">Prospect</th>
-                  <th class="ll-label py-1.5 pr-2">Pos</th>
-                  <th class="ll-label py-1.5 pr-2">College</th>
-                  {#each [{ key: "consensus", label: "ISAF" }, ...cols.map((c) => ({ key: c.source_id, label: c.name })), ...(nflShown ? [{ key: "nfl", label: "NFL Draft" }] : []), { key: "coverage", label: "Sources" }] as c (c.key)}
-                    <th class="ll-label py-1.5 pr-2 text-right" aria-sort={ariaSort(c.key)}>
-                      <button type="button" class="font-semibold hover:text-ink" data-testid={`compare-sort-${c.key}`} onclick={() => sortBy(c.key)}
-                        >{c.label}{sortKey === c.key ? (sortDir === 1 ? " ↑" : " ↓") : ""}</button
-                      >
-                    </th>
+        </dl>
+      {/if}
+    </header>
+
+    {#if r.failure}
+      <ErrorCard failure={r.failure} onretry={() => r.load(prospectsPath(classParam), onauth)} />
+    {:else if d && !d.available}
+      <p class="rounded-lg border border-line bg-surface p-4 text-sm text-ink-2" data-testid="prospects-unavailable">
+        {#if d.reason === "empty"}The college statistics for this class have not been loaded yet.{:else}The prospect board is not available right now. Try again in a few minutes.{/if}
+      </p>
+    {:else if !ready}
+      <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-12"></div><div class="ll-skel h-96"></div></div>
+    {:else if d}
+      {#if openId && !open}
+        <p class="rounded-lg border border-line bg-surface p-3 text-sm text-ink-2" data-testid="pr-missing">
+          That prospect is not in the {cy} class. <button type="button" class="ll-link" onclick={() => setParams({ player: null })}>Back to the board</button>
+        </p>
+      {/if}
+      <!-- the controls: mode, class, format, source, position, search; the rest under Filters -->
+      <section class="space-y-3 rounded-lg border border-line bg-surface p-3" aria-label="Board controls" data-testid="prospects-controls">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Tabs items={MODES} current={mode} size="sm" label="Research mode" testid="prospects-mode" onpick={(k) => setParams({ mode: k === (rk ? "board" : "explore") ? null : k, sort: null, dir: null, n: null })} />
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            {#if (d.classes ?? []).length > 1}
+              <label class="sr-only" for="prospects-class">Draft class</label>
+              <select id="prospects-class" class="h-9 rounded-md border border-line bg-page px-2 text-sm text-ink" data-testid="prospects-class" value={String(cy)} onchange={(e) => setParams({ class: (e.currentTarget as HTMLSelectElement).value })}>
+                {#each d.classes ?? [] as c (c)}<option value={String(c)}>{c} class</option>{/each}
+              </select>
+            {/if}
+            {#if rk && mode !== "scouting"}
+              <div class="flex items-center gap-2" role="group" aria-label="League format" data-testid="prospects-format">
+                <span class="text-xs font-semibold text-ink-3">League format</span>
+                <div class="inline-flex rounded-md border border-line-strong p-0.5">
+                  {#each [{ key: "1qb", label: "1QB" }, { key: "superflex", label: "Superflex" }] as f (f.key)}
+                    <button
+                      type="button"
+                      class="min-h-8 rounded px-3 text-sm font-semibold {rf === f.key ? 'bg-accent text-page' : 'text-ink-2 hover:text-ink'}"
+                      aria-pressed={rf === f.key}
+                      data-testid={`prospects-format-${f.key}`}
+                      onclick={() => setParams({ format: f.key })}>{f.label}</button
+                    >
                   {/each}
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-line">
-                {#each compared.slice(0, showAll ? undefined : 200) as x (x.id ?? x.athlete_id)}
-                  {@const c = x.rk?.[rf]}
-                  <tr data-testid="compare-row">
-                    <td class="py-1.5 pr-2">
-                      <button type="button" class="text-left font-semibold text-ink hover:underline" aria-haspopup="dialog" onclick={(e) => show(x, e)}>{x.name}</button>
-                      {#if x.on_board === false}<span class="ml-1 text-[11px] text-ink-3">not on our board</span>{/if}
-                    </td>
-                    <td class="py-1.5 pr-2 font-bold" style="color:{positionColor(x.position)}">{x.position}</td>
-                    <td class="py-1.5 pr-2 text-ink-2">{x.school ?? "—"}</td>
-                    <td class="tabnum py-1.5 pr-2 text-right font-bold text-accent">{c?.rank ?? "—"}</td>
-                    {#each cols as s (s.source_id)}<td class="tabnum py-1.5 pr-2 text-right">{x.rk?.src?.[s.source_id]?.[rf] ?? "—"}</td>{/each}
-                    {#if nflShown}<td class="tabnum py-1.5 pr-2 text-right">{x.rk?.nfl ?? "—"}</td>{/if}
-                    <td class="tabnum py-1.5 pr-2 text-right text-ink-3">{c?.n ?? 0} of {c?.of ?? (rf === "1qb" ? 3 : 4)}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-            {#if !cols.length}
-              <p class="mt-2 text-xs text-ink-3" data-testid="compare-no-sources">
-                The providers' own ranks are not shown yet: we show them once we have checked each provider's terms. The ISAF consensus is built from all of them.
-              </p>
+                </div>
+              </div>
             {/if}
           </div>
-        {:else}
-        <div class="divide-y divide-line">
-          <div class="hidden grid-cols-[2.5rem_1fr_minmax(0,1.4fr)_4.5rem_4rem] gap-2 pb-1.5 sm:grid">
-            <span class="ll-label">#</span><span class="ll-label">Prospect</span><span class="ll-label">The season</span><span class="ll-label text-right">Points</span><span class="ll-label text-right">Per game</span>
-          </div>
-          {#each shown as x (x.id ?? x.athlete_id)}
-            <button
-              type="button"
-              class="grid w-full grid-cols-[2.5rem_1fr_4.5rem] gap-x-2 gap-y-0.5 py-2 text-left hover:bg-sunken/60 focus-visible:bg-sunken/60 focus-visible:outline-none sm:grid-cols-[2.5rem_1fr_minmax(0,1.4fr)_4.5rem_4rem] sm:items-start"
-              data-testid="pr-row"
-              data-ranked={x.ranked || undefined}
-              data-tape={hasFilm(x) ? "1" : undefined}
-              aria-haspopup="dialog"
-              onclick={(e) => show(x, e)}
-            >
-              {#if rk}
-                <span class="tabnum pt-0.5 text-sm font-bold {rankOf(x) === null ? 'text-ink-3' : 'text-accent'}" title={by.label} data-testid="pr-rank">{rankOf(x) ?? "—"}</span>
-              {:else}
-                <span class="tabnum pt-0.5 text-sm font-bold {x.ranked ? 'text-accent' : 'text-ink-3'}" title={x.ranked ? "our rank" : "seed order"}>{x.ranked ? x.our_rank : x.seed_rank}</span>
-              {/if}
-              <span class="min-w-0">
-                <span class="block truncate text-sm font-semibold text-ink"
-                  >{x.name}{#if x.tier}<span class="ml-1.5 rounded-sm bg-sunken px-1.5 text-[11px] font-semibold text-ink-2" data-testid="pr-tier">tier {x.tier}</span>{/if}{#if hasFilm(x)}<span class="ml-1.5 text-[11px] font-semibold text-accent" data-testid="pr-tape" title="film to watch">▶ tape</span>{/if}</span
-                >
-                <span class="block text-xs text-ink-3"
-                  ><span class="font-bold" style="color:{positionColor(x.position)}">{x.position}{!rk || by.kind === "our" ? (x.pos_rank ?? "") : ""}</span> · {x.school}{x.level ? ` (${x.level})` : ""} · {whoWords(x)}{x.height_words ? ` · ${x.height_words}` : ""}{x.weight_lb ? `, ${x.weight_lb} lb` : ""}</span
-                >
-                {#if x.notes}<span class="mt-0.5 block text-xs text-ink-2 sm:hidden" data-testid="pr-notes">{x.notes}</span>{/if}
-              </span>
-              <span class="col-span-3 min-w-0 text-xs text-ink-2 sm:col-span-1 sm:text-sm">
-                <span class="block">{x.line}</span>
-                {#if x.notes}<span class="mt-0.5 hidden text-xs text-ink-3 sm:block" data-testid="pr-notes-wide">{x.notes}</span>{/if}
-              </span>
-              <span class="tabnum pt-0.5 text-right text-sm font-bold text-ink">{fmt(x.points)}</span>
-              <span class="tabnum hidden pt-0.5 text-right text-sm text-ink-2 sm:block">{fmt(x.ppg)}</span>
-            </button>
-          {/each}
         </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {#if mode === "board" && SRCS.length > 1}
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-ink-3" for="prospects-source">Ranking</label>
+              <select id="prospects-source" class="h-9 rounded-md border border-line bg-page px-2 text-sm text-ink" data-testid="prospects-source" value={src.key} onchange={(e) => setSource((e.currentTarget as HTMLSelectElement).value)}>
+                {#each SRCS as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
+              </select>
+            </div>
+          {/if}
+          <Chips items={POSITIONS} current={pos} label="Position" testid="prospects-pos" onpick={(k) => setParams({ position: k === "ALL" ? null : k, n: null, ...(mode === "explore" ? { sort: null, dir: null } : {}) })} />
+          <div class="relative min-w-[12rem] flex-1 sm:max-w-xs">
+            <label class="sr-only" for="prospects-q">Search players or schools</label>
+            <input
+              id="prospects-q"
+              type="search"
+              placeholder="Search players or schools"
+              class="h-9 w-full rounded-md border border-line bg-page px-3 text-sm text-ink placeholder:text-ink-3"
+              data-testid="prospects-search"
+              value={q}
+              oninput={(e) => setParams({ q: (e.currentTarget as HTMLInputElement).value || null, n: null })}
+            />
+          </div>
+          <button
+            type="button"
+            class="h-9 rounded-md border border-line-strong px-3 text-sm font-semibold text-ink-2 hover:text-ink"
+            aria-expanded={filtersOpen}
+            aria-controls="prospects-filters"
+            data-testid="prospects-filters-toggle"
+            onclick={() => (filtersOpen = !filtersOpen)}>Filters{secondary ? ` (${secondary})` : ""}</button
+          >
+          {#if anyFilter}<button type="button" class="text-sm font-semibold text-accent hover:underline" data-testid="prospects-reset" onclick={reset}>Reset</button>{/if}
+        </div>
+        {#if filtersOpen}
+          <div id="prospects-filters" class="flex flex-wrap gap-x-6 gap-y-3 border-t border-line pt-3" data-testid="prospects-filters">
+            {#if mode === "board"}
+              <div><div class="ll-label mb-1">Show</div><Chips items={SCOPES} current={scope} label="Show" testid="prospects-show" onpick={(k) => setParams({ show: k === "50" ? null : k })} /></div>
+            {/if}
+            <div>
+              <div class="ll-label mb-1">Level</div>
+              <Chips items={[{ key: "all", label: "All" }, { key: "FBS", label: "FBS" }, { key: "FCS", label: "FCS" }]} current={level} label="Level" testid="prospects-level" onpick={(k) => setParams({ level: k === "all" ? null : k, n: null })} />
+            </div>
+            <div>
+              <div class="ll-label mb-1">Eligibility</div>
+              <Chips
+                items={[{ key: "all", label: "All" }, { key: "yes", label: "Eligible" }, { key: "redshirt", label: "If redshirted" }]}
+                current={elig}
+                label="Eligibility"
+                testid="prospects-elig"
+                onpick={(k) => setParams({ elig: k === "all" ? null : k, n: null })}
+              />
+            </div>
+            <label class="flex items-center gap-2 self-end pb-1 text-sm text-ink-2">
+              <input type="checkbox" checked={filmOnly} data-testid="prospects-film-only" onchange={(e) => setParams({ film: (e.currentTarget as HTMLInputElement).checked ? "1" : null, n: null })} />
+              With film only
+            </label>
+          </div>
         {/if}
-        {#if rows.length > shown.length}
-          <button type="button" class="mt-3 text-sm font-semibold text-accent" data-testid="prospects-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
-        {:else if !rows.length}
-          <p class="ll-empty">No prospect matches.</p>
-        {/if}
-        <p class="mt-3 text-xs text-ink-3">Tap a prospect for his season's numbers, our note and his film where we have some (▶ tape).</p>
-      </Card>
+      </section>
 
-      <div class="space-y-4">
-        <Card title="How this board was made" testid="prospects-howto">
-          <p class="text-sm text-ink-2">{d.method_words}</p>
-          <ul class="mt-3 space-y-2 text-sm text-ink-2">
-            {#each d.caveats ?? [] as c (c)}
-              <li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink-3" aria-hidden="true"></span><span>{c}</span></li>
-            {/each}
-          </ul>
-        </Card>
-        {#if rk}
-          <Card title="Ranking sources & methodology" testid="prospects-sources">
-            <p class="text-sm text-ink-2">{rk.disclosure}</p>
-            <h3 class="ll-label mt-3 mb-1">Who is in {fmtWord(rf)}</h3>
-            <ul class="space-y-1 text-sm text-ink-2" data-testid="prospects-source-list">
-              {#each rk.sources ?? [] as x (x.source_id)}
-                <li>
-                  {#if x.url}<a class="ll-link" href={x.url} rel="noopener" target="_blank">{x.name}</a>{:else}<span class="font-semibold text-ink">{x.name}</span>{/if}
-                  <span class="text-ink-3">
-                    — {x.kind === "nfl_draft" ? "NFL draft prospect rank, shown beside the consensus, never in it" : x.in_consensus.includes(rf) ? `in the ${fmtWord(rf)} consensus` : `not in ${fmtWord(rf)} (it publishes ${x.formats.map((f) => (f === "1qb" ? "1QB" : "Superflex")).join(" and ")} only)`}{x.shown ? "" : "; its own ranks are not shown until we have checked its terms"}
-                  </span>
-                </li>
-              {/each}
-            </ul>
-            <h3 class="ll-label mt-3 mb-1">How the consensus is built</h3>
-            <ul class="space-y-1.5 text-sm text-ink-2">
-              {#each rk.method_words ?? [] as w (w)}<li>{w}</li>{/each}
-            </ul>
-            <p class="mt-3 text-xs text-ink-3" data-testid="prospects-snapshot">
-              Collected {rk.snapshot_words} (methodology {rk.methodology}): {rk.ranked?.superflex ?? 0} ranked in Superflex, {rk.ranked?.["1qb"] ?? 0} in 1QB{rk.off_board ? `; ${rk.off_board} of them are not on our board yet` : ""}. A dash means a source does not rank him.
-            </p>
-          </Card>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-ink-2" data-testid="prospects-count">{countWords}</p>
+        {#if mode === "board" && (provCols.length || nflCol)}
+          <label class="flex items-center gap-2 text-sm text-ink-2">
+            <input type="checkbox" checked={compare} data-testid="prospects-compare-toggle" onchange={(e) => setParams({ compare: (e.currentTarget as HTMLInputElement).checked ? "1" : null })} />
+            Compare sources
+          </label>
         {/if}
-        <Card title="What it is for" testid="prospects-why">
-          <ul class="space-y-2 text-sm text-ink-2">
-            <li><span class="font-semibold text-ink">Next year's rookie picks.</span> The Dynasty tab prices each {d.class_year} pick today; this board is who we think is worth one. Until the NFL draft nobody has a team, and the consensus board on the Rookies tab opens between late January and early February.</li>
-            <li><span class="font-semibold text-ink">Our ranks are opinions.</span> A tier and a note say why; a prospect without one has not been looked at yet, and his place is the seed's.{rk ? " The ISAF consensus is other people's rankings; ours never feed it, and it never fills ours." : " When the consensus appears we will show both, side by side."}</li>
-            <li>
-              <span class="font-semibold text-ink">Whose numbers.</span>
-              {d.source.attribution} (<a class="ll-link" href={d.source.url} rel="noopener" target="_blank">{d.source.name}</a>). Every division is in; the level filter keeps it to the FBS.
-            </li>
-          </ul>
-        </Card>
       </div>
-    </div>
+
+      {#if mode === "board"}
+        <div class="-mx-1 overflow-x-auto px-1" data-testid="prospects-board">
+          <table class="w-full text-sm">
+            <caption class="sr-only">{cy} rookie rankings by {src.label}, {fmtWord(rf)}</caption>
+            <thead>
+              <tr class="border-b border-line-strong text-left">
+                {@render rankHead("Rank", src.key, `${src.label} rank, ${fmtWord(rf)}; click to reverse`, src.kind === "nfl")}
+                <th class="ll-label py-2 pr-3" scope="col">Prospect</th>
+                <th class="ll-label py-2 pr-3" scope="col">Pos</th>
+                <th class="ll-label py-2 pr-3 text-right" scope="col" title={`ISAF Consensus in ${fmtWord(other)}`}>
+                  <button type="button" class="ll-label hover:text-ink" data-testid="sort-other-format" onclick={() => setParams({ format: other })}>{fmtWord(other)}</button>
+                </th>
+                {#if compare}
+                  {#if src.key !== "consensus"}{@render rankHead("ISAF", "consensus", "ISAF Consensus")}{/if}
+                  {#each provCols.filter((c) => c.key !== src.key) as c (c.key)}{@render rankHead(c.label, c.key, `${c.label}, ${fmtWord(rf)}`)}{/each}
+                  {#if nflCol && nflCol.key !== src.key}{@render rankHead("NFL Draft", nflCol.key, `${nflCol.source?.name}: NFL draft prospect rank (not fantasy; never in the consensus)`, true)}{/if}
+                  {#if hasRange}<th class="ll-label hidden py-2 pr-3 text-right sm:table-cell" scope="col" title="Best and worst rank among the sources that rank him">Range</th>{/if}
+                {/if}
+                <th class="ll-label hidden py-2 pr-3 text-right sm:table-cell" scope="col" title={`Sources that rank him in ${fmtWord(rf)}`}>Sources</th>
+                <th class="ll-label hidden py-2 pr-3 md:table-cell" scope="col">Last college season</th>
+                <th class="ll-label hidden py-2 text-center sm:table-cell" scope="col">Film</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {#each boardRows as e (e.x.id ?? e.x.athlete_id)}
+                {@const x = e.x}
+                {@const c = x.rk?.[rf]}
+                <tr class="hover:bg-sunken/50" data-testid="pr-row" data-tape={hasFilm(x) ? "1" : undefined}>
+                  <td class="tabnum py-2 pr-3 text-right text-base font-bold {src.kind === 'nfl' ? 'text-ink-2 italic' : 'text-accent'}" data-testid="pr-rank">{e.n}</td>
+                  <td class="max-w-[16rem] py-2 pr-3">{@render player(x)}</td>
+                  <td class="py-2 pr-3"><PosBadge pos={x.position} /></td>
+                  <td class="tabnum py-2 pr-3 text-right text-ink-2" data-testid="pr-other">{x.rk?.[other]?.rank ?? "—"}</td>
+                  {#if compare}
+                    {#if src.key !== "consensus"}<td class="tabnum py-2 pr-3 text-right text-ink-2">{c?.rank ?? "—"}</td>{/if}
+                    {#each provCols.filter((pc) => pc.key !== src.key) as pc (pc.key)}<td class="tabnum py-2 pr-3 text-right text-ink-2">{x.rk?.src?.[pc.key]?.[rf] ?? "—"}</td>{/each}
+                    {#if nflCol && nflCol.key !== src.key}<td class="tabnum py-2 pr-3 text-right text-ink-3 italic">{x.rk?.nfl ?? "—"}</td>{/if}
+                    {#if hasRange}<td class="tabnum hidden py-2 pr-3 text-right text-ink-3 sm:table-cell">{c?.best != null ? `${c.best}–${c.worst}` : "—"}</td>{/if}
+                  {/if}
+                  <td class="tabnum hidden py-2 pr-3 text-right text-ink-3 sm:table-cell">{c?.rank ? `${c.n}/${c.of}` : "—"}</td>
+                  <td class="hidden py-2 pr-3 text-xs text-ink-2 md:table-cell">{keyLine(x)}</td>
+                  <td class="hidden py-2 text-center sm:table-cell">{#if hasFilm(x)}<span class="text-accent" title="Film available" data-testid="pr-tape">▶<span class="sr-only">Film available</span></span>{/if}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          {#if !boardRows.length}
+            <p class="ll-empty py-6" data-testid="prospects-empty">
+              No ranked prospect matches{q ? ` "${q}"` : ""}{pos !== "ALL" ? ` at ${pos}` : ""}.
+              {#if scope !== "ranked"}<button type="button" class="ll-link" onclick={() => setParams({ show: "ranked" })}>Show every ranked prospect</button>{/if}
+              {#if anyFilter}<button type="button" class="ll-link ml-2" onclick={reset}>Reset filters</button>{/if}
+            </p>
+          {/if}
+        </div>
+      {:else if mode === "explore"}
+        <div class="-mx-1 overflow-x-auto px-1" data-testid="prospects-explorer">
+          <table class="w-full text-sm">
+            <caption class="sr-only">Every {cy} prospect in our files, sortable</caption>
+            <thead>
+              <tr class="border-b border-line-strong text-left">
+                {#each [{ key: "name", label: "Prospect" }, { key: "school", label: "School" }] as t (t.key)}
+                  <th class="py-2 pr-3 {t.key === 'school' ? 'hidden sm:table-cell' : 'sticky left-0 z-10 bg-page'}" scope="col" aria-sort={ariaSort(sortKey === t.key, exploreDir)}>
+                    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {sortKey === t.key ? 'text-ink' : ''}" data-testid={`xsort-${t.key}`} onclick={() => sortExplore(t.key)}
+                      >{t.label}{sortKey === t.key ? (exploreDir === 1 ? " ↑" : " ↓") : ""}</button
+                    >
+                  </th>
+                {/each}
+                <th class="ll-label py-2 pr-3" scope="col">Pos</th>
+                {#if rk}
+                  <th class="py-2 pr-3 text-right" scope="col" aria-sort={ariaSort(sortKey === "consensus", exploreDir)} title={consensusCol.title}>
+                    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {sortKey === 'consensus' ? 'text-ink' : ''}" data-testid="xsort-consensus" onclick={() => sortExplore("consensus")}
+                      >ISAF {rf === "1qb" ? "1QB" : "SF"}{sortKey === "consensus" ? (exploreDir === 1 ? " ↑" : " ↓") : ""}</button
+                    >
+                  </th>
+                {/if}
+                {#each statCols as c (c.key)}
+                  <th class="py-2 pr-3 text-right" scope="col" aria-sort={ariaSort(sortKey === c.key, exploreDir)} title={c.title ?? c.label}>
+                    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {sortKey === c.key ? 'text-ink' : ''}" data-testid={`xsort-${c.key}`} onclick={() => sortExplore(c.key)}
+                      >{c.label}{sortKey === c.key ? (exploreDir === 1 ? " ↑" : " ↓") : ""}</button
+                    >
+                  </th>
+                {/each}
+                <th class="ll-label hidden py-2 text-center sm:table-cell" scope="col">Film</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {#each exploreShown as x (x.id ?? x.athlete_id)}
+                <tr class="hover:bg-sunken/50" data-testid="pr-row" data-tape={hasFilm(x) ? "1" : undefined}>
+                  <td class="sticky left-0 z-10 max-w-[10rem] bg-page py-2 pr-3 sm:max-w-[15rem]">{@render player(x)}</td>
+                  <td class="hidden py-2 pr-3 text-xs text-ink-2 sm:table-cell">{x.school ?? "—"}{x.level ? ` · ${x.level}` : ""}{x.eligible === "if redshirted" ? " · if redshirted" : ""}</td>
+                  <td class="py-2 pr-3"><PosBadge pos={x.position} /></td>
+                  {#if rk}<td class="tabnum py-2 pr-3 text-right font-semibold {x.rk?.[rf]?.rank ? 'text-accent' : 'text-ink-3'}">{x.rk?.[rf]?.rank ?? "—"}</td>{/if}
+                  {#each statCols as c (c.key)}<td class="tabnum py-2 pr-3 text-right text-ink-2">{n0(c.get(x), c.digits ?? 0)}</td>{/each}
+                  <td class="hidden py-2 text-center sm:table-cell">{#if hasFilm(x)}<span class="text-accent" title="Film available" data-testid="pr-tape">▶<span class="sr-only">Film available</span></span>{/if}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          {#if exploreRows.length > exploreShown.length}
+            <button type="button" class="mt-3 h-10 rounded-md border border-line-strong px-4 text-sm font-semibold text-ink-2 hover:text-ink" data-testid="prospects-more" onclick={() => setParams({ n: String(exploreN + PAGE) })}
+              >Show {Math.min(PAGE, exploreRows.length - exploreShown.length)} more</button
+            >
+          {:else if !exploreRows.length}
+            <p class="ll-empty py-6" data-testid="prospects-empty">No prospect matches. {#if anyFilter}<button type="button" class="ll-link" onclick={reset}>Reset filters</button>{/if}</p>
+          {/if}
+          <p class="mt-2 text-xs text-ink-3">The {d.season} college season. Statistics describe production, not NFL talent; the Explorer has no ranking of its own.</p>
+        </div>
+      {:else}
+        <div class="-mx-1 overflow-x-auto px-1" data-testid="prospects-scouting">
+          <p class="mb-2 text-sm text-ink-2">Ranks, tiers and notes written by the ISAF editor{d.ranked_words ? ` (last change ${d.ranked_words})` : ""}. Separate from the ISAF Consensus: neither feeds the other.</p>
+          <table class="w-full text-sm">
+            <thead><tr class="border-b border-line-strong text-left"><th class="ll-label py-2 pr-3 text-right">#</th><th class="ll-label py-2 pr-3">Prospect</th><th class="ll-label py-2 pr-3">Pos</th><th class="ll-label py-2 pr-3">Tier</th><th class="ll-label hidden py-2 md:table-cell">Note</th></tr></thead>
+            <tbody class="divide-y divide-line">
+              {#each scoutRows as x (x.id ?? x.athlete_id)}
+                <tr data-testid="pr-row">
+                  <td class="tabnum py-2 pr-3 text-right font-bold text-accent">{x.our_rank}</td>
+                  <td class="max-w-[16rem] py-2 pr-3">{@render player(x)}</td>
+                  <td class="py-2 pr-3"><PosBadge pos={x.position} /></td>
+                  <td class="py-2 pr-3 text-ink-2">{x.tier ?? "—"}</td>
+                  <td class="hidden py-2 text-xs text-ink-2 md:table-cell">{x.notes ?? ""}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+
+      <!-- methodology and attribution: one compact, expandable section below the board -->
+      <details class="rounded-lg border border-line bg-surface" data-testid="prospects-method">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-ink">
+          <span>Methodology & sources</span>
+          <span class="text-xs font-normal text-ink-3">{rk ? `Rankings collected ${rk.snapshot_words} · ` : ""}college statistics from {d.source.name}</span>
+        </summary>
+        <div class="grid gap-4 px-3 pb-3 text-sm text-ink-2 md:grid-cols-2">
+          {#if rk}
+            <div data-testid="prospects-sources">
+              <h3 class="ll-label mb-1">ISAF Consensus</h3>
+              <p>{rk.disclosure}</p>
+              <ul class="mt-2 list-disc space-y-1 pl-5">
+                {#each rk.method_words ?? [] as w (w)}<li>{w}</li>{/each}
+              </ul>
+              <h3 class="ll-label mt-3 mb-1">Sources</h3>
+              <ul class="space-y-1" data-testid="prospects-source-list">
+                {#each rk.sources ?? [] as s (s.source_id)}
+                  <li>
+                    {#if s.url}<a class="ll-link" href={s.url} rel="noopener" target="_blank">{s.name}</a>{:else}<span class="font-semibold text-ink">{s.name}</span>{/if}
+                    <span class="text-ink-3"
+                      >— {s.kind === "nfl_draft"
+                        ? "NFL draft big board; shown beside the consensus, never in it"
+                        : s.in_consensus.includes(rf) ? `in the ${fmtWord(rf)} consensus` : `publishes ${s.formats.map((f) => fmtWord(f as RankFormat)).join(" and ")} only; not in the ${fmtWord(rf)} consensus`}{s.shown ? "; ranks shown for comparison" : "; contributes to the consensus only"}</span
+                    >
+                  </li>
+                {/each}
+              </ul>
+              <p class="mt-2 text-xs text-ink-3" data-testid="prospects-snapshot">
+                Collected {rk.snapshot_words}, methodology {rk.methodology}: {rk.ranked?.superflex ?? 0} ranked in Superflex, {rk.ranked?.["1qb"] ?? 0} in 1QB. "—" means a source
+                does not rank him, which is not the same as last.
+              </p>
+            </div>
+          {/if}
+          <div data-testid="prospects-howto">
+            <h3 class="ll-label mb-1">College production</h3>
+            <p>
+              Every quarterback, running back, receiver and tight end who could enter the {cy} draft and produced in the {d.season} season. {d.source.attribution} (<a
+                class="ll-link"
+                href={d.source.url}
+                rel="noopener"
+                target="_blank">{d.source.name}</a
+              >).
+            </p>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+              <li>Production is volume, not talent, and is never used as a ranking.</li>
+              <li>Touchdowns come from play-by-play and are incomplete for some players; a receiver's yards can miss his scoring catches.</li>
+              <li>Sophomores are listed because a redshirt sophomore may declare; the roster file does not say who redshirted.</li>
+            </ul>
+            {#if leagueFormat.from && !p("format")}<p class="mt-2 text-xs text-ink-3">Format set from your league {leagueFormat.from}.</p>{/if}
+          </div>
+        </div>
+      </details>
+    {/if}
   {/if}
 </main>
-
-<!-- the prospect sheet: a modal dialog; ?player= in the URL; Escape, × and a tap outside close it -->
-<dialog
-  bind:this={sheet}
-  class="m-auto max-h-[92dvh] w-[min(100vw-1rem,40rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-page p-0 text-ink shadow-xl backdrop:bg-black/60"
-  data-testid="pr-sheet"
-  aria-labelledby="pr-sheet-title"
-  oncancel={(e) => {
-    e.preventDefault();
-    hide();
-  }}
-  onclose={hide}
-  onclick={(e) => {
-    if (e.target === sheet) hide();
-  }}
->
-  {#if open}
-    <div class="p-4 sm:p-5">
-      <div class="flex items-start gap-3">
-        <Headshot url={open.headshot_url} name={open.name} size={56} eager />
-        <div class="min-w-0 flex-1">
-          <h2 id="pr-sheet-title" class="text-lg leading-tight font-bold text-ink" data-testid="pr-sheet-name">
-            {open.name}{#if open.tier}<span class="ml-2 align-middle rounded-sm bg-sunken px-1.5 text-[11px] font-semibold text-ink-2">tier {open.tier}</span>{/if}
-          </h2>
-          <p class="mt-0.5 text-sm text-ink-2">
-            <span class="font-bold" style="color:{positionColor(open.position)}">{open.position}{open.on_board === false ? "" : (open.pos_rank ?? "")}</span> · {open.school}{open.level ? ` (${open.level})` : ""} · {whoWords(open)}{open.height_words ? ` · ${open.height_words}` : ""}{open.weight_lb ? `, ${open.weight_lb} lb` : ""}
-          </p>
-          {#if open.on_board === false}
-            <p class="mt-0.5 text-xs text-ink-3" data-testid="pr-sheet-offboard">Not on our board: ranked by outside sources, with no college line in the season's files.</p>
-          {:else}
-            <p class="mt-0.5 text-xs text-ink-3">{open.ranked ? `Our rank ${open.our_rank}` : "Not ranked by us yet"} · seed {open.seed_rank} · {open.points === null ? "—" : fmt(open.points)} points, {fmt(open.ppg)} per game</p>
-          {/if}
-        </div>
-        <button type="button" class="-mt-1 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-xl leading-none text-ink-2 hover:bg-raised hover:text-ink" aria-label="Close" data-testid="pr-sheet-close" onclick={hide}>×</button>
-      </div>
-      {#if open.notes}<p class="mt-3 text-sm text-ink-2" data-testid="pr-sheet-notes">{open.notes}</p>{/if}
-      {#if rk && open.rk}
-        {@const q1 = open.rk["1qb"]}
-        {@const sf = open.rk.superflex}
-        <section class="mt-3 rounded-lg border border-line p-3" data-testid="pr-sheet-ranks" aria-label="Outside rankings">
-          <dl class="grid grid-cols-3 gap-2 text-center">
-            <div><dt class="ll-label">ISAF Superflex</dt><dd class="tabnum text-lg font-bold text-ink">{sf?.rank ?? "Unranked"}</dd></div>
-            <div><dt class="ll-label">ISAF 1QB</dt><dd class="tabnum text-lg font-bold text-ink">{q1?.rank ?? "Unranked"}</dd></div>
-            <div><dt class="ll-label">NFL Draft</dt><dd class="tabnum text-lg font-bold text-ink">{nflShown ? (open.rk.nfl ?? "—") : "—"}</dd></div>
-          </dl>
-          <p class="mt-2 text-xs text-ink-3">
-            Ranked by {sf?.n ?? 0} of {sf?.of ?? 4} Superflex and {q1?.n ?? 0} of {q1?.of ?? 3} 1QB sources{#if open.rk[rf]?.best != null}; in {fmtWord(rf)} the sources range from {open.rk[rf]?.best} to {open.rk[rf]?.worst}{open.rk[rf]?.sd != null ? ` (spread ${open.rk[rf]?.sd})` : ""}{/if}. Collected {rk.snapshot_words}.
-          </p>
-          {#if Object.keys(open.rk.src).length}
-            <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2" data-testid="pr-sheet-sources">
-              {#each (rk.sources ?? []).filter((x) => x.shown && open?.rk?.src[x.source_id]) as x (x.source_id)}
-                <li>
-                  {x.name}:
-                  <span class="tabnum">{Object.entries(open.rk.src[x.source_id] ?? {})
-                    .map(([f, v]) => `${f === "1qb" ? "1QB" : "SF"} ${v}`)
-                    .join(" · ")}</span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </section>
-      {/if}
-      {#if playing}
-        <section class="mt-3" data-testid="pr-film" aria-label="Film">
-          {#if playing.embed}
-            <div class="aspect-video w-full overflow-hidden rounded-lg bg-black" data-testid="pr-sheet-tape">
-              <iframe
-                class="h-full w-full"
-                src={`https://www.youtube-nocookie.com/embed/${playing.video_id}${start ? `?start=${start}` : ""}`}
-                title={`${open.name}: ${playing.title ?? "highlight tape"}`}
-                loading="lazy"
-                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allowfullscreen
-              ></iframe>
-            </div>
-          {:else}
-            <p class="rounded-lg border border-line bg-sunken p-3 text-sm text-ink-2" data-testid="pr-film-linkonly">
-              This one plays on YouTube only.
-            </p>
-          {/if}
-          <p class="mt-1 text-xs text-ink-3" data-testid="pr-film-now">
-            {#if playing.title}<span class="text-ink-2">{playing.title}</span>{#if playing.channel}&nbsp;by {#if playing.channel_url}<a class="ll-link" href={playing.channel_url} rel="noopener" target="_blank">{playing.channel}</a>{:else}{playing.channel}{/if}{/if}<span aria-hidden="true">&nbsp;· </span>{/if}<a
-              class="ll-link font-semibold"
-              href={`${playing.watch_url}${start ? `&t=${start}s` : ""}`}
-              rel="noopener"
-              target="_blank"
-              data-testid="pr-film-watch">Watch on YouTube</a
-            >
-          </p>
-          {#if playing.markers.length}
-            <div class="mt-2 flex flex-wrap gap-1.5" data-testid="pr-film-markers">
-              {#each playing.markers as m (m.start_s)}
-                <button
-                  type="button"
-                  class="rounded-md border border-line px-2 py-1 text-xs text-ink-2 hover:bg-raised {start === m.start_s ? 'border-accent text-ink' : ''}"
-                  aria-pressed={start === m.start_s}
-                  onclick={() => choose(playing, m.start_s)}><span class="tabnum">{m.at}</span> {m.label}</button
-                >
-              {/each}
-            </div>
-          {/if}
-          {#if films.length > 1}
-            {#each SECTIONS as [sec, label] (sec)}
-              {@const list = films.filter((f) => f.section === sec)}
-              {#if list.length}
-                <h3 class="ll-label mt-3 mb-1">{label}</h3>
-                <ul class="divide-y divide-line" data-testid={`pr-film-${sec}`}>
-                  {#each list as f (f.video_id)}
-                    <li>
-                      <button
-                        type="button"
-                        class="w-full py-1.5 text-left hover:bg-sunken/60 {f.video_id === playing.video_id ? 'font-semibold' : ''}"
-                        aria-pressed={f.video_id === playing.video_id}
-                        data-testid="pr-film-item"
-                        onclick={() => choose(f)}
-                      >
-                        <span class="block text-sm text-ink">{f.video_id === playing.video_id ? "▶ " : ""}{f.title ?? "Our pick of his tape"}</span>
-                        <span class="block text-xs text-ink-3">{filmWords(f) || (f.kind === "pin" ? "picked by us" : "")}{f.channel ? ` · ${f.channel}` : ""}{f.embed ? "" : " · on YouTube only"}</span>
-                      </button>
-                    </li>
-                  {/each}
-                </ul>
-              {/if}
-            {/each}
-          {/if}
-          <p class="mt-2 text-xs text-ink-3">
-            The film is YouTube videos other people made and posted; they play from YouTube, which sets its own cookies once you press play. Which player
-            and game a video shows is our call; how much of the game it covers is the uploader's word unless it says otherwise.
-          </p>
-        </section>
-      {/if}
-      {#if open.on_board !== false}
-      <h3 class="ll-label mt-4 mb-1">The {open.season} season</h3>
-      <p class="text-sm text-ink-2">{open.line}</p>
-      <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3" data-testid="pr-sheet-stats">
-        {#each STAT_ROWS.filter((r) => r.when(open)) as r (r.key)}
-          <div class="flex justify-between gap-2 border-b border-line py-0.5"><dt class="text-ink-3">{r.label}</dt><dd class="tabnum font-semibold text-ink">{fmt(open[r.key] as number)}</dd></div>
-        {/each}
-      </dl>
-      <p class="mt-3 text-xs text-ink-3">
-        <a class="ll-link" href={espn(open)} rel="noopener" target="_blank">His ESPN page</a> · the picture and the numbers are ESPN's and cfbfastR-data's{open.updated ? ` · our note last changed ${open.updated}` : ""}
-      </p>
-      {/if}
-    </div>
-  {/if}
-</dialog>

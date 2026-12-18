@@ -1,0 +1,318 @@
+<script lang="ts">
+  // ---- DY-10 (Iteration 39): one prospect, a page of its own (/prospects/<class>/<athlete id>-<slug>, the public page's
+  // canonical path; a ranked player with no board row opens on /prospects?player=rk:<key>). Overview, Production,
+  // Rankings, Film: only what the board has — nothing estimated. A provider's own rank appears only when its terms were
+  // checked (rk.src carries only those); the NFL draft rank only when that source is cleared too.
+  import { prospectFilmPath, type FilmItem, type Prospect, type ProspectFilm, type ProspectRankings, type RankFormat } from "../../lib/api";
+  import { Remote } from "../../lib/remote.svelte";
+  import Headshot from "../Headshot.svelte";
+  import PosBadge from "../PosBadge.svelte";
+
+  let {
+    x,
+    classYear,
+    rk,
+    rf,
+    onauth,
+    onback,
+  }: { x: Prospect; classYear: number; rk: ProspectRankings | null; rf: RankFormat; onauth: () => void; onback: () => void } = $props();
+
+  const fmtWord = (f: RankFormat) => (f === "1qb" ? "1QB" : "Superflex");
+  const n = (v: number | null | undefined, digits = 0) =>
+    v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  const ratio = (a: number, b: number, digits = 1) => (b > 0 ? n(a / b, digits) : "—");
+  const onBoard = $derived(x.on_board !== false);
+  const nflShown = $derived((rk?.sources ?? []).some((s) => s.shown && s.kind === "nfl_draft"));
+  const shownSources = $derived((rk?.sources ?? []).filter((s) => s.shown && s.kind === "fantasy_rookie"));
+  const hidden = $derived((rk?.sources ?? []).filter((s) => !s.shown));
+  const eligibility = $derived(
+    x.eligible === "yes" ? "Draft-eligible in " + classYear : x.eligible === "if redshirted" ? "Eligible only if redshirted (the roster file cannot say)" : null,
+  );
+
+  // Production: the season's line, with the efficiency numbers that line implies (no estimate added)
+  type Stat = { label: string; value: string; hint?: string };
+  const production = $derived.by((): { title: string; stats: Stat[] }[] => {
+    const out: { title: string; stats: Stat[] }[] = [];
+    if (x.pass_att > 0)
+      out.push({
+        title: "Passing",
+        stats: [
+          { label: "Comp / Att", value: `${n(x.pass_cmp)} / ${n(x.pass_att)}` },
+          { label: "Comp %", value: x.pass_att ? n((100 * x.pass_cmp) / x.pass_att, 1) : "—" },
+          { label: "Yards", value: n(x.pass_yds) },
+          { label: "Yards / att", value: ratio(x.pass_yds, x.pass_att) },
+          { label: "TD", value: n(x.pass_td), hint: "from play-by-play; may be incomplete" },
+          { label: "INT", value: n(x.pass_int) },
+        ],
+      });
+    if (x.rush_att > 0)
+      out.push({
+        title: "Rushing",
+        stats: [
+          { label: "Carries", value: n(x.rush_att) },
+          { label: "Yards", value: n(x.rush_yds) },
+          { label: "Yards / carry", value: ratio(x.rush_yds, x.rush_att) },
+          { label: "TD", value: n(x.rush_td) },
+        ],
+      });
+    if (x.rec > 0)
+      out.push({
+        title: "Receiving",
+        stats: [
+          { label: "Catches", value: n(x.rec) },
+          { label: "Yards", value: n(x.rec_yds), hint: "scoring catches may be missing" },
+          { label: "Yards / catch", value: ratio(x.rec_yds, x.rec) },
+          { label: "Yards / game", value: ratio(x.rec_yds, x.games) },
+        ],
+      });
+    return out;
+  });
+
+  // Film (DY-8): the hand-picked tape leads, then approved film; the list is read only when the library has some
+  const fr = new Remote<ProspectFilm>();
+  $effect(() => fr.load(x.athlete_id && (x.film ?? 0) > 0 ? prospectFilmPath(classYear, x.athlete_id) : null, onauth));
+  const pinOnly = (p: Prospect): FilmItem[] =>
+    p.youtube_id
+      ? [
+          {
+            video_id: p.youtube_id, kind: "pin", section: "highlights", title: null, channel: null, channel_url: null, published: null,
+            length: null, season: null, phase: null, opponent: null, scope: null, coverage: null, coverage_words: null, verified: false,
+            embed: true, watch_url: `https://www.youtube.com/watch?v=${p.youtube_id}`, markers: [],
+          },
+        ]
+      : [];
+  const films = $derived(fr.data?.available && fr.data.athlete_id === x.athlete_id && fr.data.items.length ? fr.data.items : pinOnly(x));
+  let pick = $state<string | null>(null);
+  let start = $state(0);
+  $effect(() => {
+    void x.id;
+    pick = null;
+    start = 0;
+  });
+  const playing = $derived(films.find((f) => f.video_id === pick) ?? films[0] ?? null);
+  const SECTIONS: [FilmItem["section"], string][] = [
+    ["highlights", "Highlights"],
+    ["game", "Game film"],
+  ];
+  const filmWords = (f: FilmItem) =>
+    [f.season, f.phase === "post" ? "postseason" : null, f.opponent ? `vs ${f.opponent}` : null, f.coverage_words, f.length]
+      .filter((v) => v !== null && v !== "")
+      .join(" · ");
+  const choose = (f: FilmItem, at = 0) => {
+    pick = f.video_id;
+    start = at;
+  };
+  const espn = $derived(x.athlete_id ? `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id)}` : null);
+</script>
+
+<article class="space-y-5" data-testid="pr-profile" aria-labelledby="pr-profile-name">
+  <button type="button" class="text-sm font-semibold text-accent hover:underline" data-testid="pr-profile-back" onclick={onback}>← {classYear} Rookie Big Board</button>
+
+  <!-- Overview -->
+  <header class="flex flex-wrap items-start gap-4" data-testid="pr-overview">
+    <span class="sm:hidden"><Headshot url={x.headshot_url} name={x.name} size={64} eager /></span><span class="hidden sm:block"><Headshot url={x.headshot_url} name={x.name} size={88} eager /></span>
+    <div class="min-w-0 flex-1">
+      <h1 id="pr-profile-name" class="text-2xl leading-tight font-bold text-ink sm:text-3xl" data-testid="pr-profile-name">{x.name}</h1>
+      <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
+        <PosBadge pos={x.position} size="md" />
+        <span>{x.school ?? "School unknown"}{x.conference ? ` · ${x.conference}` : ""}{x.level ? ` (${x.level})` : ""}</span>
+      </p>
+      <dl class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {#if x.year_word}<div class="flex gap-1.5"><dt class="text-ink-3">Class</dt><dd class="font-semibold text-ink">{x.year_word}</dd></div>{/if}
+        {#if x.height_words}<div class="flex gap-1.5"><dt class="text-ink-3">Height</dt><dd class="font-semibold text-ink">{x.height_words}</dd></div>{/if}
+        {#if x.weight_lb}<div class="flex gap-1.5"><dt class="text-ink-3">Weight</dt><dd class="font-semibold text-ink">{x.weight_lb} lb</dd></div>{/if}
+        {#if eligibility}<div class="flex gap-1.5"><dt class="sr-only">Eligibility</dt><dd class="text-ink-2">{eligibility}</dd></div>{/if}
+      </dl>
+      {#if x.tier || x.notes}
+        <p class="mt-2 text-sm text-ink-2" data-testid="pr-profile-scouting">
+          <span class="ll-label mr-1">ISAF Scouting Board</span>{x.our_rank ? `#${x.our_rank}` : ""}{x.tier ? ` · tier ${x.tier}` : ""}{x.notes ? ` — ${x.notes}` : ""}
+        </p>
+      {/if}
+    </div>
+  </header>
+
+  <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="pr-profile-ranks">
+    {#each [["superflex", "Superflex"], ["1qb", "1QB"]] as [f, label] (f)}
+      {@const c = x.rk?.[f as RankFormat]}
+      <div class="rounded-lg border p-3 {f === rf ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}">
+        <dt class="ll-label">ISAF Consensus · {label}</dt>
+        <dd class="tabnum mt-0.5 font-bold {c?.rank ? 'text-2xl text-ink' : 'text-lg text-ink-2'}">{c?.rank ? `#${c.rank}` : "Unranked"}</dd>
+        <dd class="text-xs text-ink-3">{c?.rank ? `ranked by ${c.n} of ${c.of} sources` : "no source ranks him"}</dd>
+      </div>
+    {/each}
+    {#if nflShown}
+      <div class="rounded-lg border border-dashed border-line-strong p-3">
+        <dt class="ll-label">NFL Draft big board</dt>
+        <dd class="tabnum mt-0.5 font-bold text-ink-2 {x.rk?.nfl ? 'text-2xl' : 'text-lg'}">{x.rk?.nfl ? `#${x.rk.nfl}` : "Unranked"}</dd>
+        <dd class="text-xs text-ink-3">real-draft projection, not fantasy</dd>
+      </div>
+    {/if}
+    {#if onBoard && x.points !== null}
+      <div class="rounded-lg border border-line bg-surface p-3">
+        <dt class="ll-label">{x.season} season</dt>
+        <dd class="tabnum mt-0.5 text-2xl font-bold text-ink">{n(x.games)} <span class="text-sm font-semibold text-ink-3">games</span></dd>
+        <dd class="text-xs text-ink-3">{x.line}</dd>
+      </div>
+    {/if}
+  </dl>
+
+  <!-- Production -->
+  <section aria-labelledby="pr-prod" data-testid="pr-production">
+    <h2 id="pr-prod" class="mb-2 text-lg font-bold text-ink">Production</h2>
+    {#if !onBoard}
+      <p class="text-sm text-ink-2" data-testid="pr-sheet-offboard">
+        No college line in our files for {x.name}: he is ranked by outside sources but not on the season's roster as listed (a transfer, a
+        name the roster spells differently, or a player we have not linked yet).
+      </p>
+    {:else if !production.length}
+      <p class="text-sm text-ink-2">No passing, rushing or receiving in the {x.season} season's files.</p>
+    {:else}
+      <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({n(x.games)} games). One season only: earlier seasons are not in our files yet.</p>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="pr-sheet-stats">
+        {#each production as g (g.title)}
+          <div class="rounded-lg border border-line bg-surface p-3">
+            <h3 class="ll-label mb-1.5">{g.title}</h3>
+            <dl class="space-y-1 text-sm">
+              {#each g.stats as s (s.label)}
+                <div class="flex justify-between gap-3 border-b border-line pb-1 last:border-0">
+                  <dt class="text-ink-3">{s.label}{#if s.hint}<span class="ml-1 cursor-help text-ink-3" title={s.hint} aria-label={s.hint}>ⓘ</span>{/if}</dt>
+                  <dd class="tabnum font-semibold text-ink">{s.value}</dd>
+                </div>
+              {/each}
+            </dl>
+          </div>
+        {/each}
+      </div>
+      {#if x.points !== null}
+        <p class="mt-2 text-xs text-ink-3">College half-PPR points: {n(x.points, 1)} ({n(x.ppg, 1)} per game) — a summary of volume, not a measure of NFL talent.</p>
+      {/if}
+    {/if}
+  </section>
+
+  <!-- Rankings -->
+  {#if rk}
+    <section aria-labelledby="pr-rank" data-testid="pr-sheet-ranks">
+      <h2 id="pr-rank" class="mb-2 text-lg font-bold text-ink">Rankings</h2>
+      {#if x.rk}
+        {@const c = x.rk[rf]}
+        <p class="text-sm text-ink-2">
+          In {fmtWord(rf)}, {c?.rank ? `${c.n} of ${c.of} sources rank him` : "no source ranks him"}{c?.best != null
+            ? `; their ranks run from ${c.best} to ${c.worst}${c.sd != null ? ` (standard deviation ${n(c.sd, 1)})` : ""}`
+            : ""}. Rankings collected {rk.snapshot_words}.
+        </p>
+        {#if shownSources.length}
+          <table class="mt-2 w-full max-w-md text-sm" data-testid="pr-sheet-sources">
+            <thead><tr class="border-b border-line text-left"><th class="ll-label py-1">Source</th><th class="ll-label py-1 text-right">1QB</th><th class="ll-label py-1 text-right">Superflex</th></tr></thead>
+            <tbody class="divide-y divide-line">
+              {#each shownSources as s (s.source_id)}
+                <tr>
+                  <td class="py-1">{#if s.url}<a class="ll-link" href={s.url} rel="noopener" target="_blank">{s.name}</a>{:else}{s.name}{/if}</td>
+                  <td class="tabnum py-1 text-right">{s.formats.includes("1qb") ? (x.rk.src[s.source_id]?.["1qb"] ?? "Unranked") : "n/a"}</td>
+                  <td class="tabnum py-1 text-right">{s.formats.includes("superflex") ? (x.rk.src[s.source_id]?.superflex ?? "Unranked") : "n/a"}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+        {#if hidden.length}
+          <p class="mt-2 text-xs text-ink-3">
+            Also in the consensus, not shown one by one until we have their permission: {hidden.filter((s) => s.kind === "fantasy_rookie").map((s) => s.name).join(", ")}.
+          </p>
+        {/if}
+        <p class="mt-1 text-xs text-ink-3">One snapshot so far: rank movement appears once a second one is loaded.</p>
+      {:else}
+        <p class="text-sm text-ink-2">No outside ranking has him in either format (collected {rk.snapshot_words}).</p>
+      {/if}
+    </section>
+  {/if}
+
+  <!-- Film -->
+  <section aria-labelledby="pr-film-h" data-testid="pr-film-section">
+    <h2 id="pr-film-h" class="mb-2 text-lg font-bold text-ink">Film</h2>
+    {#if playing}
+      <div data-testid="pr-film" class="max-w-3xl">
+        {#if playing.embed}
+          <div class="aspect-video w-full overflow-hidden rounded-lg bg-black" data-testid="pr-sheet-tape">
+            <!-- a new frame per pick: changing a frame's src adds a history entry, and Back would step the video, not the page -->
+            {#key `${playing.video_id}:${start}`}
+            <iframe
+              class="h-full w-full"
+              src={`https://www.youtube-nocookie.com/embed/${playing.video_id}${start ? `?start=${start}` : ""}`}
+              title={`${x.name}: ${playing.title ?? "highlight tape"}`}
+              loading="lazy"
+              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen
+            ></iframe>
+            {/key}
+          </div>
+        {:else}
+          <p class="rounded-lg border border-line bg-sunken p-3 text-sm text-ink-2" data-testid="pr-film-linkonly">This one plays on YouTube only.</p>
+        {/if}
+        <p class="mt-1 text-xs text-ink-3" data-testid="pr-film-now">
+          {#if playing.title}<span class="text-ink-2">{playing.title}</span>{#if playing.channel}&nbsp;by {#if playing.channel_url}<a class="ll-link" href={playing.channel_url} rel="noopener" target="_blank">{playing.channel}</a>{:else}{playing.channel}{/if}{/if}<span aria-hidden="true">&nbsp;· </span>{/if}<a
+            class="ll-link font-semibold"
+            href={`${playing.watch_url}${start ? `&t=${start}s` : ""}`}
+            rel="noopener"
+            target="_blank"
+            data-testid="pr-film-watch">Watch on YouTube</a
+          >
+        </p>
+        {#if playing.markers.length}
+          <div class="mt-2 flex flex-wrap gap-1.5" data-testid="pr-film-markers">
+            {#each playing.markers as m (m.start_s)}
+              <button
+                type="button"
+                class="rounded-md border border-line px-2 py-1 text-xs text-ink-2 hover:bg-raised {start === m.start_s ? 'border-accent text-ink' : ''}"
+                aria-pressed={start === m.start_s}
+                onclick={() => choose(playing, m.start_s)}><span class="tabnum">{m.at}</span> {m.label}</button
+              >
+            {/each}
+          </div>
+        {/if}
+        {#if films.length > 1}
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            {#each SECTIONS as [sec, label] (sec)}
+              {@const list = films.filter((f) => f.section === sec)}
+              {#if list.length}
+                <div>
+                  <h3 class="ll-label mb-1">{label}</h3>
+                  <ul class="divide-y divide-line" data-testid={`pr-film-${sec}`}>
+                    {#each list as f (f.video_id)}
+                      <li>
+                        <button
+                          type="button"
+                          class="w-full py-1.5 text-left hover:bg-sunken/60 {f.video_id === playing.video_id ? 'font-semibold' : ''}"
+                          aria-pressed={f.video_id === playing.video_id}
+                          data-testid="pr-film-item"
+                          onclick={() => choose(f)}
+                        >
+                          <span class="block text-sm text-ink">{f.video_id === playing.video_id ? "▶ " : ""}{f.title ?? "Our pick of his tape"}</span>
+                          <span class="block text-xs text-ink-3">{filmWords(f) || (f.kind === "pin" ? "picked by us" : "")}{f.channel ? ` · ${f.channel}` : ""}{f.embed ? "" : " · on YouTube only"}</span>
+                        </button>
+                      </li>
+                    {/each}
+                  </ul>
+                </div>
+              {/if}
+            {/each}
+          </div>
+        {/if}
+        <p class="mt-2 text-xs text-ink-3">
+          Videos made and posted by others; they play from YouTube, which sets its own cookies once you press play. Which player and game a video shows is
+          our call; how much of the game it covers is the uploader's word unless marked verified.
+        </p>
+      </div>
+    {:else}
+      <p class="text-sm text-ink-2" data-testid="pr-film-none">No film for {x.name} in our library yet.</p>
+    {/if}
+  </section>
+
+  {#if espn}
+    <p class="text-xs text-ink-3">
+      Research further: <a class="ll-link" href={espn} rel="noopener" target="_blank">ESPN player page</a> · photo from ESPN, statistics from cfbfastR-data{x.updated
+        ? ` · our note last changed ${x.updated}`
+        : ""}
+    </p>
+  {/if}
+</article>
