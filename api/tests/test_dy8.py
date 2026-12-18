@@ -40,7 +40,8 @@ def test_the_board_says_who_has_film(client, fake):
     rows = client.get("/api/prospects").json()["rows"]
     top = rows[0]
     assert top["athlete_id"] == "5220473" and top["film"] == 3
-    assert all(r["film"] == 0 for r in rows[1:])
+    # DY-8b: the count is what the sheet lists — 5164332's pin is unchecked (no film.published_pin here): link-only, 1
+    assert {r["athlete_id"]: r["film"] for r in rows if r["film"]} == {"5220473": 3, "5164332": 1}
     assert not any("video_id" in r or "title" in r for r in rows)          # the list carries a count, never the film
 
 
@@ -62,8 +63,11 @@ def test_coverage_is_the_uploaders_until_verified(client, fake):
     g = items["gamefilm001"]
     assert g["coverage_words"] == "Every dropback, as the uploader describes it" and g["verified"] is False
     assert g["opponent"] == "Army" and g["season"] == 2026 and g["length"] == "1:02:07"
-    assert g["markers"] == [{"start_s": 0, "label": "First drive", "at": "0:00"},
-                            {"start_s": 231, "label": "Rushing TD", "at": "3:51"}]
+    assert g["markers"] == [
+        {"start_s": 0, "label": "First drive", "at": "0:00", "game_id": None,
+         "watch_url": "https://www.youtube.com/watch?v=gamefilm001"},
+        {"start_s": 231, "label": "Rushing TD", "at": "3:51", "game_id": None,
+         "watch_url": "https://www.youtube.com/watch?v=gamefilm001&t=231s"}]
     assert g["watch_url"] == "https://www.youtube.com/watch?v=gamefilm001" and g["embed"] is True
     assert g["channel_url"] == "https://www.youtube.com/channel/UC" + "a" * 22
     v = items["linkonly001"]
@@ -75,7 +79,11 @@ def test_a_pin_without_approved_film_is_alone(client, monkeypatch):
     _use(monkeypatch, FakeDB(film=[]))
     d = client.get(GUTIERREZ).json()
     assert [x["video_id"] for x in d["items"]] == ["abcdefghijk"]
-    assert d["items"][0]["kind"] == "pin" and d["items"][0]["title"] is None and d["items"][0]["embed"] is True
+    p = d["items"][0]
+    assert p["kind"] == "pin" and p["title"] is None
+    # DY-8b: no film.published_pin yet → the pin is unchecked: link-only, never assumed embeddable
+    assert p["embed"] is False and p["embed_url"] is None and p["checked"] is False and p["channel_url"] is None
+    assert p["watch_url"] == "https://www.youtube.com/watch?v=abcdefghijk"
     PR.clear()
 
 
@@ -101,7 +109,9 @@ def test_a_hidden_or_unknown_prospect_has_none(client, monkeypatch):
 def test_no_film_schema_leaves_the_board_and_the_pin(client, monkeypatch):
     f = _use(monkeypatch, FakeDB(no_film=True))
     d = client.get("/api/prospects").json()
-    assert d["available"] is True and d["total"] == 79 and all(r["film"] == 0 for r in d["rows"])
+    assert d["available"] is True and d["total"] == 79
+    # DY-8b: the unchecked pins still show (link-only) on the sheet, so they count; nothing else does
+    assert {r["athlete_id"]: r["film"] for r in d["rows"] if r["film"]} == {"5220473": 1, "5164332": 1}
     assert d["rows"][0]["youtube_id"] == "abcdefghijk"
     e = client.get(GUTIERREZ).json()
     assert e["available"] is True and [x["video_id"] for x in e["items"]] == ["abcdefghijk"]
