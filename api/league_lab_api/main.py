@@ -1044,6 +1044,9 @@ app.include_router(film_line_mod.router, dependencies=[Depends(require_auth)])
 from . import recap as recap_mod  # noqa: E402 - DY-2 (Iteration 39): the season recap, on demand from Sleeper
 
 app.include_router(recap_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])
+from . import my_season as my_season_mod  # noqa: E402 - MS-1: My Season (/api/recap/mine, POST /api/recap/replay)
+
+app.include_router(my_season_mod.router, dependencies=[Depends(require_auth)])
 # ---- end DY-1
 
 

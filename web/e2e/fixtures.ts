@@ -331,6 +331,53 @@ function cardFixture(p: string, q: URLSearchParams): { status: number; body: str
 }
 // ---- end DY-8b round 3 · the player card
 
+// ---- MS-1 (My Season): web/fixtures/my_season_<league>.json (GET /api/recap/mine; any team asked gets the file's
+// team, or `available: false` when the file is missing) and my_season_replay_<league>.json (POST /api/recap/replay):
+// `{revision, answers: {key: ReplayResult}}`, the key the swaps as "week:out:in" sorted by week, or the sorted weeks
+// alone ("8,10"; "" = no swaps). A revision that is not the file's → 409 stale; a key not recorded → 422 with the words.
+// Tolerant of a regenerated file: `answers` may also be the top level, a missing revision is not checked.
+export function mySeasonFixture(p: string, q: URLSearchParams, method: string, bodyOf: () => unknown): { status: number; body: string } | null {
+  if (p === "/api/recap/mine" && method === "GET") {
+    const raw = file(`my_season_${q.get("league")}.json`);
+    if (raw !== null) return { status: 200, body: raw };
+    return { status: 200, body: JSON.stringify({ league_id: q.get("league"), season: 2026, roster_id: Number(q.get("team")) || null, available: false, reason: "no_fixture", words: "No season story for this league (fixture)." }) };
+  }
+  if (p === "/api/recap/replay" && method === "POST") {
+    const b = (bodyOf() ?? {}) as { league?: string; revision?: string; swaps?: { week: number; out: string; in: string }[] };
+    const raw = file(`my_season_replay_${b.league}.json`);
+    if (raw === null) return { status: 404, body: JSON.stringify({ error: "no replay fixture" }) };
+    const f = JSON.parse(raw) as { revision?: string; answers?: Record<string, unknown> } & Record<string, unknown>;
+    if (f.revision && b.revision !== f.revision) return { status: 409, body: JSON.stringify({ code: "stale", error: "The season changed since this page was opened." }) };
+    const answers = (f.answers ?? f) as Record<string, unknown>;
+    const swaps = (b.swaps ?? []).slice().sort((x, y) => x.week - y.week);
+    const full = swaps.map((s) => `${s.week}:${s.out}:${s.in}`).join(",");
+    const weeks = swaps.map((s) => s.week).join(",");
+    const dup = swaps.findIndex((s, i) => swaps.some((t, j) => j < i && t.week === s.week));
+    if (dup >= 0) return { status: 422, body: JSON.stringify({ errors: [{ index: (b.swaps ?? []).indexOf(swaps[dup]), code: "duplicate_week", words: `Week ${swaps[dup].week} already has a swap.` }] }) };
+    // a weeks-only key answers only when its replayed changes are these swaps (a custom swap in the same week is not)
+    const same = (x: unknown) => {
+      const ws = (x as { weeks?: { week: number; changes?: { out: { player_id: string }; in: { player_id: string } }[] }[] } | null)?.weeks;
+      if (!Array.isArray(ws)) return true;
+      const got = ws.flatMap((w) => (w.changes ?? []).map((c) => `${w.week}:${c.out.player_id}:${c.in.player_id}`)).sort().join(",");
+      return got === swaps.map((s) => `${s.week}:${s.out}:${s.in}`).sort().join(",");
+    };
+    const hit = answers[full] ?? (same(answers[weeks]) ? answers[weeks] : undefined);
+    if (hit) return { status: 200, body: JSON.stringify(hit) };
+    // the first swap no recorded answer contains (fixtures replay only the recorded combinations)
+    const known = new Set(
+      Object.values(answers).flatMap((x) =>
+        ((x as { weeks?: { week: number; changes?: { out: { player_id: string }; in: { player_id: string } }[] }[] } | null)?.weeks ?? []).flatMap((w) =>
+          (w.changes ?? []).map((c) => `${w.week}:${c.out.player_id}:${c.in.player_id}`),
+        ),
+      ),
+    );
+    const idx = Math.max(0, (b.swaps ?? []).findIndex((s) => !known.has(`${s.week}:${s.out}:${s.in}`)));
+    return { status: 422, body: JSON.stringify({ errors: [{ index: idx, code: "slot_fit", words: "That player cannot fill that starter's slot this week." }] }) };
+  }
+  return null;
+}
+// ---- end MS-1
+
 /** Answer /api/* from the fixture files. `gate`: start signed out (the password screen first). */
 export async function serveFixtures(
   context: BrowserContext,
@@ -374,6 +421,10 @@ export async function serveFixtures(
     const card = cardFixture(p, q);
     if (card) return card.status === 200 ? json(route, 200, card.body) : err(route, card.status, card.body);
     // ---- end DY-8b round 3 · the player card
+    // ---- MS-1 (My Season): GET /api/recap/mine and POST /api/recap/replay (myseason.ts)
+    const ms = mySeasonFixture(p, q, req.method(), () => req.postDataJSON());
+    if (ms) return json(route, ms.status, ms.body);
+    // ---- end MS-1
     if (p === "/api/leagues") {
       const u = q.get("username");
       if (u === null) body = file("leagues.json");

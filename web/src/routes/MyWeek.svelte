@@ -38,6 +38,7 @@
   import WeekLineup from "../components/week/WeekLineup.svelte";
   import WeekNews from "../components/week/WeekNews.svelte";
   // ---- end WK-A
+  import WeekSeasonStory from "../components/season/WeekSeasonStory.svelte"; // ---- MS-1: the season's story card
 
   let {
     options,
@@ -244,6 +245,7 @@
   {:else}
     <!-- ---- WK-A § A.1: identity (the week and the bracket, the team, record · standing · format) -->
     {#if ident}<WeekIdentity id={ident} team={data.team_name} c={wctx} dim={loading} />{/if}
+    {#if team !== null}<WeekSeasonStory c={wctx} {league} {team} place="high" />{/if}<!-- ---- MS-1: an eliminated team's season story -->
 
     <!-- ---- IH-1: the stale banner (kept off by the PO call of 2026-10-04: `staleWords` is null) -->
     {#if staleWords}
@@ -332,6 +334,7 @@
           {#snippet shortcuts()}
             {#if team !== null}
               {#if dynasty}<LongTermRow {league} {team} />{:else if redraftWrap && wctx}<SeasonWrap c={wctx} {league} {team} compact note={wrapNote} />{/if}
+              <WeekSeasonStory c={wctx} {league} {team} place="low" /><!-- ---- MS-1: a team still alive: below the decision -->
             {/if}
             {#if tdl}
               <a class="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-surface px-inset py-2 text-sm hover:bg-raised" href={withContext("/waivers", ctx)} data-testid="week-moves">
