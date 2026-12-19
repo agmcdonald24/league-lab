@@ -24272,6 +24272,56 @@ nocookie iframe, "Uploaded by … on YouTube" and the watch link.
   lacks (606 of 609 rows map; the rest are rare); (3) a traded pick's maker is Sleeper's `picked_by`, which we
   cannot verify from the sandbox (api.sleeper.app is not reachable) — Andrew's Zach Wilson doubt stays open.
 
+## ISAF build review 2026-12-19 §1 — illegal lineup slot assignments (My Week recommendation, Team page)
+
+* **The bug** (Forever Unclean Dynasty `1321941740235550720`, roster 12 "Shake & Bake", week 15; slots QB, RB, RB, WR,
+  WR, TE, FLEX, SUPER_FLEX): an injury tiebreak (Gordon questionable → Harrison Wallace III, a WR) put Wallace in
+  Gordon's RB2 slot — `recommend` gave the incoming player the outgoing player's slot. The "In Sleeper now" marks came
+  from paired moves, not Sleeper's slots (Likely "under RB2", Gordon "under FLEX"), and Team labelled the projected
+  best lineup's Washington and Sanders as starters though both were on the Sleeper bench.
+* **The fix** (`api/league_lab_api/myweek.py`, block "ISAF §1"): `final_lineup` places the FINAL player set (the best
+  lineup + the injury swaps) on the lineup's slots with a matching (`assign_lineup`: locked players fixed, every
+  player in a slot his position may fill, the submitted slot then the best-lineup slot kept where possible, else the
+  shortest chain of moves); a swap with no legal placement is dropped (the last legal lineup stands, and the action
+  no longer suggests it). `legal_lineup` / `_rows_legal` check the result again as displayed. `slot_diff` compares the
+  final lineup with the submitted one slot TYPE by slot type (RB1/RB2, FLEX1/FLEX2 are one pool); the actions
+  (`move_pairs`: same-type pairs first, IN-5's `pair_moves` for the rest), the action's "at <slot>", the table's
+  marks, the bench, the total and the change count all read that one result. A player new to a slot type, and a
+  starter whose margin names a player who now starts, lose the margin (null, as an unknown). Both My Week paths
+  (`myweek.my_week`, `ondemand.my_week`) go through `build_actions` → `finish` → `recommend`. On the fixture: RB
+  Coleman + Sanders, WR St. Brown + Washington, FLEX Wallace; "3 changes from your Sleeper lineup"; the actions say
+  "Make 2 changes: Sanders at RB in place of Gordon; Wallace at FLEX in place of Likely." and "Start Washington at WR
+  in place of Bryant." (3 changes in all). When the submitted slots are unknown (the house path's nightly fallback,
+  codes ""), the marks keep the actions' pairing, on a legal table.
+* **Team** (`decisions.submitted_view`, `myweek.submitted_lineup`; `web/src/routes/Team.svelte`, `web/src/lib/api.ts`):
+  `GET /api/team` adds `submitted` {known, source provider|nightly, fetched_at, platform_name, n_differ, default_view,
+  words} and per roster row `submitted` / `submitted_slot` / `submitted_index`. The roster card shows the submitted
+  lineup by default ("Your Sleeper lineup as submitted, read Sun 11:05 AM ET."), with a "Recommended" view labelled as
+  ours ("we'd start him at FLEX" / "we'd bench him" beside a submitted row that differs). Read-only: nothing is written
+  to Sleeper. Answers recorded before this change (no `submitted`) show the Recommended view, labelled.
+* **Tests**: `api/tests/test_isaf_lineup.py` (15): the week-15 fixture (pure, and on both API paths with their data
+  sources stubbed), two FLEX slots (League of Scrubs' shape), a locked FLEX (still fits / blocks the only chain → swap
+  dropped), duplicate positions (one bench receiver named by two coin flips starts once), missing provider slots, an
+  impossible swap (a WR for the only QB), no submitted lineup, the matching itself, the Team view and the submitted
+  read. Every test asserts each displayed starter is eligible for his slot. One expectation changed:
+  `test_in5.py::test_the_coin_flip_clause_once` now reads "Start Wilson at WR …" (Washington keeps the FLEX he holds in
+  Sleeper; "at FLEX" implied a second move).
+* **Rebased** onto `e0d0ba8` (fa9cba1 + §2): the Team intent re-applied on the roster-first Team (its sections, §2's
+  MyPicks mount and jump link untouched); the submitted / Recommended strip sits at the top of the roster card. The
+  MW-2 `week_context` lines in both My Week paths hold (the house both-paths test stubs `week_context.load`).
+* **Evidence**: root `uv run pytest -q` 1941 passed, 61 skipped; `uv run ruff check src app tests scripts/playerwire_sync.py`
+  clean; `cd api && uv run ruff check .` clean; the My Week / Team API test files pass without a database (DB-backed
+  tests skip here); `cd web && npm run lint && npm run build` clean (248 files, 0 warnings). The Playwright fixtures
+  suite (`playwright.fixtures.config.ts`, phone + desktop, through a scratch config pointing at the installed
+  chrome-headless-shell 1243): 819 passed, 69 skipped, 0 failed (10.5 min), including a new `e2e/pr1/team.spec.ts` test
+  (the submitted lineup by default with its read time; Recommended on the toggle). The recorded answers carry no
+  `submitted`, so every existing Team spec sees the labelled Recommended view; no expectation changed.
+* **Not verified here**: the live week-15 answer itself (Sleeper's API is not reachable from the sandbox; the fixture is
+  rebuilt by hand from the review's table, values invented to reproduce the same best lineup and tiebreak); the
+  DB-backed My Week / Team tests. The coin-flip CARD still says "Go with Wallace" when its swap is dropped as
+  infeasible (the card text comes from `app/lib/cards.py`, unchanged); the Team page's strength-by-slot bars still
+  describe the projected best lineup ("the player you start there").
+
 ## The ISAF redesign, sixth slice (2026-12-17; one developer, cloud sandbox)
 
 * **What**: league setup on the brief's row and the phone's one-control league + team picker —

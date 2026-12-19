@@ -4,6 +4,7 @@
 // roster's place and filters kept through a player's card, its Film tab and Back.
 //   npm run build && npx playwright test --config playwright.fixtures.config.ts e2e/pr1/team.spec.ts
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { serveDecisions } from "../decisions-fixtures";
 import { DYNASTY, SCRUBS, serveFixtures, TEST_LEAGUE } from "../fixtures";
@@ -286,4 +287,37 @@ test("the tab's title follows every route change (a prospect's profile does not 
     dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
   });
   await expect(page).toHaveTitle("Team · isuckatfantasy");
+});
+
+// ---- ISAF build review 2026-12-19 §1: the roster defaults to the lineup SUBMITTED in Sleeper (when the answer carries
+// it), with when it was read; our projected lineup is the "Recommended" view, labelled as ours. The recorded answer is
+// given a submitted lineup that benches two of our projected starters and starts two of our bench players.
+test("Team: the submitted lineup by default, the projected one as Recommended", async ({ page }) => {
+  const ans = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", `team_${DYNASTY}_12.json`), "utf8"));
+  type Row = { role: string; sleeper_id: string | null; slot: string | null; slot_type: string | null; player_name: string | null };
+  const roster = ans.roster as Row[];
+  const ours = roster.filter((r) => r.role === "starter" && r.sleeper_id);
+  const bench = roster.filter((r) => r.role === "bench" && r.sleeper_id);
+  expect(ours.length).toBeGreaterThan(2);
+  expect(bench.length).toBeGreaterThan(1);
+  const benched = ours.slice(-2);
+  const started = bench.slice(0, 2);
+  const lineup = [...ours.slice(0, -2), ...started];
+  lineup.forEach((r, i) => Object.assign(r, { submitted: true, submitted_slot: (i < ours.length - 2 ? r.slot_type : benched[i - (ours.length - 2)].slot_type) ?? null, submitted_index: i }));
+  for (const r of roster) if (!lineup.includes(r)) Object.assign(r, { submitted: false, submitted_slot: null, submitted_index: null });
+  ans.submitted = { known: true, source: "provider", fetched_at: "2026-12-20T16:05:00+00:00", platform_name: "Sleeper", n_differ: 2, default_view: "submitted", words: "Your Sleeper lineup as submitted." };
+  await page.route(new RegExp(`/api/team\\?league=${DYNASTY}&team=12$`), (route) => route.fulfill({ json: ans }));
+  await page.goto(`/team?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("roster-lineup-words")).toHaveText("Your Sleeper lineup as submitted, read Sun 11:05 AM ET.");
+  await expect(page.getByTestId("roster-view-submitted")).toHaveAttribute("aria-pressed", "true");
+  const st = page.getByTestId("roster-section-starters");
+  for (const r of started) await expect(st).toContainText(r.player_name!);
+  for (const r of benched) {
+    await expect(st).not.toContainText(r.player_name!);
+    await expect(page.getByTestId("roster-section-bench")).toContainText(r.player_name!);
+  }
+  await expect(st).toContainText("we'd bench him");
+  await page.getByTestId("roster-view-recommended").click();
+  await expect(page.getByTestId("roster-lineup-words")).toContainText("Recommended — our projected best lineup, not necessarily what you submitted.");
+  for (const r of benched) await expect(page.getByTestId("roster-section-starters")).toContainText(r.player_name!);
 });
