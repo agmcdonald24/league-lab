@@ -1289,18 +1289,13 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   isMobile,
 }, info) => {
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "Values in one quarterback (this league starts one quarterback)",
+  // ISAF C4: two compact market lines and one metadata line (no tiles, no repeated paragraph)
+  await expect(page.getByTestId("dynasty-meta")).toHaveText(
+    "Dynasty market values · One quarterback · DynastyProcess · 11 Dec 2026 · 155 players, 85 picks valued",
   );
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "from DynastyProcess on 11 Dec 2026: 155 players and 85 picks",
+  await expect(page.getByTestId("dynasty-roster-value")).toContainText(
+    "6th of 10",
   );
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "Your roster's total ranks",
-  );
-  await expect(
-    page.getByTestId("tile-valued").getByTestId("stat-value"),
-  ).toHaveText("155");
   await expect(page.getByTestId("dyn-row")).toHaveCount(60); // the first 60, then "Show all"
   await expect(page.getByTestId("dyn-row").first()).toContainText(
     "Jaxon Smith-Njigba",
@@ -1342,8 +1337,9 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   await expect(page.getByTestId("dyn-row")).toHaveCount(155);
   // the house dynasty league opens in superflex, with its twelve rosters
   await page.goto(`/dynasty?league=${DYNASTY}&team=12`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "Values in superflex (this league starts two quarterback slots)",
+  await expect(page.getByTestId("dynasty-meta")).toContainText("Superflex");
+  await expect(page.getByTestId("dynasty-roster-value")).toContainText(
+    "10th of 12",
   );
   await expect(page.getByTestId("dynasty-flavour-sf")).toHaveAttribute(
     "aria-pressed",
