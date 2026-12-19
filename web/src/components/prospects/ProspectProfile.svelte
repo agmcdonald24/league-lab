@@ -3,14 +3,17 @@
   // canonical path; a ranked player with no board row opens on /prospects?player=rk:<key>). Overview, Production,
   // Rankings, Film: only what the board has — nothing estimated. A provider's own rank appears only when its terms were
   // checked (rk.src carries only those); the NFL draft rank only when that source is cleared too.
-  import { prospectFilmPath, type FilmItem, type Prospect, type ProspectFilm, type ProspectRankings, type RankFormat } from "../../lib/api";
+  import { collegeLogPath, prospectFilmPath, type CollegeLog, type FilmItem, type Prospect, type ProspectFilm, type ProspectRankings, type RankFormat } from "../../lib/api";
   import { Remote } from "../../lib/remote.svelte";
   import Headshot from "../Headshot.svelte";
   import PosBadge from "../PosBadge.svelte";
   import FilmCredit from "../film/FilmCredit.svelte"; // ---- DY-8b: the shared film pieces
   import FilmMarkers from "../film/FilmMarkers.svelte";
   import FilmPlayer from "../film/FilmPlayer.svelte";
-  import { scrollBehavior, validId } from "../../lib/film";
+  import { getFilm, isAbort, scrollBehavior, validId } from "../../lib/film";
+  import CollegeLogView from "../film/CollegeLogView.svelte"; // ---- DY-11: the reel, the season's totals and the game log
+  import Tabs from "../Tabs.svelte";
+  import { navigate, route, setParams } from "../../lib/router.svelte";
 
   let {
     x,
@@ -119,8 +122,97 @@
     h?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     h?.focus({ preventScroll: true });
   }
+  // ---- DY-11 (docs/COLLEGE_FILM.md § 4): his college game log. When the API has one, the first screen offers the
+  // season reel (its year said) and the game log; Production holds Season totals / Game log; the log's view carries
+  // the one player (the older Film section steps aside). No log (an older API, a ranked player off the board): the
+  // page stays as it was.
+  const seasonAsked = $derived.by(() => {
+    const s = route.current.params.get("season");
+    return s && /^\d{4}$/.test(s) ? Number(s) : null;
+  });
+  let clog = $state<CollegeLog | null>(null);
+  let clogFor = $state<string | null>(null);
+  const logPath = $derived(x.athlete_id && onBoard ? collegeLogPath(classYear, x.athlete_id, seasonAsked) : null);
+  $effect(() => {
+    const p = logPath;
+    if (!p) {
+      clog = null;
+      clogFor = null;
+      return;
+    }
+    const ctl = new AbortController();
+    getFilm<CollegeLog>(p, ctl.signal)
+      .then((d) => {
+        clog = d && d.available !== false ? d : null;
+        clogFor = x.athlete_id;
+      })
+      .catch((e) => {
+        if (isAbort(e)) return;
+        clog = null;
+        clogFor = x.athlete_id;
+      });
+    return () => ctl.abort();
+  });
+  const hasLog = $derived(!!clog && clogFor === x.athlete_id);
+  const prodTab = $derived(hasLog && route.current.params.get("prod") !== "totals" ? "log" : "totals");
+  const reelItem = $derived(clog?.featured?.item && validId(clog.featured.item.video_id) ? clog.featured.item : null);
+  const older = $derived(!reelItem && clog?.older_reel && validId(clog.older_reel.item.video_id) ? clog.older_reel : null);
+  let innerW = $state(1300);
+  function hrefWith(updates: Record<string, string | null>): string {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy for a link, never observed
+    const qs = new URLSearchParams(location.search);
+    for (const [k, val] of Object.entries(updates)) {
+      if (val === null) qs.delete(k);
+      else qs.set(k, val);
+    }
+    const q = qs.toString();
+    return `${location.pathname}${q ? `?${q}` : ""}`;
+  }
+  function toLog(focus: "log" | "player") {
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(focus === "player" ? '[data-testid="cl-panel"]' : "#cl-log-h") ?? document.getElementById("pr-prod");
+      el?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+      (focus === "log" ? document.getElementById("cl-log-h") : el?.querySelector<HTMLElement>('[data-testid="cl-sel-head"]'))?.focus({ preventScroll: true });
+    });
+  }
+  function watchReel(e: MouseEvent) {
+    if (!reelItem || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (innerW < 1024) {
+      // a phone: the sheet opens on the reel (a new entry: Back closes it)
+      navigate(hrefWith({ prod: null, vs: null, v: reelItem.video_id }), { keepScroll: true, state: { collegePick: true } });
+      return;
+    }
+    setParams({ prod: null, vs: null, v: null });
+    toLog("player");
+  }
+  function openLog(e: MouseEvent) {
+    e.preventDefault();
+    setParams({ prod: null });
+    toLog("log");
+  }
+  function openSeason(e: MouseEvent, season: number) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    navigate(hrefWith({ season: String(season), prod: null, vs: null, v: null }), { keepScroll: true });
+    toLog("log");
+  }
+  // "13 games with stats · 2 with film · 87 rec · 1,243 yds · 12 TD": a season's line, its totals when the log has them
+  const seasonWords = (s: { season: number; games_with_stats: number; games_with_film: number }) => {
+    const t = clog?.totals && clog.totals.season === s.season ? clog.totals.stats : null;
+    const line = !t
+      ? null
+      : clog?.line.includes("rec")
+        ? `${n(t.rec)} rec · ${n(t.rec_yds)} yds · ${n(t.rec_td)} TD`
+        : clog?.line.includes("rush_att")
+          ? `${n(t.rush_att)} car · ${n(t.rush_yds)} yds · ${n(t.rush_td)} TD`
+          : `${n(t.pass_yds)} pass yds · ${n(t.pass_td)} TD · ${n(t.pass_int)} INT`;
+    return [`${s.games_with_stats} games with stats`, `${s.games_with_film} with film`, line].filter(Boolean).join(" · ");
+  };
   const espn = $derived(x.athlete_id ? `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id)}` : null);
 </script>
+
+<svelte:window bind:innerWidth={innerW} />
 
 <article class="space-y-5" data-testid="pr-profile" aria-labelledby="pr-profile-name">
   <button type="button" class="text-sm font-semibold text-accent hover:underline" data-testid="pr-profile-back" onclick={onback}>← {classYear} Rookie Big Board</button>
@@ -146,7 +238,27 @@
         </p>
       {/if}
       <!-- ---- DY-8b round 3: the way to his film from the first screen: the section below, and all of it in the Film Room -->
-      {#if playing || roomHref}
+      {#if hasLog && clog}
+        <!-- ---- DY-11: the season reel (its year said) and the game log, right under who he is -->
+        <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="pr-log-entry">
+          {#if reelItem}
+            <a class="ll-control primary text-sm" href={hrefWith({ prod: null, vs: null, v: reelItem.video_id })} onclick={watchReel} data-testid="pr-watch-reel"
+              ><span aria-hidden="true">▶</span> Watch {clog.featured?.season} season highlights</a
+            >
+          {:else if older}
+            <a class="ll-control text-sm" href={hrefWith({ season: String(older.season), prod: null, vs: null, v: null })} onclick={(e) => openSeason(e, older.season)} data-testid="pr-older-reel"
+              >{older.season} season highlights (an older season) ›</a
+            >
+          {/if}
+          <a class="ll-control text-sm" href={hrefWith({ prod: null })} onclick={openLog} data-testid="pr-game-log">{clog.season} game log</a>
+          {#if clog.newer_game_log && clog.newer_game_log.season !== clog.season}
+            <a class="ll-control text-sm" href={hrefWith({ season: String(clog.newer_game_log.season), prod: null, vs: null, v: null })} onclick={(e) => openSeason(e, clog!.newer_game_log!.season)} data-testid="pr-newer-log"
+              >{clog.newer_game_log.season} game log</a
+            >
+          {/if}
+          {#if roomHref}<a class="ll-link text-sm" href={roomHref} data-testid="pr-film-room-top">All his film in the Film Room ›</a>{/if}
+        </div>
+      {:else if playing || roomHref}
         <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="pr-film-entry">
           {#if playing}<a class="ll-link font-semibold" href="#pr-film-h" onclick={toFilm} data-testid="pr-film-jump">▶ Watch film</a>{/if}
           {#if roomHref && (playing || (x.film ?? 0) > 0)}<a class="ll-link" href={roomHref} data-testid="pr-film-room-top">All his film in the Film Room ›</a>{/if}
@@ -183,7 +295,21 @@
   <!-- Production -->
   <section aria-labelledby="pr-prod" data-testid="pr-production">
     <h2 id="pr-prod" class="mb-2 text-lg font-bold text-ink">Production</h2>
-    {#if !onBoard}
+    {#if hasLog}
+      <div class="mb-3">
+        <Tabs
+          items={[{ key: "totals", label: "Season totals" }, { key: "log", label: "Game log" }]}
+          current={prodTab}
+          size="sm"
+          label="Production view"
+          testid="pr-prod-tabs"
+          onpick={(k) => setParams({ prod: k === "totals" ? "totals" : null, ...(k === "totals" ? { vs: null, v: null } : {}) })}
+        />
+      </div>
+    {/if}
+    {#if hasLog && prodTab === "log" && x.athlete_id}
+      <CollegeLogView classYear={classYear} athleteId={x.athlete_id} name={x.name} {onauth} showNewer={false} />
+    {:else if !onBoard}
       <p class="text-sm text-ink-2" data-testid="pr-sheet-offboard">
         No college line in our files for {x.name}: he is ranked by outside sources but not on the season's roster as listed (a transfer, a
         name the roster spells differently, or a player we have not linked yet).
@@ -191,7 +317,11 @@
     {:else if !production.length}
       <p class="text-sm text-ink-2">No passing, rushing or receiving in the {x.season} season's files.</p>
     {:else}
-      <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({n(x.games)} games). One season only: earlier seasons are not in our files yet.</p>
+      {#if hasLog && clog}
+        <p class="mb-2 text-sm text-ink-2"><span class="ll-label mr-1" data-testid="pr-totals-year">{x.season} season</span>{n(x.games)} games on the board's line</p>
+      {:else}
+        <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({n(x.games)} games). One season only: earlier seasons are not in our files yet.</p>
+      {/if}
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="pr-sheet-stats">
         {#each production as g (g.title)}
           <div class="rounded-lg border border-line bg-surface p-3">
@@ -207,6 +337,17 @@
           </div>
         {/each}
       </div>
+      {#if hasLog && clog}
+        <!-- ---- DY-11: every season of his log, each with its own year -->
+        <ul class="mt-3 divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="pr-seasons">
+          {#each clog.seasons as s (s.season)}
+            <li class="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2">
+              <span><span class="font-semibold text-ink">{s.season}</span> <span class="text-ink-3">{s.schools.join(" / ")}</span></span>
+              <span class="tabnum text-ink-2">{seasonWords(s)}</span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
       {#if x.points !== null}
         <p class="mt-2 text-xs text-ink-3">College half-PPR points: {n(x.points, 1)} ({n(x.ppg, 1)} per game) — a summary of volume, not a measure of NFL talent.</p>
       {/if}
@@ -253,7 +394,13 @@
   <!-- Film -->
   <section aria-labelledby="pr-film-h" data-testid="pr-film-section">
     <h2 id="pr-film-h" tabindex="-1" class="mb-2 outline-none text-lg font-bold text-ink">Film</h2>
-    {#if playing}
+    {#if hasLog}
+      <!-- ---- DY-11: his film plays in the game log above (one player on the page) -->
+      <p class="text-sm text-ink-2" data-testid="pr-film-in-log">
+        His season reel and game film play in the game log above.
+        {#if roomHref}<a class="ll-link" href={roomHref} data-testid="pr-film-room">All film of {x.name} in the Film Room ›</a>{/if}
+      </p>
+    {:else if playing}
       <div data-testid="pr-film" class="max-w-3xl">
         <!-- ---- DY-8b: the shared player (one keyed frame: a new frame per pick, so Back steps the page, not the video),
              the credit under it and the chapters -->
