@@ -71,8 +71,18 @@
     const p = route.current.params;
     if (p.get("vs") || p.get("v")) {
       requestSelection(id, p.get("vs"), p.get("v"), Number(p.get("t")) || 0);
-      if (p.get("tab") === "film") void toFilm();
     }
+  });
+  // `?tab=film` (with or without a chosen video) opens the page at his film: once per player, after the section renders
+  let filmJumped: string | null = null;
+  $effect(() => {
+    const id = gsis;
+    if (route.current.params.get("tab") !== "film" || filmJumped === id || data?.gsis_id !== id || data.position === "DEF") return;
+    filmJumped = id;
+    void (async () => {
+      for (let i = 0; i < 40 && !document.getElementById("player-film-section"); i++) await new Promise((r) => setTimeout(r, 50));
+      await toFilm();
+    })();
   });
   // ---- end DY-8b round 3
 
