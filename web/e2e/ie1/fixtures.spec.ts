@@ -135,7 +135,7 @@ test("Scrubs roster 2: the change before the first kickoff, and the Sleeper link
 
 test("Waivers: this week's gain is the number, the four-week total is second and cumulative, no triple copy", async ({ page }, info) => {
   await page.goto(`/waivers?league=${encodeURIComponent(MFL)}&team=8`);
-  await expect(page.getByTestId("waiver-answer")).toHaveText("The three strongest claims below: each helps this week. Each card's total is its gain over weeks 4–7."); // integ: II-4's intro
+  await expect(page.getByTestId("waiver-answer")).toHaveText("The three strongest claims below: each helps this week. Each card's total is its gain over the next 4 NFL weeks (4–7)."); // integ: II-4's intro; ISAF C3
   const top = page.getByTestId("top-move");
   await expect(top).toHaveCount(3);
   // PO (I-E): the three are ordered by this week's gain — Schultz (+3.0) first; the Falcons' bye cover (+1.2 this week,
@@ -143,13 +143,17 @@ test("Waivers: this week's gain is the number, the four-week total is second and
   const f = top.first();
   await expect(f.getByTestId("claim-gain")).toHaveText("+3.0");
   await expect(f).toContainText("this week");
-  await expect(f.getByTestId("claim-lead")).toHaveText("Dalton Schultz instead of Ladd McConkey: about 3 more starter points this week.");
-  await expect(f.getByTestId("claim-total")).toHaveText("+8.1 over weeks 4–7 in total.");
+  // ISAF C2: one precision — the tiles carry this week's gain and the window's total; no "about 3" line, no third copy
+  await expect(f.getByTestId("claim-lead")).toHaveCount(0);
+  await expect(f.getByTestId("claim-total")).toHaveCount(0);
+  await expect(f.getByTestId("claim-gain-2")).toHaveText("+8.1");
+  await expect(f.getByTestId("claim-gain-box")).toContainText("Next 4 NFL weeks (4–7)");
+  await expect(f).not.toContainText("about 3");
   await expect(top.nth(1).getByTestId("claim-alternative")).toHaveText("Instead of Dalton Schultz:");
   const falcons = top.nth(2);
   await expect(falcons.getByTestId("claim-gain")).toHaveText("+1.2");
-  await expect(falcons.getByTestId("claim-lead")).toHaveText("Falcons defense instead of Jaguars: about 1 more starter point this week.");
-  await expect(falcons.getByTestId("claim-total")).toHaveText("+12.8 over weeks 4–7 in total.");
+  await expect(falcons.getByTestId("claim-lead")).toHaveCount(0);
+  await expect(falcons.getByTestId("claim-gain-2")).toHaveText("+12.8");
   await expect(page.getByTestId("not-additive")).toContainText("Each claim is weighed on its own");
   // Help now starts after the three: its first row is none of them, and not the answer either
   const row = page.getByTestId("view-move").first();
@@ -157,7 +161,9 @@ test("Waivers: this week's gain is the number, the four-week total is second and
   const rowLead = (await row.getByTestId("claim-lead").textContent()) ?? "";
   const answerText = (await page.getByTestId("waiver-answer").textContent()) ?? "";
   expect(rowLead).not.toEqual(answerText);
-  for (let i = 0; i < 3; i++) expect(rowLead).not.toEqual((await top.nth(i).getByTestId("claim-lead").textContent()) ?? "");
+  // ISAF C2: the cards carry no lead line now (the tiles say the gain): the row is none of the three by its move (add + drop)
+  const moveOf = async (l: Locator) => `${await l.getByTestId("claim-add").textContent()}|${await l.getByTestId("claim-cost").textContent()}`;
+  for (let i = 0; i < 3; i++) expect(await moveOf(row)).not.toEqual(await moveOf(top.nth(i)));
   await noSidewaysScroll(page);
   await shot(page, "team8-waivers", info.project.name);
 });

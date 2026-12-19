@@ -11,6 +11,7 @@
   import { withContext, type LinkContext } from "../../lib/md";
   import { f1, paneAt, s1 } from "../../lib/decisions";
   import { team as teamColors } from "../../lib/theme";
+  import { windowTitle } from "../../lib/waiverWords"; // ---- ISAF C3
   import Card from "../../components/Card.svelte";
   import Headshot from "../../components/Headshot.svelte";
   import PosBadge from "../../components/PosBadge.svelte";
@@ -27,6 +28,8 @@
     kicker = null,
     kickerKey = null,
     kickerTestid = "claim-kicker",
+    week = null,
+    last = null,
   }: {
     card: WaiverCard;
     ctx: LinkContext;
@@ -38,7 +41,12 @@
     kicker?: string | null; // the card's kind in the context line ("Helps this week"; default "Claim")
     kickerKey?: string | null; // its key (`data-horizon`), the accent when it helps now
     kickerTestid?: string;
+    week?: number | null; // ---- ISAF C3: the decision week and horizon_last_week: the window said as "Next 4 NFL weeks (15–18)"
+    last?: number | null;
   } = $props();
+  // ---- ISAF C3: the claims' window is a fixed run of NFL weeks, not the league's final — say so where the label is it
+  const win = (gl: string) => (week != null && last != null && last > week && gl === `weeks ${week}–${last}` ? windowTitle(week, last) : null);
+  const total = (gl: string) => win(gl) ?? `${gl} in total`;
 
   const m = $derived(c.move);
   // the number: the bye week's gain in Bye coverage, else the horizon's; this week's beside it when it differs
@@ -46,18 +54,23 @@
   // THIS week's starter gain (label "this week"); the window's total is the second line, said to be cumulative
   const thisWeekFirst = $derived(!!c.lead && c.week_gain == null && (c.this_week ?? 0) >= 0.05);
   const big = $derived(thisWeekFirst ? c.this_week : (c.week_gain ?? c.gain ?? m.horizon_gain));
-  const bigLabel = $derived(thisWeekFirst ? "this week" : (c.week_gain_label ?? (c.lead && c.total_words ? `${c.gain_label} in total` : c.gain_label)));
+  const bigLabel = $derived(thisWeekFirst ? "this week" : (c.week_gain_label ?? (c.lead && c.total_words ? total(c.gain_label) : (win(c.gain_label) ?? c.gain_label))));
   // the redesign's second tile: the window's total under a this-week lead, else this week beside a window's gain
   const second = $derived.by<{ label: string; value: number | null } | null>(() => {
     if (thisWeekFirst) {
       const v = c.gain ?? m.horizon_gain;
-      return v != null ? { label: `${c.gain_label} in total`, value: v } : null;
+      return v != null ? { label: total(c.gain_label), value: v } : null;
     }
     if (c.this_week != null && c.this_week >= 0.05 && Math.abs(c.this_week - (big ?? 0)) >= 0.05) return { label: "this week", value: c.this_week };
     return null;
   });
   // ---- end IE-1
   const href = (g: string | null | undefined) => (g ? withContext(`/player/${g}`, ctx) : null);
+  // ---- ISAF C2: one precision — the gain is the tiles' (or the row's) number, never "about 2" beside "+1.7"; the line
+  // says only who he starts over (the move's own fields)
+  const startsOver = $derived(
+    m.displaced?.player_name ? `Starts over ${m.displaced.player_name}` : m.fills_empty_slot ? `Starts in an empty ${m.add_slot ?? "slot"}` : null,
+  );
   const paneOpts = $derived({ from: "waiver" as const, context: { add: m.add.sleeper_id, drop: m.drop?.sleeper_id ?? null, name: m.add.player_name } });
 </script>
 
@@ -95,17 +108,21 @@
 
 {#snippet tail()}
   {#if c.lead}
-    <!-- ---- IE-1: this week's starter gain first, the window's total second and cumulative; an alternative says so -->
-    <p class="mt-2 text-base leading-snug font-semibold text-ink" data-testid="claim-lead">
-      {#if c.alternative_to}<span class="font-normal text-ink-2" data-testid="claim-alternative">Instead of {c.alternative_to}: </span>{/if}{c.lead}.
-    </p>
-    {#if c.total_words && thisWeekFirst}<p class="mt-0.5 text-sm leading-snug text-ink-2" data-testid="claim-total">{c.total_words}.</p>{/if}
+    <!-- ---- IE-1: this week's starter gain first, the window's total second and cumulative; an alternative says so.
+         ISAF C2: the numbers are the tiles' (card) or the row's (list) — the line names who he starts over, once -->
+    {#if compact && (startsOver || c.alternative_to)}
+      <p class="mt-2 text-base leading-snug font-semibold text-ink" data-testid="claim-lead">
+        {#if c.alternative_to}<span class="font-normal text-ink-2" data-testid="claim-alternative">Instead of {c.alternative_to}{startsOver ? ": " : ""}</span>{/if}{startsOver ?? ""}{startsOver ? "." : ""}
+      </p>
+    {:else if !compact && c.alternative_to}
+      <p class="mt-2 text-base leading-snug font-semibold text-ink" data-testid="claim-lead"><span class="font-normal text-ink-2" data-testid="claim-alternative">Instead of {c.alternative_to}:</span> claim one of the two.</p>
+    {/if}
   {/if}
   <p class="mt-2 text-base leading-snug text-ink" data-testid="claim-reason">{c.reason}</p>
   {#if c.guide}<p class="mt-1 text-sm leading-snug text-ink-2" data-testid="claim-guide">{c.guide}</p>{/if}<!-- IX-5 -->
-  <p class="mt-1 text-sm leading-snug text-ink-3" data-testid="claim-cost">
+  {#if compact}<p class="mt-1 text-sm leading-snug text-ink-3" data-testid="claim-cost">
     {c.cost}{#if compact && !c.lead && c.this_week != null && c.this_week >= 0.05 && Math.abs(c.this_week - (big ?? 0)) >= 0.05}<span class="ml-1">{`· this week ${s1(c.this_week)}`}</span>{/if}
-  </p>
+  </p>{:else if !m.drop && !m.open_roster_spots && c.cost}<p class="mt-1 text-sm leading-snug text-ink-3" data-testid="claim-cost">{c.cost}</p>{/if}
   <!-- ---- JA-4: the news about the player claimed (the feed's line, asked after the claims show; nothing reads it) -->
   {#if news?.length}<div class="mt-2" data-testid="claim-news"><DecisionNews lines={news} names={false} /></div>{/if}
   {#if m.drop_starts}
@@ -169,11 +186,14 @@
             <dt class="shrink-0 text-ink-2">Suggested drop</dt>
             <dd class="min-w-0 text-right font-semibold text-ink" data-testid="claim-drop">{m.drop.player_name}</dd>
           </div>
+          <!-- ---- ISAF C2: one add / drop block — the drop's why sits under the drop -->
+          {#if c.cost}<p class="text-sm leading-snug text-ink-3" data-testid="claim-cost">{c.cost}</p>{/if}
         {:else if m.open_roster_spots}
           <div class="flex items-baseline justify-between gap-3">
             <dt class="shrink-0 text-ink-2">Suggested drop</dt>
             <dd class="min-w-0 text-right text-ink-2" data-testid="claim-drop">none: an open roster spot</dd>
           </div>
+          {#if c.cost}<p class="text-sm leading-snug text-ink-3" data-testid="claim-cost">{c.cost}</p>{/if}
         {/if}
       </dl>
     {/if}

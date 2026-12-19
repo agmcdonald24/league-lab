@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { competing, horizonOf, topIntro } from "../lib/feed"; // ---- II-4: when each claim helps; competing claims
+  import { competing } from "../lib/feed"; // ---- II-4: competing claims
+  import { claimsIntro, kickerOf, windowLabel, windowTitle } from "../lib/waiverWords"; // ---- ISAF C2/C3: the window as NFL weeks
   // Waivers (plan G4; app/pages/2_Waiver_Wire.py on GET /api/waivers). IB-2 (Wave I-B): short — the answer first, the
   // three strongest moves (one card each: the move, the lineup gain, one reason, the claim's cost; a drop who starts
   // for you carries the best claim that keeps him), then ONE view at a time behind chips: Help now (this week's lineup
@@ -83,9 +84,21 @@
   const views = $derived(data?.views ?? null);
   const view = $derived(viewOf(route.current.params.get("view"), data?.default_view ?? "help"));
   // ---- IE-1: the answer is not the first card's move again (the API's `answer`: "The three strongest claims are below …")
+  // ---- ISAF C2: nothing worth a roster spot → "Hold your roster" once, the best alternative in one line below
+  const hold = $derived(!top3.length && data?.no_worthwhile_move ? data.no_worthwhile_move : null);
   const lead = $derived(
-    data ? (top3.length ? `**${topIntro(top3, data.week ?? 0, data.horizon_last_week ?? data.week ?? 0)}**` /* ---- II-4: the horizon, honest */ : data.answer ? `**${data.answer}**` : waiverAnswer(data)) : "",
+    data
+      ? hold
+        ? "**Hold your roster.**"
+        : top3.length
+          ? `**${claimsIntro(top3, data.week ?? 0, data.horizon_last_week ?? data.week ?? 0)}**` /* ---- II-4: the horizon, honest; ISAF C3: NFL weeks */
+          : data.answer
+            ? `**${data.answer}**`
+            : waiverAnswer(data)
+      : "",
   );
+  // a view's line that only repeats the no-claim answer is not said twice
+  const repeats = (line: string | null | undefined) => !!line && !!data && (line === hold?.words || line === data.answer);
   void waiverHeadline; // ---- II-4: IE-1's first-card headline gave way to topIntro
   const rivals = $derived(competing(top3)); // ---- II-4
   const chips = $derived(
@@ -157,6 +170,17 @@
   const wk = $derived(data?.week ?? 0);
   const last = $derived(data?.horizon_last_week ?? wk);
   const span = $derived(last - wk + 1);
+  // ---- ISAF C2: before any recommendation — when claims process, when players lock, how long a dropped player stays
+  // on waivers, and what this roster can claim with (an open spot or a drop; MFL's balance / order when sent)
+  const dl = $derived(data?.deadline ?? null);
+  const spots = $derived(top3[0]?.move.open_roster_spots ?? data?.moves?.[0]?.open_roster_spots ?? null);
+  const claimWith = $derived.by(() => {
+    const bits: string[] = [];
+    if (spots != null) bits.push(spots > 0 ? `${spots} open roster spot${spots === 1 ? "" : "s"}` : "roster full: each claim needs a drop");
+    if (dl?.budget_left != null) bits.push(`$${dl.budget_left} blind-bid budget left`);
+    if (dl?.waiver_order != null) bits.push(`waiver order #${dl.waiver_order}`);
+    return bits.join(" · ");
+  });
 
   // 2_Waiver_Wire.py's "How to read this", the screen's own words
   const HOWTO =
@@ -198,25 +222,42 @@
     </div>
   {:else}
     <ScreenHead eyebrow={`Waivers · week ${data.week}`} title={`Best claims for ${data.team_name ?? "your team"}`}>
-      {#snippet answer()}
+      <!-- ---- ISAF C2: the deadline and what you can claim with come before the recommendation; claims processing,
+           player lock and dropped players' waiver days kept apart (IG-3's settings, each on its own row) -->
+      {#if dl?.words}
+        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border border-line bg-surface px-3 py-2 text-sm leading-snug" data-testid="waiver-timing">
+          <dt class="text-ink-3">{dl.runs_words ? "Claims process" : "Claims"}</dt>
+          <dd class="min-w-0 text-ink" data-testid="waiver-deadline">
+            {#if dl.runs_words}
+              {#if dl.runs_at}<time datetime={dl.runs_at}>{dl.runs_words}</time>{:else}{dl.runs_words}{/if}{dl.kind_words ? ` (${dl.kind_words})` : ""}
+            {:else}{dl.words}{/if}
+          </dd>
+          {#if dl.runs_words && dl.lock}
+            <dt class="text-ink-3">Players lock</dt>
+            <dd class="min-w-0 text-ink" data-testid="waiver-lock">at their own kickoff · next game <time datetime={dl.lock.kickoff}>{dl.lock.words}</time></dd>
+          {/if}
+          {#if dl.platform === "sleeper" && dl.clear_days != null && dl.clear_days > 0}
+            <dt class="text-ink-3">Dropped players</dt>
+            <dd class="min-w-0 text-ink" data-testid="waiver-clear">on waivers {dl.clear_days} day{dl.clear_days === 1 ? "" : "s"} before anyone can add them</dd>
+          {/if}
+          {#if claimWith}
+            <dt class="text-ink-3">You claim with</dt>
+            <dd class="min-w-0 text-ink" data-testid="waiver-eligibility">{claimWith}</dd>
+          {/if}
+        </dl>
+      {/if}
+      <div class="text-base leading-snug text-ink-2" data-testid="answer">
         <p data-testid="waiver-answer"><Md text={lead} {ctx} /></p>
-      {/snippet}
+        {#if hold}
+          <!-- ---- ISAF C2: the best alternative, one line (net of what the drop costs, as the API sends it) -->
+          <p class="mt-1 text-sm leading-snug text-ink-2" data-testid="waiver-hold-alt">
+            Best alternative: {#if hold.add}<strong class="text-ink">{hold.add}{hold.drop ? ` for ${hold.drop}` : ""}</strong>&#32;·&#32;{/if}<span class="tabnum">{s1(hold.best_net_week)}</span> this week · <span class="tabnum">{s1(hold.best_net_horizon)}</span> over the {windowLabel(wk, last)}, after what the drop costs — not worth the roster spot.
+          </p>
+        {/if}
+      </div>
       <p class="text-sm text-ink-3" data-testid="waiver-lineup">
         Your lineup this week: <strong class="tabnum text-ink">{f1(data.lineup_value)}</strong> in {scoring}{closest}.
       </p>
-      <!-- ---- IG-3: when claims run (the league's own settings) and when the next game starts — the aside below -->
-      {#snippet aside()}
-        {@const dl = data?.deadline ?? null}
-        {#if dl?.words}
-          <div class="rounded-md border border-line bg-surface px-4 py-2.5 wide:max-w-[22rem]">
-            <span class="ll-label block">Claims process</span>
-            <p class="text-sm leading-snug text-ink" data-testid="waiver-deadline">
-              {#if dl.runs_at}<time datetime={dl.runs_at}>{dl.words}</time>{:else}{dl.words}{/if}
-            </p>
-          </div>
-        {/if}
-      {/snippet}
-      <!-- ---- end IG-3 -->
     </ScreenHead>
 
     {#if data.inputs_current === false || data.on_current_lineup === false}
@@ -229,11 +270,11 @@
       <!-- the research pane's "Evaluate add / drop" (?add=): the claim for him, first -->
       <section class="space-y-2" data-testid="claim-focus">
         <h2 class="ll-label">The claim you asked about</h2>
-        <ClaimCard card={focus} {ctx} focus testid="claim-focused" news={newsOf(focus)} />
+        <ClaimCard card={focus} {ctx} focus testid="claim-focused" news={newsOf(focus)} week={wk} {last} />
       </section>
     {:else if focusFa}
       <p class="rounded-lg bg-raised p-3 text-sm text-ink" data-testid="claim-focus">
-        Claiming <strong>{focusFa.player_name}</strong> does not raise your lineup over {span > 1 ? `weeks ${wk}–${last}` : `week ${wk}`}: every player you could drop is worth more to it. He is picked in All available.
+        Claiming <strong>{focusFa.player_name}</strong> does not raise your lineup over {span > 1 ? `the ${windowLabel(wk, last)}` : `week ${wk}`}: every player you could drop is worth more to it. He is picked in All available.
       </p>
     {/if}
 
@@ -244,10 +285,10 @@
         <div class="grid grid-cols-1 gap-3 wide:grid-cols-2 wide:gap-gap min-[90rem]:grid-cols-3">
           {#each top3 as c, i (`${one(c)}#${i}`)}
             <!-- ---- II-4: the horizon on each claim (helps this week / covers a bye / helps later / upside stash) -->
-            {@const h = horizonOf(c, data.week ?? 0)}
+            {@const h = kickerOf(c, data.week ?? 0)}<!-- ISAF C2: the gain is said once, in the card's tiles -->
             <!-- the redesign: the horizon is the card's context line ("01 / HELPS THIS WEEK") -->
             <div data-testid="top-move-wrap">
-              <ClaimCard card={c} {ctx} rank={i + 1} testid="top-move" news={newsOf(c)} kicker={c.guide ? `${h.label}: a rough guide` : h.label} kickerKey={h.key} kickerTestid="top-move-horizon" />
+              <ClaimCard card={c} {ctx} rank={i + 1} testid="top-move" news={newsOf(c)} kicker={h.label} kickerKey={h.key} kickerTestid="top-move-horizon" week={wk} {last} />
             </div>
           {/each}
         </div>
@@ -264,11 +305,11 @@
     {#if view === "help" || view === "bye"}
       {@const v = view === "help" ? views?.help : views?.bye}
       <section class="space-y-2" data-testid={`view-${view}`}>
-        {#if v?.line}<p class="text-base leading-snug text-ink-2" data-testid="view-line"><Md text={v.line} {ctx} /></p>{/if}
+        {#if v?.line && !(repeats(v.line) && !v.moves.length)}<p class="text-base leading-snug text-ink-2" data-testid="view-line"><Md text={v.line} {ctx} /></p>{/if}<!-- ISAF C2: not the answer twice -->
         {#if v?.moves.length}
           <Card pad={false}>
             <ul class="divide-y divide-line" data-testid="view-list">
-              {#each v.moves as c, ix (`${one(c)}#${ix}`)}<li><ClaimCard card={c} {ctx} compact testid="view-move" /></li>{/each}
+              {#each v.moves as c, ix (`${one(c)}#${ix}`)}<li><ClaimCard card={c} {ctx} compact testid="view-move" week={wk} {last} /></li>{/each}
             </ul>
           </Card>
         {:else if !views}
@@ -305,7 +346,7 @@
                   {#if u.holds_horizon_gain != null}
                     <div class="mt-2 grid grid-cols-2 gap-2">
                       <StatTile label="As he is" value={f1(u.base_value)} caption={`week ${wk}`} size="sm" />
-                      <StatTile label="Lineup gain if it holds" value={s1(u.holds_horizon_gain)} caption={span > 1 ? `weeks ${wk}–${last}` : `week ${wk}`} size="sm" />
+                      <StatTile label="Lineup gain if it holds" value={s1(u.holds_horizon_gain)} caption={span > 1 ? windowTitle(wk, last) : `week ${wk}`} size="sm" />
                     </div>
                   {/if}
                 </Card>
