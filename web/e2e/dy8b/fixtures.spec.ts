@@ -34,10 +34,11 @@ test.beforeEach(async ({ context }) => {
 test("the NFL drawer and the full page: his latest game with film, a week picker of film weeks only, the line apart", async ({ page }, info) => {
   await page.goto(`/players?league=${TEST_LEAGUE}&team=3&pane=00-0034857`);
   await expect(page.getByTestId("pane")).toBeVisible();
-  // DY-8b round 3: the Overview's first screen says the film ("Watch film · Week 14 vs CIN"); one tap opens the Film tab
+  // DY-8b round 3: the Overview's first screen says the film ("Watch film · Week 14 vs CIN"); one tap opens the Film tab.
+  // Owner request: the Overview leads with the clip itself (one frame on screen)
   await expect(page.getByTestId("drawer-overview")).toBeVisible();
   await expect(page.getByTestId("pane-watch-film")).toContainText("Watch film · Week 14 vs CIN");
-  await expect(page.locator("iframe")).toHaveCount(0);
+  await oneFrame(page, "o0asGzaUTO8");
   await page.getByTestId("pane-watch-film").click();
   await expect(page.getByTestId("drawer-tab-film")).toHaveAttribute("aria-selected", "true");
   const film = page.getByTestId("drawer-film").getByTestId("pane-film");

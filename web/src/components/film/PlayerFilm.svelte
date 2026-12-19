@@ -24,7 +24,7 @@
     selectGame,
     selectVideo,
     setStart,
-    clipFailed,
+    nextSource,
     wantFilm,
     type CardFilmItem,
   } from "../../lib/film-selection.svelte";
@@ -65,11 +65,7 @@
   const seasons = $derived((data?.seasons ?? []).filter((s) => Number.isInteger(s)).sort((a, b) => b - a));
   const college = $derived(data?.college && /^\/prospects\/\d{4}\/[0-9A-Za-z]+(-[a-z0-9-]*)?$/.test(data.college.path) ? data.college : null);
   const allHref = $derived(mine ? filmRoomHref(gsis, { league, team }) : "/film");
-  const next = $derived.by(() => {
-    if (!playing) return null;
-    const i = now.sources.indexOf(playing);
-    return now.sources.slice(i + 1).find((f) => f.embed && playbackOf(f) !== "restricted" && !clipFailed(f.video_id)) ?? null;
-  });
+  const next = $derived(nextSource(now));
   const label = (f: CardFilmItem) => (f.scope === "game" && f.week != null ? gameWords(f) : TYPE_WORDS[f.section]);
   const gameLabel = (f: CardFilmItem, n: number) => `${gameWords(f)}${n > 1 ? ` · ${n} videos` : ""}`;
   const sourceWords = (f: CardFilmItem) =>

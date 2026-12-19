@@ -11,6 +11,9 @@
 //  * Purdy's full page → search Cook: name, numbers, URL and film change together.
 //  * Playback: onError 150 from the youtube-nocookie frame → a link card and the next source (another origin ignored).
 //  * At most one frame; at 390 px the Film tab is visible without scrolling the tab bar; keyboard through the tabs.
+//  * Owner request (film first on the card): the Overview leads with his film (the clip under his name, then "Watch film");
+//    the Film tab sits beside the Overview; the full page has its film section right under the head. A player without
+//    film: no clip, no placeholder left behind.
 //   npm run build && npx playwright test --config <a config that also matches card.spec.ts> e2e/dy8b/card.spec.ts
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -58,7 +61,8 @@ test("Cook from his roster, research, waivers and search: Watch film on the card
   await page.getByTestId("team").getByRole("link", { name: "James Cook", exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByTestId("pane")).toHaveAttribute("data-gsis", COOK);
   await watchOnFirstScreen(page);
-  await expect(page.locator("iframe")).toHaveCount(0); // no frame on the Overview
+  await frameIs(page, "fixtureCC12"); // owner request: the Overview leads with his film (Curtain Call's Week 12)
+  await expect(page.getByTestId("pane-lead-now")).toContainText("Uploaded by");
   if (isMobile) await shot(page, "overview", info);
 
   // research (rest of season, running backs)
@@ -194,10 +198,17 @@ test("a card link opens the Film tab on that upload; a gone upload is said with 
 test("Purdy's full page → search Cook: the name, numbers, URL and film change together", async ({ page, isMobile }, info) => {
   await page.goto(`/player/${PURDY}?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("player-name")).toHaveText("Brock Purdy");
-  await expect(page.getByTestId("player-watch-film")).toContainText("Watch film · Week 15 vs LAC");
-  await expect(page.getByTestId("player-watch-film")).toBeInViewport();
+  // owner request: the film section right under the head (before the ratings and the points chart), on the first screen
   await expect(page.getByTestId("player-film")).toHaveAttribute("data-gsis", PURDY);
+  await expect(page.getByTestId("player-film-label")).toContainText("Week 15 vs LAC");
+  await expect(page.locator("#player-film-h")).toBeInViewport();
+  await expect(page.getByTestId("player-watch-film")).toHaveCount(0); // the section itself is the first screen's film
   await frameIs(page, "fixturePu1a");
+  await expect(page.getByTestId("player-film")).toBeInViewport();
+  const filmTop = (await page.getByTestId("player-film").boundingBox())!.y;
+  await expect(page.getByTestId("card-points").first()).toBeAttached();
+  const pointsTop = (await page.getByTestId("card-points").first().boundingBox())!.y;
+  expect(filmTop).toBeLessThan(pointsTop);
   const purdyLog = await page.getByTestId("game-log-answer").innerText();
   if (!isMobile) await shot(page, "player-page", info);
 
@@ -209,13 +220,10 @@ test("Purdy's full page → search Cook: the name, numbers, URL and film change 
   await expect(page.getByTestId("player-name")).toHaveText("James Cook");
   await expect(page.getByTestId("pane")).toHaveCount(0); // a page, not a drawer under it
   await expect(page.getByTestId("player-film")).toHaveAttribute("data-gsis", COOK);
-  await expect(page.getByTestId("player-watch-film")).toContainText("Week 12 vs KC");
+  await expect(page.getByTestId("player-film-label")).toContainText("Week 12 vs KC");
   await frameIs(page, "fixtureCC12");
   await expect(page.getByTestId("game-log-answer")).not.toHaveText(purdyLog);
   await expect(page.getByTestId("game-log-answer")).toContainText("13 games");
-  await page.getByTestId("player-watch-film").click();
-  await expect(page.locator("#player-film-h")).toBeFocused();
-  await expect(page.getByTestId("player-film")).toBeInViewport();
   await page.goBack();
   await expect(page.getByTestId("player-name")).toHaveText("Brock Purdy");
   await frameIs(page, "fixturePu1a");
@@ -273,9 +281,11 @@ test("phone: the Film tab is visible without scrolling the tab bar; keyboard and
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);
   await watchOnFirstScreen(page);
   await shot(page, "mobile-card", info);
-  // keyboard: the tabs are an ARIA tablist (← → Home End); Tab then reaches the Film tab's first control
+  // keyboard: the tabs are an ARIA tablist (← → Home End); Tab then reaches the Film tab's first control. Owner request:
+  // Film is next to the Overview
+  await expect(page.getByTestId("drawer-tabs").getByRole("tab")).toHaveText(["Overview", "Film", "Usage", "Game log", "News"]);
   await page.getByTestId("drawer-tab-overview").focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("drawer-tab-film")).toBeFocused();
   await expect(page.getByTestId("drawer-tab-film")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Tab");
@@ -283,9 +293,9 @@ test("phone: the Film tab is visible without scrolling the tab bar; keyboard and
   await expect(focused).toBeVisible();
   await focused.scrollIntoViewIfNeeded();
   await expect(focused).toBeInViewport();
-  await page.keyboard.press("End");
   await page.getByTestId("drawer-tab-news").focus();
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("drawer-tab-film")).toBeFocused();
   await frameIs(page, "fixtureCC12");
   await shot(page, "mobile-film-tab", info);
@@ -306,4 +316,42 @@ test("desktop: the card's Film tab beside the screen, one frame", async ({ page,
   await atMostOneFrame(page);
   await page.keyboard.press("Escape");
   await atMostOneFrame(page);
+});
+
+test("owner request: on open the film is the first thing on the card — within the first screen at 390 × 844; none without film", async ({ page, isMobile }, info) => {
+  test.skip(!isMobile, "phone layout");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(tst(RB, `&pane=${COOK}`));
+  const pane = page.getByTestId("pane");
+  await expect(pane).toHaveAttribute("data-section", "overview"); // the Overview stays the default: nothing switches later
+  const lead = pane.getByTestId("pane-lead");
+  await expect(lead).toBeVisible();
+  await frameIs(page, "fixtureCC12");
+  const frame = pane.getByTestId("pane-lead-frame");
+  await expect(frame).toBeInViewport({ ratio: 1 });
+  // the first thing under his name: above the card's head and the projection
+  const frameBox = (await frame.boundingBox())!;
+  expect(frameBox.y + frameBox.height).toBeLessThanOrEqual(844);
+  expect(frameBox.y).toBeLessThan((await pane.getByTestId("pane-card").boundingBox())!.y);
+  await expect(pane.getByTestId("pane-lead-uploader")).toBeVisible(); // the uploader's credit
+  await expect(pane.getByTestId("pane-watch-film")).toBeInViewport({ ratio: 1 });
+  await shot(page, "lead-film", info);
+
+  // a clip that cannot play here is still the player-sized tile, in the same place
+  await page.goto(tst(RB, `&pane=${COOK}&tab=film&vs=2026_09_MIA_BUF`));
+  await expect(page.getByTestId("pane-film-linkonly")).toHaveAttribute("data-status", "restricted");
+  await page.getByTestId("drawer-tab-overview").click();
+  const tile = pane.getByTestId("pane-lead-linkonly-tile");
+  await expect(tile).toBeInViewport({ ratio: 1 });
+  await expect(tile).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk09");
+  await expect(page.locator("iframe")).toHaveCount(0);
+
+  // a player without film: no clip, no tile, no placeholder left; the head is first
+  await page.goto(tst(RB, `&pane=00-0032764`));
+  await expect(pane).toHaveAttribute("data-gsis", "00-0032764");
+  await expect(pane.getByTestId("pane-card")).toBeVisible();
+  await expect(pane.getByTestId("pane-lead-loading")).toHaveCount(0);
+  await expect(pane.getByTestId("pane-lead")).toHaveCount(0);
+  await expect(pane.getByTestId("pane-watch-film")).toHaveCount(0);
+  await expect(page.locator("iframe")).toHaveCount(0);
 });
