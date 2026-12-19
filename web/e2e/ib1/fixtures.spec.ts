@@ -1,5 +1,5 @@
-// Wave I-B (IB-1) on fixtures: navigation by task — four tabs (My Team · Waivers · Trades · Players) and their
-// sub-tabs reach every screen; About the numbers from the overflow menu (⋯) and the foot of My Team; the player's page
+// Wave I-B (IB-1) on fixtures: navigation by task — (ISAF nav: five destinations, Week · Team · Moves · Research ·
+// League, their rows and the Research chooser) reach every screen; About the numbers from the overflow menu (⋯) and the foot of My Team; the player's page
 // keeps the tab bar; the research pane opens from a My Week lineup row (with "Compare with my starter", which lands on
 // Compare prefilled), from the search field, from Players' list; Back closes it. At 375 px (the phone project,
 // narrowed) and 1300 px. Screenshots: SHOTS_DIR (default e2e/.out), ib1_<screen>_<project>.png.
@@ -42,73 +42,93 @@ async function shot(page: Page, name: string, info: TestInfo, full = false) {
   await page.screenshot({ path: join(SHOTS, `ib1_${name}_${info.project.name}.png`), fullPage: full });
 }
 
-const TABS: { tab: string; label: string; first: string; subs: [string, string, string][] }[] = [
+// ---- ISAF nav (PR 1): five destinations, the same for every league — Week · Team · Moves · Research · League.
+// Team, Moves and League show their screens as a second row; Research opens the tool chooser (lib/nav.ts).
+const TABS: { tab: string; label: string; first: string; subs: [string, string, string, RegExp][] }[] = [
+  { tab: "myteam", label: "Week", first: "my-week", subs: [] },
   {
-    tab: "myteam",
-    label: "My Week", // ---- IX-5: was My Team
-    first: "my-week",
+    tab: "team",
+    label: "Team",
+    first: "team",
     subs: [
-      ["week", "This week", "my-week"],
-      ["ros", "Season", "ros"],
-      ["team", "Team", "team"],
-      ["league", "League", "league"],
-    ],
-  },
-  { tab: "waivers", label: "Waivers", first: "waivers", subs: [] },
-  {
-    tab: "trades",
-    label: "Trades",
-    first: "trades",
-    subs: [
-      ["trades", "Partners", "trades"],
-      ["trade-calc", "Calculator", "trade-calc"],
+      ["team", "Roster", "team", /\/team\?/],
+      ["ros", "Season outlook", "ros", /\/ros\?/],
+      ["teamfilm", "Team film", "film-room", /\/film\?.*scope=my_team/],
     ],
   },
   {
-    tab: "players",
-    label: "Research", // ---- IX-5: was Players
-    first: "players", // ---- II-3: Stats · Trends · Matchups · Compare (Receivers is the Stats WR / TE preset)
+    tab: "waivers",
+    label: "Moves",
+    first: "waivers",
     subs: [
-      ["players", "Stats", "players"],
-      ["rankings", "Rankings", "rankings"], // ---- IP-2 (Wave I-P): with a league, Rankings is a sub-tab under Players
-      ["trends", "Trends", "trends"],
-      ["matchups", "Matchups", "matchups"],
-      ["compare", "Compare", "compare"],
-      ["draft", "Draft", "draft"], // ---- DY-1 (Iteration 39): the draft tendencies
-      ["dynasty", "Dynasty", "dynasty"], // ---- DY-3: the dynasty values
-      ["rookies", "Rookies", "rookies"], // ---- DY-5: the rookie board
-      ["prospects", "Prospects", "prospects"], // ---- DY-7: our prospect board
-      ["film", "Film Room", "film-room"], // ---- DY-8b: the Film Room
-      ["recap", "Recap", "recap"], // ---- DY-2: the season recap
+      ["waivers", "Waivers", "waivers", /\/waivers\?/],
+      ["trades", "Trade Finder", "trades", /\/trades\?/],
+      ["trade-calc", "Calculator", "trade-calc", /\/trade-calc\?/],
     ],
   },
-  // ---- IX-5: DFS left the tabs for the ⋯ menu (four destinations; its route unchanged) — was IM-5's fifth tab
+  { tab: "players", label: "Research", first: "", subs: [] }, // the chooser: TOOLS below
+  {
+    tab: "league",
+    label: "League",
+    first: "league",
+    subs: [
+      ["league", "Standings", "league", /\/league\?/],
+      ["draft", "Draft History", "draft", /\/draft\?/],
+      ["recap", "Season Recap", "recap", /\/recap\?/],
+    ],
+  },
 ];
+// the Research chooser's tools: [tool key, the screen's test id, its path]
+const TOOLS: [string, string, string][] = [
+  ["film", "film-room", "/film"],
+  ["players", "players", "/players"],
+  ["rankings", "rankings", "/rankings"],
+  ["trends", "trends", "/trends"],
+  ["matchups", "matchups", "/matchups"],
+  ["compare", "compare", "/compare"],
+  ["dynasty", "dynasty", "/dynasty"],
+  ["rookies", "rookies", "/rookies"],
+  ["prospects", "prospects", "/prospects"],
+];
+const primary = (page: Page) => page.getByTestId("tabs").locator("[data-dest]");
 
-test("four tabs and their sub-tabs reach every screen (one tap each, same tab, the paths kept)", async ({ page, context, isMobile }, info) => {
+test("five destinations, their rows and the Research chooser reach every screen (the paths kept)", async ({ page, context, isMobile }, info) => {
   await page.goto(dyn("/"));
   await expect(page.getByTestId("my-week")).toBeVisible();
-  const tabs = page.getByTestId("tabs").locator("a");
-  await expect(tabs).toHaveCount(TABS.length); // ---- IX-5: four again (DFS is in the ⋯ menu)
-  await expect(tabs).toHaveText(TABS.map((t) => t.label));
+  await expect(primary(page)).toHaveCount(TABS.length);
+  await expect(primary(page)).toHaveText(TABS.map((t) => t.label));
   const bar = (await page.getByTestId("tabs").boundingBox())!;
   if (isMobile) expect(bar.y + bar.height).toBeGreaterThan(page.viewportSize()!.height - 2); // the bottom bar
   else expect(bar.y).toBeLessThan(80);
   await shot(page, "week", info);
   for (const t of TABS) {
+    if (t.tab === "players") continue; // Research: the chooser, below
     await tap(page, page.getByTestId(`tab-${t.tab}`), isMobile);
     await expect(page.getByTestId(t.first)).toBeVisible();
     await expect(page.getByTestId(`tab-${t.tab}`)).toHaveAttribute("aria-current", "page");
     if (!t.subs.length) await expect(page.getByTestId("subtabs")).toHaveCount(0);
     else await expect(page.getByTestId("subtabs").locator("a")).toHaveText(t.subs.map((s) => s[1]));
-    for (const [sub, , screen] of t.subs) {
+    for (const [sub, , screen, url] of t.subs) {
       await tap(page, page.getByTestId(`sub-${sub}`), isMobile);
       await expect(page.getByTestId(screen)).toBeVisible();
-      await expect(page).toHaveURL(new RegExp(`/${sub === "week" ? "" : sub}\\?league=${DYNASTY}&team=12`));
+      await expect(page).toHaveURL(url);
+      await expect(page).toHaveURL(new RegExp(`league=${DYNASTY}&team=12`));
       await expect(page.getByTestId(`sub-${sub}`)).toHaveAttribute("aria-current", "page");
       await expect(page.getByTestId(`tab-${t.tab}`)).toHaveAttribute("aria-current", "page");
       await noSidewaysScroll(page);
     }
+  }
+  for (const [tool, screen, path] of TOOLS) {
+    await tap(page, page.getByTestId("tab-players"), isMobile);
+    await expect(page.getByTestId("tools")).toBeVisible();
+    await tap(page, page.getByTestId(`tool-${tool}`), isMobile);
+    await expect(page.getByTestId("tools")).toBeHidden();
+    await expect(page.getByTestId(screen)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${path}\\?league=${DYNASTY}&team=12`));
+    await expect(page.getByTestId("tab-players")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId(`sub-${tool}`)).toHaveAttribute("aria-current", "page"); // the tool strip
+    await expect(page.getByTestId("all-tools")).toBeVisible();
+    await noSidewaysScroll(page);
   }
   await shot(page, "players", info);
   expect(context.pages()).toHaveLength(1);
@@ -139,13 +159,13 @@ test("the player's page keeps the tab bar and the search field; Back goes where 
   await expect(page.getByTestId("player-name")).toHaveText("Amon-Ra St. Brown");
   await expect(page.getByTestId("top-bar")).toBeVisible();
   await expect(page.getByTestId("tabs")).toBeVisible();
-  await expect(page.getByTestId("tabs").locator("a")).toHaveCount(TABS.length); // ---- IM-5: was 4
+  await expect(primary(page)).toHaveCount(TABS.length); // ---- ISAF nav: five destinations
   await expect(page.getByTestId("back")).toHaveText(/My week/);
   await noSidewaysScroll(page);
   await shot(page, "player", info);
   // from a screen: the tab you came from stays lit, Back returns there
-  await tap(page, page.getByTestId("tab-players"), isMobile);
-  await tap(page, page.getByTestId("sub-players"), isMobile);
+  await tap(page, page.getByTestId("tab-players"), isMobile); // ISAF nav: Research → the chooser → Player Stats
+  await tap(page, page.getByTestId("tool-players"), isMobile);
   await expect(page.getByTestId("players-table")).toBeVisible();
   await openFilters(page); // IX-3 round 2
   await page.getByTestId("players-search").fill("st. brown");

@@ -45,10 +45,12 @@ async function noSideways(page: Page) {
 const shot = (page: Page, name: string, project: string, full = false) =>
   page.screenshot({ path: join(SHOTS, `ix5-${name}-${project === "phone" ? "375" : "1300"}.jpg`), type: "jpeg", quality: 70, fullPage: full });
 
-test("the menu with a league: My Week · Waivers · Trades · Research; DFS in the ⋯ menu, its route unchanged", async ({ page }, info) => {
+// ---- ISAF nav (PR 1): five destinations with a league (Week · Team · Moves · Research · League); Research opens the
+// grouped tool chooser (no row of eleven sub-tabs)
+test("the menu with a league: Week · Team · Moves · Research · League; DFS in the ⋯ menu, its route unchanged", async ({ page }, info) => {
   await page.goto(`/?league=${DYNASTY}&team=12`);
   await expect(page.getByTestId("my-week")).toBeVisible();
-  await expect(page.getByTestId("tabs").locator("a")).toHaveText(["My Week", "Waivers", "Trades", "Research"]);
+  await expect(page.getByTestId("tabs").locator("[data-dest]")).toHaveText(["Week", "Team", "Moves", "Research", "League"]);
   await expect(page.getByTestId("tab-dfs")).toHaveCount(0);
   await page.getByTestId("overflow").click();
   const dfs = page.getByTestId("menu-dfs");
@@ -58,7 +60,11 @@ test("the menu with a league: My Week · Waivers · Trades · Research; DFS in t
   await shot(page, "menu-league", info.project.name);
   await page.keyboard.press("Escape");
   await page.getByTestId("tab-players").click();
-  await expect(page.getByTestId("subtabs").locator("a")).toHaveText(["Stats", "Rankings", "Trends", "Matchups", "Compare", "Draft", "Dynasty", "Rookies", "Prospects", "Film Room", "Recap"]); // ---- DY-1: + Draft; DY-3: + Dynasty; DY-5: + Rookies; DY-7: + Prospects; DY-8b: + Film Room; DY-2: + Recap
+  await expect(page.getByTestId("tools-group-watch").getByRole("link")).toHaveText(["Film Room", "My Team Film"]);
+  await expect(page.getByTestId("tools-group-players").getByRole("link")).toHaveText(["Player Stats", "Rankings", "Trends", "Player Matchups", "Compare"]);
+  await expect(page.getByTestId("tools-group-dynasty").getByRole("link")).toHaveText([/^Dynasty Values/, /\d{4} NFL Rookies/, /\d{4} Draft Class/]);
+  await page.getByTestId("tool-players").click();
+  await expect(page).toHaveURL(new RegExp(`/players\\?league=${DYNASTY}&team=12`));
   await expect(page.getByTestId("tab-players")).toHaveAttribute("aria-current", "page");
   await page.getByTestId("overflow").click();
   await page.getByTestId("menu-dfs").click();
@@ -68,7 +74,7 @@ test("the menu with a league: My Week · Waivers · Trades · Research; DFS in t
 
 test("the menu without a league: Home · Rankings · Research · Trades; DFS in the ⋯ menu", async ({ page }, info) => {
   await page.goto("/players?league=ref:half");
-  await expect(page.getByTestId("tabs").locator("a")).toHaveText(["Home", "Rankings", "Research", "Trades"]);
+  await expect(page.getByTestId("tabs").locator("[data-dest]")).toHaveText(["Home", "Rankings", "Research", "Trades"]);
   await expect(page.getByTestId("tab-players")).toHaveAttribute("aria-current", "page");
   await page.getByTestId("overflow").click();
   await expect(page.getByTestId("menu-dfs")).toBeVisible();
