@@ -23,6 +23,7 @@
   import WeekSlider from "../components/stretch/WeekSlider.svelte"; // ---- JA-2: the weeks you choose (JA-1's control)
   import { rangeName, readStretch } from "../lib/stretch"; // ---- JA-2
   import { compareWeeksPath, type CompareWeeks } from "../lib/api"; // ---- JA-2
+  import { columnLabels } from "../lib/personName"; // ---- ISAF B: "Wallace III", not "III"
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -80,6 +81,13 @@
   // two teams' colors can be the same, or read as good / bad (green vs red); the cards keep the team accents
   const colorA = "var(--ll-series-1)";
   const colorB = "var(--ll-div-hot)";
+  // ---- ISAF B: one order (a, b, c, d) and one colour per place in it, on every section (StartAnswer's list too)
+  const placeColors = [colorA, colorB, "var(--ll-accent)", "var(--ll-ink-3)"];
+  const colorOfId = (g: string) => placeColors[startIds.indexOf(g)] ?? "var(--ll-ink-3)";
+  // the narrow column headers: the surname with its suffix or particle whole, grown where two surnames are the same
+  const abLabels = $derived(A && B ? columnLabels([A.player_name, B.player_name]) : ["", ""]);
+  const wkLabels = $derived(wk.data ? columnLabels([wk.data.players[a ?? ""]?.name, wk.data.players[b ?? ""]?.name]) : ["", ""]);
+  let called = $state(false); // "Who should I start?" made a call: the head's sentence of the two projections steps aside
 
   // ---- the search on each side
   let qa = $state("");
@@ -198,12 +206,19 @@
 {#snippet picker(side: "a" | "b", label: string)}
   {@const q = side === "a" ? qa : qb}
   {@const hs = hits(q)}
+  {@const g = side === "a" ? a : b}
+  {@const now = g ? ((side === "a" ? A : B)?.gsis_id === g ? (side === "a" ? A : B)?.player_name : nameOfId(g)) : null}
   <div class="relative min-w-0">
-    <label class="sr-only" for={`ll-cmp-${side}`}>{label}</label>
+    <!-- ---- ISAF B: who holds this side now, in its colour (the placeholder stays the action) -->
+    <div class="mb-1 flex min-w-0 items-center gap-1.5 text-xs font-semibold text-ink-2" data-testid={`compare-now-${side}`}>
+      <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:{side === 'a' ? colorA : colorB}" aria-hidden="true"></span>
+      <span class="truncate">{now ?? (side === "a" ? "First player" : "Second player")}</span>
+    </div>
+    <label class="sr-only" for={`ll-cmp-${side}`}>{label}{now ? ` in place of ${now}` : ""}</label>
     {#if side === "a"}
-      <input id="ll-cmp-a" class="ll-input w-full py-1.5 text-sm" type="search" placeholder={label} autocomplete="off" bind:value={qa} data-testid="compare-search-a" />
+      <input id="ll-cmp-a" class="ll-input min-h-11 w-full py-1.5 text-sm" type="search" placeholder={label} autocomplete="off" bind:value={qa} data-testid="compare-search-a" />
     {:else}
-      <input id="ll-cmp-b" class="ll-input w-full py-1.5 text-sm" type="search" placeholder={label} autocomplete="off" bind:value={qb} data-testid="compare-search-b" />
+      <input id="ll-cmp-b" class="ll-input min-h-11 w-full py-1.5 text-sm" type="search" placeholder={label} autocomplete="off" bind:value={qb} data-testid="compare-search-b" />
     {/if}
     {#if hs.length}
       <ul class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-line bg-surface shadow-lg" data-testid={`compare-hits-${side}`}>
@@ -248,10 +263,10 @@
   <ScreenHead eyebrow="Research / Compare" title="Two players, side by side">
     {#snippet answer()}
       {#if A && B}
-        <span data-testid="compare-answer"
+        {#if !called}<span data-testid="compare-answer"
           ><strong>{A.player_name} projects {fmt.pts(A.proj_points)}, {B.player_name} {fmt.pts(B.proj_points)}</strong> in week {A.week}{#if A.ros && B.ros}; rest
             of season {fmt.whole(A.ros.points)} vs {fmt.whole(B.ros.points)}{/if}, in {leagueName} scoring.</span
-        >
+          >{/if}
         <!-- ---- IR-1 (Wave I-R): a player who cannot play: his status, its source and time, and why there is no number -->
         {#each [A, B] as S (S.gsis_id)}
           {#if S.availability?.cannot_play}<span class="mt-1 block text-sm font-semibold text-warn" data-testid="compare-out"
@@ -265,41 +280,44 @@
   </ScreenHead>
 
   <!-- ---- IP-2 (Wave I-P): the question in the visitor's words, answered from both ranges (two to four players) -->
-  <StartAnswer {league} ids={startIds} {onauth} testid="compare-start" />
-  {#if a && b}
-    {@const xs = hits(qx)}
-    <div class="flex flex-wrap items-center gap-2" data-testid="compare-extra">
-      {#each extras as x (x.k)}
-        <span class="inline-flex min-h-9 items-center gap-1 rounded-full border border-line-strong pr-1 pl-3 text-sm font-semibold" data-testid="compare-extra-chip">
-          {nameOfId(x.g)}
-          <button type="button" class="grid h-7 w-7 place-items-center rounded-full text-ink-3 hover:text-ink" aria-label={`Take ${nameOfId(x.g)} out`} onclick={() => setParams({ [x.k]: null })}>×</button>
-        </span>
-      {/each}
-      {#if startIds.length < 4}
-        <div class="relative min-w-0 flex-1 basis-48">
-          <label class="sr-only" for="ll-cmp-x">Add a player to who should I start</label>
-          <input id="ll-cmp-x" class="ll-input w-full py-1.5 text-sm" type="search" autocomplete="off" placeholder={startIds.length === 2 ? "Add a third player" : "Add a fourth player"} bind:value={qx} data-testid="compare-search-x" />
-          {#if xs.length}
-            <ul class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-line bg-surface shadow-lg" data-testid="compare-hits-x">
-              {#each xs as h, ix (`${h.gsis_id}#${ix}`)}
-                <li>
-                  <button type="button" class="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-raised" onclick={() => addExtra(h)}>
-                    <span class="font-semibold">{h.player_name}</span> <span class="text-ink-3">{h.position} · {teamLabel(h.team) ?? "FA"}</span>
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      {/if}
+  <StartAnswer {league} ids={startIds} {onauth} testid="compare-start" oncalled={(v) => (called = v)} />
+  <!-- ---- ISAF B: one selector for two to four players, in the screen's order (a, b, then c, d), each in its colour -->
+  <section class="space-y-2" aria-label="Players to compare (two to four)" data-testid="compare-selector">
+    <div class="grid grid-cols-2 gap-2" data-testid="compare-pickers">
+      {@render picker("a", "Choose a player")}
+      {@render picker("b", "Choose a player")}
     </div>
-  {/if}
-  <!-- ---- end IP-2 -->
-
-  <div class="grid grid-cols-2 gap-2" data-testid="compare-pickers">
-    {@render picker("a", "Choose a player")}
-    {@render picker("b", "Choose a player")}
-  </div>
+    {#if a && b}
+      {@const xs = hits(qx)}
+      <div class="flex flex-wrap items-center gap-2" data-testid="compare-extra">
+        {#each extras as x (x.k)}
+          <span class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong pl-3 text-sm font-semibold" data-testid="compare-extra-chip">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:{colorOfId(x.g)}" aria-hidden="true"></span>
+            {nameOfId(x.g)}
+            <button type="button" class="grid h-11 w-11 place-items-center rounded-full text-ink-3 hover:text-ink" aria-label={`Take ${nameOfId(x.g)} out`} onclick={() => setParams({ [x.k]: null })}>×</button>
+          </span>
+        {/each}
+        {#if startIds.length < 4}
+          <div class="relative min-w-0 flex-1 basis-48">
+            <label class="sr-only" for="ll-cmp-x">Add a player to who should I start</label>
+            <input id="ll-cmp-x" class="ll-input min-h-11 w-full py-1.5 text-sm" type="search" autocomplete="off" placeholder={startIds.length === 2 ? "Add a third player" : "Add a fourth player"} bind:value={qx} data-testid="compare-search-x" />
+            {#if xs.length}
+              <ul class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-line bg-surface shadow-lg" data-testid="compare-hits-x">
+                {#each xs as h, ix (`${h.gsis_id}#${ix}`)}
+                  <li>
+                    <button type="button" class="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-raised" onclick={() => addExtra(h)}>
+                      <span class="font-semibold">{h.player_name}</span> <span class="text-ink-3">{h.position} · {teamLabel(h.team) ?? "FA"}</span>
+                    </button>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    {/if}
+  </section>
+  <!-- ---- end ISAF B / IP-2 -->
 
   {#if cmp.error}
     <!-- ---- IH-1: a card with Try again for the API down / a 500 / Sleeper; a 404's own words stay a plain line -->
@@ -312,6 +330,7 @@
     <div class="grid grid-cols-2 gap-2 sm:gap-4" class:opacity-60={cmp.loading}>
       {#each [A, B] as s, i (i)}
         <div class="space-y-1">
+          <div class="h-1 rounded-full" style="background:{i === 0 ? colorA : colorB}" aria-hidden="true"></div><!-- ---- ISAF B: the side's colour -->
           <PlayerCard
             player={s}
             number={fmt.pts(s.proj_points)}
@@ -330,21 +349,6 @@
       {/each}
     </div>
 
-    <!-- ---- IF-3: the matchup evidence, both sides: the history, what changed in the defense, what it means this week -->
-    {#if A.matchup_evidence || B.matchup_evidence}
-      <Card title="The matchups this week" testid="compare-evidence">
-        <div class="grid grid-cols-1 gap-4 wide:grid-cols-2">
-          {#each [A, B] as s, i (i)}
-            {#if s.matchup_evidence}
-              <div class="border-l-4 pl-3" style="border-color:{i === 0 ? colorA : colorB}">
-                <MatchupEvidence ev={s.matchup_evidence} who={s.player_name} testid={`compare-evidence-${i === 0 ? "a" : "b"}`} />
-              </div>
-            {/if}
-          {/each}
-        </div>
-      </Card>
-    {/if}
-    <!-- ---- end IF-3 -->
 
     <!-- ---- JA-2: over the weeks you pick (history), and against other weeks -->
     <Card title={wk.data?.vs ? "His early weeks against his recent ones" : "Over the weeks you pick"} testid="compare-weeks">
@@ -356,8 +360,7 @@
               <tr class="ll-label text-left">
                 <th class="py-1 font-semibold">{wk.data.window.label}{wk.data.vs ? ` · against ${rangeName(wk.data.vs.weeks ?? [1, 1])}` : ""}</th>
                 {#each [a, b] as g, i (i)}
-                  {@const pl = wk.data.players[g ?? ""]}
-                  <th class="py-1 text-right font-semibold" style="color:{i === 0 ? colorA : colorB}">{(pl?.name ?? "").split(" ").slice(-1)[0]}</th>
+                  <th class="py-1 pl-3 text-right font-semibold whitespace-nowrap" style="color:{i === 0 ? colorA : colorB}" data-testid="compare-weeks-head" title={wk.data.players[g ?? ""]?.name ?? undefined}>{wkLabels[i]}</th>
                 {/each}
               </tr>
             </thead>
@@ -404,7 +407,7 @@
       {/each}
       <Card title="The next 4 weeks" testid="compare-next">
         <table class="tabnum w-full text-sm">
-          <thead><tr class="ll-label text-left"><th class="py-1 font-semibold">Week</th><th class="py-1 font-semibold">{A.player_name.split(" ").slice(-1)[0]}</th><th class="py-1 font-semibold">{B.player_name.split(" ").slice(-1)[0]}</th></tr></thead>
+          <thead><tr class="ll-label text-left"><th class="py-1 font-semibold">Week</th><th class="py-1 font-semibold whitespace-nowrap" style="color:{colorA}" data-testid="compare-next-head" title={A.player_name}>{abLabels[0]}</th><th class="py-1 font-semibold whitespace-nowrap" style="color:{colorB}" data-testid="compare-next-head" title={B.player_name}>{abLabels[1]}</th></tr></thead>
           <tbody>
             {#each A.next4 as w, i (`${w.week}#${i}`)}
               {@const o = B.next4[i]}
@@ -419,5 +422,20 @@
         <p class="mt-2 text-xs text-ink-3">#1 = the defense that gives up the most to his position (the matchup you want).</p>
       </Card>
     </div>
+    <!-- ---- IF-3 (ISAF B: after the numbers, so the weeks you pick come first): the matchup evidence, both sides: the history, what changed in the defense, what it means this week -->
+    {#if A.matchup_evidence || B.matchup_evidence}
+      <Card title="The matchups this week" testid="compare-evidence">
+        <div class="grid grid-cols-1 gap-4 wide:grid-cols-2">
+          {#each [A, B] as s, i (i)}
+            {#if s.matchup_evidence}
+              <div class="border-l-4 pl-3" style="border-color:{i === 0 ? colorA : colorB}">
+                <MatchupEvidence ev={s.matchup_evidence} who={s.player_name} testid={`compare-evidence-${i === 0 ? "a" : "b"}`} />
+              </div>
+            {/if}
+          {/each}
+        </div>
+      </Card>
+    {/if}
+    <!-- ---- end IF-3 -->
   {/if}
 </main>
