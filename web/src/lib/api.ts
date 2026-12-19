@@ -4091,6 +4091,8 @@ export interface DynastyRoster {
   n_players: number;
   top: { name: string; position: string; value: number | null } | null;
   rank: number;
+  n_taxi?: number | null; // ---- MW-2: the taxi squad's size; null = the league has no taxi squad (or does not say)
+  taxi_slots?: number | null; // ---- MW-2
 }
 export interface DynastyPick {
   rank: number;
@@ -4924,3 +4926,37 @@ export interface FilmLine {
 export const filmLinePath = (gsis: string, gameId: string, league: string) =>
   `/api/player/${encodeURIComponent(gsis)}/film/line?game_id=${encodeURIComponent(gameId)}&league=${encodeURIComponent(league)}`;
 // ---- end DY-8b round 3 · the player card's film
+
+// ---- MW-2 (ISAF mobile navigation, PR 2 · "Give Week the right context"): where the team stands, above the matchup
+// (GET /api/my-week `context`; api/league_lab_api/week_context.py). `label` comes from the bracket's actual round
+// ("Playoff semifinal", "Consolation", "Playoff bye"), else rank and field size ("5th of 10 · 4 playoff spots"), else
+// null (the settings unknown: no guess). `eliminated` is true only when the bracket says so — never from rank.
+export interface WeekTradeDeadline {
+  week: number | null;
+  state: "open" | "this_week" | "closed" | "none";
+  words: string;
+}
+export interface WeekContext {
+  phase: "regular" | "playoffs" | "offseason" | null;
+  label: string | null;
+  source: "bracket" | "standings" | "season" | null;
+  bracket: "winners" | "losers" | null;
+  bye: boolean;
+  eliminated: boolean;
+  season_over: boolean;
+  league_type: "redraft" | "keeper" | "dynasty" | null;
+  rank: number | null;
+  of: number | null;
+  tied: boolean;
+  playoff_teams: number | null;
+  playoff_week_start: number | null;
+  bracket_round: number | null;
+  bracket_missing: boolean;
+  trade_deadline: WeekTradeDeadline | null;
+  why_no_label: string | null;
+}
+export interface MyWeek {
+  context?: WeekContext | null;
+  league_type?: "redraft" | "keeper" | "dynasty" | null;
+}
+// ---- end MW-2

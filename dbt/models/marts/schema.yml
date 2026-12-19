@@ -653,6 +653,35 @@ models:
           arguments:
             expression: "wins + losses + ties = games"
 
+  # MW-2: the playoff brackets My Week reads (api/league_lab_api/week_context.py)
+  - name: mart_league_playoff_bracket
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [league_id, bracket_type, match_no]
+      - expression_is_true:
+          arguments:
+            expression: "round between 1 and n_rounds"
+      - expression_is_true:
+          arguments:
+            expression: "winner_roster_id is null or winner_roster_id in (roster_id_1, roster_id_2)"
+      - expression_is_true:
+          arguments:
+            expression: "(winner_roster_id is null) = (loser_roster_id is null)"
+    columns:
+      - name: league_id
+        tests: [not_null]
+      - name: bracket_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["winners", "losers"]
+      - name: match_no
+        tests: [not_null]
+      - name: round
+        tests: [not_null]
+
   - name: mart_league_kicker_week
     tests:
       - unique_combination_of_columns:
