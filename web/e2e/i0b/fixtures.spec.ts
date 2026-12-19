@@ -62,7 +62,7 @@ test("MyFantasyLeague: paste the league link → pick the team → My Week; the 
   await expect(page).toHaveURL(/league=mfl(%3A|:)21861/);
   await expect(page).toHaveURL(/team=4/);
   await expect(page.getByText("Matthew Stafford").first()).toBeVisible();
-  await expect(page.locator("strong", { hasText: "Mahafaha" }).first()).toBeVisible(); // this week's opponent (MFL's schedule)
+  await expect(page.getByTestId("matchup-opponent").first()).toHaveText("Mahafaha"); // this week's opponent (MFL's schedule; WK-A: the scoreboard)
   await noSidewaysScroll(page);
 
   // remembered on this phone like a Sleeper league; the switcher marks it MFL

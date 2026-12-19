@@ -50,6 +50,13 @@ async function noSidewaysScroll(page: Page) {
   const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   expect(sw, "page wider than the screen").toBeLessThanOrEqual(iw);
 }
+/** The brief (B · Player stats): a phone opens Key stats compact — "All columns" shows the view's every column (no-op on a desktop). */
+async function allColumns(page: Page) {
+  const t = page.getByTestId("stats-compact-toggle");
+  if (!(await t.count()) || (await t.getAttribute("aria-pressed")) === "true") return;
+  if (!(await t.isVisible())) await page.getByTestId("stats-view-info").click(); // the toggle sits in the view's explanation
+  await t.click();
+}
 const table = (page: Page) => page.getByTestId("players-table");
 /** IX-3 round 2: under 900 px the filters fold behind one button — open it before a folded control (no-op on a desktop). */
 async function openFilters(page: Page) {
@@ -59,12 +66,17 @@ async function openFilters(page: Page) {
 const rows = (page: Page) => table(page).getByTestId("players-table-row");
 const colHeads = (page: Page) => table(page).locator('thead th[scope=col]:has([data-testid^="sort-"])');
 
-test("a first visit opens on Key stats (at most eight columns) on every width; each named view says its question; the Full table one tap away", async ({ page, context }) => {
+test("a first visit opens on Key stats (at most eight columns) on every width; each named view says its question; the Full table one tap away", async ({ page, context, isMobile }) => {
   await serve(context);
   await page.goto(url("&position=WRTE"));
   await expect(rows(page).first()).toBeVisible();
   await expect(page.getByTestId("stats-table-view")).toHaveValue("key");
   await expect(table(page)).toHaveAttribute("data-view", "key");
+  if (isMobile) {
+    // brief B: a phone opens compact — games, points and one metric (target share), the rest one tap away
+    expect(await colHeads(page).count()).toBe(3);
+    await allColumns(page);
+  }
   const n = await colHeads(page).count();
   expect(n).toBeLessThanOrEqual(8);
   expect(n).toBe(WRTE.views.wrte.find((v) => v.key === "key")!.columns.length);
@@ -146,6 +158,7 @@ test("When trailing: the split columns carry his plays' numbers; a column it can
   // a share on fewer than 20 of his team's plays: a dash, "Too few to read"
   const few = TRAIL.players.find((p) => typeof p.situation_plays === "number" && (p.situation_plays as number) > 0 && (p.situation_plays as number) < 20 && (p.targets as number) > 0);
   if (few) {
+    await allColumns(page); // brief B: the phone's compact table is sorted by targets; target share one tap away
     await openFilters(page);
     await page.getByTestId("players-search").fill(few.player_name.split(" ").slice(-1)[0].toLowerCase());
     const row = rows(page).filter({ hasText: few.player_name }).first();

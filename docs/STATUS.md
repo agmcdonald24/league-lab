@@ -23870,6 +23870,64 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## ISAF My Week refresh and stats cleanup (2026-12-19; lead + nine agents, cloud sandbox)
+
+* **Task**: Andrew's brief "ISAF · My Week refresh and stats cleanup" (A · My Week, B · research screens, C · league
+  and roster copy) with the `ISAF-My-Week.html` prototype (uploads, not in the repository). Branch
+  `claude/adoring-rubin-9j1t8p`. Frontend only: no change to `api/`, `src/`, dbt, model math, projections or sort
+  semantics; `LineupTable.svelte`, lineup computations, nav, `lib/api.ts` types, Team and player cards untouched.
+* **Files**: `web/src/routes/{MyWeek,Compare,Players,Trends,Rankings,Matchups,Ros,Waivers,Dynasty,League}.svelte`,
+  `routes/decisions/ClaimCard.svelte`, `components/rankings/StartAnswer.svelte` (Compare-only),
+  `components/week/{LongTermRow,SeasonWrap}.svelte` + new `Week{Identity,Scoreboard,Decision,Lineup,News}.svelte`,
+  new `lib/{weekView,personName,compareCall,seasonLead,waiverWords}.ts`, `components/matchups/allowedRank.ts`;
+  fixtures `web/fixtures/week/*` (live `/api/my-week` answers of 19 Dec + generated variants), `web/fixtures/isaf-c/*`;
+  specs `e2e/{week,isaf-compare,isaf-matchups,isaf-c,isaf-c45,isafb,brief-b-players}/`; existing specs updated for the
+  new copy and test ids (fixtures.spec, decisions, i0b, ia1, ib3, ie1, if4, ig3, ih2, ih3, ii3, ii4, il2, in5, io2,
+  ip2, ip3, iq2, ix3, ix4, ix5, iz4, jb2, mw2). `playwright.fixtures.config.ts` testMatch: `**/isaf-*/**/*.spec.ts`,
+  `**/week/week.spec.ts`.
+* **Validation**: `npm run lint` (eslint + svelte-check --fail-on-warnings) 0/0; `npm run build` ok; full fixture
+  suite 912 passed, 0 failed (playwright.fixtures.config.ts, phone + desktop); after merging main (#19 JW-1 slot chip ported into the decision area, #20) 918 passed, 0 failed, 78 skipped. An independent review of the merged diff found 12 issues (the worst: My Week dropped the
+  API's `notice` and said "No changes suggested" when no lineup was proposed); all were fixed before the final run.
+  Playwright 1.56 wants chromium-1194 and the sandbox has 1243: runs used `PLAYWRIGHT_BROWSERS_PATH` pointing at a
+  symlink shim (no `playwright install`). The suite rewrites `docs/handbacks/*` images; restored before commit.
+* **Measurements, 390 × 844, document top to the element (live = isuckatfantasy.io before; after = fixtures holding the
+  same 19 Dec answers, not yet the deployed site)**:
+
+  | Screen | Live before | After | Brief target |
+  |---|---:|---:|---:|
+  | My Week, Mike Tomlins (consolation): lineup heading | 2,606 | 1,308 | 827 (prototype) |
+  | My Week, Shake & Bake (dynasty playoff): lineup heading | 2,241 | 940 | 708 (prototype) |
+  | Compare (Sanders/Wallace III): history card | 1,721 | 1,021 (build on live API) | — |
+  | Rankings: first tier | 546 | 379 | — |
+  | Season Outlook, Shake & Bake: page height | 13,986 | 4,522 | — |
+  | Season Outlook: "Not playing" in My roster | 108 | 2 (Penix, Gainwell, IR) | — |
+  | Dynasty Values: first table row | 949 | 650 | — |
+  | League: first standing row | 595 | 479 | — |
+
+  The prototype heights are not reached on My Week: the full rank sentence (no structured rank field) and, in redraft,
+  the season-wrap shortcuts before the lineup cost the difference. Matchups' starters card grows (~+220 px) because of
+  the per-position unit line and the caveats disclosure.
+* **Missing API fields (kept truthful fallbacks)**:
+  * `GET /api/my-week`: `lineup_rank` / `lineup_rank_of` (the page shows the `league_line` sentence as is; no parsing);
+    per-row kickoff/lock and game status (`recommended.rows[]`); current points apart from projected totals; a
+    structured injury status; an explicit submitted-lineup flag; a positive "no matchup" flag besides `context.bye`
+    (a null opponent now reads "Matchup not available"). `swaps`, `now_in`, `now_words`, `reason`, `sits`,
+    `event_id`, `opponent_note` are sent but not declared in `lib/api.ts` (local types used).
+  * `GET /api/waivers`: the league's last week; per-player waiver vs free-agent status and kickoff; Sleeper FAAB
+    budget; free-agent opening time.
+  * `GET /api/rankings`: no owner/roster filter, so "My players only" reads the first 200 rows of a position.
+  * `GET /api/trends`: no explicit window (`from_week`/`to_week`); derived from `season` and max `latest_week`.
+  * `GET /api/matchups/board`: no raw rank, tie flag or games, so the board keeps "30th-most"; `/api/matchups/defense`
+    has no expected games / bye (completeness is a heuristic).
+* **Finding for the model (not changed here)**: waiver gains use a fixed 4-week horizon (`src/league_lab/waivers.py
+  HORIZON = 4`). The dynasty final is week 17 (gains count week 18); League of Scrubs' final is week 16 and team 2 is
+  only in consolation (gains count weeks 17–18). Clipping the horizon to the league's last week is model work (metric
+  version, METRICS.md, registry, tests).
+* **Open**: the duplicate "Standings" label in the shared secondary nav (`lib/nav.ts`, out of scope); My Week's
+  "Lineup decisions" link still goes to /team; `e2e/app.spec.ts`
+  (live API) not run and already referenced old ids.
+* **Next**: verify on production after deploy (both leagues, 320/390/430/desktop), then the API fields above.
+
 ## DY-8b — film first on the player card (2026-12-19; owner request, cloud sandbox)
 
 * **Task**: owner request "make the film be the first thing to pop up on the player card and not buried" (DY-8b

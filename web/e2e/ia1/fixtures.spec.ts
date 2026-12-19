@@ -28,9 +28,9 @@ test("My Week: short names and a headshot on every lineup row, the plain header,
   await page.goto(dyn("/"));
   await expect(page.getByTestId("team-name")).toHaveText(d.team_name);
 
-  // the header: IX-4 (on purpose) "Recommended lineup" (was "Your lineup": the table is the recommendation) and one line under it
-  await expect(page.getByTestId("lineup-head")).toHaveText("Recommended lineup");
-  await expect(page.getByTestId("lineup-caption")).toHaveText("Who we would start, by our projections and the calls above — tap a name for his card.");
+  // the header: WK-A (on purpose) "Suggested starters" (IX-4: "Recommended lineup"; never "your lineup": ISAF submits nothing) and one line under it
+  await expect(page.getByTestId("lineup-head")).toHaveText("Suggested starters");
+  await expect(page.getByTestId("lineup-caption")).toHaveText("Week 4 · Our projections — tap a name for the player card.");
   await expect(page.getByTestId("lineup-full").locator("summary")).toHaveText(/The bench and who can't play/);
   await expect(page.getByText(/Your full lineup: every slot/)).toHaveCount(0);
 
@@ -94,15 +94,14 @@ test("My Week: the Test League's cards say why (a role, a matchup, a close call)
 test("Trends: below and above expectation, the work per game on every row, the reason in a sentence", async ({ page, isMobile }, info) => {
   const t = fixture(`trends_${DYNASTY}.json`);
   await page.goto(dyn("/trends"));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Below and above expectation");
-  await expect(page.getByTestId("answer")).toContainText("Below expectation:");
-  await expect(page.getByTestId("answer")).toContainText("Above expectation:");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Actual vs expected points per game"); // ISAF B
+  await expect(page.getByTestId("answer")).toContainText("Descriptive");
   await expect(page.getByTestId("view-due")).toHaveText("Below");
   await expect(page.getByTestId("view-hot")).toHaveText("Above");
-  await expect(page.getByTestId("card-due")).toContainText("Below");
+  await expect(page.getByTestId("card-due")).toContainText("Furthest below");
   await expect(page.getByText(/running hot|Due to pick up/i)).toHaveCount(0);
 
-  await expect(page.getByTestId("trend-stats-head")).toHaveText(/Tgt\/g\s*Car\/g\s*Snaps\s*Exp\s*Pts/);
+  await expect(page.getByTestId("trend-stats-head")).toHaveText(/Exp\s*Act\s*Tgt\/g\s*Car\/g\s*Snaps/);
   const rows = page.getByTestId("trends-list").locator("li");
   await expect(rows).toHaveCount(30);
   // the first row is the biggest gap either way: its numbers as the API sent them

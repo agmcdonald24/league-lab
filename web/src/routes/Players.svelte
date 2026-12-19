@@ -25,12 +25,13 @@
   import ScreenHead from "../components/ScreenHead.svelte";
   import ErrorCard from "../components/ErrorCard.svelte"; // ---- IH-1: the API down / a 500 / still waiting
   import StatsTable from "../components/stats/StatsTable.svelte"; // ---- IM-2
-  import { csv, field as fieldOf, fullColumns, groupOf, show as showOf, title as titleOf, why as whyOf, type Mode, type PosGroup } from "../components/stats/columns"; // ---- IM-2
+  import { csv, field as fieldOf, fullColumns, groupOf, head as headOf, show as showOf, title as titleOf, why as whyOf, type Mode, type PosGroup } from "../components/stats/columns"; // ---- IM-2
   import { viewsFor, type ViewDef } from "../components/stats/columns"; // ---- IX-3: the named views
   import WeekSlider from "../components/stretch/WeekSlider.svelte"; // ---- JA-1: the weeks you choose
   import { NOT_COMPARED } from "../components/stats/columns"; // ---- JA-1
   import { rangeName, readStretch, words as stretchWords } from "../lib/stretch"; // ---- JA-1
   import { accountPrefs, type StatsView } from "../lib/prefs"; // ---- IK-4: the saved views through prefs (an account keeps them)
+  import { MediaQuery } from "svelte/reactivity"; // ---- the brief (B · Player stats): the phone's compact table
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -103,7 +104,27 @@
   $effect(() => r.load(path, onauth, true));
 
   // ---- the columns: the preset's defaults, or the URL's pick (the column picker)
-  const cat = $derived(new Map((r.data?.catalogue ?? []).map((c) => [c.id, c])));
+  // ---- the brief (B · Player stats): "All" mixes quarterbacks with receivers, so its Key stats lead with a measure every
+  // position shares — fantasy points as a total beside points per game. Both come from the answer itself (each row's
+  // `points` and `points_per_game`); nothing is worked out here. Two screen-only columns carry them so the other one shows
+  // whichever basis (per game / totals) is picked: `points_total` (the row's `points`) and `points_avg` (its
+  // `points_per_game`). Neither goes to the API (its CSV refuses unknown ids): with one on screen the CSV is built here.
+  const ptsCol = $derived(r.data?.catalogue.find((c) => c.id === "points") ?? null);
+  const SYNTH = new Set(["points_total", "points_avg"]);
+  const synth = $derived<StatsColumn[]>(
+    ptsCol
+      ? [
+          { ...ptsCol, id: "points_total", label: "Fantasy points, total", short: "Pts", per_game: false, definition: `${ptsCol.definition} The total over his games in the window, not per game.`, reason: ptsCol.reason ?? "no points in the window" },
+          { ...ptsCol, id: "points_avg", label: "Fantasy points per game", short: "Pts/G", per_game: false, format: "pts", definition: `${ptsCol.definition} Per game played in the window.`, reason: ptsCol.reason ?? "no points in the window" },
+        ]
+      : [],
+  );
+  const cat = $derived(new Map([...(r.data?.catalogue ?? []), ...synth].map((c) => [c.id, c])));
+  const aug = (p: StatsRow): StatsRow => ({ ...p, points_total: num(p.points), points_avg: num(p.points_per_game) });
+  const players = $derived((r.data?.players ?? []).map(aug));
+  // the other one of the pair for the basis in force (per game → the total; totals → per game)
+  const ptsAlt = $derived(mode === "game" ? "points_total" : "points_avg");
+  // ---- end brief B
   // ---- IN-2: + the value while browsing (`ros_value`: only a reference key's catalogue has it; elsewhere it drops out)
   const ALL_COLS = ["games", "points", "ros_value", "targets", "target_share", "carries", "carry_share", "snap_share"];
   const preset = $derived(r.data?.presets.find((p) => p.key === group) ?? null);
@@ -111,7 +132,20 @@
   // Efficiency, Advanced: each one question, at most eight columns), then the Full table one tap away
   const viewDefs = $derived<ViewDef[]>(r.data ? viewsFor(group, r.data.catalogue, r.data.views?.[group] ?? preset?.views ?? null) : []);
   const activeDef = $derived<ViewDef | null>(viewDefs.find((v) => v.key === view) ?? viewDefs[0] ?? null);
-  const defaults = $derived(activeDef ? activeDef.columns : preset ? preset.columns.slice(0, 8) : ALL_COLS);
+  // ---- the brief (B · Player stats): "All" · Key stats shows no targets or carries (a quarterback's 0 targets read as a
+  // fact about him); points per game, the total, the value while browsing and snap share — the opportunity columns stay
+  // in Opportunity and the Full table. A link sorted by a column this view no longer shows (sort=targets) keeps it on screen.
+  const ALL_DROP = new Set(["targets", "target_share", "carries", "carry_share"]);
+  const defaults = $derived.by<string[]>(() => {
+    const base = activeDef ? activeDef.columns : preset ? preset.columns.slice(0, 8) : ALL_COLS;
+    if (group !== "all" || !ptsCol || (activeDef && activeDef.key !== "key")) return base;
+    const kept = base.filter((c) => !ALL_DROP.has(c));
+    const at = kept.indexOf("points");
+    const out = at >= 0 ? [...kept.slice(0, at + 1), ptsAlt, ...kept.slice(at + 1)] : [...kept, ptsAlt];
+    const s = params.get("sort");
+    if (s && ALL_DROP.has(s) && !out.includes(s)) out.push(s);
+    return out;
+  });
   // ---- end IX-3
   const picked = $derived((params.get("cols") ?? "").split(",").filter((c) => c && cat.has(c)));
   const keyCols = $derived<StatsColumn[]>((picked.length ? picked : defaults).map((c) => cat.get(c)).filter((c): c is StatsColumn => !!c));
@@ -203,11 +237,41 @@
   }
   // ---- end JA-1
 
-  const sortKey = $derived(params.get("sort") ?? preset?.sort ?? "points");
+  // ---- brief B: the pair's column for the other basis sorts as "points" (the same number, one column)
+  const sortKey = $derived.by(() => {
+    const s = params.get("sort") ?? preset?.sort ?? "points";
+    return (s === "points_total" && mode === "total") || (s === "points_avg" && mode === "game") ? "points" : s;
+  });
   const sortCol = $derived(cat.get(sortKey) ?? cat.get(sortKey.replace(/_per_game$/, "")) ?? null);
   const dir = $derived(params.get("dir") === "asc" ? "asc" : "desc");
+  // ---- the brief (B · Player stats): under 640 px Key stats opens compact — the player (name, position, NFL team),
+  // games, fantasy points and one metric that fits the ~356 px a phone has: the sorted column when it is another one,
+  // else the position's own (WR / TE target share, RB carry share, QB passing yards; All: the value while browsing,
+  // else the points pair's other basis).
+  // "All columns" shows the view's every column in the table's own scroller, the player's name sticky. The CSV, the
+  // side by side and the definitions keep the view's every column.
+  const phone = new MediaQuery("max-width: 639px");
+  let wideOnPhone = $state(false);
+  const OWN_METRIC: Record<PosGroup, string> = { all: "", wrte: "target_share", rb: "carry_share", qb: "passing_yards" };
+  const compactCols = $derived.by<StatsColumn[]>(() => {
+    const by = (id: string) => cols.find((c) => c.id === id) ?? null;
+    const lead = ["games", "points"].map(by).filter((c): c is StatsColumn => !!c);
+    const sorted = sortCol && sortCol.id !== "games" && sortCol.id !== "points" ? by(sortCol.id) : null;
+    const metric = sorted ?? (group === "all" ? (by("ros_value") ?? by(ptsAlt)) : by(OWN_METRIC[group])) ?? cols.find((c) => c.id !== "games" && c.id !== "points") ?? null;
+    return metric ? [...lead, metric] : lead;
+  });
+  // columns picked by hand (`cols=`) are shown as picked: a tick never lands on a hidden column
+  const compactable = $derived(phone.current && view === "key" && !picked.length && cols.length > compactCols.length);
+  const tableCols = $derived(compactable && !wideOnPhone ? compactCols : cols);
+  // the explanation of the view: behind a named info control beside View (it no longer squeezes the row)
+  let aboutOpen = $state(false);
+  const viewLabel = $derived(view === "full" ? "Full table" : view === "byweek" ? "By week" : (activeDef?.label ?? "Key stats"));
+  // ---- end brief B
   // ---- JA-1: one stretch against another — B's row beside A's, sort by the change (A − B)
-  const vsRow = (p: StatsRow): StatsRow | null => (r.data?.vs?.players?.[p.gsis_id] as StatsRow | undefined) ?? null;
+  const vsRow = (p: StatsRow): StatsRow | null => {
+    const b = (r.data?.vs?.players?.[p.gsis_id] as StatsRow | undefined) ?? null;
+    return b ? aug(b) : null; // brief B: the points pair on the other stretch too
+  };
   const hasVs = $derived(!!vsRange && !!r.data?.vs);
   const sortChg = $derived(hasVs && params.get("sortby") === "chg");
   const aWeeks = $derived((r.data?.window.weeks ?? null) as [number, number] | null);
@@ -230,7 +294,7 @@
 
   const filtered = $derived.by(() => {
     const needle = norm(q.trim());
-    const xs = (r.data?.players ?? []).filter(
+    const xs = players.filter(
       (p) =>
         (position === "WR" || position === "TE" ? p.position === position : true) &&
         (who === "all" ||
@@ -305,6 +369,7 @@
 
   // ---- IM-2: Download CSV — GET /api/players.csv with the screen's parameters (IM-1's route); when this server has no
   // such route (404) the file is built here from the table's rows (every filtered row, the columns on screen)
+  const SERVER_SORT: Record<string, string> = { points_total: "points", points_avg: "points_per_game" }; // research._sort's columns
   const winKey = $derived(win === "last3w" ? "last3" : win === "last5w" ? "last5" : win);
   const csvHref = $derived(
     statsCsvPath(league, {
@@ -312,9 +377,9 @@
       window: winKey,
       basis: win === "last3w" || win === "last5w" ? "weeks" : win === "last3" || win === "last5" ? "games" : undefined,
       weeks: win === "weeks" ? `${range[0]}-${range[1]}` : undefined,
-      sort: sortCol?.id ?? "points",
+      sort: SERVER_SORT[sortCol?.id ?? ""] ?? sortCol?.id ?? "points", // the screen's points pair, as the API's own ids
       dir,
-      cols: cols.map((c) => c.id),
+      cols: cols.filter((c) => !SYNTH.has(c.id)).map((c) => c.id), // brief B: the API does not know the screen's points pair
       mode,
       who,
       team,
@@ -325,6 +390,19 @@
       (sitKey === "all" ? "" : `&situation=${sitKey}`) + // ---- IX-3
       (vsRange ? `&vs=${vsRange[0]}-${vsRange[1]}` : ""), // ---- JA-1
   );
+  // ---- the anchor's href agrees with a plain click: with the points pair on screen the file is built here, so the href
+  // is that same file (a blob URL, rebuilt as the table changes) and a Cmd/Ctrl/Shift-click downloads it too
+  const localCsv = $derived(view !== "byweek" && cols.some((c) => SYNTH.has(c.id)));
+  let blobHref = $state<string | null>(null);
+  $effect(() => {
+    if (!localCsv) {
+      blobHref = null;
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([csv(filtered, cols, mode, owned ? ownerOf : undefined)], { type: "text/csv;charset=utf-8" }));
+    blobHref = url;
+    return () => URL.revokeObjectURL(url);
+  });
   const fileName = $derived(
     `${APP_NAME}-stats-${r.data?.season ?? ""}-${win === "weeks" ? `weeks-${range[0]}-${range[1]}` : win}-${(POS.find((x) => x.key === position)?.label ?? "all").toLowerCase().replace(/[^a-z]+/g, "-")}${vsRange ? `-vs-weeks-${vsRange[0]}-${vsRange[1]}` : ""}${sitKey === "all" ? "" : `-${sitLabel.toLowerCase().replace(/[^a-z]+/g, "-")}`}${view === "full" ? "-full" : ""}.csv`.replace(/-+/g, "-"),
   );
@@ -347,7 +425,7 @@
     if (csvBusy) return;
     csvBusy = true;
     try {
-      if (csvRoute !== false && view !== "byweek") { // ---- JA-1: the by-week grid is built here
+      if (csvRoute !== false && view !== "byweek" && !cols.some((c) => SYNTH.has(c.id))) { // ---- JA-1: the by-week grid is built here; brief B: so is a table with the points pair
         try {
           const res = await fetch(csvHref, { credentials: "same-origin", headers: { Accept: "text/csv" } });
           if (res.ok && /csv/i.test(res.headers.get("content-type") ?? "")) {
@@ -404,7 +482,7 @@
     const next = sel.includes(id) ? sel.filter((x) => x !== id) : sel.length >= 4 ? sel : [...sel, id];
     setParams({ sel: next.length ? next.join(",") : null });
   }
-  const selected = $derived(sel.map((id) => r.data?.players.find((p) => p.gsis_id === id)).filter((p): p is StatsRow => !!p));
+  const selected = $derived(sel.map((id) => players.find((p) => p.gsis_id === id)).filter((p): p is StatsRow => !!p));
   // ---- IX-3 round 2 (Wave I-X): on a phone (under 1024 px) the filters fold behind one "Filters" button that names
   // every filter in force while it is closed ("Filters: When trailing · Free agents"); from 1024 px nothing changes
   let filtersOpen = $state(false);
@@ -637,31 +715,59 @@
     <div class="space-y-2" aria-label="Loading" data-testid="loading">{#each [0, 1, 2, 3, 4, 5] as i (i)}<div class="ll-skel h-12"></div>{/each}</div>
   {:else}
     <!-- ---- IM-2: the view (Key stats · Full table), the CSV, the group toggles, the table, every player -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="stats-toolbar">
+    <div class="flex items-center gap-2 sm:gap-3" data-testid="stats-toolbar">
       <!-- ---- the redesign (PDF p. 5): the eight presets, By week and the Full table in one labelled menu -->
-      <label class="inline-flex min-h-9 items-center gap-2 rounded-md border border-accent bg-accent-soft pl-3 text-sm font-semibold text-ink">
+      <label class="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-md border border-accent bg-accent-soft pl-2.5 sm:gap-2 sm:pl-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent text-sm font-semibold text-ink">
         <span class="ll-label text-accent">View</span>
-        <select class="ll-stats-view min-h-9 cursor-pointer appearance-none bg-transparent py-1 pr-8 pl-1 text-sm font-semibold text-ink focus:outline-none" value={view} onchange={(e) => setView(e.currentTarget.value)} aria-label="Table view" data-testid="stats-table-view">
+        <select class="ll-stats-view min-h-[2.625rem] min-w-0 cursor-pointer appearance-none bg-transparent py-1 pr-7 pl-1 text-sm font-semibold text-ink focus:outline-none" value={view} onchange={(e) => setView(e.currentTarget.value)} aria-label="Table view" data-testid="stats-table-view">
           {#each viewDefs as v (v.key)}<option value={v.key} data-testid={`stats-table-view-${v.key}`}>{v.label}</option>{/each}
           <option value="byweek" data-testid="stats-table-view-byweek">By week</option>
           <option value="full" data-testid="stats-table-view-full">Full table</option>
         </select>
       </label>
+      <!-- ---- the brief (B · Player stats): the view's explanation behind a named info control beside View -->
+      <button
+        type="button"
+        class="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-line text-accent"
+        aria-label={`About the ${viewLabel} view`}
+        aria-expanded={aboutOpen}
+        aria-controls="ll-stats-view-about"
+        onclick={() => (aboutOpen = !aboutOpen)}
+        data-testid="stats-view-info"
+        ><span aria-hidden="true" class="inline-flex size-5 items-center justify-center rounded-full border-2 border-current font-serif text-xs leading-none font-bold italic">i</span></button
+      >
       <span class="hidden text-sm text-ink-2 sm:inline" data-testid="stats-col-count">{cols.length} column{cols.length === 1 ? "" : "s"}</span>
-      <!-- ---- IX-3: the question the view answers (JA-2: on a phone it shares its row with the CSV link; from 640 px its own line) -->
-      <p class="line-clamp-2 min-w-0 flex-1 text-sm text-ink-2 sm:order-last sm:line-clamp-none sm:basis-full" data-testid="stats-view-question">
-        {#if view === "full"}<strong class="text-ink">Full table:</strong> every column we have for the position, grouped. Tap a group to hide or show it.{:else if view === "byweek"}<strong class="text-ink">By week:</strong> one number across the weeks, his value over the stretch and its trend at the end.{:else if activeDef}<strong class="text-ink">{activeDef.label}:</strong> {activeDef.question}{/if}
-      </p>
+      <!-- ---- the export: its own action at the row's end -->
       <a
-        class="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 self-start rounded-md border border-line px-2.5 text-sm font-semibold text-accent {csvBusy ? 'opacity-60' : ''}"
-        href={csvHref}
+        class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line px-2.5 text-sm sm:px-3 font-semibold text-accent {csvBusy ? 'opacity-60' : ''}"
+        href={localCsv ? (blobHref ?? csvHref) : csvHref}
         download={fileName}
         onclick={downloadCsv}
         aria-busy={csvBusy}
         data-from={csvFrom ?? undefined}
-        aria-label="Download CSV"
+        aria-label="Export CSV"
         data-testid="stats-csv"><span aria-hidden="true">↓</span> <span class="hidden sm:inline">Export</span> CSV</a
       >
+    </div>
+    <!-- ---- IX-3: the question the view answers (shown when the info control is open); brief B: on a phone, what the
+         compact table shows and the view's every column one tap away (the table's own scroller, the name sticky) -->
+    <div id="ll-stats-view-about" class="space-y-2 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink-2" hidden={!aboutOpen} data-testid="stats-view-question">
+      <p>
+        {#if view === "full"}<strong class="text-ink">Full table:</strong> every column we have for the position, grouped. Tap a group to hide or show it.{:else if view === "byweek"}<strong class="text-ink">By week:</strong> one number across the weeks, his value over the stretch and its trend at the end.{:else if activeDef}<strong class="text-ink">{activeDef.label}:</strong> {activeDef.question}{/if}
+        {#if group === "all" && view === "key" && cols.some((c) => SYNTH.has(c.id))}
+          With every position in one table, it shows fantasy points per game and the total, which every position has; targets and carries are in Opportunity and the Full table.
+        {/if}
+      </p>
+      {#if compactable}
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="stats-compact">
+          <span class="min-w-0 flex-1" data-testid="stats-compact-count"
+            >{wideOnPhone ? `Showing all ${cols.length} columns: swipe the table sideways, the name stays.` : `On a phone: ${tableCols.length} of ${cols.length} columns (${tableCols.map((c) => headOf(c, mode)).join(", ")}).`}</span
+          >
+          <button type="button" class="inline-flex min-h-11 shrink-0 items-center rounded-md border border-line px-3 font-semibold text-accent" aria-pressed={wideOnPhone} onclick={() => (wideOnPhone = !wideOnPhone)} data-testid="stats-compact-toggle"
+            >All {cols.length} columns</button
+          >
+        </div>
+      {/if}
     </div>
     {#if view === "byweek"}
       <!-- ---- JA-1: the stat the weeks show -->
@@ -693,10 +799,12 @@
     {#if cols.length === 0}
       <p class="ll-empty" data-testid="stats-no-cols">Every column group is hidden. Tap a group above to show its columns.</p>
     {/if}
+    <!-- ---- brief B: the wrapper carries the compact table's narrow-phone spacing (StatsTable is shared with the blog) -->
+    <div class="space-y-4 {tableCols !== cols ? 'll-compact' : ''}" data-testid="stats-table-wrap">
     {#key view}
       <StatsTable
         rows={view === "byweek" ? filtered.map(bwRow) : filtered}
-        {cols}
+        cols={tableCols}
         grouped={view === "full"}
         {mode}
         limit={showAll ? Infinity : PAGE}
@@ -716,6 +824,7 @@
         dim={r.loading}
       />
     {/key}
+    </div>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2" data-testid="stats-count">
       <span data-testid="stats-showing">Showing {Math.min(showAll ? filtered.length : PAGE, filtered.length)} of {filtered.length}</span>
       {#if !showAll && filtered.length > PAGE}
@@ -734,7 +843,7 @@
           block
           text={r.data.howto +
             `\n- Points are in ${leagueName} scoring. Tap a column to sort by it; tap a name for his card; tick 2–4 players to see them side by side.` +
-            `\n- **Key stats** are the numbers to read first. **Production**, **Opportunity**, **Role changes**, **Efficiency** and **Advanced** each answer one question, said under the switch. **Full table** shows every column we have for the position, grouped (Receiving, Air yards, Red zone…): tap a group above the table to hide or show it. A greyed number rests on a small sample: tap it, or a dash, for the reason.`}
+            `\n- **Key stats** are the numbers to read first. **Production**, **Opportunity**, **Role changes**, **Efficiency** and **Advanced** each answer one question: tap the i beside View to read it. **Full table** shows every column we have for the position, grouped (Receiving, Air yards, Red zone…): tap a group above the table to hide or show it. A greyed number rests on a small sample: tap it, or a dash, for the reason.`}
         />
         <dl class="space-y-1.5 text-sm" data-testid="stats-definitions">
           {#each cols as c (c.id)}
@@ -761,6 +870,22 @@
     }
   }
   /* ---- IM-2: the table's own styles live in components/stats/StatsTable.svelte */
+  /* ---- brief B: under 360 px the compact table (name + three numbers) fits its ~286 px box: a slightly narrower name
+     column, tighter header tracking and cell padding (the full table keeps the shared spacing) */
+  @media (max-width: 359px) {
+    .ll-compact :global(.ll-stats) {
+      --ll-stick: 6.75rem;
+    }
+    .ll-compact :global(.ll-chead .ll-sortbtn) {
+      letter-spacing: 0;
+      padding-left: 0.125rem;
+      padding-right: 0.125rem;
+    }
+    .ll-compact :global(.ll-table tbody td) {
+      padding-left: 0.25rem;
+      padding-right: 0.25rem;
+    }
+  }
   /* ---- IX-3 round 2: under 1024 px the filters fold behind the Filters button and the view tabs keep one row */
   @media (max-width: 899px) {
     .ll-fold:not(.ll-open) {

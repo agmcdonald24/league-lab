@@ -38,27 +38,30 @@ async function noSidewaysScroll(page: Page) {
 const shot = (page: Page, name: string, project: string) =>
   page.screenshot({ path: join(SHOTS, `ix4-${name}-${project === "phone" ? "375" : "1300"}.png`), fullPage: true });
 
-const strip = (md: string) => md.replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 
-// the head: one summary (the line, what it is, the chance), the league rank as detail with no total; no other total
-async function oneSummary(page: Page, d: { matchup: { line: string; basis: string | null; chance: string | null; state: string }; lineup_value: number }) {
+// WK-A (ISAF "My Week refresh", on purpose): the head is the scoreboard — both totals, the chance in the centre, what the
+// numbers are under "How it's calculated"; IX-4's summary sentence ("Week 5 vs X: you project 98, they project 122.") and
+// its chance sentence are gone (the brief: no sentence repeating both totals); the league rank as detail, no other total
+async function oneSummary(page: Page, d: { matchup: { line: string; basis: string | null; chance: string | null; state: string; mine: number | null; theirs: number | null }; lineup_value: number }) {
   const m = d.matchup;
   await expect(page.getByTestId("matchup")).toHaveCount(1);
   await expect(page.getByTestId("matchup")).toHaveAttribute("data-state", m.state);
-  await expect(page.getByTestId("matchup-line")).toHaveText(strip(m.line));
+  await expect(page.getByTestId("matchup-line")).toHaveCount(0);
+  if (m.mine !== null) await expect(page.getByTestId("matchup-mine")).toHaveText(/^\d+(\.\d)?$/);
   if (m.basis) await expect(page.getByTestId("matchup-basis")).toHaveText(m.basis);
-  if (m.chance) await expect(page.getByTestId("matchup-chance")).toHaveText(m.chance);
+  const pct = m.chance ? /(\d{1,2})%/.exec(m.chance) : null;
+  if (pct) await expect(page.getByTestId("matchup-chance")).toContainText(`${pct[1]}%`);
   await expect(page.getByTestId("opponent-line")).toHaveCount(0);
   await expect(page.getByTestId("win-line")).toHaveCount(0);
   const head = await page.locator("main section").first().innerText();
-  expect(head).not.toContain(d.lineup_value.toFixed(2));      // "125.07" nowhere in the head: the total is said once
+  expect(head).not.toContain(d.lineup_value.toFixed(2)); // "125.07" nowhere in the head: the total is said once
   expect(head).not.toContain("best lineup projects");
 }
 
-// the table: the recommendation, its total, the provider's lineup compared where known
+// the table: the suggestion, its total, the provider's lineup compared where known
 async function recommended(page: Page, d: { recommended: { rows: { now_words?: string | null }[]; total: number | null; words: string | null } }) {
   const r = d.recommended;
-  await expect(page.getByTestId("lineup-head")).toHaveText("Recommended lineup");
+  await expect(page.getByTestId("lineup-head")).toHaveText("Suggested starters"); // WK-A (IX-4: "Recommended lineup")
   if (r.words) await expect(page.getByTestId("lineup-vs-provider")).toContainText(r.words);
   else await expect(page.getByTestId("lineup-vs-provider")).toHaveCount(0);
   await expect(page.getByTestId("lineup").locator("tbody tr")).toHaveCount(r.rows.length);
@@ -67,13 +70,11 @@ async function recommended(page: Page, d: { recommended: { rows: { now_words?: s
   await expect(page.getByText(/the call above keeps/)).toHaveCount(0);
 }
 
-// three decisions at most, the rest behind More; no news card without news
+// WK-A (on purpose; the brief: "group dependent moves together and display all of them"): one decision area, every
+// move shown (IX-4's "at most three, the rest behind More" is gone); no news card without news
 async function threeFirst(page: Page, d: { actions: unknown[]; more_actions: unknown[]; review: unknown[]; changed: { lines: unknown[] } }) {
-  const acts = page.getByTestId("week-actions");
-  const shown = acts.locator(':scope > [data-testid="action-card"], :scope > [data-testid="review-line"]');
-  const all = d.actions.length + d.more_actions.length + d.review.length;
-  expect(await shown.count()).toBeLessThanOrEqual(3);
-  if (all > 3) await expect(page.getByTestId("decisions-more")).toBeVisible();
+  await expect(page.getByTestId("week-decision")).toBeVisible();
+  await expect(page.getByTestId("decisions-more")).toHaveCount(0);
   if (!d.changed.lines.length) await expect(page.getByTestId("what-changed")).toHaveCount(0);
   await expect(page.getByText("Nothing has changed since the morning build.")).toHaveCount(0);
 }
@@ -85,7 +86,6 @@ test("League of Scrubs team 2 before week 5's first kickoff: each side's best li
   await page.goto(`/?league=${SCRUBS}&team=2`);
   await expect(page.getByTestId("team-name")).toHaveText("MacZaddy");
   await oneSummary(page, d);
-  await expect(page.getByTestId("matchup-line")).toContainText(": you project ");
   await expect(page.getByTestId("matchup-basis")).toHaveText("Each side's best lineup by our projections.");
   await recommended(page, d);
   await threeFirst(page, d);
@@ -99,17 +99,9 @@ test("League of Scrubs team 2 during week 5: the live line is the one summary", 
   await serveWeek(page, "my-week_scrubs_2_live.json");
   await page.goto(`/?league=${SCRUBS}&team=2`);
   await oneSummary(page, d);
-  await expect(page.getByTestId("matchup-line")).toContainText(" expected.");
   await expect(page.getByTestId("matchup-basis")).toContainText("Points scored so far plus projections for players still to play");
   await recommended(page, d);
   await threeFirst(page, d);
-  // More opens on the rest, keyboard-reachable
-  const more = page.getByTestId("decisions-more");
-  if (await more.count()) {
-    await more.locator(":scope > summary").focus();
-    await page.keyboard.press("Enter");
-    await expect(more.locator('[data-testid="action-card"], [data-testid="review-line"]').first()).toBeVisible();
-  }
   await noSidewaysScroll(page);
   await shot(page, "scrubs2-live", info.project.name);
 });
@@ -136,7 +128,7 @@ test("MFL Big Mac Attack: the Chicago team-QB call says check who starts first, 
   const call = page.locator('[data-testid="action-card"]').filter({ hasText: "check who starts first" });
   await expect(call).toHaveCount(1);
   await expect(call.getByTestId("action-text")).toHaveText("Chicago Bears QB or Houston Texans QB at team QB: check who starts first.");
-  await expect(call.getByTestId("action-reason")).toContainText("Chicago");
+  await expect(page.getByTestId("decision-why").getByTestId("action-reason").filter({ hasText: "Chicago" })).toHaveCount(1); // WK-A: the reason in the disclosure
   await expect(call.getByTestId("action-kind")).toContainText("Close call");
   await expect(page.getByTestId("lineup-check")).toHaveText("? Check who starts for Chicago before kickoff");
   await recommended(page, d);

@@ -117,7 +117,10 @@ test("browsing: the Rankings tab, tiers as lines, the range bar, the defense's c
   const list = page.getByTestId("rankings");
   await expect(page.getByTestId("rankings-row").first()).toBeVisible({ timeout: 30_000 });
   expect(await page.getByTestId("rankings-row").count()).toBe(50);
-  await expect(page.getByTestId("rankings-answer")).toContainText(/\d+ wide receivers ranked by week 4's projection in Half PPR scoring, in \d+ tiers/);
+  // ISAF B: the summary from the data ("Week 4 · 219 WR · 16 tiers"), the tier rule on demand
+  await expect(page.getByTestId("rankings-answer")).toContainText(/^Week 4 · \d+ WR · \d+ tiers · Half PPR scoring$/);
+  await expect(page.getByTestId("rankings-tier-words")).toBeHidden();
+  await page.getByTestId("rankings-tier-help").click();
   await expect(page.getByTestId("rankings-tier-words")).toContainText("fewer than 55 weeks in 100");
   await expect(page.getByTestId("tier-break").first()).toHaveText(/Tier 1/);
   expect(await page.getByTestId("tier-break").count()).toBeGreaterThan(1);
@@ -145,11 +148,12 @@ test("browsing: the Rankings tab, tiers as lines, the range bar, the defense's c
 
   // the rest of the season: the rank, the projection and the range, no tier lines, the line that says why
   await page.getByTestId("rankings-search").fill("");
-  await page.getByTestId("rankings-view-season").click();
+  await page.getByTestId("rankings-view").selectOption("season");
   await expect(page).toHaveURL(/view=season/);
   await expect(page.getByTestId("rankings-head")).toContainText("Rest-of-season rankings");
   await expect(page.getByTestId("rankings-row").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tier-break")).toHaveCount(0);
+  await expect(page.getByTestId("rankings-tier-help")).toContainText("Why no tiers?");
   await expect(page.getByTestId("rankings-tier-words")).toHaveText("No tiers for the rest of the season: the season ranges have not been graded yet.");
   await expect(page.getByTestId("rankings-answer")).not.toContainText("tier");
 });

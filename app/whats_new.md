@@ -3,6 +3,17 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 19 · My Week answers "what do I decide before kickoff?"
+
+- **My Week, shorter.** The projected finish and your win chance in one row, then one box with the lineup changes we
+  suggest, when they lock and why. Toss-ups say so instead of pretending to be swaps. The full lineup and a "review the
+  calls" view sit below it.
+- **Easier research pages.** Compare names players properly (no more "III"), calls a near-tie a toss-up and keeps each
+  player's colour the same. Player Stats fits a phone. Trends leads with actual vs expected. Rankings puts position,
+  week and search together. Matchups says "3rd fewest" instead of "30th-most".
+- **Season Outlook counts only your roster** under "Your players only". Waivers says "Hold your roster" once and labels
+  its four-week window with the week numbers. Dynasty and League get to the table and standings sooner.
+
 ## Dec 16 (night) · open a prospect, watch his tape
 
 - **Tap a prospect on our board** to open him: his picture, our note, the season's numbers, and a link to his ESPN
