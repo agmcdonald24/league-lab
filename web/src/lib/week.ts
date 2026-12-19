@@ -93,6 +93,12 @@ export function cardCall(c: Card, status: CardStatus | null): string {
   return `${status === "set" ? "Keep" : "Start"} **${a}** over ${b}`;
 }
 
+/** ---- JW-1: the card's slot chip: "RB2", or "RB2 · FLEX" when the other player would come in at FLEX after a
+ * teammate slides into RB2 (never reads as a receiver at RB2). */
+export function cardSlots(c: Pick<Card, "slot_label" | "alt_slot_label">): string {
+  return c.alt_slot_label && c.alt_slot_label !== c.slot_label ? `${c.slot_label} · ${c.alt_slot_label}` : c.slot_label;
+}
+
 /** The blocks behind "Why?": everything but the headline (the first block) and the reason sentence. */
 export function whyBlocks(c: Card) {
   return c.blocks.filter((b, i) => i > 0 && !(c.why && b.text === c.why));
