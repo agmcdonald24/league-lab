@@ -1176,6 +1176,7 @@ export interface Team {
   roster_context?: RosterContextSummary; // ---- IB-0
   value: {
     week: number;
+    season?: number | null; // the NFL season the values are for (PR 1: Team Film opens on it)
     horizon_weeks: number;
     week_label: string;
     horizon_label: string;
@@ -4829,12 +4830,20 @@ export interface FilmGroupFacets {
   players?: FilmPlayerRef[]; // optional: the selector falls back to search / the board when absent
 }
 export type FilmScope = "all" | "my_team" | "watchlist" | "free_agents" | "opponent";
+export interface FilmCounts {
+  groups: number;
+  videos: number;
+  games: number;
+  reels: number;
+}
 export interface FilmGroups {
   available: boolean;
   level: FilmLevel;
   groups: FilmGroup[];
   total_groups: number;
   total_videos: number;
+  total_games?: number; // PR 1: distinct games among the groups (n: / c: keys)
+  total_reels?: number; // PR 1: season and multi-game reels among the groups (s: keys)
   page: number;
   per_page: number;
   facets: FilmGroupFacets;
@@ -4842,6 +4851,7 @@ export interface FilmGroups {
   week_was_auto: boolean;
   filters?: Record<string, unknown>;
   empty_hint?: { kind?: string; words?: string | null; week?: string | number | null } | string | null;
+  all_weeks?: FilmCounts | null; // PR 1: the same filters and scope without the week (NFL, an answer with a week)
   scope_week?: number | null; // the week "My opponent" is read for
   words?: string | null;
 }

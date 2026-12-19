@@ -3,8 +3,10 @@
 ``GET /api/film/groups`` — the filters of ``GET /api/film`` (``film_api.filters``: season, week, position, player
 (gsis id, or ``CLASS:ATHLETE`` at the college level), q, type, channel, opponent, school, class_year, phase,
 coverage) plus ``scope`` (``all | my_team | watchlist | free_agents | opponent``, with ``league`` / ``team``) and
-``auto_week`` → ``{available, level, groups, total_groups, total_videos, page, per_page, facets, latest,
-week_was_auto, week_widened, empty_hint, filters, scope, scope_week, scope_words, words}``.
+``auto_week`` → ``{available, level, groups, total_groups, total_videos, total_games, total_reels, page, per_page,
+facets, latest, week_was_auto, week_widened, empty_hint, all_weeks, filters, scope, scope_week, scope_words, words}``.
+``all_weeks`` (NFL, an answer with a week): ``{groups, videos, games, reels}`` for the same filters and scope without
+the week — the count on the screen's "All weeks" action, a zero-result week included; null otherwise.
 
 The order of work is the contract's, all in one SQL statement: filters (and the scope's gsis ids) → the published
 view's eligibility (the view itself) → one row per (group, video) → groups → their count → the page. A group's key is
@@ -65,6 +67,10 @@ GKEY = {
 PLAYABLE = "(coalesce(embed, false) and coalesce(playback, 'untested') not in ('restricted', 'unavailable'))"
 SOURCE_ORDER = "playable desc, coalesce(source_priority, 50), published_at desc nulls last, video_id"
 GROUP_ORDER = "season desc nulls last, week desc nulls last, name nulls last, gkey"
+# PR 1 (Team Film): the heading counts distinct games apart from reels (a season / multi-game cut), and both apart from
+# the uploads; an upload with no resolved game (``v:``) is neither
+GAME_KEY = "left(gkey, 2) in ('n:', 'c:')"
+REEL_KEY = "left(gkey, 2) = 's:'"
 
 
 def _base(level: str, where: str) -> str:
@@ -81,13 +87,17 @@ def groups_sql(level: str, where: str) -> str:
             f"count(*) over (partition by gkey) as n_videos from d), "
             f"g as (select gkey, row_number() over (order by {GROUP_ORDER}) as ord from r where rn = 1), "
             f"p as (select gkey, ord, count(*) over () as total_groups from g order by ord limit %s offset %s) "
-            f"select r.*, p.ord, p.total_groups, (select count(distinct video_id) from base) as total_videos "
+            f"select r.*, p.ord, p.total_groups, (select count(distinct video_id) from base) as total_videos, "
+            f"(select count(distinct gkey) from base where {GAME_KEY}) as total_games, "
+            f"(select count(distinct gkey) from base where {REEL_KEY}) as total_reels "
             f"from r join p on p.gkey = r.gkey where r.rn <= {MAX_SOURCES} order by p.ord, r.rn")
 
 
 def count_sql(level: str, where: str) -> str:
     return (f"with {_base(level, where)} "
-            f"select count(distinct gkey) as n, count(distinct video_id) as v from base")
+            f"select count(distinct gkey) as n, count(distinct video_id) as v, "
+            f"count(distinct gkey) filter (where {GAME_KEY}) as games, "
+            f"count(distinct gkey) filter (where {REEL_KEY}) as reels from base")
 
 
 # ------------------------------------------------------------------------------------------- the stat line
@@ -254,9 +264,10 @@ def resolve_scope(request: Request, scope: str, league: str | None, team: int | 
 
 # ------------------------------------------------------------------------------------------- the answer
 def _unavailable(level: str, page: int, per_page: int) -> dict:
-    return {"available": False, "level": level, "groups": [], "total_groups": 0, "total_videos": 0, "page": page,
-            "per_page": per_page, "facets": {k: list(v) for k, v in FA.EMPTY_FACETS.items()}, "latest": None,
-            "week_was_auto": False, "week_widened": False, "empty_hint": None, "filters": {},
+    return {"available": False, "level": level, "groups": [], "total_groups": 0, "total_videos": 0, "total_games": 0,
+            "total_reels": 0, "page": page, "per_page": per_page,
+            "facets": {k: list(v) for k, v in FA.EMPTY_FACETS.items()}, "latest": None,
+            "week_was_auto": False, "week_widened": False, "empty_hint": None, "all_weeks": None, "filters": {},
             "words": FA.UNAVAILABLE_WORDS}
 
 
@@ -284,10 +295,23 @@ def _groups(rows: list[dict], level: str) -> list[dict]:
     return out
 
 
-def _count(level: str, flt: dict) -> tuple[int, int]:
+def _count(level: str, flt: dict) -> tuple[int, int, int, int]:
+    """(groups, videos, games, reels) for these filters."""
     where, params, _norm = FA.filters(level, **flt)
     r = FA._query(count_sql(level, where), params).iloc[0]
-    return int(r["n"]), int(r["v"])
+    return int(r["n"]), int(r["v"]), int(r["games"]), int(r["reels"])
+
+
+def _all_weeks(level: str, flt: dict, ids: dict) -> dict | None:
+    """PR 1: the same filters without the week — the "All weeks" action's count, on every answer that has a week
+    (a zero-result week included). None without a week, or when the count cannot be read."""
+    if level != "nfl" or flt.get("week") is None:
+        return None
+    try:
+        n, v, games, reels = _count(level, {**{k: x for k, x in flt.items() if k != "week"}, **ids})
+    except (psycopg.Error, db.DataNotReady):
+        return None
+    return {"groups": n, "videos": v, "games": games, "reels": reels}
 
 
 def groups_build(level: str, page: int, per_page: int, auto: bool = False, scope: dict | None = None, **flt) -> dict:
@@ -299,10 +323,11 @@ def groups_build(level: str, page: int, per_page: int, auto: bool = False, scope
         rows = FA._query(groups_sql(level, where), params + (per_page, (page - 1) * per_page)).to_dict("records")
         if rows:
             total_groups, total_videos = int(rows[0]["total_groups"]), int(rows[0]["total_videos"])
+            total_games, total_reels = int(rows[0].get("total_games") or 0), int(rows[0].get("total_reels") or 0)
         elif page > 1:
-            total_groups, total_videos = _count(level, {**flt, **ids})
+            total_groups, total_videos, total_games, total_reels = _count(level, {**flt, **ids})
         else:
-            total_groups = total_videos = 0
+            total_groups = total_videos = total_games = total_reels = 0
     except (psycopg.Error, db.DataNotReady) as exc:
         log.info("film: %s groups not available (%s)", level, type(exc).__name__)
         return _unavailable(level, page, per_page)
@@ -316,12 +341,15 @@ def groups_build(level: str, page: int, per_page: int, auto: bool = False, scope
         for g in groups:
             if g["kind"] == "game":
                 g["stat_line"] = lines.get((g["player"]["gsis_id"], g["game_id"]))
-    hint = (FA.all_weeks_hint(level, flt, auto, lambda f: _count(level, {**f, **ids})[0])
+    all_weeks = _all_weeks(level, flt, ids)
+    hint = (FA.all_weeks_hint(level, flt, auto,
+                              lambda f: all_weeks["groups"] if all_weeks else _count(level, {**f, **ids})[0])
             if total_groups == 0 else None)
     words = None if groups else (FA.EMPTY_WORDS if not frows else FA.NO_MATCH_WORDS)
     return {"available": True, "level": level, "groups": groups, "total_groups": total_groups,
-            "total_videos": total_videos, "page": page, "per_page": per_page, "facets": facets, "latest": latest,
-            "week_was_auto": bool(auto), "week_widened": widened, "empty_hint": hint, "filters": norm, "words": words}
+            "total_videos": total_videos, "total_games": total_games, "total_reels": total_reels, "page": page,
+            "per_page": per_page, "facets": facets, "latest": latest, "week_was_auto": bool(auto),
+            "week_widened": widened, "empty_hint": hint, "all_weeks": all_weeks, "filters": norm, "words": words}
 
 
 def groups_answer(level: str = "nfl", page: int = 1, per_page: int = PER_PAGE, auto_week: bool = False,

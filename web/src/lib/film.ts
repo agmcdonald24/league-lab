@@ -1,6 +1,6 @@
 // ---- DY-8b: the film pieces' arithmetic (docs/FILM_ROOM.md, the display rules). Every YouTube URL on the site is built
 // here from a validated video id — never taken as is from an answer — so a bad id draws nothing; text is never HTML.
-import { ApiError, Unauthorized, type FilmFacetOption, type FilmGroup, type FilmItem, type FilmMarker, type FilmPlayerRef, type FilmRoomItem } from "./api";
+import { ApiError, Unauthorized, type FilmCounts, type FilmFacetOption, type FilmGroup, type FilmGroups, type FilmItem, type FilmMarker, type FilmPlayerRef, type FilmRoomItem } from "./api";
 
 export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
@@ -160,4 +160,46 @@ export function facetOptions(list: FilmFacetOption[] | undefined): { value: stri
   return (list ?? []).map((o) =>
     typeof o === "object" && o !== null ? { value: String(o.key), label: o.label ?? String(o.key) } : { value: String(o), label: String(o) },
   );
+}
+
+// ---- PR 1 (Team Film): the archive made apparent. "All weeks" carries the season's count: the answer's own
+// (`all_weeks`, the same filters and scope without the week), else one remembered from an earlier every-week answer
+// of the same filters on this page (in memory only, keyed by the request without its week and page) — never a guess.
+const everyWeek = new Map<string, { at: number; counts: FilmCounts }>();
+/** The key of a request's every-week answer: the path without week, auto_week and page. */
+export function allWeeksKey(path: string): string {
+  const [base, query = ""] = path.split("?");
+  const qs = new URLSearchParams(query);
+  for (const k of ["week", "auto_week", "page"]) qs.delete(k);
+  qs.sort();
+  return `${base}?${qs.toString()}`;
+}
+/** The counts of an answer, as "All weeks" shows them. */
+export function countsOf(d: FilmGroups): FilmCounts | null {
+  if (d.total_games == null || d.total_reels == null) return null; // an older answer: no split to show
+  return { groups: d.total_groups, videos: d.total_videos, games: d.total_games, reels: d.total_reels };
+}
+/** Remember what an answer says about every week of its filters (its own totals with no week, else `all_weeks`). */
+export function rememberAllWeeks(path: string, d: FilmGroups, week: number | null): void {
+  if (!d.available) return;
+  const counts = week === null ? countsOf(d) : (d.all_weeks ?? null);
+  if (counts) everyWeek.set(allWeeksKey(path), { at: Date.now(), counts });
+}
+/** The every-week count for a request, when an answer has said it (the answer on screen first). */
+export function allWeeksCount(path: string, d: FilmGroups | null): FilmCounts | null {
+  if (d?.all_weeks) return d.all_weeks;
+  const hit = everyWeek.get(allWeeksKey(path));
+  return hit && Date.now() - hit.at < TTL ? hit.counts : null;
+}
+/** "158 games · 3 reels" (the groups that are neither, unresolved uploads, as "other clips"); videos apart. Without
+ * the split (an older answer): "161 games and reels". */
+export function countWords(c: FilmCounts | { groups: number; games?: null; reels?: null }): string {
+  if (c.games == null || c.reels == null) return `${c.groups} ${c.groups === 1 ? "game or reel" : "games and reels"}`;
+  const other = Math.max(0, c.groups - c.games - c.reels);
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const bits: string[] = [];
+  if (c.games || (!c.reels && !other)) bits.push(n(c.games, "game", "games"));
+  if (c.reels) bits.push(n(c.reels, "reel", "reels"));
+  if (other) bits.push(n(other, "other clip", "other clips"));
+  return bits.join(" · ");
 }

@@ -58,7 +58,7 @@ test("dad's league: the Team page says when MFL's roster was read, under the ros
   await pickBigMac(page);
   await page.goto(`/team?${Q}`);
   const team = page.getByTestId("team");
-  await expect(team.getByTestId("team-answer")).toBeVisible();
+  await expect(team.getByTestId("team-roster")).toBeVisible();
   const line = team.getByTestId("team-mfl-updated");
   await expect(line).toBeVisible();
   await expect(line.locator("summary")).toHaveText(/^MFL rosters updated \d{1,2}:\d\d (AM|PM) ET\s*›$/);
@@ -77,7 +77,7 @@ test("dad's league: the Team page says when MFL's roster was read, under the ros
 
 test("a Sleeper league's Team page has no MFL line", async ({ page }) => {
   await page.goto(`/team?league=${SCRUBS}&team=6`);
-  await expect(page.getByTestId("team-answer")).toBeVisible();
+  await expect(page.getByTestId("team-roster")).toBeVisible();
   await expect(page.getByTestId("team-mfl-updated")).toHaveCount(0);
 });
 
