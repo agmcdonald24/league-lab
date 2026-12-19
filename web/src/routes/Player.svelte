@@ -19,6 +19,8 @@
   import ScheduleTable from "../components/ScheduleTable.svelte"; // ---- IF-4
   import ProvenanceLine from "../components/provenance/ProvenanceLine.svelte"; // ---- IR-4
   import { isRef, PANE_FOOT, refLabel, refScoringLabel } from "../lib/refleague"; // ---- IN-2: browsing without a league
+  import { setPageTitle } from "../lib/title.svelte"; // ---- ISAF build review §2: his name in the tab
+  import { APP_NAME } from "../lib/brand";
 
   let { gsis, league, team, onauth }: { gsis: string; league: string | null; team: number | null; onauth: () => void } = $props();
 
@@ -102,6 +104,8 @@
     })();
   });
   // ---- end DY-8b round 3
+
+  $effect(() => (data?.player_name ? setPageTitle(`${data.player_name} · ${APP_NAME}`) : undefined)); // ISAF build review §2
 
   $effect(() => {
     const id = gsis;

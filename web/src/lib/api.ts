@@ -2319,6 +2319,27 @@ export interface WaiverDeadline {
 }
 // ---- end IH-2
 
+// ---- ISAF build review 2026-12-19 §1: the Team page defaults to the lineup SUBMITTED in the provider (read-only); a
+// roster row's `role` is our projected best lineup ("Recommended"), never who starts
+export interface TeamSubmitted {
+  known: boolean;
+  source: "provider" | "nightly" | null; // provider: read live; nightly: the morning build's copy (who starts, not where)
+  fetched_at: string | null; // when the submitted lineup was read (ISO); null for the nightly's copy
+  platform_name: string;
+  n_differ: number | null; // submitted starters our recommended lineup does not start
+  default_view: "submitted" | "recommended";
+  words: string;
+}
+export interface TeamRosterRow {
+  submitted?: boolean | null; // in the submitted lineup; null = unknown
+  submitted_slot?: string | null; // the provider's slot code ("RB", "FLEX"); null = not known
+  submitted_index?: number | null; // the provider's slot order
+}
+export interface Team {
+  submitted?: TeamSubmitted | null; // absent on answers recorded before 2026-12-19
+}
+// ---- end ISAF §1
+
 // ---- IH-3 (Wave I-H): the week's win probability on My Week (INTERFACES.md § IH-3) — information, never a pick: the
 // cards decide the lineup on expected points; this line only describes the matchup
 export interface WinProbability {

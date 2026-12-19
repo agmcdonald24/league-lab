@@ -102,6 +102,15 @@ def test_record_e2e_answer(client, tmp_path, monkeypatch):
     assert d["traded_away"][0]["owner_team"] == "Taco Corp."
     out = ROOT / "web" / "fixtures" / f"team-picks_{DYNASTY}_12.json"
     out.write_text(json.dumps(d, separators=(",", ":"), ensure_ascii=False) + "\n")
+    # ISAF build review §2: the other side of the swap — roster 8 (Taco Corp.) holds Shake & Bake's 2027 3rd; Team's
+    # "another manager's roster" view replays it
+    r = client.get(ROUTE, params={"league": DYNASTY, "team": 8})
+    assert r.status_code == 200
+    d8 = r.json()
+    assert d8["team_name"] == "Taco Corp."
+    assert any(p["season"] == 2027 and p["round"] == 3 and p["original_team"] == "Shake & Bake" for p in d8["owned"])
+    (ROOT / "web" / "fixtures" / f"team-picks_{DYNASTY}_8.json").write_text(
+        json.dumps(d8, separators=(",", ":"), ensure_ascii=False) + "\n")
     # the Test League is a redraft league: the component must draw nothing there
     r = client.get(ROUTE, params={"league": "9000000000000000001", "team": 3})
     assert r.status_code == 200 and r.json()["reason"] == "not_dynasty"

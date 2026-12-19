@@ -220,7 +220,9 @@ def test_the_coin_flip_clause_once():
     card = {"key": "11635", "alt_key": "12489", "margin": 0.01, "status": "close", "strength": "coin flip",
             "tiebreak": None, "action": None}
     acts = M.build_actions(rows, [card], cur, SCRUBS)["actions"]
-    assert [a["action"] for a in acts] == ["Start Wilson at FLEX (or Croskey-Merritt: a coin flip) in place of Jefferson."]
+    # ISAF build review 2026-12-19 §1: the final lineup keeps Washington in the FLEX slot he holds in Sleeper, so Wilson
+    # takes Jefferson's own WR slot (one change in Sleeper; "at FLEX" implied a second move, Washington to WR)
+    assert [a["action"] for a in acts] == ["Start Wilson at WR (or Croskey-Merritt: a coin flip) in place of Jefferson."]
     assert acts[0]["action"].count("coin flip") == 1
 
 

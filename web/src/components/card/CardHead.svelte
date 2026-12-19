@@ -21,6 +21,10 @@
 
   const c = $derived(teamColors(d.team));
   const name = $derived(splitName(d.player_name));
+  // ---- ISAF build review §2 (320 px): the last name never breaks mid-word ("WASHIN-GTON"). Its size fits the column:
+  // the longest unbreakable piece (a hyphen is a normal break) × ~0.74 em per heavy capital fills at most the column
+  // (container units), between 0.875rem and the design size; the words break only at spaces and hyphens.
+  const nameFit = $derived(Math.max(4, ...name[1].split(/[\s-]+/).map((w) => w.length)) * 0.74);
   const range = $derived(headRange(d));
   const game = $derived(nextGame(d));
   const value = $derived(headValue(d));
@@ -62,10 +66,11 @@
     </div>
 
     <!-- who he is and this week's game -->
-    <div class="min-w-0 py-3 pr-3 pl-4 {compact ? '' : 'sm:py-4 sm:pl-5'}">
+    <div class="@container min-w-0 py-3 pr-3 pl-4 {compact ? '' : 'sm:py-4 sm:pl-5'}">
       {#if name[0]}<div class="truncate text-sm leading-tight font-medium text-ink-2">{name[0]}</div>{/if}
       <h2
-        class="{compact ? 'text-2xl' : 'text-3xl sm:text-4xl'} leading-[1.02] font-black tracking-tight break-words uppercase"
+        class="ll-card-name {compact ? '[--name-max:1.5rem]' : '[--name-max:1.875rem] sm:[--name-max:2.25rem]'} leading-[1.02] font-black tracking-tight uppercase"
+        style="--name-fit:{nameFit}"
         data-testid="card-name"
       >
         {name[1]}

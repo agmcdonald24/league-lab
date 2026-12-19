@@ -17,6 +17,7 @@
   import PosBadge from "../components/PosBadge.svelte";
   import Tabs from "../components/Tabs.svelte";
   import ProspectProfile from "../components/prospects/ProspectProfile.svelte";
+  import { setPageTitle } from "../lib/title.svelte"; // ISAF build review §2
 
   let { options, league, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -249,9 +250,8 @@
     e.preventDefault();
     navigate(href(x));
   };
-  $effect(() => {
-    if (open) document.title = `${open.name}, ${open.position}, ${open.school ?? ""} — ${cy} Rookie Big Board`;
-  });
+  // ISAF build review §2: the profile names the tab while it is open; leaving it (the board, another screen) drops it
+  $effect(() => (open ? setPageTitle(`${open.name}, ${open.position}, ${open.school ?? ""} — ${cy} Rookie Big Board`) : undefined));
 
   // ---- words
   const n0 = (v: number | null | undefined, digits = 0) =>

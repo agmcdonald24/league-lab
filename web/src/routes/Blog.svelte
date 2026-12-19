@@ -11,6 +11,7 @@
   // own posts here; everyone else sees exactly the blog as before (the check is quiet: any failure is "not an editor")
   import { loadStatus } from "../lib/account.svelte";
   import { checkEditor, editor } from "../components/blog/editor.svelte";
+  import { setPageTitle } from "../lib/title.svelte"; // ISAF build review §2
   // ---- end IO-3
 
   let { slug = null, league }: { slug?: string | null; league: string } = $props();
@@ -60,11 +61,7 @@
   });
 
   // the tab's title follows the post (the server writes it for a link opened from outside)
-  $effect(() => {
-    const before = document.title;
-    document.title = slug && post ? `${post.title} · ${APP_NAME}` : `Blog · ${APP_NAME}`;
-    return () => (document.title = before);
-  });
+  $effect(() => setPageTitle(slug && post ? `${post.title} · ${APP_NAME}` : `Blog · ${APP_NAME}`)); // ISAF review §2: lib/title
 
   const shareUrl = $derived(slug ? `${location.origin}/blog/${slug}` : "");
   async function copyLink() {
