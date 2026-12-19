@@ -28,9 +28,9 @@ test("My Week: short names and a headshot on every lineup row, the plain header,
   await page.goto(dyn("/"));
   await expect(page.getByTestId("team-name")).toHaveText(d.team_name);
 
-  // the header: IX-4 (on purpose) "Recommended lineup" (was "Your lineup": the table is the recommendation) and one line under it
-  await expect(page.getByTestId("lineup-head")).toHaveText("Recommended lineup");
-  await expect(page.getByTestId("lineup-caption")).toHaveText("Who we would start, by our projections and the calls above — tap a name for his card.");
+  // the header: WK-A (on purpose) "Suggested starters" (IX-4: "Recommended lineup"; never "your lineup": ISAF submits nothing) and one line under it
+  await expect(page.getByTestId("lineup-head")).toHaveText("Suggested starters");
+  await expect(page.getByTestId("lineup-caption")).toHaveText("Week 4 · Our projections — tap a name for the player card.");
   await expect(page.getByTestId("lineup-full").locator("summary")).toHaveText(/The bench and who can't play/);
   await expect(page.getByText(/Your full lineup: every slot/)).toHaveCount(0);
 
