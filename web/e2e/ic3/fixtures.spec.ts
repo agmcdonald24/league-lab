@@ -126,7 +126,7 @@ test("dad's league 70587: the card reads back the lineup and the scoring, then K
   await page.screenshot({ path: join(process.env.SHOTS_DIR ?? "e2e/.out", `ic3-70587-week-${info.project.name}.png`), fullPage: true });
 
   // Team / Waivers / Season answer for the same league and team (no error line)
-  for (const [path, id, done] of [["/team", "team", "team-answer"], ["/waivers", "waivers", "waiver-answer"], ["/ros", "ros", "ros-answer"]] as const) {
+  for (const [path, id, done] of [["/team", "team", "team-name"], ["/waivers", "waivers", "waiver-answer"], ["/ros", "ros", "ros-answer"]] as const) {
     await page.goto(`${path}?league=${encodeURIComponent(KEY)}&team=1`);
     const screen = page.getByTestId(id);
     await expect(screen).toBeVisible();

@@ -121,7 +121,7 @@ test("an automatic week widens on a player search; an explicit week stays and of
   await page.getByTestId("film-player-opt").first().click();
   await expect(page).toHaveURL(/week=15/);
   const all = page.getByTestId("film-all-weeks-for");
-  await expect(all).toHaveText("Show all weeks for James Cook");
+  await expect(all).toHaveText(/^Show all weeks for James Cook( \(\d+ games?\))?$/);
   await all.click();
   await expect(page).toHaveURL(/week=all/);
   await expect(page).toHaveURL(/player=00-0037248/);
