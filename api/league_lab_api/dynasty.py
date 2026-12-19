@@ -68,6 +68,15 @@ def _league(league: str) -> tuple[dict, list[dict], dict[int, dict], str]:
     return lg, rosters, A.team_names(rosters, users), DV.flavour_for(lg.get("roster_positions") or [])
 
 
+def _taxi_slots(lg: dict) -> int | None:
+    """MW-2: the league's taxi squad size (Sleeper's settings.taxi_slots); None when the payload does not carry it."""
+    v = (lg.get("settings") or {}).get("taxi_slots")
+    try:
+        return int(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _source(t: DV.ValueTable) -> dict:
     return {**DV.SOURCE, "scrape_date": t.scrape_date, "date_words": _date_words(t.scrape_date)}
 
@@ -81,10 +90,12 @@ def build(league: str, flavour: str | None, position: str | None) -> dict:
     if refleague.is_reference(league):
         sh = refleague.shape(league)
         league_flavour, name, rosters, names = ("sf" if sh.sf else "1qb"), refleague.label(league), [], {}
+        taxi_slots = None                                                                               # ---- MW-2
         reason = "a superflex reference league" if sh.sf else "a one-quarterback reference league"
     else:
         lg, rosters, names, league_flavour = _league(league)
         name = str(lg.get("name") or f"League {league}")
+        taxi_slots = _taxi_slots(lg)                                                                    # ---- MW-2
         reason = FLAVOUR_REASON[league_flavour]
     fl = _flavour(flavour, league_flavour)
     pos = _position(position)
@@ -102,7 +113,11 @@ def build(league: str, flavour: str | None, position: str | None) -> dict:
     totals: dict[int, dict] = {int(r["roster_id"]): {"roster_id": int(r["roster_id"]),
                                                       "team_name": names.get(int(r["roster_id"]), {}).get("team_name"),
                                                       "total": 0, "n_valued": 0, "n_players": len(r.get("players") or []),
-                                                      "top": None} for r in rosters}
+                                                      "top": None,
+                                                      # ---- MW-2: the taxi squad's size; None = the league has none (or
+                                                      # its settings do not say): unknown is not zero
+                                                      "n_taxi": len(r.get("taxi") or []) if taxi_slots else None,
+                                                      "taxi_slots": taxi_slots} for r in rosters}
     for p in t.ranked(fl):                                  # every position counts toward a roster's total
         rid = owner.get(p.sleeper_id or "")
         if rid in totals:

@@ -24497,3 +24497,27 @@ providers and carries DY-9's disclosure.
 * **Not done here**: the production run. It needs the merge to `main`, then GitHub → Actions → film ingest (the
   sandbox cannot reach YouTube or the hosted database). The acceptance counts come from that run's summary.
 
+
+## MW-2 — ISAF mobile navigation, PR 2 · "Give Week the right context" (2026-12-19)
+
+* **Context line above the matchup** (`GET /api/my-week` → `context`, `league_type`; `api/league_lab_api/week_context.py`):
+  the bracket's actual round once the league is in its playoff weeks (`Playoff quarterfinal / semifinal / final`,
+  `3rd-place game`, `Playoff bye`, `Consolation`, `Consolation bye`, `Champion`, `Runner-up`, `Finished Nth`,
+  `Missed the playoffs` — the last only when the title bracket holds every playoff team); else rank and field size
+  (`5th of 10 · 4 playoff spots`); unknown `playoff_teams` → no label. `eliminated` is true only from bracket data.
+  The on-demand path (`ondemand.my_week`) reads settings + roster records from the payload, no bracket (playoff weeks:
+  rank fallback, `bracket_missing: true`). `trade_deadline` {open | this_week | closed | none}.
+* **New mart** `analytics.mart_league_playoff_bracket` (one row per bracket match, `n_rounds`); tests: unique
+  (league_id, bracket_type, match_no), not_null keys, accepted_values bracket_type, round ≤ n_rounds, winner ∈ teams,
+  winner/loser both set or both null. Built + tested on a scratch Postgres 16 with synthetic raw rows (15/15 pass).
+  Until the hosted copy has it, the API treats the bracket as missing (never fails My Week).
+* `GET /api/dynasty` rosters carry `n_taxi` / `taxi_slots` (null when the league has no taxi squad).
+* **My Week** (`web/src/routes/MyWeek.svelte`, `lib/weekContext.ts`, `components/week/`): the context chip; the next
+  change and its lock time first (the live matchup first while a game is on; "games are over" once the week is final);
+  the matchup's basis/assumptions behind *How it works*; "Weekly lineup rank" labelled; a bracket-eliminated redraft
+  team gets *Your season* (Season Recap · lineup decisions · Draft History) above the matchup; dynasty gets the
+  long-term row (market value rank, taxi, upcoming class) under the weekly decision and in the offseason.
+* Evidence: `api/tests/test_mw2.py` 42 pass; `web/e2e/mw2/fixtures.spec.ts` 22 pass (phone + desktop, 320 px);
+  fixtures suite 770 pass / 68 skipped; `make pytest` 1936 pass; lint clean.
+* Gaps: production bracket rows were not visible through any read-only endpoint, so real-data behaviour in week 15 is
+  unverified; Sleeper's `playoff_round_type` (two-week rounds) is not modelled (the round comes from pending matches).

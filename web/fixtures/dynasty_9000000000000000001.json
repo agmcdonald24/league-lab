@@ -4052,6 +4052,8 @@
     "position": "RB",
     "value": 8439
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 1
   },
   {
@@ -4065,6 +4067,8 @@
     "position": "RB",
     "value": 9380
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 2
   },
   {
@@ -4078,6 +4082,8 @@
     "position": "RB",
     "value": 9580
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 3
   },
   {
@@ -4091,6 +4097,8 @@
     "position": "WR",
     "value": 10018
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 4
   },
   {
@@ -4104,6 +4112,8 @@
     "position": "WR",
     "value": 8439
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 5
   },
   {
@@ -4117,6 +4127,8 @@
     "position": "RB",
     "value": 7864
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 6
   },
   {
@@ -4130,6 +4142,8 @@
     "position": "WR",
     "value": 9184
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 7
   },
   {
@@ -4143,6 +4157,8 @@
     "position": "RB",
     "value": 7864
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 8
   },
   {
@@ -4156,6 +4172,8 @@
     "position": "WR",
     "value": 8243
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 9
   },
   {
@@ -4169,6 +4187,8 @@
     "position": "WR",
     "value": 10256
    },
+   "n_taxi": null,
+   "taxi_slots": 0,
    "rank": 10
   }
  ],
@@ -5555,6 +5575,8 @@
    "position": "RB",
    "value": 7864
   },
+  "n_taxi": null,
+  "taxi_slots": 0,
   "rank": 6,
   "of": 10,
   "players": [
@@ -5873,6 +5895,6 @@
   ]
  },
  "on_demand": {
-  "seconds": 0.011
+  "seconds": 0.021
  }
 }

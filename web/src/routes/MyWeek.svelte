@@ -30,6 +30,12 @@
   import { DECISION_CHIP, DECISION_MARK, NEWS_FEED, nextHref, splitLead, splitRecaps, stampET } from "../lib/feed"; // IN-5: NEWS_FEED
   import type { ChangedLine, DecisionCaveat, Provenance } from "../lib/api"; // IT-3: DecisionCaveat, Provenance
   // ---- end II-4
+  // ---- MW-2 (ISAF mobile navigation, PR 2): the context line above the matchup, the next move first (the live
+  // matchup first while a game is on), the season wrap-up for a bracket-eliminated redraft team, the dynasty row
+  import { contextTone, isDynasty, matchupFirst, nextMove, seasonWrapFirst } from "../lib/weekContext";
+  import LongTermRow from "../components/week/LongTermRow.svelte";
+  import SeasonWrap from "../components/week/SeasonWrap.svelte";
+  // ---- end MW-2
 
   let {
     options,
@@ -139,6 +145,19 @@
   const benchRows = $derived(rec?.bench ?? data?.lineup_full.filter((r) => r.role !== "starter") ?? []);
   // ---- end IX-4
   const allSet = $derived(!!actions && actions.length === 0);
+  // ---- MW-2
+  const wctx = $derived(data?.context ?? null);
+  const next = $derived(data ? nextMove(data, actions, mu?.state ?? null) : null);
+  const liveFirst = $derived(matchupFirst(mu?.state));
+  const wrapFirst = $derived(seasonWrapFirst(wctx, data?.league_type));
+  const dynasty = $derived(isDynasty(data));
+  const TONE: Record<string, string> = {
+    title: "bg-accent-soft text-accent",
+    out: "bg-raised text-ink-2",
+    table: "bg-raised text-ink",
+    season: "bg-raised text-ink-2",
+  };
+  // ---- end MW-2
   function reviewHref(r: { compare: { a: string; b: string } | null }): string | null {
     return r.compare ? `/compare?a=${encodeURIComponent(r.compare.a)}&b=${encodeURIComponent(r.compare.b)}` : null;
   }
@@ -253,41 +272,86 @@
       {/if}
     </section>
 
-    <!-- ---- IX-4: the one matchup summary (what the numbers are under it; the chance after it); a double header: one per
-         game. The redesign (PDF p. 3): a panel — your total, the chance with its bar, the opponent's — the sentence and
-         its basis under the bar; without both totals, the three lines as they were -->
-    {#each muGames as g, i (i)}
-      {@const pct = pctOf(i)}
-      <section class="rounded-lg border border-line bg-surface p-inset" style="box-shadow:var(--ll-shadow)" class:opacity-60={loading} data-testid="matchup" data-state={g.state}>
-        {#if g.mine != null && g.theirs != null}
-          <div class="wide:grid wide:grid-cols-[auto_minmax(0,1fr)_auto] wide:items-center wide:gap-x-gap">
-            <div class="min-w-0 wide:col-start-1 wide:row-start-1">
-              <p class="ll-label">{TOTAL_LABEL[g.state] ?? "Projection"}</p>
-              <p class="flex items-baseline gap-2"><span class="tabnum text-num leading-none font-extrabold text-ink" data-testid="matchup-mine">{Math.round(g.mine)}</span><span class="text-base font-semibold text-accent">You</span></p>
+    <!-- ---- MW-2: the projection's explanation (what the numbers are, what the chance assumes) behind How it works -->
+    {#snippet howItWorks(basis: string | null | undefined, cls: string)}
+      {#if basis || mu?.assumptions}
+        <details class="text-sm leading-snug text-ink-3 {cls}" data-testid="matchup-how">
+          <summary class="inline-flex min-h-9 cursor-pointer items-center gap-1 font-semibold text-accent"><span class="chev" aria-hidden="true">›</span>How it works</summary>
+          {#if basis}<p class="mt-0.5" data-testid="matchup-basis">{basis}</p>{/if}
+          {#if mu?.assumptions}<p class="mt-0.5" data-testid="matchup-assumptions">The chance: {mu.assumptions}.</p>{/if}
+        </details>
+      {/if}
+    {/snippet}
+    {#snippet matchupBlock()}
+      <!-- ---- IX-4: the one matchup summary (what the numbers are under it; the chance after it); a double header: one per
+           game. The redesign (PDF p. 3): a panel — your total, the chance with its bar, the opponent's — the sentence and
+           its basis under the bar; without both totals, the three lines as they were -->
+      {#each muGames as g, i (i)}
+        {@const pct = pctOf(i)}
+        <section class="rounded-lg border border-line bg-surface p-inset" style="box-shadow:var(--ll-shadow)" class:opacity-60={loading} data-testid="matchup" data-state={g.state}>
+          {#if g.mine != null && g.theirs != null}
+            <div class="wide:grid wide:grid-cols-[auto_minmax(0,1fr)_auto] wide:items-center wide:gap-x-gap">
+              <div class="min-w-0 wide:col-start-1 wide:row-start-1">
+                <p class="ll-label">{TOTAL_LABEL[g.state] ?? "Projection"}</p>
+                <p class="flex items-baseline gap-2"><span class="tabnum text-num leading-none font-extrabold text-ink" data-testid="matchup-mine">{Math.round(g.mine)}</span><span class="text-base font-semibold text-accent">You</span></p>
+              </div>
+              <div class="mt-3 min-w-0 text-center wide:col-start-2 wide:row-start-1 wide:mt-0">
+                <p class="text-base leading-snug font-semibold text-ink" data-testid="matchup-line"><Md text={g.line} {ctx} /></p>
+                {#if pct != null}
+                  <div class="mx-auto mt-2 h-2 max-w-[36rem] overflow-hidden rounded-full bg-sunken" role="img" aria-label={`${pct}% chance to win`} data-testid="matchup-bar">
+                    <div class="h-full rounded-full bg-accent" style="width:{pct}%"></div>
+                  </div>
+                {/if}
+                {#if g.chance}<p class="mt-2 text-lg leading-snug font-bold text-ink" data-testid="matchup-chance" title={mu?.assumptions ?? ""}>{g.chance}</p>{/if}
+                {@render howItWorks(g.basis, "mx-auto mt-1")}
+              </div>
+              <div class="mt-3 min-w-0 text-right wide:col-start-3 wide:row-start-1 wide:mt-0">
+                <p class="ll-label">Opponent</p>
+                <p class="flex items-baseline justify-end gap-2"><span class="truncate text-base font-semibold text-ink-2" data-testid="matchup-opponent">{oppNames[i] ?? "Opponent"}</span><span class="tabnum text-num leading-none font-extrabold text-ink" data-testid="matchup-theirs">{Math.round(g.theirs)}</span></p>
+              </div>
             </div>
-            <div class="mt-3 min-w-0 text-center wide:col-start-2 wide:row-start-1 wide:mt-0">
-              <p class="text-base leading-snug font-semibold text-ink" data-testid="matchup-line"><Md text={g.line} {ctx} /></p>
-              {#if pct != null}
-                <div class="mx-auto mt-2 h-2 max-w-[36rem] overflow-hidden rounded-full bg-sunken" role="img" aria-label={`${pct}% chance to win`} data-testid="matchup-bar">
-                  <div class="h-full rounded-full bg-accent" style="width:{pct}%"></div>
-                </div>
-              {/if}
-              {#if g.chance}<p class="mt-2 text-lg leading-snug font-bold text-ink" data-testid="matchup-chance" title={mu?.assumptions ?? ""}>{g.chance}</p>{/if}
-              {#if g.basis}<p class="mt-0.5 text-sm leading-snug text-ink-3" data-testid="matchup-basis">{g.basis}</p>{/if}
-            </div>
-            <div class="mt-3 min-w-0 text-right wide:col-start-3 wide:row-start-1 wide:mt-0">
-              <p class="ll-label">Opponent</p>
-              <p class="flex items-baseline justify-end gap-2"><span class="truncate text-base font-semibold text-ink-2" data-testid="matchup-opponent">{oppNames[i] ?? "Opponent"}</span><span class="tabnum text-num leading-none font-extrabold text-ink" data-testid="matchup-theirs">{Math.round(g.theirs)}</span></p>
-            </div>
-          </div>
-        {:else}
-          <p class="text-base leading-snug font-semibold" data-testid="matchup-line"><Md text={g.line} {ctx} /></p>
-          {#if g.basis}<p class="text-sm leading-snug text-ink-3" data-testid="matchup-basis">{g.basis}</p>{/if}
-          {#if g.chance}<p class="text-sm leading-snug text-ink-2" data-testid="matchup-chance" title={mu?.assumptions ?? ""}>{g.chance}</p>{/if}
-        {/if}
-      </section>
-    {/each}
-    {#if rank && muGames.length}<p class="px-1 text-sm text-ink-3" data-testid="league-line"><Md text={rank} {ctx} /></p>{/if}
+          {:else}
+            <p class="text-base leading-snug font-semibold" data-testid="matchup-line"><Md text={g.line} {ctx} /></p>
+            {#if g.chance}<p class="text-sm leading-snug text-ink-2" data-testid="matchup-chance" title={mu?.assumptions ?? ""}>{g.chance}</p>{/if}
+            {@render howItWorks(g.basis, "")}
+          {/if}
+        </section>
+      {/each}
+      <!-- ---- MW-2: the weekly lineup rank, labelled apart from the dynasty market value (the long-term row) -->
+      {#if rank && muGames.length}<p class="px-1 text-sm text-ink-3"><span class="ll-label mr-1 text-ink-3" data-testid="league-line-label">Weekly lineup rank</span><span data-testid="league-line"><Md text={rank} {ctx} /></span></p>{/if}
+    {/snippet}
+    <!-- ---- MW-2: the next actionable lineup change and when it locks (or the week's state) — first, unless a game is on -->
+    {#snippet nextBlock()}
+      {#if next}
+        <div class="rounded-lg border px-inset py-3 {next.kind === 'change' ? 'border-warn/50 bg-warn-soft' : 'border-line bg-surface'}"
+          data-testid="next-move" data-kind={next.kind}>
+          <span class="flex flex-wrap items-baseline justify-between gap-x-2">
+            <span class="ll-label {next.kind === 'change' ? 'text-warn' : 'text-ink-3'}">{next.kind === "change" ? "Next move" : next.kind === "set" ? "This week" : "Lineup deadline"}</span>
+            {#if (next.kind === "change" || next.kind === "set") && next.lock}<span class="text-sm font-semibold text-ink-2" data-testid="next-move-lock">Locks {next.lock.replace(/^before /, "")}</span>{/if}
+          </span>
+          {#if next.kind === "change"}
+            <span class="mt-0.5 block text-base leading-snug font-semibold text-ink" data-testid="next-move-text"><Md text={next.action.action} {ctx} /></span>
+          {:else}
+            <span class="mt-0.5 block text-base leading-snug font-semibold text-ink" data-testid="next-move-text">{#if next.kind === "set"}<span class="text-good" aria-hidden="true">✓ </span>{/if}{next.words}</span>
+          {/if}
+          {#if next.kind === "change"}
+            <button type="button" class="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent" data-testid="next-move-why"
+              onclick={() => document.getElementById("week-actions")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Why, and the other calls ›</button>
+          {/if}
+        </div>
+      {/if}
+    {/snippet}
+    <!-- ---- MW-2: where the team stands — the bracket's round, else rank and field size; nothing when unknown -->
+    {#if wctx?.label}
+      <p class="flex flex-wrap items-center gap-2 px-1" data-testid="week-context-row">
+        <span class="rounded-full px-2.5 py-0.5 text-sm font-bold {TONE[contextTone(wctx)]}" data-testid="week-context"
+          data-source={wctx.source} data-phase={wctx.phase ?? ""} data-eliminated={String(wctx.eliminated)} data-bracket-missing={String(wctx.bracket_missing)}>{wctx.label}</span>
+        {#if wctx.trade_deadline && dynasty}<span class="text-xs text-ink-3" data-testid="trade-deadline" data-state={wctx.trade_deadline.state}>{wctx.trade_deadline.words}</span>{/if}
+      </p>
+    {/if}
+    {#if wrapFirst && wctx && team !== null}<SeasonWrap c={wctx} {league} {team} />{/if}
+    {#if liveFirst}{@render matchupBlock()}{@render nextBlock()}{:else}{@render nextBlock()}{@render matchupBlock()}{/if}
+    <!-- ---- end MW-2 -->
 
     <!-- ---- IH-1: the stale banner — one line above the actions when the morning update did not run (/api/status
          `nightly`: the projections' fit older than 30 hours); the injury overlay keeps working, the words say so -->
@@ -303,7 +367,7 @@
           {#if actions}
             <!-- ---- IE-1: the weekly action list — at most three actions, the most urgent first, each in three layers (the
                  action, the reason and consequence, the analysis behind Why?); "your lineup is set" is a complete answer -->
-            <div class="space-y-2.5 rounded-lg border border-line bg-surface p-inset" style="box-shadow:var(--ll-shadow)" data-testid="week-actions">
+            <div class="scroll-mt-24 space-y-2.5 rounded-lg border border-line bg-surface p-inset" style="box-shadow:var(--ll-shadow)" data-testid="week-actions" id="week-actions">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 class="text-xl leading-tight font-bold" data-testid="review-title">{reviewTitle}</h2>
                 {#if rec?.known && rec.platform_name}<span class="text-sm text-ink-3">{rec.platform_name} lineup</span>{/if}
@@ -527,6 +591,7 @@
             </article>
           {/each}
           {/if}
+          {#if dynasty && team !== null}<LongTermRow {league} {team} />{/if}<!-- ---- MW-2: under the weekly decision -->
         </section>
 
         <div class="space-y-3">
@@ -591,7 +656,11 @@
         </div>
       </div>
     {:else if data.notice}
-      <p class="rounded-lg bg-raised p-4">{data.notice}</p>
+      <p class="rounded-lg bg-raised p-4" data-testid="week-notice">{data.notice}</p>
+      <!-- ---- MW-2: the offseason keeps the long-term tools (dynasty) and the season's wrap-up (redraft) -->
+      {#if team !== null}
+        {#if dynasty}<LongTermRow {league} {team} />{:else if wctx}<SeasonWrap c={wctx} {league} {team} />{/if}
+      {/if}
     {/if}
   {/if}
 

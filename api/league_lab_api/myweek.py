@@ -196,6 +196,11 @@ def my_week(league_id: str, roster_id: int) -> dict:
                  "team_name": me["team_name"], "manager_name": _str(me["manager_name"]), "week": week,
                  "record": None, "opponent": None, "source": "database", "summary": f"**{me['team_name']}**", "league_line": "",
                  "cards": [], "notice": None, "lineup": [], "lineup_full": [], "howto": None, "movers": []}
+    # ---- MW-2: where the team stands (the bracket's round, else rank and field size, else nothing) and the league kind
+    from . import week_context
+    out["context"] = week_context.load(league_id, int(roster_id), week)
+    out["league_type"] = out["context"]["league_type"]
+    # ---- end MW-2
     if week is None:
         out["notice"] = "The regular season is over: no lineup decisions left."
         return out
