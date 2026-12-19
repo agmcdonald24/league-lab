@@ -177,8 +177,10 @@
   const claimWith = $derived.by(() => {
     const bits: string[] = [];
     if (spots != null) bits.push(spots > 0 ? `${spots} open roster spot${spots === 1 ? "" : "s"}` : "roster full: each claim needs a drop");
-    if (dl?.budget_left != null) bits.push(`$${dl.budget_left} blind-bid budget left`);
-    if (dl?.waiver_order != null) bits.push(`waiver order #${dl.waiver_order}`);
+    // an MFL league's Claims row already reads MFL's line, which names the balance / the place in the order: once
+    const claimsLine = dl && !dl.runs_words && dl.platform === "mfl" ? (dl.words ?? "") : "";
+    if (dl?.budget_left != null && !claimsLine.includes("blind-bid balance")) bits.push(`$${dl.budget_left} blind-bid budget left`);
+    if (dl?.waiver_order != null && !claimsLine.includes("in the waiver order")) bits.push(`waiver order #${dl.waiver_order}`);
     return bits.join(" · ");
   });
 
@@ -251,7 +253,7 @@
         {#if hold}
           <!-- ---- ISAF C2: the best alternative, one line (net of what the drop costs, as the API sends it) -->
           <p class="mt-1 text-sm leading-snug text-ink-2" data-testid="waiver-hold-alt">
-            Best alternative: {#if hold.add}<strong class="text-ink">{hold.add}{hold.drop ? ` for ${hold.drop}` : ""}</strong>&#32;·&#32;{/if}<span class="tabnum">{s1(hold.best_net_week)}</span> this week · <span class="tabnum">{s1(hold.best_net_horizon)}</span> over the {windowLabel(wk, last)}, after what the drop costs — not worth the roster spot.
+            Best alternative: {#if hold.add}<strong class="text-ink">{hold.add}{hold.drop ? ` for ${hold.drop}` : ""}</strong>&#32;·&#32;{/if}<span class="tabnum">{s1(hold.best_net_week)}</span> this week · <span class="tabnum">{s1(hold.best_net_horizon)}</span> over {last > wk ? "the " : ""}{windowLabel(wk, last)}, after what the drop costs — not worth the roster spot.
           </p>
         {/if}
       </div>

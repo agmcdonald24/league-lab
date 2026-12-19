@@ -161,3 +161,26 @@ test("Rankings browsing (no league): no My players, the same one-row controls", 
   await expect(page.getByTestId("rankings-row")).toHaveCount(50);
   await noSideways(page);
 });
+
+test("Rankings: a mine=1 link where the API sent no ownership falls back to the normal page", async ({ page, context }) => {
+  const asked: string[] = [];
+  await context.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+  await serveFixtures(context);
+  const bare = structuredClone(SCRUBS_WR);
+  for (const r of bare.rows as Record<string, unknown>[]) {
+    delete r.rostered_by_roster_id;
+    delete r.rostered_by_team;
+  }
+  await context.route(/\/api\/rankings\?/, (route) => {
+    asked.push(new URL(route.request().url()).search);
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(bare) });
+  });
+  await page.goto(`/rankings?league=${SCRUBS}&team=2&mine=1`);
+  await expect(page.getByTestId("rankings-count")).toHaveText(`Showing 1–50 of ${SCRUBS_WR.total} wide receivers`);
+  await expect(page.getByTestId("rankings-row")).toHaveCount(50);
+  await expect(page.getByTestId("rankings-next")).toBeVisible();
+  await expect(page.getByTestId("rankings-mine")).toHaveCount(0);
+  // the 200-row read was tried once, then the normal page of 50
+  expect(asked.some((s) => /[?&]limit=50(&|$)/.test(s))).toBe(true);
+  expect(asked.filter((s) => /[?&]limit=200(&|$)/.test(s)).length).toBeLessThanOrEqual(1);
+});
