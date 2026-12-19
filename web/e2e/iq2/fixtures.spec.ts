@@ -97,7 +97,7 @@ test("a corrected starter: the chip, one sentence, his tier; Lock's row says the
   await page.goto("/rankings?league=ref:half&position=QB");
   const row = page.locator(`[data-testid=rankings-row][data-key="${DARNOLD}"]`);
   await expect(row).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("rankings-answer")).toContainText(/quarterbacks ranked by week 5's projection in Half PPR scoring/);
+  await expect(page.getByTestId("rankings-answer")).toContainText(/^Week 5 · \d+ QB · \d+ tiers? · Half PPR scoring$/); // ISAF B: the summary from the data
   await expect(row).toHaveAttribute("data-corrected", "1");
   await expect(row).not.toHaveAttribute("data-unclear", "1");
   await expect(row).not.toHaveAttribute("data-tier", "");              // a tier like anyone else

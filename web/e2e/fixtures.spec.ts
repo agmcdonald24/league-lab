@@ -466,14 +466,13 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   isMobile,
 }, info) => {
   await page.goto(dyn("/trends"));
-  // G1's rows (fixtures saved from the API); IA-1's words: below / above expectation, the work and the reason in a sentence
-  await expect(page.getByTestId("answer")).toContainText(
-    "Below expectation: Jameis Winston (getting the throws and runs of a 15.3-point player, scoring 3.6).",
-  );
-  await expect(page.getByTestId("answer")).toContainText(
-    "Above expectation: Jaxon Smith-Njigba (getting the targets of a 20.0-point player, scoring 39.4: 4 touchdowns in 2 games on 6 red-zone targets).",
-  );
+  // G1's rows (fixtures saved from the API). ISAF B: the answer is a table — expected, actual, the signed difference;
+  // the data window and "descriptive" under the title (the sentence that repeated both rows is gone)
+  await expect(page.getByTestId("answer")).toContainText("2026 regular season, weeks 1–3");
+  await expect(page.getByTestId("answer")).toContainText("Descriptive: what has happened, not a forecast.");
+  await expect(page.getByTestId("card-due")).toContainText("Jameis Winston");
   await expect(page.getByTestId("card-due")).toContainText("−11.7");
+  await expect(page.getByTestId("card-hot")).toContainText("Jaxon Smith-Njigba");
   await expect(page.getByTestId("card-hot")).toContainText("+19.4");
   await expect(page.getByTestId("tab-players")).toHaveAttribute(
     "aria-current",
@@ -485,7 +484,7 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   );
   const rows = page.getByTestId("trends-list").getByTestId("player-row");
   await expect(rows).toHaveCount(30);
-  await expect(rows.first().getByTestId("gap")).toHaveText("+19.4");
+  await expect(rows.first().getByTestId("gap")).toContainText("+19.4"); // ISAF B: with ▲ beside it
   await noSidewaysScroll(page);
   if (isMobile) await expect(page.getByTestId("trends-detail")).toBeHidden();
   else {

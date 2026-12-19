@@ -94,15 +94,14 @@ test("My Week: the Test League's cards say why (a role, a matchup, a close call)
 test("Trends: below and above expectation, the work per game on every row, the reason in a sentence", async ({ page, isMobile }, info) => {
   const t = fixture(`trends_${DYNASTY}.json`);
   await page.goto(dyn("/trends"));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Below and above expectation");
-  await expect(page.getByTestId("answer")).toContainText("Below expectation:");
-  await expect(page.getByTestId("answer")).toContainText("Above expectation:");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Actual vs expected points per game"); // ISAF B
+  await expect(page.getByTestId("answer")).toContainText("Descriptive");
   await expect(page.getByTestId("view-due")).toHaveText("Below");
   await expect(page.getByTestId("view-hot")).toHaveText("Above");
-  await expect(page.getByTestId("card-due")).toContainText("Below");
+  await expect(page.getByTestId("card-due")).toContainText("Furthest below");
   await expect(page.getByText(/running hot|Due to pick up/i)).toHaveCount(0);
 
-  await expect(page.getByTestId("trend-stats-head")).toHaveText(/Tgt\/g\s*Car\/g\s*Snaps\s*Exp\s*Pts/);
+  await expect(page.getByTestId("trend-stats-head")).toHaveText(/Exp\s*Act\s*Tgt\/g\s*Car\/g\s*Snaps/);
   const rows = page.getByTestId("trends-list").locator("li");
   await expect(rows).toHaveCount(30);
   // the first row is the biggest gap either way: its numbers as the API sent them
