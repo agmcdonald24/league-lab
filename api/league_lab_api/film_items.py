@@ -13,6 +13,11 @@ does not embed is ``restricted``, any other ``untested``), ``angle``, ``tags`` a
 same key ``film_groups`` builds in SQL). A ``restricted`` / ``unavailable`` row is never embedded (the credit and the
 YouTube link stay).
 
+DY-11 (docs/COLLEGE_FILM.md § 3) adds ``clip_kind`` (``season_reel | partial_season | player_game | condensed_game |
+unresolved``; null when the view has no column yet) and ``match_reason`` (the scan's words for a game match). A
+college item with a ``clip_kind`` takes its ``section`` from it (``COLLEGE_SECTION``: season / game / condensed /
+other); without one the section is derived as before (highlights / season / game).
+
 Fields beyond the contract: ``checked`` (true for a row a projection passed; false only for a board pin read before
 ``film.published_pin`` exists — link-only, never embedded) and, in ``player``, both ``team`` and ``school`` (one of
 them null: NFL rows carry the team at game time, college rows the school).
@@ -36,6 +41,10 @@ SEASON_SCOPES = ("season", "multi_game")
 PLAYBACK = ("confirmed", "untested", "restricted", "unavailable")
 NOT_PLAYABLE = ("restricted", "unavailable")
 DEFAULT_PRIORITY = 50
+# ---- DY-11: the scan's classification of a college clip, and the section each one is shown in
+CLIP_KINDS = ("season_reel", "partial_season", "player_game", "condensed_game", "unresolved")
+COLLEGE_SECTION = {"season_reel": "season", "partial_season": "season", "player_game": "game",
+                   "condensed_game": "condensed", "unresolved": "other"}
 
 
 def _missing(v: Any) -> bool:
@@ -201,7 +210,12 @@ def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = Non
     embed = embed and pb not in NOT_PLAYABLE
     prio = i(d.get("source_priority"))
     duration = i(d.get("duration_s"))
-    sec = "highlights" if kind == "pin" and cov is None else section(scope, cov)
+    clip = s(d.get("clip_kind"))
+    clip = clip if clip in CLIP_KINDS else None
+    if level == "college" and clip is not None:
+        sec = COLLEGE_SECTION[clip]
+    else:
+        sec = "highlights" if kind == "pin" and cov is None else section(scope, cov)
     if who is None:
         who = player()
     return {"video_id": vid, "kind": kind, "section": sec,
@@ -217,7 +231,7 @@ def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = Non
             "watch_url": watch_url(vid), "checked": bool(checked),
             "markers": markers(d.get("markers"), vid),
             "source_priority": DEFAULT_PRIORITY if prio is None else prio, "playback": pb, "angle": s(d.get("angle")),
-            "tags": tags(d.get("tags")),
+            "tags": tags(d.get("tags")), "clip_kind": clip, "match_reason": s(d.get("match_reason")),
             "group_key": s(d.get("gkey")) or group_key(
                 level, gsis_id=who.get("gsis_id"), class_year=who.get("class_year"), athlete_id=who.get("athlete_id"),
                 season=i(d.get("season")), phase=s(d.get("phase")), game_id=s(d.get("game_id")), scope=scope,

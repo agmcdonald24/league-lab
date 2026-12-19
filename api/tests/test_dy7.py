@@ -15,6 +15,7 @@ import psycopg
 import pytest
 
 from league_lab_api import db, ratelimit
+from league_lab_api import film_api as FA
 from league_lab_api import prospects as PR
 from league_lab_api.settings import ROOT
 
@@ -94,7 +95,12 @@ class FakeDB:
             return pd.DataFrame(rows)
         if sql == PR.RK_CONSENSUS_SQL:                         # ---- DY-9: no rankings loaded (test_dy9 loads them)
             return pd.DataFrame(columns=["player_key", "ranking_format", "consensus_rank", "snapshot_date"])
-        if sql in (PR.FILM_COUNT_SQL, PR.FILM_SQL):          # ---- DY-8
+        if sql == FA.COLS_SQL:                                  # ---- DY-8b round 3 / DY-11: no optional column
+            return pd.DataFrame([(t, c) for t, cs in getattr(self, "cols", {}).items() for c in cs],
+                                columns=["table_name", "column_name"])
+        class_film = "from film.published_prospect\n where class_year = %s\n order by athlete_id" in sql   # DY-11
+        one_film = "from film.published_prospect\n where class_year = %s and athlete_id = %s" in sql
+        if sql in (PR.FILM_COUNT_SQL, PR.FILM_SQL) or class_film or one_film:          # ---- DY-8
             if self.no_film:
                 raise psycopg.errors.UndefinedTable('relation "film.published_prospect" does not exist')
             hidden = {(r["class_year"], r["athlete_id"]) for r in self.rows if r["hidden"]}
@@ -102,12 +108,17 @@ class FakeDB:
             if sql == PR.FILM_COUNT_SQL:
                 pairs = sorted({(f["athlete_id"], f["video_id"]) for f in film})
                 return pd.DataFrame(pairs, columns=["athlete_id", "video_id"])
+            cols = ["video_id", "season", "phase", "week", "game_id", "opponent", "scope", "coverage",
+                    "coverage_verified", "featured_priority", "title", "channel_title", "channel_id", "published_at",
+                    "duration_s", "embed", "markers"]
+            if sql != PR.FILM_SQL and not class_film:     # DY-11's extended read: every extra column the rows carry
+                cols += sorted({k for f in film for k in f} - set(cols) - {"class_year", "athlete_id"})
+            if class_film:
+                return pd.DataFrame(film, columns=["athlete_id"] + cols + sorted(
+                    {k for f in film for k in f} - set(cols) - {"class_year", "athlete_id"}))
             film = [f for f in film if f["athlete_id"] == params[1]]
             film.sort(key=lambda f: (f["featured_priority"] is None, f["featured_priority"] or 0, -f["published_at"].timestamp()))
-            return pd.DataFrame(film, columns=["video_id", "season", "phase", "week", "game_id", "opponent", "scope",
-                                               "coverage", "coverage_verified", "featured_priority", "title",
-                                               "channel_title", "channel_id", "published_at", "duration_s", "embed",
-                                               "markers"])
+            return pd.DataFrame(film, columns=cols)
         if sql in (PR.PIN_COUNT_SQL, PR.PIN_FILM_SQL):         # ---- DY-8b
             if self.no_film or self.pins is None:
                 raise psycopg.errors.UndefinedTable('relation "film.published_pin" does not exist')
