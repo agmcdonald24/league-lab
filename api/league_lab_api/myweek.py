@@ -298,6 +298,26 @@ def opponent(league_id: str, roster_id: int, season: int, week: int) -> dict | N
             "changes": octx.changes if octx is not None else []}                                   # IB-0
 
 
+# ---- JW-1: the slot the card's other player would actually take. A card is keyed by the starter's slot (RB2), but when
+# that starter sits the lineup can reshuffle: an RB slides from FLEX into RB2 and a receiver comes off the bench into
+# FLEX. The card said "RB2 · Coleman or Wallace" (Andrew, 2026-12-19: "a WR in my RB2 slot"); it now carries where the
+# other player goes (`alt_slot`) and the slide in words (`chain_words`), so the page never seats a WR at RB2.
+def _alt_seat(d) -> dict:
+    slot = _str(d.get("slot"))
+    chain = d.get("chain")
+    chain = chain if isinstance(chain, list) else []
+    enters = next((c for c in chain if isinstance(c, dict) and c.get("kind") == "enters"), None)
+    alt_slot = _str(enters.get("to_slot")) if enters else _str(d.get("mover_slot"))
+    if not alt_slot or alt_slot == slot:
+        return {"alt_slot": slot if _str(d.get("alt_name")) else None, "alt_slot_label": None, "chain_words": None}
+    words = _str(d.get("chain_words"))
+    if not words and _str(d.get("mover_name")):
+        words = (f"{d['mover_name']} moves to {cards.slot_label(slot)}; "
+                 f"{d.get('alt_name')} comes in at {cards.slot_label(alt_slot)}")
+    return {"alt_slot": alt_slot, "alt_slot_label": cards.slot_label(alt_slot), "chain_words": words}
+# ---- end JW-1
+
+
 def cards_from_rows(league_id: str, roster_id: int, week: int, season: int, rows: pd.DataFrame,
                     current: dict[str, str] | None = None) -> tuple[str | None, list[dict]]:
     """(the notice line, the cards) for a lineup frame in `cards.lineup_rows`' shape: the numbers from
@@ -354,6 +374,7 @@ def cards_from_rows(league_id: str, roster_id: int, week: int, season: int, rows
                         "action": None})
         # ---- end IE-1
         out[-1]["matchup_uncertain"] = i < len(mus) and _num(mus[i]) is not None and bool(mus[i])              # IF-4
+        out[-1].update(_alt_seat(d))                                                                           # JW-1
     return (notices[0] if notices else None), out
 
 

@@ -24612,3 +24612,22 @@ providers and carries DY-9's disclosure.
   GriDDy Njigba's 2027 3rd; 2027 net even. Pinned in `tests/test_pr3_pick_ownership.py`, `api/tests/test_pr3_team_picks.py`
   and the e2e. Not checked against Sleeper's live answer: api.sleeper.app is blocked from this sandbox, and production
   exposes no traded-picks endpoint before this change ships.
+
+## Hotfix — My Week card showed a WR at RB2 (2026-12-19)
+
+Hotfix (no plan task ID; code marker JW-1) · branch `claude/stoic-cori-kx57mo`.
+
+* **Report**: Andrew's dynasty roster (Forever Unclean team 12, week 15): a decision card headed **RB2** offered
+  Harrison Wallace III (Sleeper `13670`, `fantasy_positions` = `["WR"]`, checked live 2026-12-19).
+* **Cause**: not the solver (it seats by eligibility; ARI kicks off Sun 4:05 PM, so no lock). A card is keyed by the
+  starter's slot; its other player is "who enters when he sits" (`cards.alternative` / the II-0 chain). With an RB at
+  FLEX, sitting the RB2 starter slides that RB into RB2 and Wallace enters at FLEX. The chain was only under "Why?", so
+  the card read "RB2 · Coleman or Wallace".
+* **Fix**: `api/league_lab_api/myweek.py` `_alt_seat`: each card now carries `alt_slot`, `alt_slot_label`
+  and `chain_words`. `web/src/lib/week.ts` `cardSlots` + `MyWeek.svelte`: the chip reads "RB2 · FLEX" and the slide is
+  spelled out under the call (also in the action's card line). `web/src/lib/api.ts`: the three optional fields.
+* **Evidence**: `api/tests/test_jw1.py` (2 passed; the real solver and `cards.decisions` on a roster shaped like his);
+  `tests/test_in5 test_ib0 test_ia3 test_ii0 test_it3`: 30 passed, 35 skipped (need the database); ruff clean;
+  `svelte-check` 0 errors 0 warnings.
+* **Not verified**: the page itself on his live league (needs his sign-in). Waiver "move" cards and the record's
+  `lineup._alternative` still allow the same ineligible-alternative pick; they say where the add starts, so they are left alone.
