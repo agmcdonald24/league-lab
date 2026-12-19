@@ -23886,7 +23886,7 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   ip2, ip3, iq2, ix3, ix4, ix5, iz4, jb2, mw2). `playwright.fixtures.config.ts` testMatch: `**/isaf-*/**/*.spec.ts`,
   `**/week/week.spec.ts`.
 * **Validation**: `npm run lint` (eslint + svelte-check --fail-on-warnings) 0/0; `npm run build` ok; full fixture
-  suite 912 passed, 0 failed, 0 flaky (playwright.fixtures.config.ts, phone + desktop). An independent review of the merged diff found 12 issues (the worst: My Week dropped the
+  suite 912 passed, 0 failed (playwright.fixtures.config.ts, phone + desktop); after merging main (#19 JW-1 slot chip ported into the decision area, #20) 918 passed, 0 failed, 78 skipped. An independent review of the merged diff found 12 issues (the worst: My Week dropped the
   API's `notice` and said "No changes suggested" when no lineup was proposed); all were fixed before the final run.
   Playwright 1.56 wants chromium-1194 and the sandbox has 1243: runs used `PLAYWRIGHT_BROWSERS_PATH` pointing at a
   symlink shim (no `playwright install`). The suite rewrites `docs/handbacks/*` images; restored before commit.
