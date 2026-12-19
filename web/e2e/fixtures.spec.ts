@@ -532,8 +532,8 @@ test("Matchups: your starters' best and toughest, the heatmap with your cells ri
 }) => {
   await page.goto(dyn("/matchups"));
   await expect(page.getByTestId("matchups-answer")).toContainText(
-    // IB-3: the tone first, the rank in words (IX-5: one direction everywhere, 1 = gives up the most)
-    "Best matchup in your lineup: Jacory Croskey-Merritt (RB) vs IND, who gives up the 2nd-most to RBs: favorable. Toughest: Denzel Boston (WR) vs PIT, who gives up the 31st-most to WRs: difficult.",
+    // IB-3: the tone first, the rank in words; ISAF B: un-inverted where untied and complete (PIT is 31st of 32 vs WR)
+    "Best matchup in your lineup: Jacory Croskey-Merritt (RB) vs IND, who allows the 2nd most fantasy points to RB: favorable. Toughest: Denzel Boston (WR) vs PIT, who allows the 2nd fewest fantasy points to WR: difficult.",
   );
   await expect(
     page.getByTestId("starters").getByTestId("player-row"),

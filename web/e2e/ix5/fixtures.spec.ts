@@ -141,11 +141,12 @@ test("the calculator: the trust line names each position's verdict; the window s
 test("Matchups: a defense's rank runs one way (1 = gives up the most); no 'toughest' numbering", async ({ page }, info) => {
   await page.goto(`/matchups?league=${DYNASTY}&team=12`);
   await expect(page.getByTestId("matchups-answer")).toBeVisible();
-  await expect(page.getByTestId("matchups-answer")).not.toContainText(/\d(st|nd|rd|th)-fewest/);
+  // ISAF B (supersedes IX-5's "never Nth-fewest" on this screen): starters' ranks read from the nearer end, "3rd fewest",
+  // when untied and complete; the heatmap, the weeks table and the how-to keep the one direction (1 = gives up the most)
   const chips = page.getByTestId("starters").getByTestId("rank-small");
   expect(await chips.count()).toBeGreaterThan(0);
-  for (const c of await chips.all()) await expect(c).toHaveText(/^#\d+ of \d+ vs (QB|RB|WR|TE)$/);
-  await expect(page.locator("main")).not.toContainText(/toughest vs|\d(st|nd|rd|th)-fewest/);
+  for (const c of await chips.all()) await expect(c).toHaveText(/^(Most|Fewest|\d+(st|nd|rd|th)[ -](most|fewest))/);
+  await expect(page.locator("main")).not.toContainText(/toughest vs/);
   await expect(page.getByTestId("howto")).toContainText("#1 gives up the most points to the position");
   await noSideways(page);
   await shot(page, "matchups", info.project.name);

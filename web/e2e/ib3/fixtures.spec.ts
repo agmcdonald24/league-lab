@@ -32,15 +32,15 @@ test.beforeEach(async ({ context, page, isMobile }) => {
 test("Matchups: the tone is the signal, the rank small and one way, a corner call says how sure it is", async ({ page }, info) => {
   const def = read(`matchups_defense_${DYNASTY}_12.json`);
   await page.goto(`/matchups?league=${DYNASTY}&team=12`);
-  await expect(page.getByTestId("matchups-answer")).toContainText(/who gives up the .*: favorable\. Toughest: .* who gives up the .*: difficult\./s);
-  // every starter row: a tone chip (a word, not a color alone), the rank under it ("#N of 32 vs POS"; IX-5: 1 = gives up the most)
+  await expect(page.getByTestId("matchups-answer")).toContainText(/who allows the .*: favorable\. Toughest: .* who allows the .*: difficult\./s);
+  // every starter row: a tone chip (a word, not a color alone); ISAF B: the rank in words beside its unit (e2e/isaf-matchups)
   const chips = page.getByTestId("starters").getByTestId("tone-chip");
   await expect(chips).toHaveCount(8);
   for (const t of await chips.all()) {
     await expect(t).toHaveAttribute("data-tone", /favorable|neutral|difficult/);
     await expect(t).toContainText(/Favorable|Neutral|Difficult/);
-    await expect(t.getByTestId("rank-small")).toHaveText(/^#\d+ of \d+ vs (QB|RB|WR|TE)$/);
   }
+  for (const r of await page.getByTestId("starters").getByTestId("rank-small").all()) await expect(r).toHaveText(/^(Most|Fewest|\d+(st|nd|rd|th)[ -](most|fewest))/);
   // the heatmap's cells carry the API's tone; the legend names the three tones
   const ind = def.teams.find((t: { defense: string; position: string }) => t.defense === "IND" && t.position === "RB");
   expect(ind.tone).toBe("favorable");
