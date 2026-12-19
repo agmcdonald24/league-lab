@@ -23870,6 +23870,38 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-8b round 3 — verified on production (2026-12-19)
+
+* **Deployed**: `/api/health` reports version `0e0608944c93` (PR 10 merge, which follows round 3 in PR 9).
+* **College season fix (PR 10)**: a college reel titled with a draft-class year ("2027 Season Highlights") no longer
+  auto-approves as a 2027 season; the scan's repair step withdrew the earlier `auto` rows (prospect rows 200 → 191).
+  Live `/api/film/groups?level=college`: every group is season 2026 (146 groups). NFL groups lead with 2026 Week 15.
+* **Backfill complete**: ingest run 50413601477 registered all 7 candidate channels and backfilled them; all
+  16 sources are past their first backfill. Candidate results:
+
+  | candidate | channel id | new player-games | alternate uploads | restricted | untested |
+  |---|---|---|---|---|---|
+  | The NFL Film Room | UCmYFhd2dU6IycVjELu1gozQ | 1 | 7 | 0 | 8 |
+  | The Highlight Zone | UCj_ugXwc_reIR_gXCTFgXvA | 0 | 18 | 0 | 36 |
+  | Hall Highlights | UCipM1ooeLtPlfIv9b02Z9jg | 12 | 157 | 0 | 169 |
+  | JetNation | UC_8WQC6zkrZZoaYdVfGUl2A | 2 | 24 | 0 | 26 |
+  | CadenPlayzYT | UCJGqLMkTeQaiHzjRqOVJn8g | 1 | 11 | 0 | 13 |
+  | Dill Productions | UCT434vDnPUK2F6nMr1byv2w | 0 | 6 | 0 | 7 |
+  | Gridiron Apex (NFL) | UCd6E3PRR7Biexa5vgRgUZig | 1 | 2 | 0 | 3 |
+
+  None was promoted on observed playback (playback "untested" = the API says embeddable; nobody has watched it).
+* **Counts (run 50417483537, the idempotency run)**: 30,123 videos cached; 5,610 matched; 3,491 published (191 prospect,
+  3,300 NFL); 391 NFL players, 38 prospects; 57 uploaders; 2,290 pending; 119 ambiguous; consensus top 50 with film
+  36/50 (1QB), 38/50 (SF). Smith 10 rows, Cook 23. The second run added 1 proposal and 0 approvals.
+* **Grouping**: 2026 regular Week 3 — 261 published rows → 184 player-games, 66 with more than one uploader.
+* **Live checks (headless Chromium; YouTube itself is blocked from the sandbox, so playback is not observed)**:
+  screenshots in `docs/evidence/dy8b-r3/` — desktop Film Room (Week 15, one player frame, credit), college room,
+  Purdy (4-video group), Cook card at 1440 and 390×844 (Watch film · Week 14 vs GB). Cook Week 12 box score:
+  `/api/player/00-0037248/film/line?game_id=2026_12_KC_BUF` → 32 carries vs 20.8 average over 13 games.
+* **Gaps**: `?tab=film` on the full `/player/{gsis}` page opens Overview, not the Film tab (the drawer honours it).
+  Actual playback, autoplay and the onError fallback are unverified on a real device. 2,290 proposals stay pending by
+  rule (no season, ambiguous, unresolved week).
+
 ## DY-8b automation — first production ingest (2026-12-18)
 
 Three `film ingest` runs on main against Neon (run 1 timed out at 20 minutes mid-backfill; the step now has 60). After

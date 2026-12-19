@@ -6,6 +6,8 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **DY-8b verified on production (2026-12-19)**: backfill complete (16 sources), college draft-year seasons fixed, counts and
+  screenshots in STATUS § "DY-8b round 3 — verified on production". Open: `?tab=film` on the /player page.
 * **DY-8b round 3 (2026-12-18)**: film on the player card (Film tab, Watch film on Overview, Game log actions), the Film
   Room by player-game (`GET /api/film/groups`), box score beside the clip (`/film/line`), league scopes, seven candidate
   NFL channels resolved by the scan, Curtain Call priority, playback states. `docs/FILM_ROOM.md` § "Round 3 as built".
