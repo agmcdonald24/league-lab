@@ -530,7 +530,9 @@
                   <span class="min-w-0 flex-1">
                     <span class="block truncate font-semibold text-ink">{x.player.name}</span>
                     <span class="block truncate text-sm text-ink-3"
-                      >{[x.school ?? x.player.school, x.player.class_year ? `${x.player.class_year} class` : null].filter(Boolean).join(" · ")}</span
+                      >{[x.school ?? x.player.school, x.player.class_year ? `${x.player.class_year} class` : null, x.consensus_rank ? `#${x.consensus_rank} ISAF consensus` : null]
+                        .filter(Boolean)
+                        .join(" · ")}</span
                     >
                     <span class="block text-sm text-ink-2 sm:hidden"
                       ><span class="font-semibold text-ink">{x.season} season</span>{x.reel ? " · Season reel" : ""}{x.games_with_film ? ` · ${x.games_with_film} game${x.games_with_film === 1 ? "" : "s"} with film` : ""}</span

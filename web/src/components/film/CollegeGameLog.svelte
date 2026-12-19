@@ -7,7 +7,7 @@
   // Team broadcasts are never a row's Watch: they sit apart under "Condensed games".
   // Narrow phones (< 360 px): the numbers drop under the opponent; the Watch action keeps its own column on screen.
   import type { CollegeLog, CollegeLogRow, FilmRoomItem } from "../../lib/api";
-  import { cell, clipWords, dateWords, extraWords, LINE_LABEL, lineKeys, lineWords, opponentWords, resultWords, STATUS_WORDS } from "../../lib/college-log";
+  import { cell, clipWords, dateWords, extraWords, LINE_LABEL, lineKeys, lineWords, opponentWords, resultWords, statusText } from "../../lib/college-log";
   import { channelHref, watchHref } from "../../lib/film";
 
   let {
@@ -76,7 +76,7 @@
       </li>
       {#each shown as r (r.game_id)}
         {@const lead = r.film?.lead ?? null}
-        {@const words = STATUS_WORDS[r.status]}
+        {@const words = statusText(r)}
         {@const res = resultWords(r)}
         {@const extra = r.stats ? extraWords(r.stats, log.extra) : null}
         {@const n = Math.max(r.film?.player_videos ?? 0, r.film?.sources?.length ?? 0)}
@@ -84,7 +84,7 @@
           class="cl-grid cl-line border-t border-line {lead ? 'cl-has' : ''} {selected === r.game_id ? 'cl-on' : ''}"
           data-testid="cl-row"
           data-game={r.game_id}
-          data-status={r.status}
+          data-status={r.status ?? ""}
           data-film={lead ? "1" : "0"}
           aria-current={selected === r.game_id ? "true" : undefined}
         >
@@ -93,7 +93,7 @@
               {[dateWords(r.date), r.home_away === "neutral" ? "Neutral" : null].filter(Boolean).join(" · ") || "Date to be set"}
             </p>
             <p class="font-semibold break-words text-ink" data-testid="cl-opp">{opponentWords(r)}</p>
-            {#if res || (words && r.status === "upcoming")}
+            {#if res || words}
               <p class="text-xs text-ink-3" data-testid="cl-result">{res ?? words}</p>
             {/if}
             {#if r.round}<p class="text-xs font-semibold text-ink-2" data-testid="cl-round">{r.round}</p>{/if}

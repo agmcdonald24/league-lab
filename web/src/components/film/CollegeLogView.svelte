@@ -13,8 +13,8 @@
   //   with its year.
   import { onMount } from "svelte";
   import { collegeLogPath, Unauthorized, type CollegeLog, type CollegeLogRow, type FilmRoomItem } from "../../lib/api";
-  import { dateWords, gameHead, lineKeys, lineWords, opponentWords, resultWords, selectionSources, STATUS_WORDS, totalTiles } from "../../lib/college-log";
-  import { channelHref, coverageLabel, getFilm, isAbort, validId } from "../../lib/film";
+  import { dateWords, gameHead, lineKeys, lineWords, opponentWords, resultWords, selectionSources, statusText, totalTiles } from "../../lib/college-log";
+  import { channelHref, coverageLabel, getFilm, isAbort, validId, watchHref } from "../../lib/film";
   import { clipFailed } from "../../lib/film-selection.svelte";
   import { navigate, route, setParams } from "../../lib/router.svelte";
   import { errorWords } from "../../lib/remote.svelte";
@@ -215,7 +215,7 @@
         {name} {opponentWords(r)}
       </h3>
       <p class="tabnum text-sm text-ink-2" data-testid="cl-sel-line">
-        {[resultWords(r), r.status === "played" ? lineWords(r.stats, keys) : STATUS_WORDS[r.status]].filter(Boolean).join(" · ") || "No stat line"}
+        {[resultWords(r), r.status === "played" ? lineWords(r.stats, keys) : statusText(r)].filter(Boolean).join(" · ") || "No stat line"}
       </p>
       {#if s.condensed}<p class="mt-1 text-xs font-semibold text-ink-3" data-testid="cl-sel-condensed">Condensed game — a whole-team broadcast, not {name}'s own film.</p>{/if}
       {#if !selection}<p class="mt-1 text-xs text-ink-3">No {log?.season} season reel yet: his latest game with film.</p>{/if}
@@ -334,9 +334,16 @@
           <div class="rounded-lg border border-line bg-surface p-4" data-testid="cl-feature">
             <p class="ll-context">{reelYear}{reels[0].length ? ` · ${reels[0].length}` : ""}</p>
             <h3 class="mt-1 mb-3 text-2xl leading-tight font-bold text-ink">{reelYear} season highlights</h3>
-            <a class="ll-control primary" href={hrefWith({ season: seasonKey, vs: null, v: reels[0].video_id })} onclick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); watchReel(reels[0]); }} data-testid="cl-watch-reel"
-              ><span aria-hidden="true">▶</span> Watch season highlights</a
-            >
+            {#if log.featured?.link_only}
+              <!-- the reel may not play on other sites: a link to YouTube, said as such -->
+              <a class="ll-control primary" href={watchHref(reels[0].video_id)} rel="noopener" target="_blank" data-testid="cl-watch-reel"
+                ><span aria-hidden="true">▶</span> Watch season highlights on YouTube <span aria-hidden="true">↗</span></a
+              >
+            {:else}
+              <a class="ll-control primary" href={hrefWith({ season: seasonKey, vs: null, v: reels[0].video_id })} onclick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); watchReel(reels[0]); }} data-testid="cl-watch-reel"
+                ><span aria-hidden="true">▶</span> Watch season highlights</a
+              >
+            {/if}
             {#if reels[0].channel}
               {@const ch = channelHref(reels[0])}
               <p class="mt-2 text-xs text-ink-3">Uploaded by {#if ch}<a class="ll-link" href={ch} rel="noopener" target="_blank">{reels[0].channel}</a>{:else}{reels[0].channel}{/if} on YouTube</p>

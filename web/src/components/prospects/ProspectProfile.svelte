@@ -38,38 +38,88 @@
 
   // Production: the season's line, with the efficiency numbers that line implies (no estimate added)
   type Stat = { label: string; value: string; hint?: string };
+  // ---- DY-11: one total per season on this page. When his game log has box-score totals for the board's season, the
+  // season card and Season totals read them ("from box scores"); the board's play-file line (which misses scoring
+  // catches) is only the fallback when there is no log for that season.
+  let seasonLog = $state<CollegeLog | null>(null);
+  const seasonLogPath = $derived(x.athlete_id && onBoard && x.season ? collegeLogPath(classYear, x.athlete_id, x.season) : null);
+  $effect(() => {
+    const p = seasonLogPath;
+    seasonLog = null;
+    if (!p) return;
+    const ctl = new AbortController();
+    getFilm<CollegeLog>(p, ctl.signal)
+      .then((d) => (seasonLog = d && d.available !== false ? d : null))
+      .catch(() => (seasonLog = null));
+    return () => ctl.abort();
+  });
+  const boxTotals = $derived(seasonLog?.totals && seasonLog.totals.season === x.season && seasonLog.athlete_id === x.athlete_id ? seasonLog.totals : null);
+  const L = $derived.by(() => {
+    const t = boxTotals;
+    if (!t) return { box: false, games: x.games, pass_cmp: x.pass_cmp, pass_att: x.pass_att, pass_yds: x.pass_yds, pass_td: x.pass_td, pass_int: x.pass_int, rush_att: x.rush_att, rush_yds: x.rush_yds, rush_td: x.rush_td, rec: x.rec, rec_yds: x.rec_yds, rec_td: x.rec_td };
+    const v = (k: keyof typeof t.stats) => {
+      const z = t.stats[k];
+      return typeof z === "number" && Number.isFinite(z) ? z : 0;
+    };
+    return {
+      box: true,
+      games: t.games_with_stats,
+      pass_cmp: v("pass_cmp"),
+      pass_att: v("pass_att"),
+      pass_yds: v("pass_yds"),
+      pass_td: v("pass_td"),
+      pass_int: v("pass_int"),
+      rush_att: v("rush_att"),
+      rush_yds: v("rush_yds"),
+      rush_td: v("rush_td"),
+      rec: v("rec"),
+      rec_yds: v("rec_yds"),
+      rec_td: v("rec_td"),
+    };
+  });
+  // the card's line: the box scores' when the log has them, else the board's
+  const cardLine = $derived.by(() => {
+    if (!L.box) return x.line;
+    const parts =
+      x.position === "QB"
+        ? [`${n(L.pass_yds)} pass yds`, `${n(L.pass_td)} TD`, `${n(L.pass_int)} INT`]
+        : x.position === "RB"
+          ? [`${n(L.rush_yds)} rush yds`, `${n(L.rush_td)} TD`, L.rec ? `${n(L.rec)} catches` : null]
+          : [`${n(L.rec)} catches`, `${n(L.rec_yds)} yds`, `${n(L.rec_td)} TD`];
+    return `${parts.filter(Boolean).join(", ")} in ${n(L.games)} games · from box scores`;
+  });
   const production = $derived.by((): { title: string; stats: Stat[] }[] => {
     const out: { title: string; stats: Stat[] }[] = [];
-    if (x.pass_att > 0)
+    if (L.pass_att > 0)
       out.push({
         title: "Passing",
         stats: [
-          { label: "Comp / Att", value: `${n(x.pass_cmp)} / ${n(x.pass_att)}` },
-          { label: "Comp %", value: x.pass_att ? n((100 * x.pass_cmp) / x.pass_att, 1) : "—" },
-          { label: "Yards", value: n(x.pass_yds) },
-          { label: "Yards / att", value: ratio(x.pass_yds, x.pass_att) },
-          { label: "TD", value: n(x.pass_td), hint: "from play-by-play; may be incomplete" },
-          { label: "INT", value: n(x.pass_int) },
+          { label: "Comp / Att", value: `${n(L.pass_cmp)} / ${n(L.pass_att)}` },
+          { label: "Comp %", value: L.pass_att ? n((100 * L.pass_cmp) / L.pass_att, 1) : "—" },
+          { label: "Yards", value: n(L.pass_yds) },
+          { label: "Yards / att", value: ratio(L.pass_yds, L.pass_att) },
+          { label: "TD", value: n(L.pass_td), hint: L.box ? undefined : "from play-by-play; may be incomplete" },
+          { label: "INT", value: n(L.pass_int) },
         ],
       });
-    if (x.rush_att > 0)
+    if (L.rush_att > 0)
       out.push({
         title: "Rushing",
         stats: [
-          { label: "Carries", value: n(x.rush_att) },
-          { label: "Yards", value: n(x.rush_yds) },
-          { label: "Yards / carry", value: ratio(x.rush_yds, x.rush_att) },
-          { label: "TD", value: n(x.rush_td) },
+          { label: "Carries", value: n(L.rush_att) },
+          { label: "Yards", value: n(L.rush_yds) },
+          { label: "Yards / carry", value: ratio(L.rush_yds, L.rush_att) },
+          { label: "TD", value: n(L.rush_td) },
         ],
       });
-    if (x.rec > 0)
+    if (L.rec > 0)
       out.push({
         title: "Receiving",
         stats: [
-          { label: "Catches", value: n(x.rec) },
-          { label: "Yards", value: n(x.rec_yds), hint: "scoring catches may be missing" },
-          { label: "Yards / catch", value: ratio(x.rec_yds, x.rec) },
-          { label: "Yards / game", value: ratio(x.rec_yds, x.games) },
+          { label: "Catches", value: n(L.rec) },
+          { label: "Yards", value: n(L.rec_yds), hint: L.box ? undefined : "scoring catches may be missing" },
+          { label: "Yards / catch", value: ratio(L.rec_yds, L.rec) },
+          { label: "Yards / game", value: ratio(L.rec_yds, L.games) },
         ],
       });
     return out;
@@ -199,7 +249,7 @@
   }
   // "13 games with stats · 2 with film · 87 rec · 1,243 yds · 12 TD": a season's line, its totals when the log has them
   const seasonWords = (s: { season: number; games_with_stats: number; games_with_film: number }) => {
-    const t = clog?.totals && clog.totals.season === s.season ? clog.totals.stats : null;
+    const t = clog?.totals && clog.totals.season === s.season ? clog.totals.stats : boxTotals && boxTotals.season === s.season ? boxTotals.stats : null;
     const line = !t
       ? null
       : clog?.line.includes("rec")
@@ -286,8 +336,8 @@
     {#if onBoard && x.points !== null}
       <div class="rounded-lg border border-line bg-surface p-3">
         <dt class="ll-label">{x.season} season</dt>
-        <dd class="tabnum mt-0.5 text-2xl font-bold text-ink">{n(x.games)} <span class="text-sm font-semibold text-ink-3">games</span></dd>
-        <dd class="text-xs text-ink-3">{x.line}</dd>
+        <dd class="tabnum mt-0.5 text-2xl font-bold text-ink">{n(L.games)} <span class="text-sm font-semibold text-ink-3">{L.box ? "games with stats" : "games"}</span></dd>
+        <dd class="text-xs text-ink-3" data-testid="pr-season-line">{cardLine}</dd>
       </div>
     {/if}
   </dl>
@@ -318,7 +368,7 @@
       <p class="text-sm text-ink-2">No passing, rushing or receiving in the {x.season} season's files.</p>
     {:else}
       {#if hasLog && clog}
-        <p class="mb-2 text-sm text-ink-2"><span class="ll-label mr-1" data-testid="pr-totals-year">{x.season} season</span>{n(x.games)} games on the board's line</p>
+        <p class="mb-2 text-sm text-ink-2"><span class="ll-label mr-1" data-testid="pr-totals-year">{x.season} season</span>{L.box ? `${n(L.games)} games with stats · from box scores` : `${n(x.games)} games on the board's line`}</p>
       {:else}
         <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({n(x.games)} games). One season only: earlier seasons are not in our files yet.</p>
       {/if}
@@ -348,7 +398,7 @@
           {/each}
         </ul>
       {/if}
-      {#if x.points !== null}
+      {#if x.points !== null && !L.box}
         <p class="mt-2 text-xs text-ink-3">College half-PPR points: {n(x.points, 1)} ({n(x.ppg, 1)} per game) — a summary of volume, not a measure of NFL talent.</p>
       {/if}
     {/if}

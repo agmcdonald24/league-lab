@@ -1,6 +1,6 @@
 // ---- DY-11: the college game log on a prospect's page and in the College Film Room (docs/COLLEGE_FILM.md § 4), on
-// the hand-written fixtures (web/fixtures/college_log_2027_5079720*.json, film_prospects.json; e2e/fixtures.ts serves
-// them). Never a real video: youtube-nocookie is aborted. Widths 320, 390 (phones: the sheet) and 1280 (the player
+// the API's recorded answers (web/fixtures/college_log_2027_5079720*.json, film_prospects.json, recorded by
+// api/tests/test_dy11_college_log.py::test_record_e2e_answers; e2e/fixtures.ts serves them). Never a real video: youtube-nocookie is aborted. Widths 320, 390 (phones: the sheet) and 1280 (the player
 // beside the log):
 //   npm run build && npx playwright test --config playwright.dy11.config.ts      (SHOTS_DIR for the screenshots)
 import { expect, test, type Page } from "@playwright/test";
@@ -11,7 +11,8 @@ const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
 const shot = (page: Page, name: string, project: string) => page.screenshot({ path: join(SHOTS, `dy11-${name}-${project}.png`), fullPage: false });
 const CTX = `league=${TEST_LEAGUE}&team=3`;
 const SMITH = `/prospects/2027/5079720-jeremiah-smith?${CTX}`;
-const WASHINGTON = "fx2025osu04";
+const WASHINGTON = "401752852"; // ESPN game ids
+const MICHIGAN_2026 = "401858540";
 
 /** At most one frame on the screen, and when there is one, this video. */
 async function oneFrame(page: Page, id: string) {
@@ -49,7 +50,7 @@ test("the profile: the dated reel and the game log under the identity; With film
   await expect(rows.first()).toContainText("W 14–7");
   await expect(row(page, "Washington")).toContainText("at Washington");
   await expect(row(page, "Washington").getByTestId("cl-credit")).toContainText("Football Junkies");
-  await expect(row(page, "Minnesota").getByTestId("cl-credit")).toContainText("Uploader says: every target");
+  await expect(row(page, "Minnesota").getByTestId("cl-credit")).toContainText("Game highlights · 10:00 · Football Junkies");
   await expect(row(page, "Indiana").getByTestId("cl-round")).toHaveText("Big Ten Championship");
   await expect(row(page, "Indiana").getByTestId("cl-date")).toHaveText("Dec 6 · Neutral");
   await expect(row(page, "Miami").getByTestId("cl-date")).toHaveText("Dec 31 · Neutral"); // the New York date, not Jan 1
@@ -163,8 +164,8 @@ test("the 2026 game log is its own action; a season with no reel offers the 2025
   await expect(page.getByTestId("cl-older-reel")).toHaveAttribute("href", /season=2025/);
   if (!sheetMode(page)) {
     // the season's latest game with film plays, said as such
-    await oneFrame(page, "_PMMwjYph0I");
-    await expect(page.getByTestId("cl-panel").getByTestId("cl-sel-head")).toHaveText("Jeremiah Smith vs Texas");
+    await oneFrame(page, "smith26mich");
+    await expect(page.getByTestId("cl-panel").getByTestId("cl-sel-head")).toHaveText("Jeremiah Smith vs Michigan");
   }
   await shot(page, "season-2026", info.project.name);
   await page.getByTestId("cl-older-reel").click();
@@ -194,7 +195,7 @@ test("Production: Season totals / Game log, each season by its year; a prospect 
 test("the College Film Room: the player-season list first; a prospect opens his reel and log; a game search stays grouped", async ({ page }, info) => {
   await page.goto(`/film?level=college&${CTX}`);
   const list = page.getByTestId("film-college-row");
-  await expect(page.getByTestId("film-college-count")).toHaveText("20 of 25 prospect seasons with film");
+  await expect(page.getByTestId("film-college-count")).toHaveText("4 of 4 prospect seasons with film");
   await expect(list.first()).toContainText("Jeremiah Smith");
   await expect(list.first().getByTestId("film-college-season")).toHaveText("2025 season");
   await expect(list.first()).toContainText("Season reel · 2 games with film");
@@ -223,4 +224,56 @@ test("the College Film Room: the player-season list first; a prospect opens his 
   await page.goto(`/film?level=college&${CTX}&opponent=Texas`);
   await expect(page.getByTestId("film-count")).toHaveText("1 of 1 shown");
   await expect(page.getByTestId("film-list").getByTestId("film-row").first()).toContainText("Jeremiah Smith");
+});
+
+test("2026: a game with two uploads offers a selector; a condensed-only game is not film of him; an unresolved clip stays apart", async ({ page }, info) => {
+  await page.goto(`${SMITH}&season=2026`);
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2026 game log");
+  await expect(page.getByTestId("cl-filter-film")).toHaveText("With film (2)"); // Indiana, Michigan — not Northwestern
+  const michigan = row(page, "Michigan");
+  await expect(michigan.getByTestId("cl-multi")).toHaveText("2 videos");
+  // Northwestern: only a team broadcast — no Watch, a dash, and the broadcast under "Condensed game"
+  const nw = row(page, "Northwestern");
+  await expect(nw).toHaveAttribute("data-film", "0");
+  await expect(nw.getByTestId("cl-watch")).toHaveCount(0);
+  await expect(nw.getByTestId("cl-nofilm")).toHaveText("—");
+  await expect(page.getByTestId("cl-condensed")).toContainText("vs Northwestern");
+  await expect(page.getByTestId("cl-condensed")).toContainText("Ohio State Football");
+  await expect(page.getByTestId("cl-other-film")).toContainText("Jeremiah Smith is a cheat code");
+  await expect(page.getByTestId("cl-other-film")).toContainText("Game not identified");
+  // two uploads of one game: the lead plays, the other is one pick away (in place: Back still leaves the game)
+  await michigan.getByTestId("cl-watch").click();
+  await expect(page).toHaveURL(new RegExp(`vs=${MICHIGAN_2026}`));
+  await oneFrame(page, "smith26mich");
+  const where = sheetMode(page) ? page.getByTestId("cl-sheet") : page.getByTestId("cl-panel");
+  await expect(where.getByTestId("cl-sel-line")).toHaveText("W 45–0 · 8 rec · 90 yds · 3 TD");
+  const pick = where.getByTestId("cl-source-select");
+  await expect(pick.locator("option")).toHaveCount(2);
+  await expect(pick.locator("option").nth(1)).toContainText("Football Junkies");
+  await pick.selectOption("smith26mic2");
+  await expect(page).toHaveURL(/v=smith26mic2/);
+  await oneFrame(page, "smith26mic2");
+  await expect(where.getByTestId("cl-film-uploader")).toContainText("Uploaded by Football Junkies on YouTube");
+  await shot(page, "michigan-two-sources", info.project.name);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/vs=/);
+  // the condensed game plays labelled as a team broadcast
+  await page.getByTestId("cl-condensed-watch").click();
+  await oneFrame(page, "osu26nwcond");
+  await expect((sheetMode(page) ? page.getByTestId("cl-sheet") : page.getByTestId("cl-panel")).getByTestId("cl-sel-condensed")).toContainText("Condensed game");
+});
+
+test("one total per season: the 2026 card and Season totals read the box scores, not the board's play-file line", async ({ page }) => {
+  await page.goto(SMITH);
+  const card = page.getByTestId("pr-season-line");
+  await expect(card).toHaveText("94 catches, 1,572 yds, 20 TD in 12 games · from box scores");
+  await expect(page.getByTestId("pr-profile-ranks")).not.toContainText("1,582");
+  await page.getByTestId("pr-prod-tabs-totals").click();
+  await expect(page.getByTestId("pr-totals-year")).toHaveText("2026 season");
+  await expect(page.getByTestId("pr-production")).toContainText("12 games with stats · from box scores");
+  await expect(page.getByTestId("pr-sheet-stats")).toContainText("1,572");
+  await expect(page.getByTestId("pr-production")).not.toContainText("1,582");
+  const seasons = page.getByTestId("pr-seasons").locator("li");
+  await expect(seasons.nth(0)).toContainText("12 games with stats · 2 with film · 94 rec · 1,572 yds · 20 TD");
+  await expect(seasons.nth(1)).toContainText("13 games with stats · 2 with film · 87 rec · 1,243 yds · 12 TD");
 });

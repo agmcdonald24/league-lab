@@ -4951,6 +4951,7 @@ export interface CollegeStats {
   pass_yds: number | null;
   pass_td: number | null;
   pass_int: number | null;
+  pass_cmp_att?: string | null; // "9/13" (the API's own words for the QB line)
 }
 export type CollegeGameStatus = "played" | "no_stats" | "upcoming" | "dnp";
 export interface CollegeLogRow {
@@ -4964,7 +4965,8 @@ export interface CollegeLogRow {
   opponent: string | null;
   opponent_id: string | null;
   school: string | null;
-  status: CollegeGameStatus;
+  status: CollegeGameStatus | null; // null: no schedule (stats_available false)
+  status_words?: string | null; // Final | No stat line | Upcoming | Result pending | DNP (the API's words; preferred)
   result: { outcome: "W" | "L" | "T"; team_points: number; opp_points: number } | null;
   stats: Partial<CollegeStats> | null;
   film: {
@@ -4991,7 +4993,7 @@ export interface CollegeLog {
   seasons: CollegeLogSeason[]; // newest first
   season: number | null; // the season shown
   season_explicit: boolean;
-  featured: { season: number; item: FilmRoomItem; alternates: FilmRoomItem[] } | null;
+  featured: { season: number; item: FilmRoomItem; alternates: FilmRoomItem[]; link_only?: boolean } | null;
   older_reel: { season: number; item: FilmRoomItem } | null; // a selected season without a reel: an explicitly dated older reel
   newer_game_log: { season: number; games_with_film: number } | null;
   totals: {
@@ -5014,13 +5016,14 @@ export const collegeLogPath = (classYear: number, athleteId: string, season?: nu
 
 /** GET /api/film/prospects: the College Film Room's landing, one result per prospect × playing season with film. */
 export interface FilmProspectSeason {
-  player: FilmPlayerRef;
+  player: FilmPlayerRef & { path?: string | null }; // path: the prospect's page
+  consensus_rank?: number | null; // the ISAF superflex consensus (null: not ranked)
   school: string | null;
   season: number;
   reel: FilmRoomItem | null;
   games_with_film: number;
   uploads: number;
-  log_path: string | null;
+  log_path: string | null; // the API path of his log for that season
 }
 export interface FilmProspects {
   available: boolean;

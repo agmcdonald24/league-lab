@@ -32,12 +32,18 @@ export function resultWords(r: Pick<CollegeLogRow, "result">): string | null {
   return `${x.outcome} ${x.team_points}–${x.opp_points}`;
 }
 
-export const STATUS_WORDS: Record<CollegeLogRow["status"], string | null> = {
+export const STATUS_WORDS: Record<NonNullable<CollegeLogRow["status"]>, string | null> = {
   played: null,
   no_stats: "No stat line",
   upcoming: "Upcoming",
   dnp: "DNP",
 };
+
+/** The row's status in words: the API's (Result pending, …) when it sends them, never "Final" (the result says it). */
+export function statusText(r: Pick<CollegeLogRow, "status" | "status_words">): string | null {
+  if (r.status_words && r.status_words !== "Final") return r.status_words;
+  return r.status ? STATUS_WORDS[r.status] : null;
+}
 
 export const LINE_LABEL: Record<CollegeLineKey, string> = {
   rec: "Rec",
@@ -85,6 +91,7 @@ export function lineKeys(log: Pick<CollegeLog, "line"> | null | undefined): Coll
 export function cell(s: Stats, k: CollegeLineKey): string {
   if (!s) return "—";
   if (k === "pass_cmp_att") {
+    if (s.pass_cmp_att) return s.pass_cmp_att;
     const c = num(s.pass_cmp);
     const a = num(s.pass_att);
     return c === null || a === null ? "—" : `${c}/${a}`;
@@ -150,7 +157,7 @@ export function clipWords(f: FilmRoomItem): string {
 
 /** The selected game's head: "Sep 27 · at Washington · W 24–6". */
 export function gameHead(r: CollegeLogRow): string {
-  return [dateWords(r.date), opponentWords(r), resultWords(r) ?? STATUS_WORDS[r.status]].filter(Boolean).join(" · ");
+  return [dateWords(r.date), opponentWords(r), resultWords(r) ?? statusText(r)].filter(Boolean).join(" · ");
 }
 
 /** The playable order of one selection: the asked upload, then the rest in the API's order (a failed clip moves on). */
