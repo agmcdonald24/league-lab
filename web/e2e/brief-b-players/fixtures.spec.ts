@@ -83,6 +83,10 @@ test("All: points per game and the total (the answer's own), no targets or carri
   const text = readFileSync((await dl.path())!, "utf8");
   expect(text.split("\r\n")[0]).toContain("Fantasy points, total");
   await expect(page.getByTestId("stats-csv")).toHaveAttribute("data-from", "browser");
+  // the link itself is that same file (a Cmd/Ctrl-click agrees with a plain click): no server URL with an unknown sort
+  await expect(page.getByTestId("stats-csv")).toHaveAttribute("href", /^blob:/);
+  const [dl2] = await Promise.all([page.waitForEvent("download"), page.getByTestId("stats-csv").click({ modifiers: ["ControlOrMeta"] })]);
+  expect(readFileSync((await dl2.path())!, "utf8")).toBe(text);
 });
 
 test("All: a link sorted by targets keeps targets on screen; Opportunity and the Full table keep targets", async ({ page, context, isMobile }) => {

@@ -182,18 +182,18 @@
           </div>
         {/if}
         {#if m.drop}
-          <div class="flex items-baseline justify-between gap-3">
+          <!-- ---- ISAF C2: one add / drop block — the drop's why sits under the drop (its own full-width dd) -->
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <dt class="shrink-0 text-ink-2">Suggested drop</dt>
             <dd class="min-w-0 text-right font-semibold text-ink" data-testid="claim-drop">{m.drop.player_name}</dd>
+            {#if c.cost}<dd class="basis-full text-sm leading-snug text-ink-3" data-testid="claim-cost">{c.cost}</dd>{/if}
           </div>
-          <!-- ---- ISAF C2: one add / drop block — the drop's why sits under the drop -->
-          {#if c.cost}<p class="text-sm leading-snug text-ink-3" data-testid="claim-cost">{c.cost}</p>{/if}
         {:else if m.open_roster_spots}
-          <div class="flex items-baseline justify-between gap-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <dt class="shrink-0 text-ink-2">Suggested drop</dt>
             <dd class="min-w-0 text-right text-ink-2" data-testid="claim-drop">none: an open roster spot</dd>
+            {#if c.cost}<dd class="basis-full text-sm leading-snug text-ink-3" data-testid="claim-cost">{c.cost}</dd>{/if}
           </div>
-          {#if c.cost}<p class="text-sm leading-snug text-ink-3" data-testid="claim-cost">{c.cost}</p>{/if}
         {/if}
       </dl>
     {/if}

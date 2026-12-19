@@ -369,6 +369,7 @@
 
   // ---- IM-2: Download CSV — GET /api/players.csv with the screen's parameters (IM-1's route); when this server has no
   // such route (404) the file is built here from the table's rows (every filtered row, the columns on screen)
+  const SERVER_SORT: Record<string, string> = { points_total: "points", points_avg: "points_per_game" }; // research._sort's columns
   const winKey = $derived(win === "last3w" ? "last3" : win === "last5w" ? "last5" : win);
   const csvHref = $derived(
     statsCsvPath(league, {
@@ -376,7 +377,7 @@
       window: winKey,
       basis: win === "last3w" || win === "last5w" ? "weeks" : win === "last3" || win === "last5" ? "games" : undefined,
       weeks: win === "weeks" ? `${range[0]}-${range[1]}` : undefined,
-      sort: sortCol?.id ?? "points",
+      sort: SERVER_SORT[sortCol?.id ?? ""] ?? sortCol?.id ?? "points", // the screen's points pair, as the API's own ids
       dir,
       cols: cols.filter((c) => !SYNTH.has(c.id)).map((c) => c.id), // brief B: the API does not know the screen's points pair
       mode,
@@ -389,6 +390,19 @@
       (sitKey === "all" ? "" : `&situation=${sitKey}`) + // ---- IX-3
       (vsRange ? `&vs=${vsRange[0]}-${vsRange[1]}` : ""), // ---- JA-1
   );
+  // ---- the anchor's href agrees with a plain click: with the points pair on screen the file is built here, so the href
+  // is that same file (a blob URL, rebuilt as the table changes) and a Cmd/Ctrl/Shift-click downloads it too
+  const localCsv = $derived(view !== "byweek" && cols.some((c) => SYNTH.has(c.id)));
+  let blobHref = $state<string | null>(null);
+  $effect(() => {
+    if (!localCsv) {
+      blobHref = null;
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([csv(filtered, cols, mode, owned ? ownerOf : undefined)], { type: "text/csv;charset=utf-8" }));
+    blobHref = url;
+    return () => URL.revokeObjectURL(url);
+  });
   const fileName = $derived(
     `${APP_NAME}-stats-${r.data?.season ?? ""}-${win === "weeks" ? `weeks-${range[0]}-${range[1]}` : win}-${(POS.find((x) => x.key === position)?.label ?? "all").toLowerCase().replace(/[^a-z]+/g, "-")}${vsRange ? `-vs-weeks-${vsRange[0]}-${vsRange[1]}` : ""}${sitKey === "all" ? "" : `-${sitLabel.toLowerCase().replace(/[^a-z]+/g, "-")}`}${view === "full" ? "-full" : ""}.csv`.replace(/-+/g, "-"),
   );
@@ -726,7 +740,7 @@
       <!-- ---- the export: its own action at the row's end -->
       <a
         class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line px-2.5 text-sm sm:px-3 font-semibold text-accent {csvBusy ? 'opacity-60' : ''}"
-        href={csvHref}
+        href={localCsv ? (blobHref ?? csvHref) : csvHref}
         download={fileName}
         onclick={downloadCsv}
         aria-busy={csvBusy}

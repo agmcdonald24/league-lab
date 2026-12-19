@@ -80,7 +80,7 @@ export function rosterIds(mw: MyWeek | null, players: readonly RosPlayer[], team
 }
 
 /** The "Not playing" rows a view shows: outlook = the selected roster's only (null: no reliable roster set, show none);
- * upgrades = everyone but the selected roster; projections = everyone. Then the position filter. */
+ * upgrades = everyone but the selected roster (null: no reliable roster set); projections = everyone. Then the position filter. */
 export function scopedNotPlaying(
   rows: readonly NotPlaying[],
   view: "outlook" | "upgrades" | "projections",
@@ -90,6 +90,7 @@ export function scopedNotPlaying(
   const pos = (r: NotPlaying) => position === "ALL" || r.position === position;
   const mine = (r: NotPlaying) => !!ids && ((!!r.gsis_id && ids.has(r.gsis_id)) || (!!r.key && ids.has(r.key)));
   if (view === "outlook") return ids ? rows.filter((r) => mine(r) && pos(r)) : null;
-  if (view === "upgrades") return rows.filter((r) => !mine(r) && pos(r));
+  // without a roster set "everyone else" cannot leave the roster's own players out: none (the caller points to Projections)
+  if (view === "upgrades") return ids ? rows.filter((r) => !mine(r) && pos(r)) : null;
   return rows.filter(pos);
 }

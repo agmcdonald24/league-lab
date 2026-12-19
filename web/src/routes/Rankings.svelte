@@ -70,13 +70,23 @@
   // My players reads the position's first MINE_LIMIT rows (the API's largest page) and keeps the team's own: a page of
   // 50 would hide anyone ranked below it. The order and the ranks are the API's.
   const mine = $derived(mineParam && !browsing && team !== null);
-  const path = $derived(rankingsPath(league, { position: pos, view, q: qParam, offset: mine ? 0 : offset, limit: mine ? MINE_LIMIT : LIMIT }));
+  // a My players answer without ownership (the roster read failed): this league/team/position/view/search falls back to
+  // the normal page — the pager, 50 rows — instead of showing the top 200 as "yours"
+  let unowned = $state<string | null>(null);
+  const mineKey = $derived(`${league}|${team}|${pos}|${view}|${qParam}`);
+  const fetchMine = $derived(mine && unowned !== mineKey);
+  const path = $derived(rankingsPath(league, { position: pos, view, q: qParam, offset: fetchMine ? 0 : offset, limit: fetchMine ? MINE_LIMIT : LIMIT }));
   $effect(() => r.load(path, onauth, true));
   const d = $derived(r.data);
   const all = $derived(d?.rows ?? []);
   // ownership is known only when the API sent the field (a league, the roster read succeeded)
   const owners = $derived(!browsing && all.some((x) => "rostered_by_roster_id" in x));
-  const rows = $derived(mine && owners ? all.filter((x) => x.rostered_by_roster_id === team) : all);
+  $effect(() => {
+    if (fetchMine && d && !r.loading && !r.error && !owners) unowned = mineKey;
+  });
+  // one flag for the filter, the count line, the pager and the 200-row read
+  const filtering = $derived(fetchMine && owners);
+  const rows = $derived(filtering ? all.filter((x) => x.rostered_by_roster_id === team) : all);
   const scale = $derived(scaleOf(rows, view));
   const posItems = $derived(
     ((d?.positions?.length ? d.positions : POSITIONS) as RankPosition[]).map((p) => ({ key: p, label: p === "FLEX" ? "Flex" : p })),
@@ -188,7 +198,7 @@
     <p class="ll-empty" data-testid="rankings-notice">{d.notice}</p>
   {:else if rows.length === 0}
     <p class="ll-empty" data-testid="rankings-empty">
-      {#if mine && all.length}None of your {PLURAL[pos]} are in the top {all.length}{qParam ? ` named like “${qParam}”` : ""}.{:else}{qParam
+      {#if filtering && all.length}None of your {PLURAL[pos]} are in the top {all.length}{qParam ? ` named like “${qParam}”` : ""}.{:else}{qParam
           ? `No ${PLURAL[pos]} named like “${qParam}”.`
           : `No ${PLURAL[pos]} to rank yet.`}{/if}
     </p>
@@ -316,7 +326,7 @@
       </ul>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2" data-testid="rankings-pager">
-      {#if mine}
+      {#if filtering}
         <span data-testid="rankings-count"
           >Your {rows.length} of the {all.length < d.total ? `top ${all.length}` : all.length} {PLURAL[pos]}{all.length < d.total ? ` (${d.total} ranked)` : ""}</span
         >
