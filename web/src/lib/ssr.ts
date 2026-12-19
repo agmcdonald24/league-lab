@@ -13,6 +13,8 @@ export interface PublicPageData {
   breadcrumbs: { name: string; path: string }[];
 }
 
+import { keepServerTitle } from "./title.svelte";
+
 let captured: PublicPageData | null = null;
 
 export const normPath = (p: string): string => p.replace(/\/+$/, "") || "/";
@@ -31,6 +33,7 @@ export function captureSsr(target: HTMLElement): void {
       name: li.textContent?.trim() ?? "",
       path: li.querySelector("a")?.getAttribute("href") ?? normPath(location.pathname),
     }));
+    keepServerTitle(normPath(location.pathname), document.title); // ISAF build review §2: the tab keeps it on this path
     captured = { path: normPath(location.pathname), title: document.title, h1: h1?.textContent?.trim() ?? "", body: main.innerHTML, updated, breadcrumbs: crumbs };
   }
   target.replaceChildren();

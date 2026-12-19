@@ -567,6 +567,220 @@ def pair_moves(ins: list[str], outs: list[str], current: dict[str, str], pos_of)
 # ---- end IN-5 fix
 
 
+# ---- ISAF build review 2026-12-19 §1 (illegal lineup slot assignments): the recommended lineup is the best lineup with
+# the injury tiebreaks applied, and a tiebreak may swap across positions (a WR for an RB through the slot chain). The
+# incoming player used to inherit the outgoing player's slot (Harrison Wallace III, a WR, at RB2 on Forever Unclean
+# Dynasty's week 15). Now the FINAL player set is placed on the lineup's slots by a matching (`assign_lineup`): locks fixed,
+# each player in a slot his position may fill, the submitted / best slot kept where it can be; a swap no legal placement
+# admits is dropped. The submitted lineup is compared slot type by slot type (`slot_diff`: RB1/RB2 or FLEX1/FLEX2 are
+# one pool), and the actions, the table's "In Sleeper now" marks and the change count all read that one result.
+def _slot_name(label: str | None) -> str | None:
+    """A slot label as the rows carry it (`lineup_slots` makes a repeated label unique with "#n")."""
+    return label.split("#", 1)[0] if isinstance(label, str) else label
+
+
+def _slot_code(slot, slot_type) -> str:
+    """A starting slot's type code: the row's slot_type, else its label without the trailing number ("RB2" -> "RB")."""
+    t = _str(slot_type)
+    if t:
+        return t.upper()
+    return re.sub(r"\d+$", "", str(slot or "")).upper()
+
+
+def lineup_slots(rows: pd.DataFrame | None) -> list[tuple[str, str, str | None]]:
+    """(label, type code, the best lineup's key there | None for an open slot) per starting slot, in the rows' order
+    (`cards.lineup_frame`'s, so `out["lineup"]`'s)."""
+    if rows is None or rows.empty:
+        return []
+    out, seen = [], set()
+    for n, r in enumerate(rows[rows["role"] == "starter"].to_dict("records")):
+        label = _str(r.get("slot")) or f"SLOT{n + 1}"
+        if label in seen:                                  # labels are the matching's slot ids: never two alike
+            label = f"{label}#{n + 1}"
+        seen.add(label)
+        key = None if bool(r.get("is_empty_slot")) else _str(r.get("sleeper_player_id"))
+        out.append((label, _slot_code(r.get("slot"), r.get("slot_type")), key))
+    return out
+
+
+def _fits_slot(pos: str | None, code: str) -> bool:
+    e = _slot_elig(code)
+    return e is None or pos is None or pos in e
+
+
+def assign_lineup(slots: list[tuple[str, str, str | None]], keys: list[str], pos_of, *, fixed: dict[str, str],
+                  prefer_code: dict[str, str] | None = None, prefer_label: dict[str, str] | None = None) -> dict[str, str] | None:
+    """{key: slot label} placing every one of ``keys`` on a different slot his position may fill, ``fixed`` players
+    (locked: their game has started) on their own slot; None when no placement exists. Placement keeps, in order: the
+    player's best-lineup slot when it is of his submitted type, a slot of his submitted type (``prefer_code``: the
+    provider's slot codes), his best-lineup slot (``prefer_label``), then the shortest chain of moves (a breadth-first
+    augmenting path: the fewest teammates slide)."""
+    if len(set(keys)) != len(keys) or len(keys) > len(slots):
+        return None
+    code = {lab: c for lab, c, _ in slots}
+    order = [lab for lab, _, _ in slots]
+    prefer_code, prefer_label = prefer_code or {}, prefer_label or {}
+    at: dict[str, str] = {}
+    taken: dict[str, str] = {}
+
+    def put(k: str, lab: str) -> None:
+        at[k], taken[lab] = lab, k
+    for k, lab in fixed.items():
+        if k in keys:
+            if lab not in code or lab in taken:
+                return None
+            put(k, lab)
+    todo = [k for k in keys if k not in at]
+
+    def ok(k: str, lab: str) -> bool:
+        return _fits_slot(pos_of(k), code[lab])
+    for k in todo:                                          # his best slot, when it is of his submitted type
+        lab = prefer_label.get(k)
+        if lab in code and lab not in taken and prefer_code.get(k) and code[lab] == prefer_code[k] and ok(k, lab):
+            put(k, lab)
+    for k in todo:                                          # a slot of his submitted type
+        c = prefer_code.get(k)
+        if k in at or not c:
+            continue
+        lab = next((x for x in order if x not in taken and code[x] == c and ok(k, x)), None)
+        if lab is not None:
+            put(k, lab)
+    for k in todo:                                          # his best-lineup slot
+        lab = prefer_label.get(k)
+        if k not in at and lab in code and lab not in taken and ok(k, lab):
+            put(k, lab)
+    for k in todo:                                          # the shortest chain
+        if k in at:
+            continue
+        prev: dict[str, str] = {}
+        queue, seen_k, done = [k], {k}, None
+        while queue and done is None:
+            x = queue.pop(0)
+            for lab in order:
+                if lab in prev or not ok(x, lab):
+                    continue
+                occ = taken.get(lab)
+                if occ is not None and occ in fixed:
+                    continue
+                prev[lab] = x
+                if occ is None:
+                    done = lab
+                    break
+                if occ not in seen_k:
+                    seen_k.add(occ)
+                    queue.append(occ)
+        if done is None:
+            return None
+        lab = done
+        while True:
+            px = prev[lab]
+            old = at.get(px)
+            put(px, lab)
+            if px == k:
+                break
+            lab = old
+    return at
+
+
+def legal_lineup(assign: dict[str, str], slots: list[tuple[str, str, str | None]], pos_of, fixed: dict[str, str]) -> bool:
+    """Every placed player on a real slot his position may fill (a locked one on his own slot), no slot used twice."""
+    code = {lab: c for lab, c, _ in slots}
+    if len(set(assign.values())) != len(assign):
+        return False
+    for k, lab in assign.items():
+        if lab not in code:
+            return False
+        if k in fixed:
+            if fixed[k] != lab:
+                return False
+        elif not _fits_slot(pos_of(k), code[lab]):
+            return False
+    return all(assign.get(k) == lab for k, lab in fixed.items() if k in assign)
+
+
+def final_lineup(rows: pd.DataFrame | None, swaps: list[tuple[str, str]], current: dict[str, str] | None
+                 ) -> tuple[dict[str, str] | None, list[tuple[str, str]], list[tuple[str, str, str | None]]]:
+    """(the final lineup {key: slot label}, the swaps applied (incoming, outgoing), the slots). The best lineup's
+    players, then each swap in turn when a legal placement admits it (else dropped: the last legal lineup stands).
+    None for the lineup when even the best lineup has no legal placement (its own slots are then kept)."""
+    slots = lineup_slots(rows)
+    if not slots:
+        return None, [], slots
+    recs = {_str(r.get("sleeper_player_id")): r for r in rows.to_dict("records") if _str(r.get("sleeper_player_id"))}
+
+    def pos_of(k):
+        return _str((recs.get(k) or {}).get("position"))
+
+    def locked(k) -> bool:
+        return bool((recs.get(k) or {}).get("locked_now"))
+    best = {k: lab for lab, _, k in slots if k}
+    fixed = {k: lab for k, lab in best.items() if locked(k)}
+    prefer = {k: str(c).upper() for k, c in (current or {}).items() if _str(c)}
+    keys = list(best)
+    assign = assign_lineup(slots, keys, pos_of, fixed=fixed, prefer_code=prefer, prefer_label=best)
+    if assign is None or not legal_lineup(assign, slots, pos_of, fixed):
+        return None, [], slots
+    applied: list[tuple[str, str]] = []
+    for i, o in swaps:
+        if not i or not o or o not in keys or i in keys or i not in recs or locked(o) or locked(i):
+            continue
+        trial = [i if k == o else k for k in keys]
+        a = assign_lineup(slots, trial, pos_of, fixed=fixed, prefer_code=prefer, prefer_label=best)
+        if a is None or not legal_lineup(a, slots, pos_of, fixed):
+            continue                                        # no legal placement: the suggestion is dropped
+        keys, assign = trial, a
+        applied.append((i, o))
+    return assign, applied, slots
+
+
+def slot_diff(assign: dict[str, str], slots: list[tuple[str, str, str | None]], current: dict[str, str] | None,
+              val=None) -> list[tuple[str | None, str | None]] | None:
+    """The final lineup against the submitted one, slot type by slot type (the slots of one type are one pool: RB1 and
+    RB2 interchangeable): one (in the final lineup, in the submitted lineup) pair per slot that differs. None when the
+    submitted lineup's slots are not known (a code that says nothing: the house path's fallback) or name a type the
+    lineup does not have."""
+    if current is None:
+        return None
+    codes = [c for _, c, _ in slots]
+    cur = {k: str(c or "").upper() for k, c in current.items()}
+    if any(not c or c not in codes for c in cur.values()):
+        return None
+    val = val or (lambda k: 0.0)
+    pos = {lab: n for n, (lab, _, _) in enumerate(slots)}
+    code_of = {lab: c for lab, c, _ in slots}
+    final = set(assign)
+    pairs: list[tuple[str | None, str | None]] = []
+    for c in dict.fromkeys(codes):
+        f = [k for k in assign if code_of[assign[k]] == c]
+        s = [k for k, cc in cur.items() if cc == c]
+        ins = sorted((k for k in f if k not in s), key=lambda k: (k in cur, pos[assign[k]]))
+        outs = sorted((k for k in s if k not in f), key=lambda k: (k in final, -val(k), k))
+        n = max(len(ins), len(outs))
+        pairs += [(ins[j] if j < len(ins) else None, outs[j] if j < len(outs) else None) for j in range(n)]
+    return pairs
+
+
+def move_pairs(ins: list[str], outs: list[str], current: dict[str, str] | None, final_at: dict[str, str] | None,
+               slots: list[tuple[str, str, str | None]], info: dict[str, dict], val) -> list[tuple[str | None, str | None]]:
+    """The actions' (incoming, outgoing) pairs: first an incoming player and an outgoing one in a slot of the same type
+    (the slot-by-slot comparison: Sanders for Gordon at RB, Wallace for Likely at FLEX), then IN-5's pairing
+    (`pair_moves`: direct eligibility, else the slot chain) for the rest, on the submitted lineup with those swaps made."""
+    ins, outs = list(ins), list(outs)
+    direct: list[tuple[str | None, str | None]] = []
+    sd = slot_diff(final_at, slots, current, val) if final_at else None
+    for i, o in sd or []:
+        if i in ins and o in outs:
+            direct.append((i, o))
+            ins.remove(i)
+            outs.remove(o)
+    cur = dict(current or {})
+    for i, o in direct:
+        cur[i] = cur.pop(o)
+    rest = pair_moves(ins, outs, cur, lambda k: _str((info.get(k) or {}).get("position"))) if ins or outs else []
+    return direct + rest
+# ---- end ISAF §1
+
+
 def open_deadline(rows: pd.DataFrame) -> pd.Timestamp | None:
     """When to fill an open spot by: the kickoff most of the roster's games still to start share (the main slate —
     Sunday 1:00 PM ET in a normal week; the earliest of them on a tie). None when no game of the roster is left."""
@@ -823,15 +1037,24 @@ def build_actions(rows: pd.DataFrame, cards_out: list[dict], current: dict[str, 
     # "McConkey's questionable status breaks the tie") - the card already says "Go with Addison"
     suggested, swapped = set(best), set()
     res["swaps"] = []           # PO (I-E): the lineup table says the same as the call (IX-4: recommend)
+    want: list[tuple[str, str]] = []
     for c in cards_out:
         tb = c.get("tiebreak") or {}
         if tb.get("kind") == "injury" and tb.get("side") == "alt" and c.get("alt_key") and c.get("key") in suggested \
-                and c["alt_key"] not in suggested and plays(c["alt_key"]) and not locked(c["key"]):
-            suggested.discard(c["key"])
-            suggested.add(c["alt_key"])
-            swapped.add(c["alt_key"])
-            res["swaps"].append({"in": c["alt_key"], "in_name": plain(c["alt_key"]), "out": c["key"], "out_name": plain(c["key"]),
-                                 "status": status(c["key"])})
+                and c["alt_key"] not in suggested and plays(c["alt_key"]) and not locked(c["key"]) \
+                and not locked(c["alt_key"]) and (c["alt_key"], c["key"]) not in want \
+                and c["key"] not in {o for _, o in want} and c["alt_key"] not in {i for i, _ in want}:
+            want.append((c["alt_key"], c["key"]))
+    # ---- ISAF §1: a swap goes in only when the final player set has a legal placement (locks kept); the final lineup's
+    # slots name where each player starts in the actions ("Wallace at FLEX"), as the table shows him
+    final_at, applied, slots = final_lineup(rows, want, current)
+    for i, o in applied:
+        suggested.discard(o)
+        suggested.add(i)
+        swapped.add(i)
+        res["swaps"].append({"in": i, "in_name": plain(i), "out": o, "out_name": plain(o), "status": status(o)})
+    slot_at = final_at or {k: _str(info[k].get("slot")) for k in best}
+    # ---- end ISAF §1
     known = current is not None
     sub = set(current or {})
     if known and best and not (sub & set(info)):
@@ -861,7 +1084,7 @@ def build_actions(rows: pd.DataFrame, cards_out: list[dict], current: dict[str, 
         # out's own slot admits him) or through the slot chain the solver uses (the submitted lineup with the swap made
         # still fits its slots: an RB slides from FLEX to RB, the WR takes FLEX). Never a receiver "in place of" a
         # quarterback (Andrew's morning, 2026-10-06): an out nobody can replace stays unpaired (an open spot, below).
-        pairs = pair_moves(ins, outs, current, lambda k: _str((info.get(k) or {}).get("position")))   # ---- IN-5
+        pairs = move_pairs(ins, outs, current, final_at, slots, info, val)                       # ---- IN-5, ISAF §1
     # ---- IN-5: a starting spot nobody on the roster can fill (the best lineup leaves it empty) is ONE action of its own,
     # never "Start …": "Your quarterback spot is open: Mahomes and Young are on a bye. Add a quarterback before Sun
     # 1:00 PM ET." An out of the submitted lineup who cannot play and whose position that spot takes belongs to it
@@ -904,7 +1127,7 @@ def build_actions(rows: pd.DataFrame, cards_out: list[dict], current: dict[str, 
             continue
         a = _action(kind, start, sit, submitted, gain, cant, coin, hurt, g_pairs, swapped, pname,
                     name=name, plain=plain, status=status, cant_words=cant_words, val=val,
-                    slot_of=lambda k: re.sub(r"\s*\d+$", "", cards.slot_label(_str((info.get(k) or {}).get("slot")))))
+                    slot_of=lambda k: re.sub(r"\s*\d+$", "", cards.slot_label(_slot_name(slot_at.get(k)))))  # ISAF §1
         # who the action's time hangs on: the swapped pairs, and the close calls (those with the hurt player first: the
         # call between McConkey and Addison is open until Addison's kickoff, whatever time Nabers plays)
         hot = [c for c in coin if c.get("key") in hurt or c.get("alt_key") in hurt] if kind == "close" else coin
@@ -916,8 +1139,8 @@ def build_actions(rows: pd.DataFrame, cards_out: list[dict], current: dict[str, 
         a["_lock_players"] = [plain(k) for k in sorted(involved, key=lambda k: -val(k))]
         named = ({k for p in g_pairs for k in p if k} if kind == "change" and g_pairs else
                  {k for c in coin for k in (c.get("key"), c.get("alt_key")) if k})
-        a["slots"] = sorted({str(info[k]["slot"]) for k in (named or members) if k in info and info[k]["role"] == "starter"
-                             and isinstance(info[k].get("slot"), str)}, key=str)
+        a["slots"] = sorted({_slot_name(slot_at[k]) for k in (named or members) if k in suggested     # ---- ISAF §1: the
+                             and isinstance(slot_at.get(k), str)}, key=str)                             # final lineup's slots
         a["slot_label"] = " · ".join(cards.slot_label(s) for s in a["slots"])
         a["cards"] = g_cards
         # ---- IX-4: a starter who cannot play first, then a change for points, then a call to re-check before a kickoff
@@ -1425,6 +1648,18 @@ CURRENT_STARTERS_SQL = """select sleeper_id from analytics.mart_player_availabil
 
 
 def current_starters(league_id: str, roster_id: int, *, house: bool) -> dict[str, str] | None:
+    """The submitted lineup {key: provider slot code} (Sleeper's live answer; a code "" when only the nightly's flag says
+    who starts); None when unknown."""
+    sub = submitted_lineup(league_id, roster_id, house=house)
+    return None if sub is None else sub["starters"]
+
+
+def submitted_lineup(league_id: str, roster_id: int, *, house: bool) -> dict | None:
+    """ISAF §1 (the Team page defaults to it): {starters: {key: slot code}, order: [keys in the provider's slot order],
+    source: "provider" (read live now) | "nightly" (the morning build's copy: who starts, not where), fetched_at: ISO
+    time it was read (None for the nightly's copy)}; None when unknown. Read-only: nothing is written to the provider."""
+    from datetime import UTC, datetime
+
     from league_lab import anyleague as A
     try:
         sl = A.sleeper()
@@ -1432,8 +1667,10 @@ def current_starters(league_id: str, roster_id: int, *, house: bool) -> dict[str
         slots = [s for s in (sl.league(lid).get("roster_positions") or []) if s not in ("BN", "IR", "TAXI")]
         r = next((x for x in sl.rosters(lid) if int(x.get("roster_id", -1)) == int(roster_id)), None)
         if r is not None:
-            return {str(p): (slots[i] if i < len(slots) else "") for i, p in enumerate(r.get("starters") or [])
-                    if p not in (None, "", "0")}
+            st = {str(p): (slots[i] if i < len(slots) else "") for i, p in enumerate(r.get("starters") or [])
+                  if p not in (None, "", "0")}
+            return {"starters": st, "order": list(st), "source": "provider",
+                    "fetched_at": datetime.now(UTC).isoformat(timespec="seconds")}
     except Exception:  # noqa: BLE001 - Sleeper busy / down / no such league: the nightly's flag, else unknown
         pass
     if not house:
@@ -1442,7 +1679,10 @@ def current_starters(league_id: str, roster_id: int, *, house: bool) -> dict[str
         df = query(CURRENT_STARTERS_SQL, (league_id, int(roster_id)))
     except Exception:  # noqa: BLE001
         return None
-    return {str(s): "" for s in df["sleeper_id"].dropna()} if not df.empty else None
+    if df.empty:
+        return None
+    st = {str(s): "" for s in df["sleeper_id"].dropna()}
+    return {"starters": st, "order": list(st), "source": "nightly", "fetched_at": None}
 # ---- end IB-0
 
 
@@ -1831,71 +2071,169 @@ def matchup_summary(out: dict) -> dict | None:
 
 def recommend(out: dict, rows: pd.DataFrame | None, current: dict[str, str] | None) -> dict | None:
     """The lineup table as the recommendation: the best lineup with the calls above applied (a close call whose injury
-    tiebreak keeps the bench player puts him in the slot), its own total, and — where the provider's submitted lineup is
-    known (``current``) — each row that differs marked with who is in that slot there now, plus one line ("Matches
-    your Sleeper lineup" / "2 changes from your Sleeper lineup"). None without a lineup."""
+    tiebreak keeps the bench player starts him), placed legally on the slots (`final_lineup`: ISAF §1 — never a receiver
+    in an RB slot), its own total, and — where the provider's submitted lineup is known (``current``) — each row that
+    differs from the submitted lineup slot type by slot type (`slot_diff`) marked with who is in that slot there now,
+    plus one line ("Matches your Sleeper lineup" / "3 changes from your Sleeper lineup"). None without a lineup."""
     if rows is None or rows.empty or not out.get("lineup"):
         return None
     pname = out.get("platform_name") or "Sleeper"
-    starters = [dict(r) for r in out["lineup"]]
+    lu_rows = [dict(r) for r in out["lineup"]]
     bench = [dict(r) for r in out.get("lineup_full") or [] if r.get("role") != "starter"]
-    for sw in out.get("swaps") or []:
-        i = next((n for n, r in enumerate(starters) if r.get("key") == sw.get("out")), None)
-        j = next((n for n, r in enumerate(bench) if r.get("key") == sw.get("in") and r.get("role") == "bench"), None)
-        if i is None or j is None:
-            continue
-        a, b = starters[i], bench[j]
-        starters[i] = {**b, "role": "starter", "slot": a["slot"], "margin": None, "margin_vs": None, "margin_words": "",
-                       "by_call": True}
-        bench[j] = {**a, "role": "bench", "slot": b["slot"], "margin": None, "margin_vs": None, "margin_words": ""}
-    vals = [r.get("value") for r in starters if r.get("player_name") and r.get("value") is not None]
-    total = round(sum(vals), 2) if vals else None
-    rec = {"rows": starters, "bench": bench, "total": total, "best_total": _num(out.get("lineup_value")),
-           "known": current is not None, "changes": None, "words": None, "platform_name": pname}
-    if current is None:
-        return rec
     info = {_str(r.get("sleeper_player_id")): r for r in rows.to_dict("records") if _str(r.get("sleeper_player_id"))}
-    keys = [r.get("key") for r in starters if r.get("key") and r.get("player_name")]
-    sub = set(current)
 
     def locked(k) -> bool:
         return bool((info.get(k) or {}).get("locked_now"))
 
     def pos(k) -> str | None:
         return _str((info.get(k) or {}).get("position"))
+
+    def val(k) -> float:
+        return _num((info.get(k) or {}).get("value")) or 0.0
     roster = [n for n in rows["player_name"] if isinstance(n, str)] if "player_name" in rows else []
 
     def nm(k) -> str:
         r = info.get(k)
         return GONE_NAME if r is None else short_name(_str(r.get("player_name")) or "a player", r.get("position"), roster)
-    ins = sorted((k for k in keys if k not in sub and not locked(k)), key=lambda k: (-(_num((info.get(k) or {}).get("value")) or 0.0), k))
-    outs = sorted((k for k in sub if k not in keys and not locked(k)), key=lambda k: (k in info, k))
-    # the actions' pairing (build_actions): the roster's outs first, then a player who left the roster takes an incoming
-    # player left without a spot whom his slot admits (gone_actions' rule)
-    pairs = pair_moves(ins, [o for o in outs if o in info], current, pos) if ins or outs else []
-    for o in (o for o in outs if o not in info):
-        ok = _slot_elig(current.get(o))
-        fill = next((p for p in pairs if p[1] is None and p[0] is not None and (ok is None or pos(p[0]) in ok)), None)
-        if fill is not None:
-            pairs.remove(fill)
-        pairs.append((fill[0] if fill else None, o))
-    lu = cards.lineup_frame(rows)
-    codes = {id(r): str(rows.loc[i, "slot"]) for r, i in zip(starters, lu.index, strict=False)}
+    on_bench = {r.get("key") for r in bench if r.get("key") and r.get("role") == "bench"}
+    in_lineup = {r.get("key") for r in lu_rows if r.get("key") and r.get("player_name")}
+    want = [(sw.get("in"), sw.get("out")) for sw in out.get("swaps") or []
+            if sw.get("in") in on_bench and sw.get("out") in in_lineup]
+    final_at, applied, slots = final_lineup(rows, want, current)
+    best_at = {k: lab for lab, _, k in slots if k}
+    fixed = {k: lab for k, lab in best_at.items() if locked(k)}
+    starters = lu_rows
+    if final_at is not None and len(slots) == len(lu_rows):
+        placed, new_bench = _place(lu_rows, bench, final_at, applied, slots, rows)
+        if _rows_legal(placed, slots, pos, fixed):           # checked again as displayed: else the best lineup stands
+            starters, bench = placed, new_bench
+        else:
+            final_at, applied = None, []
+    else:
+        final_at, applied = None, []
+    vals = [r.get("value") for r in starters if r.get("player_name") and r.get("value") is not None]
+    total = round(sum(vals), 2) if vals else None
+    rec = {"rows": starters, "bench": bench, "total": total, "best_total": _num(out.get("lineup_value")),
+           "known": current is not None, "changes": None, "words": None, "platform_name": pname}
+    if current is None:
+        return rec
+    assign = final_at if final_at is not None else {
+        r.get("key"): slots[n][0] for n, r in enumerate(starters) if r.get("key") and r.get("player_name") and n < len(slots)}
+    sd = slot_diff(assign, slots, current, val) if len(slots) == len(starters) else None
+    if sd is not None:
+        # ---- ISAF §1: by the provider's own slots, one pool per slot type (RB1 / RB2 alike)
+        pairs = sd
+        code_at = [c for _, c, _ in slots]
+        for i, o in pairs:
+            n = next((j for j, r in enumerate(starters) if i and r.get("key") == i), None)
+            if n is None and o:                       # nobody of ours there: an open slot of that type in the recommendation
+                c = str(current.get(o) or "").upper()
+                n = next((j for j, r in enumerate(starters) if not r.get("player_name") and not r.get("now_in")
+                          and code_at[j] == c), None)
+            if n is None:
+                continue
+            starters[n]["now_in"] = {"name": nm(o) if o else None, "key": o}
+            starters[n]["now_words"] = f"In {pname} now: {nm(o)}" if o else f"Open in {pname} now"
+    else:
+        # the submitted slots are not known (the house path's fallback): the actions' pairing (build_actions) — the
+        # roster's outs first, then a player who left the roster takes an incoming player left without a spot whom his
+        # slot admits (gone_actions' rule)
+        keys = [r.get("key") for r in starters if r.get("key") and r.get("player_name")]
+        sub = set(current)
+        ins = sorted((k for k in keys if k not in sub and not locked(k)), key=lambda k: (-val(k), k))
+        outs = sorted((k for k in sub if k not in keys and not locked(k)), key=lambda k: (k in info, k))
+        pairs = pair_moves(ins, [o for o in outs if o in info], current, pos) if ins or outs else []
+        for o in (o for o in outs if o not in info):
+            ok = _slot_elig(current.get(o))
+            fill = next((p for p in pairs if p[1] is None and p[0] is not None and (ok is None or pos(p[0]) in ok)), None)
+            if fill is not None:
+                pairs.remove(fill)
+            pairs.append((fill[0] if fill else None, o))
+        code_at = [c for _, c, _ in slots] if len(slots) == len(starters) else [""] * len(starters)
+        for i, o in pairs:
+            row = next((r for r in starters if i and r.get("key") == i), None)
+            if row is None and o:                     # nobody of ours comes in: the slot is empty in the recommendation
+                cand = [r for j, r in enumerate(starters) if not r.get("player_name") and not r.get("now_in")
+                        and (_slot_elig(code_at[j]) is None or pos(o) in (_slot_elig(code_at[j]) or ()))]
+                row = cand[0] if cand else None
+            if row is None:
+                continue
+            row["now_in"] = {"name": nm(o) if o else None, "key": o}
+            row["now_words"] = f"In {pname} now: {nm(o)}" if o else f"Open in {pname} now"
     changes = len(pairs)                          # a submitted player with no row to mark still differs (the actions say who)
-    for i, o in pairs:
-        row = next((r for r in starters if i and r.get("key") == i), None)
-        if row is None and o:                     # nobody of ours comes in: the slot is empty in the recommendation
-            ok = [r for r in starters if not r.get("player_name") and not r.get("now_in")
-                  and (_slot_elig(codes.get(id(r))) is None or pos(o) in (_slot_elig(codes.get(id(r))) or ()))]
-            row = ok[0] if ok else None
-        if row is None:
-            continue
-        row["now_in"] = {"name": nm(o) if o else None, "key": o}
-        row["now_words"] = f"In {pname} now: {nm(o)}" if o else f"Open in {pname} now"
     rec["changes"] = changes
     rec["words"] = (f"Matches your {pname} lineup." if changes == 0 else
                     f"{changes} change{'s' if changes != 1 else ''} from your {pname} lineup.")
     return rec
+
+
+STALE_MARGIN = {"margin": None, "margin_vs": None, "margin_words": ""}
+
+
+def _place(lu_rows: list[dict], bench: list[dict], final_at: dict[str, str], applied: list[tuple[str, str]],
+           slots: list[tuple[str, str, str | None]], rows: pd.DataFrame) -> tuple[list[dict], list[dict]]:
+    """(the starter rows, the bench rows) of the final lineup: each slot's row is its final player's, labelled with the
+    slot; a player new to the lineup or moved to a slot of another type, and a starter whose margin names a player who
+    now starts, lose the margin (it compared him with a bench that is no longer the bench)."""
+    by_key = {r.get("key"): r for r in lu_rows if r.get("key") and r.get("player_name")}
+    bench_by_key = {r.get("key"): r for r in bench if r.get("key") and r.get("role") == "bench"}
+    inv = {lab: k for k, lab in final_at.items()}
+    best_at = {k: lab for lab, _, k in slots if k}
+    code_of = {lab: c for lab, c, _ in slots}
+    ins = {i for i, _ in applied}
+    names = rows["player_name"] if "player_name" in rows else pd.Series(dtype=object)
+    entrants = {cards.display_name(_str(r.get("player_name")) or "", names, r.get("position"))
+                for k, r in bench_by_key.items() if k in final_at}
+    placed = []
+    for n, (lab, code, bk) in enumerate(slots):
+        k = inv.get(lab)
+        label = cards.slot_label(_slot_name(lab))
+        if k is None:
+            base = lu_rows[n] if bk is None else {"role": "starter", "player_name": None, "gsis_id": None, "position": None,
+                                                  "value": None, "flag": "EMPTY: nobody can play", "key": None,
+                                                  "no_projection": False, **STALE_MARGIN}
+            placed.append({**base, "slot": label})
+            continue
+        src = by_key.get(k) or bench_by_key.get(k) or {}
+        row = {**src, "role": "starter", "slot": label}
+        moved = k not in best_at or code_of.get(best_at[k]) != code
+        if moved or (row.get("margin_vs") and row.get("margin_vs") in entrants):
+            row.update(STALE_MARGIN)
+            row.pop("margin_now", None)
+            row.pop("margin_chain", None)
+        if k in ins:
+            row["by_call"] = True
+        placed.append(row)
+    new_bench = list(bench)
+    for i, o in applied:
+        j = next((n for n, r in enumerate(new_bench) if r.get("key") == i and r.get("role") == "bench"), None)
+        if j is None or o not in by_key:
+            continue
+        new_bench[j] = {**by_key[o], "role": "bench", "slot": new_bench[j].get("slot"), **STALE_MARGIN}
+        new_bench[j].pop("margin_now", None)
+        new_bench[j].pop("margin_chain", None)
+    return placed, new_bench
+
+
+def _rows_legal(starters: list[dict], slots: list[tuple[str, str, str | None]], pos_of, fixed: dict[str, str]) -> bool:
+    """The displayed starters: one per slot, no player twice, each in a slot his position may fill, a locked one where
+    his lock holds him."""
+    if len(starters) != len(slots):
+        return False
+    seen = set()
+    for r, (lab, code, _) in zip(starters, slots, strict=True):
+        k = r.get("key")
+        if not k or not r.get("player_name"):
+            continue
+        if k in seen:
+            return False
+        seen.add(k)
+        if k in fixed:
+            if fixed[k] != lab:
+                return False
+        elif not _fits_slot(pos_of(k) or _str(r.get("position")), code):
+            return False
+    return all(k in seen for k in fixed)
 
 
 def finish(out: dict, rows: pd.DataFrame | None, current: dict[str, str] | None) -> dict:

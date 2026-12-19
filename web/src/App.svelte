@@ -27,6 +27,8 @@
   import { countView } from "./lib/usage"; // ---- U-1: usage tracking (one count per screen view)
   import { pause as gaPause, screenView, trackLogin } from "./lib/analytics"; // ---- INF-1: Google Analytics
   import { INVITE_WORDS, isRef, NEEDS_LEAGUE, REF_DEFAULT, refScoringLabel } from "./lib/refleague"; // ---- IM-3: no league
+  import { normPath } from "./lib/ssr"; // ---- ISAF build review §2: the tab title (lib/title.svelte.ts)
+  import { pageTitle, routeTitle, serverTitle } from "./lib/title.svelte";
   // ---- IN-1 (Wave I-N): the home page (in the first bundle: it is a stranger's first screen) and the blog (its chunk)
   import HomePage from "./routes/Home.svelte";
   const loadBlog = () => import("./routes/Blog.svelte");
@@ -99,6 +101,11 @@
   // ---- end IH-1
 
   const r = $derived(route.current);
+  // ---- ISAF build review §2: the tab's title on every route change — a screen's own (a profile, a post, a player), else
+  // the server's for the public path it rendered, else the route's default (lib/title.svelte.ts)
+  $effect(() => {
+    document.title = pageTitle() ?? serverTitle(normPath(r.path)) ?? routeTitle(r.name, r.params);
+  });
   // ---- IN-1: the screens anyone opens without a league — the home, the blog, a post: in the frame (the tabs, the search,
   // the drawer) on the league in the URL or remembered, else on the reference league (Half PPR)
   // ---- SEO-1: + the public pages and the screens their canonical paths open (Dynasty, Rookies, Prospects: a search

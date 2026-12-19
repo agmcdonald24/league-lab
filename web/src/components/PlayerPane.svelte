@@ -523,7 +523,9 @@
           data-testid="pane-close">×</button
         >
       </div>
-      <div class="-mx-1 mt-1 flex gap-0.5 overflow-x-auto" role="tablist" aria-label="His sections" data-testid="drawer-tabs">
+      <!-- ISAF build review §2 (320 px): every tab on screen — the row wraps rather than clipping News off the edge, the
+           labels shrink a little first (clamp), so 360 px and up keep one row -->
+      <div class="-mx-1 mt-1 flex flex-wrap gap-x-0.5" role="tablist" aria-label="His sections" data-testid="drawer-tabs">
         {#each tabs as s, i (s.key)}
           <button
             type="button"
@@ -532,7 +534,7 @@
             aria-selected={shownSection === s.key}
             aria-controls="drawer-panel"
             tabindex={shownSection === s.key ? 0 : -1}
-            class="min-h-11 shrink-0 border-b-2 px-2 text-sm font-semibold {shownSection === s.key ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink'}"
+            class="min-h-11 shrink-0 border-b-2 px-[clamp(0.3rem,1.8vw,0.5rem)] text-[length:clamp(0.8125rem,3.9vw,0.875rem)] font-semibold whitespace-nowrap {shownSection === s.key ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink'}"
             onclick={() => setSection(s.key)}
             onkeydown={(e) => tabKeys(e, i)}
             data-testid={`drawer-tab-${s.key}`}>{s.label}</button
