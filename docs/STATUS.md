@@ -24664,7 +24664,7 @@ Branch `claude/vibrant-newton-hgczo2`. **Implemented and tested; not deployed; n
 * **Checks**: `make pytest` (root): 2 failures before the fix, both `test_il4`'s field count (now 17) — fixed and green
   for the touched modules; `make lint` clean; api: `test_ms1` + `test_dy2` 17 passed; the full api suite in this sandbox
   fails on the tests that need Postgres (`test_ic3` fails identically on a clean checkout of `main`'s HEAD); web: `npm
-  run lint` 0/0, `npm run build` ok, `e2e/ms1/my-season.spec.ts` 8 passed (phone and desktop). Playwright 1.56 here
+  run lint` 0/0, `npm run build` ok, `e2e/ms1/my-season.spec.ts` 8 passed (phone and desktop); the whole fixture e2e suite 821 passed, 69 skipped, 0 failed (the run rewrites `docs/handbacks/`: restored). Playwright 1.56 here
   expects chromium build 1194 and `/opt/pw-browsers` has 1243: the e2e ran through a config pointing
   `launchOptions.executablePath` at `/opt/pw-browsers/chromium_headless_shell` (outside the repository).
 * **Rules decided while building** (in `docs/MY_SEASON.md`): the depth pair counts only weeks where one of the two sat
