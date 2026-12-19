@@ -288,18 +288,19 @@ for (const scheme of SCHEMES) {
   });
 }
 
-test("the Waivers, Trades and My Team tabs reach the four decision screens (same tab)", async ({ browser, isMobile }, info) => {
+// ---- ISAF nav (PR 1): Moves (Waivers · Trade Finder · Calculator), Team (Roster) and League (Standings)
+test("the Moves, Team and League destinations reach the decision screens (same tab)", async ({ browser, isMobile }, info) => {
   const { context, page } = await open(browser, info, "dark");
   await page.goto(`/?league=${DYNASTY}&team=12`);
   const go = async (testid: string) => (isMobile ? page.getByTestId(testid).first().tap() : page.getByTestId(testid).first().click());
-  await go("tab-waivers"); // IB-1: the four tabs by task (My Team · Waivers · Trades · Players)
+  await go("tab-waivers"); // ISAF nav: Moves opens Waivers
   await expect(page).toHaveURL(new RegExp(`/waivers\\?league=${DYNASTY}&team=12`));
   await expect(page.getByTestId("waivers")).toBeVisible();
   for (const [tab, sub, screen] of [
-    ["tab-trades", "sub-trades", "trades"],
-    ["tab-trades", "sub-trade-calc", "trade-calc"], // ---- IA-2: the trade calculator, its own link
-    ["tab-myteam", "sub-team", "team"],
-    ["tab-myteam", "sub-league", "league"],
+    ["tab-waivers", "sub-trades", "trades"], // ISAF nav: Trade Finder beside Waivers
+    ["tab-waivers", "sub-trade-calc", "trade-calc"], // ---- IA-2: the trade calculator, its own link
+    ["tab-team", "sub-team", "team"],
+    ["tab-league", "sub-league", "league"],
   ] as const) {
     await go(tab);
     await go(sub);

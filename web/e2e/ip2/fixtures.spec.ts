@@ -113,7 +113,7 @@ test("browsing: the Rankings tab, tiers as lines, the range bar, the defense's c
   // the tab while browsing: Home · Rankings · Research · Trades, Rankings lit (IX-5: DFS in the ⋯ menu)
   await expect(page.getByTestId("tab-rankings")).toBeVisible();
   await expect(page.getByTestId("tab-rankings")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByTestId("tabs").locator("a")).toHaveText(["Home", "Rankings", "Research", "Trades"]);
+  await expect(page.getByTestId("tabs").locator("[data-dest]")).toHaveText(["Home", "Rankings", "Research", "Trades"]); // ISAF nav: Research is a button (the chooser)
   const list = page.getByTestId("rankings");
   await expect(page.getByTestId("rankings-row").first()).toBeVisible({ timeout: 30_000 });
   expect(await page.getByTestId("rankings-row").count()).toBe(50);

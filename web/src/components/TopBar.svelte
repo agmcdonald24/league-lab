@@ -1,97 +1,40 @@
 <script lang="ts" module>
   import { APP_MARK, APP_NAME } from "../lib/brand";
-  import type { RouteName } from "../lib/router.svelte";
-
-  // IB-1 (Wave I-B): the screens grouped by task — four tabs: My Team · Waivers · Trades · Players. Each tab with more
-  // than one screen shows them as a second row (sub-tabs). The paths stay (bookmarks, shared links); About the
-  // numbers moved to the bar's overflow menu (⋯) and the foot of My Team.
-  export type Section = "home" | "myteam" | "waivers" | "trades" | "players" | "dfs" | "rankings"; // ---- IM-5: "dfs"; PO (I-N merge): "home"; IP-2: "rankings"
-  export const SECTIONS: { key: Section; label: string; screens: { name: RouteName; label: string; path: string }[] }[] = [
-    // ---- PO (Wave I-N merge): Home — a tab while browsing without a league (with a league My Team is the home; the
-    // menu's Home and Blog stay): IN-1's screen in the place IN-2's REF_ORDER keeps for it
-    { key: "home", label: "Home", screens: [{ name: "home", label: "Home", path: "/home" }] },
-    // ---- IP-2 (Wave I-P): Rankings — a tab of its own while browsing; with a league it is a sub-tab under Players
-    { key: "rankings", label: "Rankings", screens: [{ name: "rankings", label: "Rankings", path: "/rankings" }] },
-    // ---- end IP-2
-    {
-      key: "myteam",
-      label: "My Week", // ---- IX-5 (the review's "Proposed simpler structure"): was My Team; the key and test ids stay
-      screens: [
-        { name: "week", label: "This week", path: "/" },
-        { name: "ros", label: "Season", path: "/ros" },
-        { name: "team", label: "Team", path: "/team" },
-        { name: "league", label: "League", path: "/league" },
-      ],
-    },
-    { key: "waivers", label: "Waivers", screens: [{ name: "waivers", label: "Waivers", path: "/waivers" }] },
-    {
-      key: "trades",
-      label: "Trades",
-      screens: [
-        { name: "trades", label: "Partners", path: "/trades" },
-        { name: "trade-calc", label: "Calculator", path: "/trade-calc" }, // ---- IA-2's calculator
-      ],
-    },
-    {
-      key: "players",
-      label: "Research", // ---- IX-5: was Players (Stats · Rankings · Trends · Matchups · Compare); the key and test ids stay
-      // ---- II-3 (the fifth review § 4): the research tabs are Stats · Trends · Matchups · Compare; Receivers is the
-      // Stats WR / TE preset (/receivers redirects there; its role cards stay at /receivers?view=cards, lit as Stats)
-      screens: [
-        { name: "players", label: "Stats", path: "/players" },
-        { name: "rankings", label: "Rankings", path: "/rankings" }, // ---- IP-2: with a league (browsing: its own tab)
-        { name: "trends", label: "Trends", path: "/trends" },
-        { name: "matchups", label: "Matchups", path: "/matchups" },
-        { name: "compare", label: "Compare", path: "/compare" },
-        { name: "draft", label: "Draft", path: "/draft" }, // ---- DY-1 (Iteration 39): the draft history (a league's own)
-      { name: "dynasty", label: "Dynasty", path: "/dynasty" }, // ---- DY-3: dynasty values (a reference key answers too)
-      { name: "rookies", label: "Rookies", path: "/rookies" }, // ---- DY-5: the rookie board (a reference key answers too)
-      { name: "prospects", label: "Prospects", path: "/prospects" }, // ---- DY-7: our board for the next class (no league needed)
-      { name: "film", label: "Film Room", path: "/film" }, // ---- DY-8b: NFL and college film (no league needed)
-      { name: "recap", label: "Recap", path: "/recap" }, // ---- DY-2: the season recap (a league's own, on demand)
-      ],
-    },
-    // ---- IM-5 (Wave I-M): DFS, one screen (no league needed)
-    { key: "dfs", label: "DFS", screens: [{ name: "dfs", label: "DFS", path: "/dfs" }] },
-    // ---- end IM-5
-  ];
-  // ---- IN-2 (Wave I-N): the tabs while browsing without a league, in this order (a tab another package adds — Home —
-  // keeps its place in the list; one this list does not name goes last); a screen that needs a team is left out
-  const REF_ORDER = ["home", "rankings", "players", "trades"]; // ---- IP-2: + rankings; IX-5: DFS moved to the ⋯ menu
-  const REF_HIDDEN = new Set<string>(["myteam", "waivers", "dfs"]);
-  const REF_SCREENS_HIDDEN = new Set<string>(["trades", "week", "team", "league", "waivers", "watchlist", "draft"]); // DY-1: draft
-  export function refSections<T extends { key: string; screens: { name: RouteName }[] }>(all: T[]): T[] {
-    const rank = (k: string) => (REF_ORDER.indexOf(k) < 0 ? REF_ORDER.length : REF_ORDER.indexOf(k));
-    return all
-      .filter((s) => !REF_HIDDEN.has(s.key))
-      .map((s) => ({ ...s, screens: s.screens.filter((x) => !REF_SCREENS_HIDDEN.has(x.name) && (x.name !== "rankings" || s.key === "rankings")) })) // IP-2: its own tab
-      .filter((s) => s.screens.length > 0)
-      .sort((a, b) => rank(a.key) - rank(b.key));
-  }
-  // ---- end IN-2
-  export function sectionOf(name: RouteName, browsing = false): Section | null {
-    if (name === "receivers") return "players"; // ---- II-3: the role cards sit under Players
-    if (name === "public") return "players"; // ---- SEO-1: the public pages (NFL stats, research) sit under Research
-    if (name === "rankings") return browsing ? "rankings" : "players"; // ---- IP-2: a tab browsing, a Players sub-tab with a league
-    return SECTIONS.find((s) => s.screens.some((x) => x.name === name))?.key ?? null;
-  }
-  // the player's page and About keep the tab you came from lit (Back goes there)
-  let lastSection: Section | null = null;
+  import type { AnyDest } from "../lib/nav";
+  // the player's page and About keep the destination you came from lit (Back goes there)
+  let lastDest: AnyDest | null = null;
 </script>
 
 <script lang="ts">
-  // The app's bar: the wordmark, the four tabs, the search field, the league / team picker, the overflow menu (⋯:
-  // About the numbers, other leagues). On a phone the four tabs sit in a bar at the bottom (thumb reach, always one
-  // tap away) and the search field opens from the magnifier over the bar; from 1024 px the tabs sit in the top bar,
-  // and from 1280 px the search field is always open. The screens of the tab on screen are the second row. Picking a
-  // league or team rewrites the URL in place (no Back step); a tab is a real link (same tab, one history entry).
-  import { get, paths, peek, Unauthorized, type Hit, type Roster } from "../lib/api";
+  // The app's bar (ISAF nav, PR 1): the mark, the primary destinations, the search, the league switcher, the overflow
+  // menu (⋯). With a league the five destinations are the same for every league, in the same order — Week · Team ·
+  // Moves · Research · League (lib/nav.ts is the one route → destination map); browsing without a league keeps the public
+  // set (Home · Rankings · Research · Trades). On a phone they are the bottom bar (five equal cells: every label fits at
+  // 320 px, nothing scrolls sideways); from 1024 px they sit in the top bar. Research opens the grouped tool chooser
+  // (components/nav/ResearchChooser.svelte); a research screen names its tool under the bar with "All tools" beside it.
+  // Team, Moves and League show their screens as a second row that wraps (never a sideways scroll). Picking a league or
+  // team rewrites the URL in place (no Back step); a destination is a real link (one history entry).
+  import { get, paths, peek, rookiesPath, Unauthorized, decisionPaths, type Hit, type LeagueRules, type Roster, type Rookies, type Team } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
   import { openPane } from "../lib/pane.svelte";
   import { prefs } from "../lib/prefs";
   import { navigate, route, setParams } from "../lib/router.svelte";
-  import Picker, { OTHER } from "./Picker.svelte";
+  import { tradeDeadline } from "../lib/decisions";
+  import {
+    BROWSE_DESTINATIONS,
+    DESTINATIONS,
+    destOf,
+    isDynasty,
+    QUICK,
+    screenKeyOf,
+    screensOf,
+    TEAM_DESTS,
+    toolOf,
+    tools as toolList,
+  } from "../lib/nav";
+  import LeagueSwitcher, { OTHER } from "./nav/LeagueSwitcher.svelte";
+  import ResearchChooser from "./nav/ResearchChooser.svelte";
   import { account, loadStatus as loadAccount } from "../lib/account.svelte"; // ---- IK-4: the ⋯ menu's Account item
   import { checkEditor, editor } from "./blog/editor.svelte"; // ---- IO-3: the ⋯ menu's Write item (editors only)
   import { isRef } from "../lib/refleague"; // ---- IM-3: the reference picker
@@ -101,9 +44,10 @@
     options,
     league,
     team,
+    season = null,
     onauth,
     rosters = $bindable([]),
-  }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void; rosters?: Roster[] } = $props();
+  }: { options: LeagueOption[]; league: string; team: number | null; season?: number | null; onauth: () => void; rosters?: Roster[] } = $props();
 
   $effect(() => {
     const l = league;
@@ -133,24 +77,101 @@
 
   const ctx = $derived({ league, team });
   const here = $derived(route.current.name);
-  // ---- SEO-1: the public screen stands for several pages (lib/router.svelte.ts `canonical`): a rookie ranking per
-  // format lights Rookies; the menu's Research and NFL stats are lit by their paths. II-3: the role cards light Stats
+  const params = $derived(route.current.params);
+  const browsing = $derived(isRef(league));
+  // ---- SEO-1: the public screen stands for several pages (lib/router.svelte.ts `canonical`)
   const onPath = (p: string) => route.current.path === p || route.current.path.startsWith(`${p}/`);
-  const lit = (name: RouteName) => here === name || (here === "receivers" && name === "players") || (here === "public" && name === "rookies" && onPath("/dynasty/rookie-rankings"));
-  const section = $derived.by(() => {
-    const s = sectionOf(here, isRef(league)); // ---- IP-2: browsing
-    if (s) lastSection = s;
-    return s ?? (here === "player" || here === "about" || here === "watchlist" ? lastSection : null); // IL-5: watchlist
-  });
   const href = (path: string) => withContext(path, ctx);
-  // ---- IN-2 (Wave I-N): browsing without a league the tab bar reads Home · Players · Trades · DFS — My Team and
-  // Waivers are behind "Open your league" — and Trades is the calculator alone (never the invitation card)
-  const sections = $derived(isRef(league) ? refSections(SECTIONS) : SECTIONS.filter((s) => s.key !== "home" && s.key !== "rankings" && s.key !== "dfs")); // IP-2: rankings; IX-5: DFS in the ⋯ menu
-  // ---- end IN-2
-  // a tab opens its first screen
-  const tabs = $derived(sections.map((s) => ({ key: s.key, label: s.label, href: href(s.screens[0].path) })));
-  // the second row: the screens of the tab on screen (not on a player's page or About: no screen of the row is there)
-  const sub = $derived(sections.find((s) => s.key === sectionOf(here, isRef(league)) && s.screens.length > 1)?.screens ?? []); // IP-2: browsing
+
+  // ---- the destination on screen (lib/nav.ts); a player's page, About, a public page keep the last one lit
+  const dest = $derived.by((): AnyDest | null => {
+    const d = destOf(here, params, browsing, route.current.path);
+    if (d) lastDest = d;
+    return d ?? (here === "player" || here === "about" ? lastDest : null);
+  });
+  const dests = $derived(browsing ? BROWSE_DESTINATIONS : DESTINATIONS);
+
+  // ---- the team answer (GET /api/team: the Team screen reads the same one, so it is usually cached): the league's
+  // rules (type, trade deadline), the week in play and the season. Read only where it is needed (Moves: the deadline)
+  // or already in the cache; never the screen's error.
+  let hub = $state<Team | null>(null);
+  let switcherWanted = $state(false); // the switcher was opened: its rules line wants the answer
+  $effect(() => {
+    const l = league;
+    const t = team;
+    void route.current; // a screen may have filled the cache since
+    if (browsing || t === null) {
+      hub = null;
+      return;
+    }
+    const path = decisionPaths.team(l, t);
+    const hit = peek<Team>(path);
+    if (hit) {
+      hub = hit;
+      return;
+    }
+    if (hub && (hub.league_id !== l || hub.roster_id !== t)) hub = null;
+    if (dest === "moves" || switcherWanted)
+      get<Team>(path)
+        .then((v) => league === l && team === t && (hub = v))
+        .catch(() => {});
+  });
+  const rules = $derived<LeagueRules | null>(hub?.rules ?? null);
+  const deadline = $derived(tradeDeadline(rules, hub?.week ?? null));
+  const seasonNow = $derived(season ?? (hub as unknown as { season?: { season?: number } } | null)?.season?.season ?? null);
+  const opt = $derived(options.find((o) => o.league_id === league) ?? null);
+  const dynasty = $derived(!browsing && isDynasty(rules?.league_type, opt?.scoring_label));
+
+  // ---- the second row (Team · Moves · League) and the research strip
+  const screens = $derived(screensOf(dest, { season: seasonNow, watchlist: !!account.status?.enabled, browsing }));
+  const screenKey = $derived(screenKeyOf(here, params));
+  const tool = $derived(toolOf(here, params, route.current.path));
+  const teamName = $derived(rosters.find((r) => r.roster_id === team)?.team_name ?? opt?.team_name ?? null);
+  // another manager's roster on a team screen (`?roster=<id>` other than My team): said apart from My team
+  const viewing = $derived.by(() => {
+    const v = Number(params.get("roster"));
+    if (!Number.isInteger(v) || v <= 0 || v === team) return null;
+    return rosters.find((r) => r.roster_id === v)?.team_name ?? `Team ${v}`;
+  });
+
+  // ---- the Research chooser: the class years come from the boards themselves (never a fixed year)
+  let toolsOpen = $state(false);
+  let researchBtn = $state<HTMLButtonElement | null>(null);
+  let allToolsBtn = $state<HTMLButtonElement | null>(null);
+  let opener = $state<HTMLElement | null>(null);
+  let rookieYear = $state<number | null>(null);
+  let classYear = $state<number | null>(null);
+  function loadYears() {
+    if (!browsing) {
+      const rp = rookiesPath(league, team);
+      const r = peek<Rookies>(rp);
+      if (r) rookieYear = r.class_year ?? null;
+      else
+        get<Rookies>(rp)
+          .then((v) => (rookieYear = v.class_year ?? null))
+          .catch(() => {});
+    }
+    type Classes = { classes?: number[]; class_year: number | null };
+    const full = peek<Classes>("/api/prospects");
+    const pick = (v: Classes) => (classYear = v.classes?.[0] ?? v.class_year ?? null);
+    if (full) pick(full);
+    else
+      get<Classes>("/api/prospects?position=TE") // the smallest answer that names the classes
+        .then(pick)
+        .catch(() => {});
+  }
+  function openTools(from: HTMLElement | null) {
+    opener = from;
+    loadYears();
+    toolsOpen = true;
+  }
+  const allTools = $derived(toolList({ rookies: rookieYear, prospects: classYear }, seasonNow).filter((t) => !t.needsTeam || (!browsing && team !== null)));
+  const quick = $derived(browsing ? [] : QUICK[dynasty ? "dynasty" : "redraft"]);
+  const toolLabel = $derived(allTools.find((t) => t.key === tool)?.label ?? null);
+  // a class's own screen names its year in the strip (the screen's answer is usually in the cache already)
+  $effect(() => {
+    if (dest === "research" && (tool === "rookies" || tool === "prospects")) loadYears();
+  });
 
   // ---- the search field: a player's name → the research pane
   let q = $state("");
@@ -218,23 +239,21 @@
 />
 
 {#snippet icon(key: string)}
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     {#if key === "home"}
       <path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" />
-    {:else if key === "myteam"}
+    {:else if key === "week"}
       <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" />
-    {:else if key === "waivers"}
-      <path d="M12 5v14M5 12h14" /><circle cx="12" cy="12" r="9" />
-    {:else if key === "trades"}
+    {:else if key === "team"}
+      <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.8.8 3 2.8 3 5.6" />
+    {:else if key === "moves" || key === "trades"}
       <path d="M4 8h13l-3-3M20 16H7l3 3" />
     {:else if key === "rankings"}
-      <!-- ---- IP-2: Rankings (a ranked list) -->
       <path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3" />
-    {:else if key === "players"}
-      <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-    {:else if key === "dfs"}
-      <!-- ---- IM-5: DFS (a price tag) -->
-      <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.5" />
+    {:else if key === "research"}
+      <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+    {:else if key === "league"}
+      <path d="M8 21h8M12 17v4" /><path d="M7 4h10v5a5 5 0 0 1-10 0V4z" /><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />
     {:else if key === "search"}
       <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
     {:else}
@@ -244,40 +263,55 @@
 {/snippet}
 
 <header class="border-b border-line bg-surface pt-[env(safe-area-inset-top)]" data-testid="top-bar">
-  <div class="relative mx-auto flex max-w-content items-center gap-2 px-gutter py-2 wide:gap-4 wide:py-2.5">
-    <!-- the wordmark: the mark at every width (ISAF: the logo link stays on a phone, where league and team are now one
-         control), the name from 1280 px -->
-    <a href={href("/")} class="order-1 flex shrink-0 items-center gap-1.5 text-sm font-extrabold tracking-tight uppercase" aria-label="{APP_NAME}, my team">
+  <div class="relative mx-auto flex max-w-content items-center gap-2 px-gutter py-2 wide:gap-3 wide:py-2.5">
+    <!-- the wordmark: the mark at every width, the name from 1280 px -->
+    <a href={href("/")} class="order-1 flex shrink-0 items-center gap-1.5 rounded-md text-sm font-extrabold tracking-tight uppercase focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus" aria-label="{APP_NAME}, my week">
       <span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-[11px] font-black text-on-accent">{APP_MARK}</span>
       <span class="ll-display hidden text-base xl:inline normal-case">{APP_NAME}</span>
     </a>
 
-    <!-- one nav: the bottom bar on a phone, inline in the top bar from 1024 px -->
+    <!-- the primary destinations: the bottom bar on a phone (equal cells, labels always whole), inline from 1024 px -->
     <nav
       class="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] wide:static wide:z-auto wide:order-2 wide:gap-1 wide:border-0 wide:bg-transparent wide:p-0"
-      aria-label="Screens"
+      aria-label="Main"
       data-testid="tabs"
     >
-      {#each tabs as t (t.key)}
-        {@const on = section === t.key}
-        <a
-          href={t.href}
-          class="flex h-[var(--ll-bar-h)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold wide:h-10 wide:flex-none wide:flex-row wide:gap-0 wide:rounded-md wide:px-3.5 wide:text-sm wide:font-bold {on
-            ? 'text-accent wide:bg-accent wide:text-on-accent'
-            : 'text-ink-3 hover:text-ink wide:text-ink-2 wide:hover:bg-raised'}"
-          aria-current={on ? "page" : undefined}
-          data-testid={`tab-${t.key}`}
-        >
-          <span class="wide:hidden">{@render icon(t.key)}</span>
-          <span class="truncate">{t.label}</span>
-        </a>
+      {#each dests as d (d.key)}
+        {@const on = dest === d.key}
+        {@const cls = `flex h-[var(--ll-bar-h)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus wide:h-10 wide:flex-none wide:flex-row wide:gap-0 wide:rounded-md wide:px-3.5 wide:text-sm wide:font-bold wide:focus-visible:outline-offset-2 ${
+          on ? "text-accent wide:bg-accent wide:text-on-accent" : "text-ink-3 hover:text-ink wide:text-ink-2 wide:hover:bg-raised"
+        }`}
+        {#if d.key === "research"}
+          <!-- Research opens the chooser (the page stays under it until a tool is picked) -->
+          <button
+            type="button"
+            bind:this={researchBtn}
+            class={cls}
+            aria-haspopup="dialog"
+            aria-expanded={toolsOpen}
+            aria-current={on ? "page" : undefined}
+            onclick={() => (toolsOpen ? null : openTools(researchBtn))}
+            data-dest={d.key}
+            data-testid={d.testid}
+          >
+            <span class="wide:hidden">{@render icon(d.key)}</span>
+            <span class="max-w-full whitespace-nowrap" data-label>{d.label}</span>
+          </button>
+        {:else}
+          <a href={href(d.path)} class={cls} aria-current={on ? "page" : undefined} data-dest={d.key} data-testid={d.testid}>
+            <span class="wide:hidden">{@render icon(d.key)}</span>
+            <span class="max-w-full whitespace-nowrap" data-label>{d.label}</span>
+          </a>
+        {/if}
       {/each}
     </nav>
+
+    <ResearchChooser bind:open={toolsOpen} tools={allTools} {quick} current={tool} {href} {opener} />
 
     <!-- the search field: always open from 1280 px; a magnifier under that (the field then covers the bar's row) -->
     <button
       type="button"
-      class="order-4 grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink xl:hidden"
+      class="order-4 grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus xl:hidden"
       aria-label="Find a player"
       onclick={openSearch}
       data-testid="search-open">{@render icon("search")}</button
@@ -305,7 +339,7 @@
         data-testid="search"
       />
       {#if searchOpen}
-        <button type="button" class="min-h-10 shrink-0 px-1 text-sm font-semibold text-accent xl:hidden" onclick={clearSearch} data-testid="search-cancel">Cancel</button>
+        <button type="button" class="min-h-11 shrink-0 px-1 text-sm font-semibold text-accent xl:hidden" onclick={clearSearch} data-testid="search-cancel">Cancel</button>
       {/if}
       {#if searched}
         <ul
@@ -332,20 +366,32 @@
       {/if}
     </div>
 
-    <div class="order-3 min-w-0 flex-1 wide:ml-auto wide:w-[22rem] wide:flex-none xl:order-4 xl:ml-0 xl:w-[20rem]">
-      {#if isRef(league)}
-        <!-- ---- IN-2: browsing without a league — the scoring picker ("Half PPR ▾") and the way in (was IM-3's select) -->
+    <!-- the league switcher: the league's name over its format; open, the team, the league and its rules in full -->
+    <div class="order-3 flex min-w-0 flex-1 wide:ml-auto wide:w-[20rem] wide:flex-none xl:order-4 xl:ml-0 xl:w-[18rem]">
+      {#if browsing}
+        <!-- ---- IN-2: browsing without a league — the scoring picker ("Half PPR ▾") and the way in -->
         <ScoringPicker {league} />
       {:else}
-        <Picker leagues={options} {league} {rosters} {team} onleague={pickLeague} onteam={pickTeam} />
+        <LeagueSwitcher
+          leagues={options}
+          {league}
+          {rosters}
+          {team}
+          {rules}
+          {dynasty}
+          leagueHref={href("/league")}
+          onleague={pickLeague}
+          onteam={pickTeam}
+          onopen={() => (switcherWanted = true)}
+        />
       {/if}
     </div>
 
-    <!-- the overflow menu: About the numbers (and the record), other leagues -->
+    <!-- the overflow menu: About the numbers, other leagues, the account, the public site -->
     <div class="relative order-5 shrink-0">
       <button
         type="button"
-        class="grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink {here === 'about' ? 'text-accent' : ''}"
+        class="grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus {here === 'about' ? 'text-accent' : ''}"
         aria-label="More"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
@@ -367,7 +413,6 @@
             >{account.status.signed_in ? "Your account" : "Sign in to save your leagues"}</a
           >
         {/if}
-        <!-- ---- end IK-4 -->
         <!-- ---- IL-5: the watchlist (accounts on; signed out it says how to start one) -->
         {#if account.status?.enabled}
           <a
@@ -378,42 +423,77 @@
             data-testid="menu-watchlist">Watchlist</a
           >
         {/if}
-        <!-- ---- IN-1 (Wave I-N): the home page and the blog (IN-2 lays out the tabs; these two live in the menu) -->
+        <!-- ---- IN-1 (Wave I-N): the home page and the blog -->
         <a href={href("/home")} role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'home' ? 'font-semibold text-accent' : ''}" data-testid="menu-home">Home</a>
         <a href="/blog" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'blog' || here === 'post' ? 'font-semibold text-accent' : ''}" data-testid="menu-blog">Blog</a>
-        <!-- ---- SEO-1: the public pages (research studies and their datasets; NFL player stats), beside the blog -->
-        <a href="/research" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/research') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/research") ? "page" : undefined} data-testid="menu-research">Research</a>
+        <!-- ---- SEO-1: the public pages (research studies and their datasets; NFL player stats). ISAF nav: "Public research",
+             apart from the league's Research tools -->
+        <a href="/research" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/research') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/research") ? "page" : undefined} data-testid="menu-research">Public research</a>
         <a href="/nfl" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/nfl') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/nfl") ? "page" : undefined} data-testid="menu-nfl">NFL stats</a>
-        <!-- ---- IX-5: DFS left the tabs (four destinations); its route is unchanged -->
+        <!-- ---- IX-5: DFS left the tabs; its route is unchanged -->
         <a href={href("/dfs")} role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'dfs' ? 'font-semibold text-accent' : ''}" aria-current={here === "dfs" ? "page" : undefined} data-testid="menu-dfs">DFS</a>
-        <!-- ---- end IN-1 -->
         <!-- ---- IO-3: the blog's editor — only for an account the server lists as an editor -->
         {#if editor.on}<a href="/blog/new" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'write' ? 'font-semibold text-accent' : ''}" data-testid="menu-write">Write</a>{/if}
-        <!-- ---- end IO-3 -->
       </div>
     </div>
   </div>
-  {#if sub.length}
-    <div class="mx-auto max-w-content px-gutter pb-2">
-      <!-- a phone: one row that scrolls inside itself when the labels do not fit (the page never does); the picked one
-           is scrolled into view -->
+
+  {#if screens.length}
+    <!-- the destination's screens (Team · Moves · League): one row that wraps (never a sideways scroll) -->
+    <div class="mx-auto flex max-w-content flex-wrap items-center gap-x-3 gap-y-2 px-gutter pb-2">
+      <!-- a phone: equal cells in one row (a long label takes two lines inside its cell, never a sideways scroll) -->
       <nav
-        class="-mx-gutter flex gap-2 overflow-x-auto px-gutter [scrollbar-width:none] wide:mx-0 wide:px-0"
-        aria-label={SECTIONS.find((s) => s.key === section)?.label ?? "Screens"}
+        class="grid w-full auto-cols-fr grid-flow-col gap-1.5 wide:flex wide:w-auto wide:flex-wrap wide:items-center wide:gap-2"
+        aria-label={dests.find((d) => d.key === dest)?.label ?? "Screens"}
         data-testid="subtabs"
-        {@attach (el) => el.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" })}
       >
-        {#each sub as s (s.name)}
+        {#each screens as s (s.key)}
+          {@const lit = screenKey === s.key}
+          {@const sim = dest === "moves" && !!deadline?.passed && (s.key === "trades" || s.key === "trade-calc")}
           <a
             href={href(s.path)}
-            class="inline-flex min-h-9 shrink-0 items-center rounded-md border px-3.5 text-sm font-semibold {lit(s.name)
+            class="inline-flex min-h-11 min-w-0 flex-col items-center justify-center rounded-md border px-1.5 text-center text-[13px] leading-tight font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus wide:min-h-9 wide:flex-row wide:gap-1.5 wide:px-3.5 wide:text-sm {lit
               ? 'border-accent bg-accent-soft text-ink'
               : 'border-line-strong bg-page text-ink-2 hover:border-accent hover:text-ink'}"
-            aria-current={lit(s.name) ? "page" : undefined}
-            data-testid={`sub-${s.name}`}>{s.label}</a
+            aria-current={lit ? "page" : undefined}
+            aria-label={sim ? `${s.label} (simulation: trades closed after Week ${deadline?.week})` : undefined}
+            data-testid={`sub-${s.key}`}
+            ><span>{s.label}</span>{#if sim}<span
+                class="text-[10px] font-bold tracking-wide text-ink-3 uppercase"
+                title="Trades closed after Week {deadline?.week}: the trade tools simulate deals"
+                data-testid={s.key === "trades" ? "moves-sim" : undefined}>Simulation</span
+              >{/if}</a
           >
         {/each}
       </nav>
+      {#if !browsing && dest && TEAM_DESTS.has(dest) && teamName}
+        <p class="ml-auto min-w-0 truncate text-sm text-ink-2" data-testid="context-team">
+          {#if viewing && here === "team"}
+            Viewing <span class="font-semibold text-ink">{viewing}</span> · My team: {teamName}
+          {:else}
+            My team: <span class="font-semibold text-ink">{teamName}</span>
+          {/if}
+        </p>
+      {/if}
+    </div>
+  {:else if dest === "research" && tool}
+    <!-- a research screen: the tool on screen and every tool one tap away -->
+    <div class="mx-auto flex max-w-content items-center gap-2 px-gutter pb-2" data-testid="tool-strip">
+      <span class="ll-label shrink-0">Research</span>
+      <span
+        class="inline-flex min-h-9 min-w-0 items-center truncate rounded-md border border-accent bg-accent-soft px-3 text-sm font-semibold text-ink"
+        aria-current="page"
+        data-testid={`sub-${tool}`}>{toolLabel}</span
+      >
+      <button
+        type="button"
+        bind:this={allToolsBtn}
+        class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-page px-3.5 text-sm font-semibold text-ink-2 hover:border-accent hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus wide:min-h-9"
+        aria-haspopup="dialog"
+        aria-expanded={toolsOpen}
+        onclick={() => openTools(allToolsBtn)}
+        data-testid="all-tools">{@render icon("research")}<span>All tools</span></button
+      >
     </div>
   {/if}
 </header>
