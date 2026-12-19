@@ -1,0 +1,246 @@
+{
+ "_fixture": "HAND-WRITTEN by the DY-11 web worker (web/fixtures/film/make_college_log_fixtures.py); replace with the API's recorded fixture — an EXCERPT: one row (the film fixture's Texas game), not the 2026 schedule",
+ "available": true,
+ "class_year": 2027,
+ "athlete_id": "5079720",
+ "player": {
+  "name": "Jeremiah Smith",
+  "position": "WR",
+  "school": "Ohio State",
+  "class_year": 2027,
+  "athlete_id": "5079720",
+  "path": "/prospects/2027/5079720-jeremiah-smith"
+ },
+ "seasons": [
+  {
+   "season": 2026,
+   "schools": [
+    "Ohio State"
+   ],
+   "has_reel": false,
+   "games_with_film": 7,
+   "games_with_stats": 12,
+   "schedule_games": 12
+  },
+  {
+   "season": 2025,
+   "schools": [
+    "Ohio State"
+   ],
+   "has_reel": true,
+   "games_with_film": 2,
+   "games_with_stats": 13,
+   "schedule_games": 14
+  }
+ ],
+ "season": 2026,
+ "season_explicit": true,
+ "line": [
+  "rec",
+  "rec_yds",
+  "rec_td"
+ ],
+ "extra": [
+  "targets",
+  "rec_long",
+  "rush_att",
+  "rush_yds",
+  "rush_td"
+ ],
+ "other_film": [],
+ "stats_available": true,
+ "film_available": true,
+ "words": null,
+ "featured": null,
+ "older_reel": {
+  "season": 2025,
+  "item": {
+   "video_id": "MhacadRYgpQ",
+   "kind": "film",
+   "section": "season",
+   "title": "Jeremiah Smith 2025 Ohio State Buckeyes Sophomore Season Highlights 🏈 FOX College Football",
+   "channel": "CFB ON FOX",
+   "channel_id": "UCpwix-O6ceqMgdxhqIynzFA",
+   "channel_url": "https://www.youtube.com/channel/UCpwix-O6ceqMgdxhqIynzFA",
+   "published": null,
+   "length": "11:41",
+   "duration_s": 701,
+   "level": "college",
+   "player": {
+    "gsis_id": null,
+    "class_year": 2027,
+    "athlete_id": "5079720",
+    "name": "Jeremiah Smith",
+    "position": "WR",
+    "team": null,
+    "school": "Ohio State"
+   },
+   "season": 2025,
+   "phase": "regular",
+   "week": null,
+   "game_id": null,
+   "game_date": null,
+   "opponent": null,
+   "team": "Ohio State",
+   "scope": "season",
+   "coverage": "highlights",
+   "coverage_words": "Highlights",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/MhacadRYgpQ",
+   "watch_url": "https://www.youtube.com/watch?v=MhacadRYgpQ",
+   "markers": [],
+   "source_priority": 50,
+   "playback": "untested",
+   "angle": null,
+   "tags": [],
+   "clip_kind": "season_reel",
+   "match_reason": null
+  }
+ },
+ "newer_game_log": null,
+ "totals": {
+  "season": 2026,
+  "games_with_stats": 12,
+  "stats": {
+   "rec": 94,
+   "rec_yds": 1572,
+   "rec_td": 20,
+   "rec_long": null,
+   "targets": null,
+   "rush_att": null,
+   "rush_yds": null,
+   "rush_td": null,
+   "rush_long": null,
+   "pass_cmp": null,
+   "pass_att": null,
+   "pass_yds": null,
+   "pass_td": null,
+   "pass_int": null
+  },
+  "source": {
+   "name": "cfbfastR-cfb-data (sportsdataverse)",
+   "url": "https://github.com/sportsdataverse/cfbfastR-cfb-data",
+   "licence": "CC BY 4.0",
+   "words": null
+  }
+ },
+ "rows": [
+  {
+   "game_id": "fx_2026_osu_tex",
+   "date": "2026-09-05",
+   "kickoff_at": null,
+   "week": 1,
+   "phase": "regular",
+   "round": null,
+   "home_away": "home",
+   "opponent": "Texas",
+   "opponent_id": null,
+   "school": "Ohio State",
+   "status": "no_stats",
+   "result": null,
+   "stats": null,
+   "film": {
+    "lead": {
+     "video_id": "_PMMwjYph0I",
+     "kind": "film",
+     "section": "game",
+     "title": "Jeremiah Smith vs Texas, every target (fixture title)",
+     "channel": "DF Cutups",
+     "channel_id": "UCfixtureDFCutups0000000",
+     "channel_url": "https://www.youtube.com/channel/UCfixtureDFCutups0000000",
+     "published": null,
+     "length": "7:35",
+     "duration_s": 455,
+     "level": "college",
+     "player": {
+      "gsis_id": null,
+      "class_year": 2027,
+      "athlete_id": "5079720",
+      "name": "Jeremiah Smith",
+      "position": "WR",
+      "team": null,
+      "school": "Ohio State"
+     },
+     "season": 2026,
+     "phase": "regular",
+     "week": 1,
+     "game_id": "fx_2026_osu_tex",
+     "game_date": "2026-09-05",
+     "opponent": "Texas",
+     "team": "Ohio State",
+     "scope": "game",
+     "coverage": "every_target",
+     "coverage_words": "Every target, as the uploader describes it",
+     "verified": false,
+     "embed": true,
+     "embed_url": "https://www.youtube-nocookie.com/embed/_PMMwjYph0I",
+     "watch_url": "https://www.youtube.com/watch?v=_PMMwjYph0I",
+     "markers": [],
+     "source_priority": 50,
+     "playback": "untested",
+     "angle": null,
+     "tags": [],
+     "clip_kind": "player_game",
+     "match_reason": "unique: opponent texas, season 2026, school ohio state (fixture)"
+    },
+    "sources": [
+     {
+      "video_id": "_PMMwjYph0I",
+      "kind": "film",
+      "section": "game",
+      "title": "Jeremiah Smith vs Texas, every target (fixture title)",
+      "channel": "DF Cutups",
+      "channel_id": "UCfixtureDFCutups0000000",
+      "channel_url": "https://www.youtube.com/channel/UCfixtureDFCutups0000000",
+      "published": null,
+      "length": "7:35",
+      "duration_s": 455,
+      "level": "college",
+      "player": {
+       "gsis_id": null,
+       "class_year": 2027,
+       "athlete_id": "5079720",
+       "name": "Jeremiah Smith",
+       "position": "WR",
+       "team": null,
+       "school": "Ohio State"
+      },
+      "season": 2026,
+      "phase": "regular",
+      "week": 1,
+      "game_id": "fx_2026_osu_tex",
+      "game_date": "2026-09-05",
+      "opponent": "Texas",
+      "team": "Ohio State",
+      "scope": "game",
+      "coverage": "every_target",
+      "coverage_words": "Every target, as the uploader describes it",
+      "verified": false,
+      "embed": true,
+      "embed_url": "https://www.youtube-nocookie.com/embed/_PMMwjYph0I",
+      "watch_url": "https://www.youtube.com/watch?v=_PMMwjYph0I",
+      "markers": [],
+      "source_priority": 50,
+      "playback": "untested",
+      "angle": null,
+      "tags": [],
+      "clip_kind": "player_game",
+      "match_reason": "unique: opponent texas, season 2026, school ohio state (fixture)"
+     }
+    ],
+    "condensed": [],
+    "player_videos": 1,
+    "condensed_videos": 0
+   }
+  }
+ ],
+ "counts": {
+  "schedule_games": 12,
+  "games_with_stats": 12,
+  "games_with_film": 1,
+  "player_uploads": 1,
+  "condensed_uploads": 0,
+  "unresolved": 0
+ }
+}

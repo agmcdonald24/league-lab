@@ -40,7 +40,7 @@ export function clock(s: number): string {
 
 export const markerAt = (m: FilmMarker) => m.at || clock(m.start_s);
 
-export const TYPE_WORDS: Record<FilmItem["section"], string> = { highlights: "Highlights", game: "Game film", season: "Season cut" };
+export const TYPE_WORDS: Record<FilmItem["section"], string> = { highlights: "Highlights", game: "Game film", season: "Season cut", condensed: "Condensed game", other: "Other film" };
 
 /** "Week 12 vs HOU" (NFL), "vs Texas" (college), "Season" when the upload is not one game. */
 export function gameWords(f: FilmItem): string {
