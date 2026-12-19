@@ -59,7 +59,9 @@ GKEY = {
             f"when nullif(game_id, '') is not null then 'n:' || {NFL_PID} || ':' || {_SEA} || ':' || coalesce(phase, '') "
             f"|| ':' || game_id else 'v:' || {NFL_PID} || ':' || video_id end"),
     "college": (f"case when scope in ('season', 'multi_game') then 's:' || {COLLEGE_PID} || ':college:' || {_SEA} || ':' "
-                f"|| scope when nullif(game_id, '') is not null then 'c:' || {COLLEGE_PID} || ':' || {_SEA} || ':' "
+                f"|| scope when nullif(game_id, '') is not null and clip_kind = 'condensed_game' then 't:' "
+                f"|| {COLLEGE_PID} || ':' || {_SEA} || ':' || game_id "
+                f"when nullif(game_id, '') is not null then 'c:' || {COLLEGE_PID} || ':' || {_SEA} || ':' "
                 f"|| game_id else 'v:' || {COLLEGE_PID} || ':' || video_id end"),
 }
 PLAYABLE = "(coalesce(embed, false) and coalesce(playback, 'untested') not in ('restricted', 'unavailable'))"

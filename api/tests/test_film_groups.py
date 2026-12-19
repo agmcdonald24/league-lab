@@ -399,6 +399,9 @@ def test_the_python_group_key_matches_the_contract():
     assert k == f"n:{PURDY}:2026:regular:{P15}" and FI.group_kind(k) == "game"
     assert FI.group_key("college", gsis_id=None, class_year=2027, athlete_id="5079720", season=2026, phase=None,
                         game_id="g1", scope="game", video_id="x" * 11) == "c:2027:5079720:2026:g1"
+    k = FI.group_key("college", gsis_id=None, class_year=2027, athlete_id="5079720", season=2026, phase=None,
+                     game_id="g1", scope="game", video_id="x" * 11, clip_kind="condensed_game")
+    assert k == "t:2027:5079720:2026:g1" and FI.group_kind(k) == "condensed"     # DY-11: a team broadcast, apart
     k = FI.group_key("nfl", gsis_id=COOK, class_year=None, athlete_id=None, season=2026, phase=None, game_id=None,
                      scope="multi_game", video_id="x" * 11)
     assert k == f"s:{COOK}:nfl:2026:multi_game" and FI.group_kind(k) == "multi_game"

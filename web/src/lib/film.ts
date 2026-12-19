@@ -131,6 +131,7 @@ export function coverageLabel(f: FilmItem): string | null {
 /** The kind of material, kept apart: Highlights · Individual cutup · Game film · Season reel · Multi-game reel · Analysis. */
 export function materialLabel(f: FilmRoomItem, kind?: FilmGroup["kind"]): string {
   if ((f.tags ?? []).some((t) => t === "qb_concepts" || t === "analysis")) return "Analysis";
+  if (kind === "condensed" || f.section === "condensed") return "Condensed game";
   if (kind === "multi_game" || f.scope === "multi_game") return "Multi-game reel";
   if (kind === "season" || f.scope === "season" || f.section === "season") return f.section === "highlights" ? "Season highlights" : "Season reel";
   if (f.section === "highlights") return "Highlights";

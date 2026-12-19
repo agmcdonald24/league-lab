@@ -4805,7 +4805,7 @@ export type FilmRoomItem = FilmItem & {
   tags?: string[] | null; // e.g. ["qb_concepts"]
   group_key?: string | null;
 };
-export type FilmGroupKind = "game" | "season" | "multi_game" | "video";
+export type FilmGroupKind = "game" | "condensed" | "season" | "multi_game" | "video"; // DY-11: condensed = a college team broadcast of one game
 export interface FilmGroup {
   key: string; // n:{gsis}:{season}:{phase}:{game_id} · c:{class}:{athlete}:{season}:{game_id} · s:… · v:…
   kind: FilmGroupKind;

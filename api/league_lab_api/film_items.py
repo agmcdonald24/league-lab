@@ -171,10 +171,13 @@ def player_ref(level: str, *, gsis_id: str | None, class_year: int | None, athle
 
 
 def group_key(level: str, *, gsis_id: str | None, class_year: int | None, athlete_id: str | None, season: int | None,
-              phase: str | None, game_id: str | None, scope: str | None, video_id: str) -> str:
+              phase: str | None, game_id: str | None, scope: str | None, video_id: str,
+              clip_kind: str | None = None) -> str:
     """The Film Room's stable group key (docs/FILM_ROOM.md § Round 3): NFL game ``n:{gsis}:{season}:{phase}:{game}``,
     college game ``c:{class}:{athlete}:{season}:{game}``, season / multi-game ``s:{player}:{level}:{season}:{scope}``,
-    anything else (an unresolved game, a pin) ``v:{player}:{video}``. ``film_groups.GKEY`` is the same rule in SQL."""
+    anything else (an unresolved game, a pin) ``v:{player}:{video}``. DY-11: a college team broadcast of a game
+    (``clip_kind = condensed_game``) is ``t:{class}:{athlete}:{season}:{game}``, kind ``condensed``: never one of his
+    individual games. ``film_groups.GKEY`` is the same rule in SQL."""
     pid = player_ref(level, gsis_id=gsis_id, class_year=class_year, athlete_id=athlete_id)
     sea = "" if season is None else str(season)
     if scope in SEASON_SCOPES:
@@ -182,6 +185,8 @@ def group_key(level: str, *, gsis_id: str | None, class_year: int | None, athlet
     if game_id:
         if level == "nfl":
             return f"n:{gsis_id or ''}:{sea}:{phase or ''}:{game_id}"
+        if clip_kind == "condensed_game":
+            return f"t:{pid}:{sea}:{game_id}"
         return f"c:{pid}:{sea}:{game_id}"
     return f"v:{pid}:{video_id}"
 
@@ -189,6 +194,8 @@ def group_key(level: str, *, gsis_id: str | None, class_year: int | None, athlet
 def group_kind(key: str) -> str:
     if key.startswith(("n:", "c:")):
         return "game"
+    if key.startswith("t:"):
+        return "condensed"
     if key.startswith("s:"):
         return "multi_game" if key.endswith(":multi_game") else "season"
     return "video"
@@ -235,7 +242,7 @@ def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = Non
             "group_key": s(d.get("gkey")) or group_key(
                 level, gsis_id=who.get("gsis_id"), class_year=who.get("class_year"), athlete_id=who.get("athlete_id"),
                 season=i(d.get("season")), phase=s(d.get("phase")), game_id=s(d.get("game_id")), scope=scope,
-                video_id=vid)}
+                video_id=vid, clip_kind=clip)}
 
 
 def unchecked_pin(video_id: str, who: dict | None = None) -> dict | None:
