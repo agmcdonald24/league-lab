@@ -243,6 +243,11 @@ class Proposal:
     hint_tags: tuple[str, ...] = ()        # qb_concepts, routes, breakdown (the uploader's words)
     conflict: str | None = None            # why the title contradicts the schedule (never auto-approved)
     nfl_latest: int | None = None          # the newest NFL season with games (the scan's game index), for the calendar
+    # DY-11 (college): the clip's classification (``classify``) and the game it resolved to (``resolve_college_game``)
+    clip_kind: str | None = None           # season_reel | partial_season | player_game | condensed_game | unresolved
+    match_reason: str | None = None        # why the game is the one, or why none is
+    season_from: str | None = None         # 'title' (a year written) | 'upload' (the college calendar) | None
+    draft_only: bool = False               # the title's only year is a draft class's: never approved automatically
 
     @property
     def level(self) -> str:
@@ -360,7 +365,7 @@ _COVERAGE_WORDS = [
                         r"|(passes|throws) (and )?(runs|rushes|carries)"),
     ("every_dropback", r"every drop ?back|all drop ?backs"),
     ("every_pass", r"every (pass attempt|pass|throw)|all (pass attempts|passes|throws)"),
-    ("every_snap", r"every snap|all snaps"),
+    ("every_snap", r"every (snap|play)|all (snaps|plays)"),
     ("every_route", r"every route|all routes|routes"),
     ("every_target", r"every target|all targets"),
     ("every_catch", r"every (catch|reception)|all (catches|receptions)"),
@@ -374,6 +379,25 @@ _GAME = re.compile(r"\b(vs|v)\b|\bweek ?\d{1,2}\b|\bwk ?\d{1,2}\b|\b(wild ?card|
 _SEASON = re.compile(r"\b(full season|season (cutup|film|highlights?|tape)|\d{4} season|all season)\b")
 _MULTI = re.compile(r"\b(\d+ games|career|best of|last \d+ games)\b")
 _YEAR = re.compile(r"\b(20\d\d)\b")
+# DY-11: a draft class's year ("2027 NFL Draft", "2027 draft prospect", "class of 2027") is never a season played
+_DRAFT_YEAR = re.compile(r"\b(20\d\d) (nfl )?(draft|mock)\b|\b(20\d\d) (nfl )?(draft )?prospects?\b"
+                         r"|\bclass of (20\d\d)\b|\b(nfl )?draft (class )?(of )?(20\d\d)\b")
+_SPAN = re.compile(r"\b(20\d\d) (20\d\d)\b")
+
+
+def draft_years(t: str) -> set[int]:
+    """The years a normalised title names as a draft class."""
+    return {int(y) for m in _DRAFT_YEAR.finditer(t) for y in m.groups() if y and y.isdigit() and len(y) == 4}
+
+
+def playing_years(t: str) -> list[int]:
+    """The years a normalised title may mean as a season: every 20xx except a draft class's year; "2025-26" / "2025-2026"
+    is the season 2025."""
+    t = _DRAFT_YEAR.sub(" ", t)
+    for a, b in _SPAN.findall(t):
+        if int(b) == int(a) + 1:
+            t = t.replace(f"{a} {b}", a)
+    return sorted({int(y) for y in _YEAR.findall(t) if 2000 <= int(y) <= 2100})
 _WEEK = re.compile(r"\b(?:week|wk) ?(\d{1,2})\b")
 
 
@@ -382,7 +406,7 @@ def hints(title: str | None, description: str | None = None) -> tuple[int | None
     sharpens coverage ("every target" written there when the title says "highlights"). The season is a year written in
     the title, exactly one: "Week 7" with no year gives none (never the current season)."""
     t = norm(title)
-    years = sorted({int(y) for y in _YEAR.findall(t) if 2000 <= int(y) <= 2100})
+    years = playing_years(t)
     season = years[0] if len(years) == 1 else None
     coverage = None
     for key, pat in _COVERAGE_WORDS:
@@ -610,10 +634,15 @@ def auto_decision(p: Proposal, title: str | None) -> AutoDecision | None:
         return None                       # a season with no NFL games yet (a draft class's year, a typo): pending
     if p.gsis_id is None and p.hint_season > season_start(now().date()).year:
         return None                       # college: a draft class's year ("2027 NFL Draft prospect") is not a season played
+    if p.gsis_id is None and (p.draft_only or (p.season_from == "upload" and p.clip_kind in (None, "unresolved"))):
+        return None                       # college: no season played in the title and nothing on the schedule says one
     t = norm(title)
     scope = p.hint_scope or ("season" if p.gsis_id is None and _REEL.search(t) else "multi_game")
     coverage = p.hint_coverage or ("highlights" if re.search(r"\bhighlights?\b", t) else "other")
     reason = f"auto: {p.matched_on}"[:500]
+    if p.gsis_id is None and p.hint_game_id is not None:      # DY-11: a college clip the schedule resolved
+        return AutoDecision(p.hint_season, "game", coverage, reason, p.hint_game_id, p.hint_week, p.hint_team,
+                            p.hint_opponent, p.hint_phase, p.hint_game_date, p.hint_angle, p.hint_tags)
     if p.gsis_id is not None and scope == "game":
         if p.hint_game_id is None or p.hint_week is None:
             return None
@@ -648,3 +677,438 @@ TAG_WORDS = {"qb_concepts": "QB passing concepts", "routes": "Routes", "breakdow
 
 def now() -> datetime:
     return datetime.now(UTC)
+
+
+# ---------------------------------------------------------------------------------------------- DY-11: college clips
+# docs/COLLEGE_FILM.md § 2. What a college upload is (the uploader's words, never a fact), which season it is from, and
+# the one game of the athlete's schedule (prospects.game_log) it shows — or why none. Pure: the scan reads the schedule
+# and writes the rows. Never by the player's name alone: the athlete comes from the proposal (his board key), the game
+# from his own schedule rows and the opponent the title names.
+
+CLIP_KINDS = ("season_reel", "partial_season", "player_game", "condensed_game", "unresolved")
+GAME_KINDS = ("player_game", "condensed_game")
+REMATCH_DAYS = 3          # a rematch is told apart by an upload this soon after one of the games
+ET = "America/New_York"   # game dates are the local date in the East (prospects.college_game.game_date)
+NO_SCHEDULE = "no schedule (prospects.game_log) yet"
+
+_SEP = re.compile(r"[|•·–—:!?\[\]]+|\s-\s|\s/\s")
+_VS = re.compile(r"\b(vs|v|versus|against)\b")
+_AT = re.compile(r"\bat\b")
+_CONDENSED = re.compile(r"\b(condensed( game)?|full game( replay| highlights| broadcast)?|full replay|game replay|"
+                        r"full broadcast|entire game)\b")
+_PARTIAL = re.compile(r"\b(season so far|so far this season|mid ?season|first half of (the )?((20\d\d|this) )?season|"
+                      r"(through|thru) week ?\d{1,2}|first \d{1,2} games)\b")
+_SEASON_REEL = re.compile(r"\b(season highlights?|full season|all season|season (cutup|film|tape|recap|reel)|"
+                          r"((redshirt |true )?(freshman|sophomore|junior|senior)) (season|year)( highlights?)?)\b")
+_HL = re.compile(r"\bhighlights?\b")
+_ROUND_WORDS = re.compile(
+    r"\b((big ten|big 10|b1g|sec|acc|big 12|pac 12|mac|mountain west|sun belt|aac|american|conference) championship|"
+    r"national (title|championship)|championship game|title game|"
+    r"(rose|sugar|orange|cotton|fiesta|peach|citrus|gator|alamo|holiday|music city|liberty|las vegas|pop tarts|"
+    r"reliaquest|texas|sun|independence|armed forces|birmingham|duke s mayo|military|pinstripe|first responder|"
+    r"cure|boca raton|new mexico|frisco|hawaii|camellia|gasparilla|guaranteed rate|famous idaho potato|"
+    r"myrtle beach|new orleans|bahamas|salute to veterans|go bowling|68 ventures|lending tree) bowl|bowl game|bowl|"
+    r"college football playoff|playoffs?|cfp|quarter ?finals?|semi ?finals?|first round)\b")
+
+
+def college_season(published_at: datetime | None) -> int | None:
+    """The college season an upload date falls in: August to January that season, February to July the one before
+    (the date in the East)."""
+    if published_at is None:
+        return None
+    d = local_date(published_at)
+    return d.year if d.month >= 8 else d.year - 1
+
+
+def local_date(ts: datetime) -> date:
+    from zoneinfo import ZoneInfo
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=UTC)
+    return ts.astimezone(ZoneInfo(ET)).date()
+
+
+@dataclass(frozen=True)
+class Clip:
+    """A college upload as its title words it."""
+    kind: str                              # one of CLIP_KINDS (game kinds before resolution)
+    season: int | None                     # the season played (never a draft class's year)
+    season_from: str | None                # 'title' | 'upload' | None
+    coverage: str | None                   # the uploader's claim ('highlights' for a reel), else None
+    matchup: str | None                    # the title's "A vs B" words (normalised), where the opponent is named
+    week: int | None = None
+    rounds: tuple[str, ...] = ()           # postseason words: 'big ten championship', 'rose bowl', 'playoff', ...
+    draft_year: int | None = None          # a draft class's year in the title (never the season)
+    words: str = ""
+
+
+def _segments(title: str) -> list[str]:
+    raw = (title or "").replace("@", " at ")
+    return [norm(x) for x in _SEP.split(raw) if norm(x)]
+
+
+def _has(t: str, forms) -> bool:
+    return any(_contains(t, f) for f in forms)
+
+
+def classify(title: str | None, description: str | None = None, published_at: datetime | None = None,
+             names: tuple[str, ...] | list[str] = ()) -> Clip:
+    """What a college upload is, from its title (the description only sharpens the coverage claim). ``names`` are the
+    player's normalised name forms (``name_forms``): they tell a player's cut ("Jeremiah Smith vs Michigan") from a
+    team's ("Northwestern vs Ohio State ... | Jeremiah Smith BREAKS Big Ten Record").
+
+    * condensed / full game / full replay → ``condensed_game``, whoever the title names;
+    * season so far, midseason, first half of the season, through week N → ``partial_season``;
+    * season highlights, full season, "<class> season", "<year> highlights" without an opponent → ``season_reel``;
+    * an opponent (vs / v / @ / at) → ``player_game``, or ``condensed_game`` when the matchup is team against team (the
+      player is not on either side), the title says highlights and claims no player coverage;
+    * anything else → ``unresolved``.
+
+    The season: the one year the title writes (a draft class's year never counts; two years → none), else the upload
+    date on the college calendar (``college_season``)."""
+    t = norm(title)
+    years = playing_years(t)
+    drafts = draft_years(t)
+    if len(years) == 1:
+        season, src = years[0], "title"
+    elif not years and published_at is not None:
+        season, src = college_season(published_at), "upload"
+    else:
+        season, src = None, None
+    _, _, coverage = hints(title, description)
+    claim = coverage not in (None, "highlights")
+    week, _ = week_hint(title)
+    rounds = tuple(dict.fromkeys(m.group(0) for m in _ROUND_WORDS.finditer(t)))
+    matchup, left, right = None, "", ""
+    for seg in _segments(title or ""):
+        m = _VS.search(seg) or _AT.search(seg)
+        if m and seg[m.end():].strip():
+            matchup, left, right = seg, seg[:m.start()], seg[m.end():]
+            break
+    words: list[str] = []
+    if _CONDENSED.search(t):
+        kind = "condensed_game"
+        words.append("condensed / full game words")
+    elif _PARTIAL.search(t):
+        kind = "partial_season"
+        words.append("part of a season")
+    elif _SEASON_REEL.search(t):
+        kind = "season_reel"
+        words.append("season words")
+    elif matchup is not None:
+        team_side = bool(names) and not _has(left, names) and not _has(right, names)
+        if team_side and _HL.search(t) and not claim:
+            kind = "condensed_game"
+            words.append("a team's matchup with highlights")
+        else:
+            kind = "player_game"
+            words.append("one matchup")
+    elif years and _HL.search(t):
+        kind = "season_reel"
+        words.append("a year's highlights")
+    else:
+        kind = "unresolved"
+        words.append("no season, game or opponent words")
+    if kind == "season_reel":
+        coverage = "highlights"
+    elif kind == "condensed_game":
+        coverage = "highlights" if _HL.search(t) else "other"
+    if drafts:
+        words.append(f"draft class {min(drafts)} is not the season")
+    if len(years) > 1:
+        words.append("several years")
+    return Clip(kind, season, src, coverage, matchup, week, rounds, min(drafts) if drafts else None, "; ".join(words))
+
+
+# ---- schools: the key and the forms a title writes them in
+
+def normalize_school(name: str | None) -> str:
+    """A school's key: lower case ASCII, apostrophes off, '&' → 'and', a leading 'St.' → 'saint', any other 'St' →
+    'state', a qualifier in parentheses kept ('Miami (OH)' → 'miami (oh)', 'Hawai'i' → 'hawaii'). The same key as
+    ``league_lab.college_games.normalize_school`` without its ``schools`` argument (the pipeline's, DY-11 § 1: kept
+    here so the film rules stay importable without the pipeline module; reconcile to one at merge)."""
+    s = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower().replace("&", " and ")
+    s = re.sub(r"[’‘'ʻ`]", "", s)
+    s = re.sub(r"^st\.?\s+", "saint ", s)
+    s = re.sub(r"\bst\b\.?", "state", s)
+    s = re.sub(r"[^a-z0-9()]+", " ", s)
+    s = re.sub(r"\(\s*", "(", re.sub(r"\s*\)", ")", s))
+    s = re.sub(r"\s*\(", " (", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _flat(text: str | None) -> str:
+    """Title words for school matching: like ``norm`` but apostrophes are dropped (Hawai'i → hawaii) and '&' is 'and'."""
+    s = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[’‘'`´.]", "", s).replace("&", " and ")
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
+
+
+# other ways a title writes a school (keys are normalize_school's); a nickname only when it names one school
+SCHOOL_ALIASES: dict[str, tuple[str, ...]] = {
+    "miami": ("miami fl", "miami florida", "miami hurricanes", "hurricanes", "the u"),
+    "miami (oh)": ("miami", "miami ohio", "miami of ohio", "miami redhawks", "redhawks"),
+    "ole miss": ("mississippi", "ole miss rebels"),
+    "mississippi state": ("miss state", "miss st"),
+    "usc": ("southern california", "southern cal", "usc trojans"),
+    "ucf": ("central florida", "ucf knights"),
+    "lsu": ("louisiana state", "lsu tigers"),
+    "tcu": ("texas christian", "horned frogs"),
+    "smu": ("southern methodist", "smu mustangs"),
+    "byu": ("brigham young",),
+    "unlv": ("nevada las vegas",),
+    "uconn": ("connecticut",),
+    "umass": ("massachusetts",),
+    "pittsburgh": ("pitt", "pitt panthers"),
+    "nc state": ("north carolina state", "wolfpack"),
+    "north carolina": ("unc", "tar heels"),
+    "texas a and m": ("texas am", "tamu"),
+    "app state": ("appalachian state", "appalachian st"),
+    "florida international": ("fiu",),
+    "florida atlantic": ("fau",),
+    "utsa": ("ut san antonio", "texas san antonio"),
+    "utep": ("ut el paso", "texas el paso"),
+    "ul monroe": ("louisiana monroe", "ulm"),
+    "louisiana": ("louisiana lafayette", "ul lafayette", "ragin cajuns"),
+    "southern miss": ("southern mississippi",),
+    "san jose state": ("san jose st",),
+    "hawaii": ("hawaii rainbow warriors",),
+    "penn state": ("psu", "nittany lions"),
+    "ohio state": ("buckeyes",),
+    "michigan": ("wolverines",),
+    "michigan state": ("msu spartans",),
+    "indiana": ("hoosiers",),
+    "iowa": ("hawkeyes",),
+    "iowa state": ("cyclones",),
+    "wisconsin": ("badgers",),
+    "minnesota": ("golden gophers", "gophers"),
+    "illinois": ("fighting illini", "illini"),
+    "purdue": ("boilermakers",),
+    "nebraska": ("cornhuskers", "huskers"),
+    "maryland": ("terrapins", "terps"),
+    "rutgers": ("scarlet knights",),
+    "oregon": ("oregon ducks",),
+    "ucla": ("bruins",),
+    "washington": ("uw huskies",),
+    "washington state": ("wazzu", "wsu cougars"),
+    "texas": ("longhorns",),
+    "texas tech": ("red raiders",),
+    "oklahoma": ("sooners",),
+    "alabama": ("crimson tide", "bama"),
+    "auburn": ("auburn tigers",),
+    "georgia": ("uga",),
+    "florida": ("florida gators", "gators"),
+    "florida state": ("fsu", "seminoles"),
+    "tennessee": ("volunteers", "vols"),
+    "arkansas": ("razorbacks",),
+    "south carolina": ("gamecocks",),
+    "vanderbilt": ("commodores", "vandy"),
+    "kansas": ("jayhawks",),
+    "notre dame": ("fighting irish",),
+    "georgia tech": ("yellow jackets",),
+    "duke": ("blue devils",),
+    "wake forest": ("demon deacons",),
+    "virginia": ("cavaliers",),
+    "virginia tech": ("hokies",),
+    "arizona state": ("sun devils",),
+    "utah": ("utes",),
+    "clemson": ("clemson tigers",),
+    "boston college": ("bc eagles",),
+}
+# words that make another school of the one before them ("Washington State", "Texas A&M", "Miami (OH)") or after them
+# ("Central Michigan", "South Florida")
+_AFTER = ("state", "st", "tech", "a and m", "am", "christian", "southern", "international", "atlantic", "oh", "ohio",
+          "monroe", "lafayette", "el paso", "san antonio", "of ohio", "and jefferson", "baptist", "wesleyan")
+_BEFORE = ("north", "south", "east", "west", "central", "northern", "southern", "eastern", "western", "new", "middle",
+           "george", "kansas", "upper", "little")
+
+
+def school_forms(school: str | None) -> tuple[str, ...]:
+    """The words a title may write a school in, longest first: its name, 'State' ↔ 'St', its aliases."""
+    key = normalize_school(school)
+    if not key:
+        return ()
+    base = _flat(key)                       # parentheses off: 'miami (oh)' → 'miami oh'
+    forms = {base, _flat(school)}
+    for f in list(forms):
+        if f.endswith(" state"):
+            forms.add(f[: -len("state")] + "st")
+    forms.update(_flat(a) for a in SCHOOL_ALIASES.get(key, ()))
+    return tuple(sorted((f for f in forms if f), key=lambda f: (-len(f), f)))
+
+
+def _spans(text: str, form: str) -> list[tuple[int, int]]:
+    """Where a form stands in the text as whole words, not as part of another school's name."""
+    out = []
+    for m in re.finditer(rf"(?<![a-z0-9]){re.escape(form)}(?![a-z0-9])", text):
+        after = text[m.end():].lstrip()
+        before = text[:m.start()].rstrip()
+        if any(after == w or after.startswith(w + " ") for w in _AFTER if not form.endswith(" " + w)):
+            continue
+        if any(before == w or before.endswith(" " + w) for w in _BEFORE if not form.startswith(w + " ")):
+            continue
+        out.append((m.start(), m.end()))
+    return out
+
+
+def schools_named(text: str, schools: list[str]) -> list[str]:
+    """The schools of ``schools`` the (``_flat``) text names. A school written inside a longer school's name the text
+    also names ('Miami' inside 'Miami OH') does not count."""
+    found: dict[str, list[tuple[int, int]]] = {}
+    for sc in dict.fromkeys(schools):
+        sp = [x for f in school_forms(sc) for x in _spans(text, f)]
+        if sp:
+            found[sc] = sp
+    out = []
+    for sc, sp in found.items():
+        inside = all(any(o != sc and a <= s and e <= b and (b - a) > (e - s) for o, osp in found.items() for a, b in osp)
+                     for s, e in sp)
+        if not inside:
+            out.append(sc)
+    return out
+
+
+def _strip(text: str, forms) -> str:
+    for f in sorted(set(forms), key=len, reverse=True):
+        text = re.sub(rf"(?<![a-z0-9]){re.escape(f)}(?![a-z0-9])", " | ", text)
+    return text
+
+
+# ---- the athlete's schedule and the one game a clip shows
+
+@dataclass(frozen=True)
+class CollegeGame:
+    """One row of prospects.game_log for the athlete: a game of a team he was on that season."""
+    game_id: str
+    season: int
+    game_date: date | None
+    week: int | None = None
+    phase: str | None = None               # regular | post
+    round_words: str | None = None         # 'Big Ten Championship', 'CFP Quarterfinal ... Cotton Bowl', ...
+    school: str | None = None              # his school that day
+    opponent: str | None = None            # the schedule's school
+    opponent_id: str | None = None
+    completed: bool | None = None
+
+
+@dataclass(frozen=True)
+class Resolution:
+    game: CollegeGame | None
+    reason: str
+
+
+def _round_fits(g: CollegeGame, rounds: tuple[str, ...]) -> bool:
+    rw = norm(g.round_words)
+    for r in rounds:
+        if r.endswith("championship") and "national" not in r and r != "championship game":
+            if "championship" in rw and "national" not in rw:
+                return True
+        elif r.startswith("national") or r in ("title game", "championship game"):
+            if "championship" in rw:
+                return True
+        elif r.endswith(" bowl") and r != "bowl game":
+            if r in rw:
+                return True
+        elif r in ("bowl", "bowl game"):
+            if "bowl" in rw or g.phase == "post":
+                return True
+        elif g.phase == "post" or any(w in rw for w in ("playoff", "cfp", "final", "round")):
+            return True
+    return False
+
+
+def resolve_college_game(games: list[CollegeGame], clip: Clip, title: str | None, published_at: datetime | None,
+                         names: tuple[str, ...] | list[str] = ()) -> Resolution:
+    """The one game of the athlete's schedule a game clip shows, or none with the reason.
+
+    The opponent: the schedule's opponents that season the title names (his own schools and his name taken out first;
+    'Miami' is either Miami only when the schedule has one of them; 'Washington' never means 'Washington State').
+    Exactly one opponent, one game → that game, if it was played by the upload date. The same opponent twice (a
+    conference championship, a playoff rematch) → the one the title's round words (Big Ten Championship, Rose Bowl,
+    playoff), its week, or the upload date (the only one played before it, or the only one at most
+    ``REMATCH_DAYS`` before it) point at; nothing → unresolved. A title year with no such game is tried as the season
+    before for its postseason (the "2026 Cotton Bowl" of the 2025 season)."""
+    if clip.kind not in GAME_KINDS:
+        return Resolution(None, f"not a game clip ({clip.kind})")
+    if clip.season is None:
+        return Resolution(None, "no season: " + (clip.words or "the title writes several years"))
+    if not games:
+        return Resolution(None, "no schedule rows for the athlete")
+    text = _flat(title)
+    own = {g.school for g in games if g.school}
+    text = _strip(text, [f for sc in own for f in school_forms(sc)] + [_flat(n) for n in names])
+    up = local_date(published_at) if published_at is not None else None
+
+    def pool(season: int, post_only: bool) -> list[CollegeGame]:
+        return [g for g in games if g.season == season
+                and (not post_only or g.phase == "post" or (g.game_date is not None and g.game_date.year == season + 1))]
+
+    tries = [(clip.season, False)]
+    if clip.season_from == "title":
+        tries.append((clip.season - 1, True))
+    for season, post_only in tries:
+        sched = pool(season, post_only)
+        named = schools_named(text, [g.opponent for g in sched if g.opponent])
+        if len(named) > 1:
+            return Resolution(None, f"several opponents named: {', '.join(normalize_school(n) for n in named)} "
+                                    f"(season {season})")
+        if not named:
+            continue
+        opp = named[0]
+        key = normalize_school(opp)
+        cand = [g for g in sched if g.opponent == opp]
+        school = normalize_school(cand[0].school)
+        played = [g for g in cand if up is None or g.game_date is None or g.game_date <= up]
+        if not played:
+            return Resolution(None, f"uploaded {up} before the {key} game of {cand[0].game_date} (season {season})")
+        if len(cand) == 1:
+            g = cand[0]
+            if clip.rounds and not _round_fits(g, clip.rounds) and g.phase != "post" and not g.round_words:
+                return Resolution(None, f"the title says {clip.rounds[0]}, the {key} game of {g.game_date} is a "
+                                        f"regular-season game")
+            via = "" if season == clip.season else f" (the {clip.season} title year is the {season} postseason)"
+            return Resolution(g, f"unique: opponent {key}, season {season}, school {school}{via}")
+        # a rematch: corroboration
+        if len(played) == 1:
+            g = played[0]
+            return Resolution(g, f"rematch: {key}, the only one played by the upload ({g.game_date})")
+        checks = []
+        if clip.rounds:
+            checks.append(("round " + clip.rounds[0], [g for g in played if _round_fits(g, clip.rounds)]))
+        if clip.week is not None:
+            checks.append((f"week {clip.week}", [g for g in played if g.week == clip.week and g.phase != "post"]))
+        if up is not None:
+            checks.append(("date", [g for g in played if g.game_date is not None
+                                    and 0 <= (up - g.game_date).days <= REMATCH_DAYS]))
+        for what, fit in checks:
+            if len(fit) == 1:
+                g = fit[0]
+                return Resolution(g, f"rematch: {what} {g.game_date}" if what == "date" else
+                                  f"rematch: {key}, {what} ({g.game_date})")
+        return Resolution(None, f"rematch: {len(played)} {key} games in {season}, nothing in the title or the upload "
+                                f"date tells them apart")
+    shown = clip.matchup or "the title"
+    return Resolution(None, f"no {clip.season} opponent of {', '.join(sorted({normalize_school(s) for s in own}))} "
+                            f"in '{shown}'"[:300])
+
+
+def apply_college(p: Proposal, clip: Clip, res: Resolution | None) -> Proposal:
+    """The proposal with its classification and, when one game fits, that game's hints (the season becomes the game's;
+    the opponent, week, phase, date and school are the schedule's, never the title's). ``res`` None: no schedule to
+    resolve against yet (a game clip stays unresolved and is retried by the next scan)."""
+    kind = clip.kind
+    scope = {"season_reel": "season", "partial_season": "multi_game"}.get(kind, p.hint_scope)
+    coverage = clip.coverage if kind in ("season_reel", "condensed_game") else (p.hint_coverage or clip.coverage)
+    reason = None
+    g = res.game if res is not None else None
+    if kind in GAME_KINDS:
+        reason = res.reason if res is not None else NO_SCHEDULE
+        if g is None:
+            kind = "unresolved"
+    q = replace(p, clip_kind=kind, match_reason=(reason or clip.words)[:500], hint_season=clip.season,
+                season_from=clip.season_from, hint_scope=scope, hint_coverage=coverage,
+                draft_only=clip.draft_year is not None and clip.season_from != "title")
+    if g is not None:
+        q = replace(q, hint_season=g.season, hint_scope="game", hint_week=g.week, hint_game_id=g.game_id,
+                    hint_team=g.school, hint_opponent=g.opponent, hint_phase=g.phase if g.phase in ("regular", "post")
+                    else None, hint_game_date=g.game_date, season_from="schedule", draft_only=False)
+    return q

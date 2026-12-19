@@ -18,7 +18,8 @@ Automated since 2026-12-18 (the owner's decision: no manual step; a wrong match 
    for each upload whose title names a target of the source's level (``college``, ``nfl`` or ``both``);
 3. hydrates the known-good uploads of ``config/film/pilot_samples.json`` (one videos.list per 50; a manifest key that
    checks out against the database links its video directly: ``film: verified ...``);
-4. searches (search.list, 100 units) for film still missing — the consensus top-50 prospects; the NFL games of the
+4. searches (search.list, 100 units) for film still missing — the consensus top-50 prospects' missing season reels
+   and their targets' games of the last 8 days without film (DY-11, ``college_tasks``); the NFL games of the
    latest week and a 4-week retry window with no playable film (published with playback confirmed or untested), those
    with only restricted film after them, each game at most 3 times in 30 days and not within its cooldown; and a
    bounded share (``DISCOVERY_SHARE``, 25%) for creator discovery on the teams with the thinnest coverage — within
@@ -26,7 +27,11 @@ Automated since 2026-12-18 (the owner's decision: no manual step; a wrong match 
    uploads that searches find are kept in ``film.candidate_channel``; one that meets the promotion rule
    (``promotion_rule``) becomes a recurring NFL source (priority 60). ``film.playback`` follows every cache write
    (metadata), and the uploads of ``config/film/playback_confirmed.json`` are marked confirmed;
-5. approves every unambiguous, playable proposal as reviewer ``auto`` (``league_lab.film.auto_decision``; switch:
+5. (DY-11) classifies every college row again and resolves its game against ``prospects.game_log``
+   (``reconcile_college``: no game yet, never resolved, or resolved before the schedule's newest change; a person's
+   link is never changed) and logs per season the new reels, matched games, condensed games, unmatched uploads and
+   restricted embeds;
+6. approves every unambiguous, playable proposal as reviewer ``auto`` (``league_lab.film.auto_decision``; switch:
    ``LEAGUE_LAB_FILM_AUTO=0`` or ``--no-auto`` keeps everything pending). A decision a person made — approved,
    rejected, corrected — is never touched, and a rescan proposes nothing twice (the unique indexes on the immutable
    proposal, ``on conflict do nothing``). The owner rejects a wrong match in film.inbox; it stays rejected.
@@ -277,16 +282,23 @@ def targets_for(level: str, college: list[F.Target], nfl: list[F.NflTarget]) -> 
 
 
 def proposals_for(videos: list[F.Video], targets: list[F.Target | F.NflTarget], games: list[F.GameRow],
-                  hidden_videos: set[str] = frozenset(), hidden_channels: set[str] = frozenset()) -> list[F.Proposal]:
+                  hidden_videos: set[str] = frozenset(), hidden_channels: set[str] = frozenset(),
+                  college_games: dict | None = None) -> list[F.Proposal]:
     """The matches, NFL ones with the game their week (or the opponent the title names) resolves to — a "Week N" with
-    no year takes the current season only when the upload came within 14 days of that game; a hidden video or channel
-    proposes nothing."""
+    no year takes the current season only when the upload came within 14 days of that game; college ones classified
+    and resolved against the athlete's schedule (``college_games``: (class_year, athlete_id) → his
+    prospects.game_log rows; None when that view is not there yet); a hidden video or channel proposes nothing."""
     out: list[F.Proposal] = []
     latest = max((g.season for g in games), default=None)
+    by_key = {(t.class_year, t.athlete_id): t for t in targets if isinstance(t, F.Target)}
     for v in videos:
         if v.video_id in hidden_videos or (v.channel_id and v.channel_id in hidden_channels):
             continue
         for p in F.match(v, targets):
+            if p.athlete_id is not None:
+                tg = by_key.get((p.class_year, p.athlete_id))
+                p = college_proposal(p, v.title, v.description, v.published_at,
+                                     F.name_forms(tg.name, list(tg.aliases)) if tg else [], college_games)
             if p.gsis_id:
                 p = F.nfl_season(p, v.published_at, latest)
                 inferred = F.infer_season(p, v.published_at, games)
@@ -297,6 +309,19 @@ def proposals_for(videos: list[F.Video], targets: list[F.Target | F.NflTarget], 
                 p = with_conflict(F.with_game(p, g), v.title)
             out.append(p)
     return out
+
+
+def college_proposal(p: F.Proposal, title: str | None, description: str | None, published_at: datetime | None,
+                     names: list[str], college_games: dict | None) -> F.Proposal:
+    """DY-11: a college proposal classified (season reel, part of a season, one game, a team's condensed game) and, for
+    a game, resolved against the athlete's own schedule; None for ``college_games`` (no prospects.game_log yet) leaves a
+    game clip unresolved for the next scan to retry."""
+    clip = F.classify(title, description, published_at, tuple(names))
+    res = None
+    if college_games is not None and clip.kind in F.GAME_KINDS:
+        res = F.resolve_college_game(college_games.get((p.class_year, p.athlete_id), []), clip, title, published_at,
+                                     tuple(names))
+    return F.apply_college(p, clip, res)
 
 
 def with_conflict(p: F.Proposal, title: str | None) -> F.Proposal:
@@ -445,6 +470,160 @@ def load_games(conn, gsis_ids: list[str]) -> list[F.GameRow]:
     return [F.GameRow(*r) for r in conn.execute(GAMES_SQL, (list(gsis_ids), NFL_SEASONS_BACK)).fetchall()]
 
 
+GAME_LOG_SQL = """
+select class_year, athlete_id, game_id, season, game_date, week, phase, round_words, school, opponent, opponent_id,
+       completed
+  from prospects.game_log
+ order by class_year, athlete_id, season, game_date, game_id
+"""
+
+
+def load_college_games(conn) -> dict[tuple[int, str], list[F.CollegeGame]] | None:
+    """DY-11: every board athlete's schedule rows (prospects.game_log, docs/COLLEGE_FILM.md § 1), by (class_year,
+    athlete_id); None when the view is not there (the first run before the pipeline: resolution waits for it)."""
+    if conn is None or not _have(conn, "prospects.game_log"):
+        return None
+    out: dict[tuple[int, str], list[F.CollegeGame]] = {}
+    for r in conn.execute(GAME_LOG_SQL).fetchall():
+        out.setdefault((r[0], str(r[1])), []).append(
+            F.CollegeGame(str(r[2]), r[3], r[4], r[5], r[6], r[7], r[8], r[9], None if r[10] is None else str(r[10]),
+                          r[11]))
+    return out
+
+
+def schedule_updated(conn) -> datetime | None:
+    """The newest change to the college schedule (a row resolved before it is resolved again)."""
+    if conn is None or not _have(conn, "prospects.college_game"):
+        return None
+    if "updated_at" not in _columns(conn, "prospects", "college_game"):
+        return None
+    return conn.execute("select max(updated_at) from prospects.college_game").fetchone()[0]
+
+
+RECONCILE_SQL = """
+select r.review_id, r.video_id, r.proposed_class_year, r.proposed_athlete_id, r.class_year, r.athlete_id, r.decision,
+       r.reviewer, r.matched_on, r.clip_kind, r.match_reason, r.matched_at, r.game_id, r.hint_game_id,
+       r.season, r.scope, r.coverage, r.week, r.team, r.opponent, r.phase, r.game_date, r.angle, r.tags,
+       v.title, v.description, v.published_at, b.name, coalesce(t.aliases, '{}')
+  from film.review r
+  join film.video_cache v on v.video_id = r.video_id
+  join prospects.board b on b.class_year = r.class_year and b.athlete_id = r.athlete_id
+  left join film.target t on t.class_year = r.class_year and t.athlete_id = r.athlete_id
+ where r.athlete_id is not null
+ order by r.review_id
+"""
+HINTS_SQL = """
+update film.review set clip_kind = %(kind)s, match_reason = %(why)s, matched_at = coalesce(%(at)s, matched_at),
+       hint_season = %(season)s, hint_scope = %(scope)s, hint_coverage = %(coverage)s, hint_week = %(week)s,
+       hint_game_id = %(game_id)s, hint_team = %(team)s, hint_opponent = %(opponent)s, hint_phase = %(phase)s,
+       hint_game_date = %(game_date)s
+ where review_id = %(id)s
+"""
+RELINK_SQL = """
+update film.review set season = %(season)s, scope = %(scope)s, coverage = %(coverage)s, game_id = %(game_id)s,
+       week = %(week)s, team = %(team)s, opponent = %(opponent)s, phase = %(phase)s, game_date = %(game_date)s,
+       reason = %(reason)s
+ where review_id = %(id)s and reviewer = 'auto' and decision = 'approved'
+"""
+
+
+def _human(decision: str, reviewer: str | None) -> bool:
+    return reviewer is not None and not (reviewer == "auto" and decision == "approved")
+
+
+def reconcile_college(conn, targets: list[F.Target], college_games: dict | None, *, auto: bool) -> dict:
+    """DY-11's backfill, every scan: each college review row the scan owns (pending and nobody's, or approved by
+    'auto') is classified again from its title and, when it has no game, has never been resolved, or was resolved
+    before the schedule's newest change, resolved again against the athlete's schedule. A pending row takes the
+    result as hints (and approves itself when it qualifies); an 'auto' row takes it as its link. A row a person decided
+    keeps its link: it only gets a classification when it has none. Without prospects.game_log only unclassified rows
+    are touched (a game clip stays unresolved, retried next scan). Returns {'changed', 'approved'}."""
+    out = {"changed": 0, "approved": 0}
+    if conn is None or not _have(conn, "prospects.board", "film.review"):
+        return out
+    newest = schedule_updated(conn)
+    conn.execute("select set_config('film.writer', 'scan', true)")       # the trigger keeps an 'auto' row the scan's
+    rows = conn.execute(RECONCILE_SQL).fetchall()
+    decided = []
+    for (rid, vid, pcy, paid, _cy, _aid, decision, reviewer, matched_on, kind, _why, at, game_id, hint_game_id,
+         season, scope, coverage, week, team, opponent, phase, game_date, angle, tags,
+         title, desc, published, name, aliases) in rows:
+        names = F.name_forms(name, list(aliases or ()))
+        if _human(decision, reviewer):
+            if kind is None:
+                clip = F.classify(title, desc, published, tuple(names))
+                k = ("player_game" if game_id is not None and clip.kind not in F.GAME_KINDS else
+                     "unresolved" if game_id is None and clip.kind in F.GAME_KINDS else clip.kind)
+                conn.execute("update film.review set clip_kind = %s, match_reason = coalesce(match_reason, %s) "
+                             "where review_id = %s", (k, "linked by a person", rid))
+                out["changed"] += 1
+            continue
+        if reviewer == "auto" and decision != "approved":
+            continue
+        eff = game_id if decision == "approved" else hint_game_id
+        if college_games is None:
+            if kind is not None:
+                continue
+        elif not (kind is None or eff is None or at is None or (newest is not None and at < newest)):
+            continue
+        h_season, h_scope, h_cov = F.hints(title, desc)
+        week_h, rnd = F.week_hint(title)
+        v = F.Video(video_id=vid, title=title, description=desc, published_at=published)
+        hits = max(1, len(F.match(v, list(targets)))) if targets else 1
+        p = F.Proposal(vid, pcy, paid, matched_on or "", h_season, h_scope, h_cov, hint_week=week_h, hint_round=rnd,
+                       hits=hits, hint_angle=angle, hint_tags=tuple(tags or ()))
+        p = college_proposal(p, title, desc, published, names, college_games)
+        resolved = p.match_reason != F.NO_SCHEDULE
+        conn.execute(HINTS_SQL, {"id": rid, "kind": p.clip_kind, "why": p.match_reason,
+                                 "at": F.now() if resolved else None, "season": p.hint_season, "scope": p.hint_scope,
+                                 "coverage": p.hint_coverage, "week": p.hint_week, "game_id": p.hint_game_id,
+                                 "team": p.hint_team, "opponent": p.hint_opponent, "phase": p.hint_phase,
+                                 "game_date": p.hint_game_date})
+        changed = (p.clip_kind, p.hint_game_id) != (kind, eff)
+        d = F.auto_decision(p, title)
+        if decision == "approved" and d is not None:
+            new = (d.season, d.scope, d.coverage, d.game_id, d.week, d.team, d.opponent, d.phase, d.game_date)
+            if new != (season, scope, coverage, game_id, week, team, opponent, phase, game_date):
+                conn.execute(RELINK_SQL, {"id": rid, "season": d.season, "scope": d.scope, "coverage": d.coverage,
+                                          "game_id": d.game_id, "week": d.week, "team": d.team,
+                                          "opponent": d.opponent, "phase": d.phase, "game_date": d.game_date,
+                                          "reason": d.reason})
+                changed = True
+        elif decision == "pending" and d is not None and auto:
+            decided.append((p, d))
+        out["changed"] += int(changed)
+    if decided:
+        out["approved"] = auto_approve(conn, decided)
+    return out
+
+
+SEASON_COUNTS_SQL = """
+select coalesce(r.season, r.hint_season) as season,
+       count(*) filter (where r.clip_kind = 'season_reel' and r.proposed_at >= %(t)s),
+       count(*) filter (where r.clip_kind = 'player_game' and r.matched_at >= %(t)s
+                          and coalesce(r.game_id, r.hint_game_id) is not null),
+       count(*) filter (where r.clip_kind = 'condensed_game' and r.matched_at >= %(t)s
+                          and coalesce(r.game_id, r.hint_game_id) is not null),
+       count(*) filter (where r.clip_kind = 'unresolved' and (r.matched_at >= %(t)s or r.proposed_at >= %(t)s)),
+       count(*) filter (where pb.status = 'restricted' and (r.matched_at >= %(t)s or r.proposed_at >= %(t)s))
+  from film.review r
+  left join film.playback pb on pb.video_id = r.video_id
+ where r.athlete_id is not null and r.decision <> 'rejected'
+   and (r.matched_at >= %(t)s or r.proposed_at >= %(t)s)
+ group by 1
+"""
+
+
+def college_season_counts(conn, since: datetime) -> dict:
+    """This run's college film per season: new reels, matched player games, matched condensed games, unmatched
+    uploads, restricted embeds (rows proposed or resolved since ``since``)."""
+    if conn is None or not _have(conn, "film.playback"):
+        return {}
+    return {("unknown" if r[0] is None else r[0]): dict(zip(("new_reels", "matched_games", "condensed_games",
+                                                              "unmatched", "restricted"), r[1:], strict=True))
+            for r in conn.execute(SEASON_COUNTS_SQL, {"t": since}).fetchall()}
+
+
 def suppressed(conn) -> tuple[set[str], set[str]]:
     if conn is None or not _have(conn, "film.suppress"):
         return set(), set()
@@ -549,11 +728,13 @@ def propose(conn, proposals: list[F.Proposal]) -> int:
             cur.execute(
                 "insert into film.review (video_id, proposed_class_year, proposed_athlete_id, proposed_gsis_id, matched_on, "
                 "hint_season, hint_scope, hint_coverage, hint_week, hint_game_id, hint_team, hint_opponent, hint_phase, "
-                "hint_game_date, class_year, athlete_id, gsis_id, angle, tags) "
-                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict do nothing",
+                "hint_game_date, class_year, athlete_id, gsis_id, angle, tags, clip_kind, match_reason, matched_at) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+                "case when %s then now() end) on conflict do nothing",
                 (p.video_id, p.class_year, p.athlete_id, p.gsis_id, p.matched_on, p.hint_season, p.hint_scope,
                  p.hint_coverage, p.hint_week, p.hint_game_id, p.hint_team, p.hint_opponent, p.hint_phase,
-                 p.hint_game_date, p.class_year, p.athlete_id, p.gsis_id, p.hint_angle, list(p.hint_tags)))
+                 p.hint_game_date, p.class_year, p.athlete_id, p.gsis_id, p.hint_angle, list(p.hint_tags),
+                 p.clip_kind, p.match_reason, p.clip_kind is not None and p.match_reason != F.NO_SCHEDULE))
             n += cur.rowcount
             if cur.rowcount == 0 and (p.hint_angle or p.hint_tags):
                 cur.execute(LABELS_SQL, {"video_id": p.video_id, "gsis_id": p.gsis_id, "class_year": p.class_year,
@@ -595,23 +776,32 @@ def due_for_refresh(conn) -> list[str]:
         """, (F.REFRESH_AFTER_DAYS,)).fetchall()]
 
 
-def pins(conn) -> list[tuple[int, str, str, str]]:
-    """(class_year, athlete_id, video id or '', the board's value) of every hand-picked tape on the board."""
+def pins(conn) -> list[tuple[int, str, str, str, str]]:
+    """(class_year, athlete_id, video id or '', the board's value, the board's name) of every hand-picked tape."""
     if not _have(conn, "prospects.board"):
         return []
     out = []
-    for cy, aid, url in conn.execute("select class_year, athlete_id, highlight_url from prospects.board "
-                                     "where highlight_url is not null order by 1, 2").fetchall():
-        out.append((cy, aid, F.youtube_id(url) or "", url))
+    for cy, aid, url, name in conn.execute("select class_year, athlete_id, highlight_url, name from prospects.board "
+                                           "where highlight_url is not null order by 1, 2").fetchall():
+        out.append((cy, aid, F.youtube_id(url) or "", url, name))
     return out
 
 
-def put_pins(conn, checks: list[tuple[int, str, str, bool, str | None, str]]) -> None:
+def pin_kind(v: F.Video | None, name: str | None) -> str | None:
+    """DY-11: the hydrated pin's classification from its title (None when it was not found)."""
+    if v is None or not v.available or not v.title:
+        return None
+    return F.classify(v.title, v.description, v.published_at, tuple(F.name_forms(name or ""))).kind
+
+
+def put_pins(conn, checks: list[tuple]) -> None:
+    """(class_year, athlete_id, video id, ok, words, the board's value[, clip_kind]) per pin."""
     with conn.cursor() as cur:
         cur.execute("delete from film.pin_check")
         for c in checks:
-            cur.execute("insert into film.pin_check (class_year, athlete_id, video_id, ok, words, highlight_url) "
-                        "values (%s, %s, %s, %s, %s, %s)", c)
+            c = (*c, None) if len(c) == 6 else c
+            cur.execute("insert into film.pin_check (class_year, athlete_id, video_id, ok, words, highlight_url, "
+                        "clip_kind) values (%s, %s, %s, %s, %s, %s, %s)", c)
 
 
 def expire(conn) -> tuple[int, int]:
@@ -791,9 +981,10 @@ def verify_seeds(conn, seeds: list[Seed], log) -> list[Seed]:
     return out
 
 
-def seed_proposal(s: Seed, v: F.Video, games: list[F.GameRow]) -> F.Proposal | None:
+def seed_proposal(s: Seed, v: F.Video, games: list[F.GameRow], college_games: dict | None = None) -> F.Proposal | None:
     """The direct link of a keyed seed: the manifest's key, the title's hints (the manifest's season when the title
-    has no year), the game a weekly NFL title resolves to."""
+    has no year), the game a weekly NFL title resolves to; a college seed classified and resolved like any college
+    upload (``college_proposal``)."""
     if not v.available or not (s.athlete_id or s.gsis_id):
         return None
     season, scope, coverage = F.hints(v.title, v.description)
@@ -802,6 +993,11 @@ def seed_proposal(s: Seed, v: F.Video, games: list[F.GameRow]) -> F.Proposal | N
     p = F.Proposal(v.video_id, s.class_year if s.athlete_id else None, s.athlete_id, f"seed: {s.player}",
                    season or s.season, scope, coverage, gsis_id=s.gsis_id, hint_week=week, hint_round=rnd,
                    hint_angle=angle, hint_tags=tags, hint_phase="pre" if s.gsis_id and F.preseason(v.title) else None)
+    if p.athlete_id is not None:
+        q = college_proposal(p, v.title, v.description, v.published_at, F.name_forms(s.player), college_games)
+        if q.season_from != "title" and q.hint_game_id is None and s.season is not None:
+            q = replace(q, hint_season=s.season, season_from="title", draft_only=False)   # the manifest's: the owner's word
+        return q
     if p.gsis_id:
         p = F.nfl_season(p, v.published_at, max((g.season for g in games), default=None))
         g = F.resolve_game(games, p.gsis_id, p.hint_season, p.hint_week, p.hint_round, p.hint_phase) \
@@ -1052,36 +1248,6 @@ class SearchTask:
     film: int = 0                 # 0 no eligible film, 1 only restricted (link-only) film
 
 
-PROSPECT_MISSING_SQL = """
-with cls as (select max(class_year) as y from prospects.board),
-snap as (
-  select max(c.snapshot_date) as d from prospects.consensus_rankings c, cls
-   where c.draft_year = cls.y and c.methodology_version = %(method)s),
-top as (
-  select c.player_key, min(c.consensus_rank) as r from prospects.consensus_rankings c, cls, snap
-   where c.draft_year = cls.y and c.methodology_version = %(method)s and c.snapshot_date = snap.d
-     and c.ranking_format in ('1qb', 'superflex') and c.consensus_rank <= %(top)s
-   group by c.player_key),
-linked as (
-  select i.athlete_id, min(top.r) as r from prospects.ranking_identity i join top using (player_key), cls
-   where i.draft_year = cls.y and i.status in ('auto', 'confirmed') and i.athlete_id is not null
-     and i.athlete_id !~ '^rk:'
-   group by i.athlete_id)
-select b.class_year, b.athlete_id, b.name, b.school
-  from prospects.board b join linked l on l.athlete_id = b.athlete_id, cls
- where b.class_year = cls.y and not b.hidden
-   and not exists (select 1 from film.published_prospect p where p.class_year = b.class_year and p.athlete_id = b.athlete_id)
-   and not exists (select 1 from film.published_pin p where p.class_year = b.class_year and p.athlete_id = b.athlete_id)
- order by l.r, b.athlete_id
-"""
-PROSPECT_MISSING_FALLBACK = """
-select b.class_year, b.athlete_id, b.name, b.school
-  from prospects.board b
- where b.class_year = (select max(class_year) from prospects.board) and not b.hidden and b.our_rank is not null
-   and not exists (select 1 from film.published_prospect p where p.class_year = b.class_year and p.athlete_id = b.athlete_id)
-   and not exists (select 1 from film.published_pin p where p.class_year = b.class_year and p.athlete_id = b.athlete_id)
- order by b.our_rank, b.athlete_id limit %(top)s
-"""
 # round 3: the NFL games still worth a search, from the latest completed week and the RETRY_WEEKS before it (the
 # retry queue once the week advances), judged by the film that plays: a game with published film whose playback is
 # confirmed or untested is done; one whose only film is restricted (link only) still gets a bounded search for a
@@ -1150,23 +1316,15 @@ def _columns(conn, schema: str, table: str) -> set[str]:
 
 
 def search_tasks(conn, n: int) -> list[SearchTask]:
-    """At most ``n`` searches, in priority order: the consensus top-50 prospects with no film ("<name> <school>
-    highlights", since the season before), then the most recent week's NFL players with no film of that game ("<name>
+    """At most ``n`` searches, in priority order: the college searches (``college_tasks``: the consensus top 50's
+    missing season reels, one a prospect a run, then their targets' games of the last 8 days without film), then the
+    most recent week's NFL players with no film of that game ("<name>
     week N <season>", the most fantasy points / snaps first). Half of the searches go to each list when both have
     work; a query run recently (7 days a prospect, 2 days a game) is not repeated."""
     if n <= 0 or conn is None:
         return []
     today = F.now().date()
-    college: list[SearchTask] = []
-    if _have(conn, "prospects.board"):
-        if _have(conn, "prospects.consensus_rankings", "prospects.ranking_identity"):
-            rows = conn.execute(PROSPECT_MISSING_SQL, {"method": METHODOLOGY, "top": TOP_CONSENSUS}).fetchall()
-        else:
-            rows = conn.execute(PROSPECT_MISSING_FALLBACK, {"top": TOP_RANKED}).fetchall()
-        since = backfill_start("college", today)
-        for cy, aid, name, school in rows:
-            q = " ".join(x for x in (name, school, "highlights") if x)
-            college.append(SearchTask("prospect", q, "college", since, 7, class_year=cy, athlete_id=aid))
+    college = college_tasks(conn, today)
     nfl: list[SearchTask] = []
     disc: list[SearchTask] = []
     if _have(conn, *ANALYTICS):
@@ -1181,6 +1339,9 @@ def search_tasks(conn, n: int) -> list[SearchTask]:
         return last is None or last < cutoff - timedelta(days=t.repeat_days)
 
     college = [t for t in college if due(t)]
+    seen: set = set()                     # one reel search per prospect a run (his newest season still missing first)
+    college = [t for t in college if t.kind != "prospect_reel" or not ((t.class_year, t.athlete_id) in seen
+                                                                       or seen.add((t.class_year, t.athlete_id)))]
     nfl = [t for t in nfl if due(t)]
     disc = [t for t in disc if due(t)]
     first = college[: (n + 1) // 2] if (nfl or disc) else college[:n]
@@ -1189,6 +1350,94 @@ def search_tasks(conn, n: int) -> list[SearchTask]:
     found = disc[: nfl_n - len(gap)]
     more = college[len(first): len(first) + n - len(first) - len(gap) - len(found)]
     return first + gap + found + more
+
+
+# DY-11: the top 50 of the consensus board (unique auto / confirmed links to visible rows of the newest class), in
+# consensus order; without the rankings tables, the first 50 of our_rank
+TOP_PROSPECTS_SQL = """
+with cls as (select max(class_year) as y from prospects.board),
+snap as (
+  select max(c.snapshot_date) as d from prospects.consensus_rankings c, cls
+   where c.draft_year = cls.y and c.methodology_version = %(method)s),
+top as (
+  select c.player_key, min(c.consensus_rank) as r from prospects.consensus_rankings c, cls, snap
+   where c.draft_year = cls.y and c.methodology_version = %(method)s and c.snapshot_date = snap.d
+     and c.ranking_format in ('1qb', 'superflex') and c.consensus_rank <= %(top)s
+   group by c.player_key),
+linked as (
+  select i.athlete_id, min(top.r) as r from prospects.ranking_identity i join top using (player_key), cls
+   where i.draft_year = cls.y and i.status in ('auto', 'confirmed') and i.athlete_id is not null
+     and i.athlete_id !~ '^rk:'
+   group by i.athlete_id)
+select b.class_year, b.athlete_id, b.name, b.school, b.season
+  from prospects.board b join linked l on l.athlete_id = b.athlete_id, cls
+ where b.class_year = cls.y and not b.hidden
+ order by l.r, b.athlete_id
+"""
+TOP_PROSPECTS_FALLBACK = """
+select b.class_year, b.athlete_id, b.name, b.school, b.season
+  from prospects.board b
+ where b.class_year = (select max(class_year) from prospects.board) and not b.hidden and b.our_rank is not null
+ order by b.our_rank, b.athlete_id limit %(top)s
+"""
+RECENT_GAMES_SQL = """
+select g.class_year, g.athlete_id, g.season, g.game_id, g.game_date, g.opponent
+  from prospects.game_log g
+  join prospects.board b on b.class_year = g.class_year and b.athlete_id = g.athlete_id and not b.hidden
+ where g.completed and g.status = 'played' and g.opponent is not null
+   and g.game_date between current_date - %(days)s and current_date
+   and not exists (select 1 from film.published_prospect p
+                    where p.class_year = g.class_year and p.athlete_id = g.athlete_id and p.game_id = g.game_id
+                      and p.clip_kind = 'player_game')
+ order by g.game_date desc, g.game_id
+"""
+REEL_READY = (11, 15)     # a season's highlight reels are searched for from mid-November of that season
+RECENT_GAME_DAYS = 8
+
+
+def college_tasks(conn, today: date) -> list[SearchTask]:
+    """DY-11: the college searches in priority order. First the top 50 of the consensus board without a published
+    season reel of a season they played ("<name> <school> <season> season highlights", newest season first; a season
+    is searched from mid-November on), then the games their targets played in the last 8 days with no published
+    player film of that game ("<name> vs <opponent> <season>", the board's order, newest game first)."""
+    if not _have(conn, "prospects.board"):
+        return []
+    if _have(conn, "prospects.consensus_rankings", "prospects.ranking_identity"):
+        top = conn.execute(TOP_PROSPECTS_SQL, {"method": METHODOLOGY, "top": TOP_CONSENSUS}).fetchall()
+    else:
+        top = conn.execute(TOP_PROSPECTS_FALLBACK, {"top": TOP_RANKED}).fetchall()
+    cols = _columns(conn, "film", "published_prospect")
+    reels = set()
+    if "clip_kind" in cols:
+        reels = {(cy, aid, s) for cy, aid, s in conn.execute(
+            "select class_year, athlete_id, season from film.published_prospect where clip_kind = 'season_reel'")}
+    log = load_college_games(conn)
+    cur = F.season_start(today).year
+    ready = [s for s in (cur, cur - 1) if today >= date(s, *REEL_READY)]
+    out: list[SearchTask] = []
+    for cy, aid, name, school, board_season in top:
+        mine = (log or {}).get((cy, str(aid)), [])
+        played = {g.season for g in mine} or {board_season, board_season - 1}
+        for s in ready:
+            if s not in played or (cy, aid, s) in reels:
+                continue
+            sch = next((g.school for g in mine if g.season == s and g.school), school)
+            q = " ".join(str(x) for x in (name, sch, s, "season highlights") if x)
+            out.append(SearchTask("prospect_reel", q, "college", datetime(s, 8, 1, tzinfo=UTC), 7, class_year=cy,
+                                  athlete_id=aid))
+    if log is not None and "clip_kind" in cols:
+        rank = {(cy, str(aid)): i for i, (cy, aid, *_rest) in enumerate(top)}
+        names = {(t.class_year, t.athlete_id): t.name for t in load_targets(conn)}
+        games = []
+        for cy, aid, season, gid, gdate, opp in conn.execute(RECENT_GAMES_SQL, {"days": RECENT_GAME_DAYS}).fetchall():
+            name = names.get((cy, str(aid)))
+            if name:
+                games.append((rank.get((cy, str(aid)), len(rank)), -gdate.toordinal(), SearchTask(
+                    "prospect_game", f"{name} vs {opp} {season}", "college",
+                    datetime(gdate.year, gdate.month, gdate.day, tzinfo=UTC), 2, class_year=cy, athlete_id=str(aid),
+                    game_id=str(gid))))
+        out += [t for *_k, t in sorted(games, key=lambda x: (x[0], x[1], x[2].query))]
+    return out
 
 
 def _rank_expr(conn) -> str:
@@ -1392,6 +1641,7 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
     targets = load_targets(conn) if targets is None else targets
     nfl = load_nfl_targets(conn, write=not dry_run) if nfl_targets is None else nfl_targets
     games = load_games(conn, [t.gsis_id for t in nfl])
+    cgames = load_college_games(conn)          # DY-11: None until prospects.game_log exists (resolution waits)
     hidden_v, hidden_c = suppressed(conn)
     log(f"film: {len(sources)} source(s), {len(targets)} college and {len(nfl)} NFL target(s)"
         f"{' (dry run: nothing is written)' if dry_run else ''}{'' if auto or dry_run else ' (auto-approval off)'}")
@@ -1403,7 +1653,7 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
     seed_units = -(-len(seeds) // 50)
     search_units = max(0, search_units) if conn is not None and not dry_run else 0
     if conn is not None and not dry_run:
-        refresh_ids = list(dict.fromkeys(due_for_refresh(conn) + [v for _, _, v, _ in pins(conn) if v]))
+        refresh_ids = list(dict.fromkeys(due_for_refresh(conn) + [p[2] for p in pins(conn) if p[2]]))
         yt.reserve = min(-(-len(refresh_ids) // 50) + seed_units + search_units, max(0, yt.max_units - 1))
     dry_props: list[F.Proposal] = []
 
@@ -1458,7 +1708,7 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
                              (str(exc)[:300], s.source_id))
                 conn.commit()
             continue
-        props = proposals_for(vids, targets_for(s.level, targets, nfl), games, hidden_v, hidden_c)
+        props = proposals_for(vids, targets_for(s.level, targets, nfl), games, hidden_v, hidden_c, cgames)
         skipped = sum(1 for v in vids if F.skip_reason(v.title))
         stats["sources_ok"] += 1
         stats["uploads"] += len(vids)
@@ -1501,7 +1751,7 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
     # pending proposal from before auto-approval was on is approved here once it qualifies
     cached = cached_videos(conn)
     rematch = [p for v, level in cached
-               for p in proposals_for([v], targets_for(level, targets, nfl), games, hidden_v, hidden_c)]
+               for p in proposals_for([v], targets_for(level, targets, nfl), games, hidden_v, hidden_c, cgames)]
     stats["proposed"] += settle([v for v, _ in cached], rematch)
     conn.commit()
     youtube_quota_spent = bool(stats["stopped"]) and "budget" not in stats["stopped"]
@@ -1519,14 +1769,15 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
                 v = by_id.get(sd.video_id)
                 if v is None:
                     continue
-                p = seed_proposal(sd, v, games)
+                p = seed_proposal(sd, v, games, cgames)
                 if p is not None:
                     keyed.append(p)
                     d = seed_decision(p, v.title)
                     if d is not None:
                         decided.append((p, d))
                 else:
-                    matched += proposals_for([v], targets_for(sd.level, targets, nfl), games, hidden_v, hidden_c)
+                    matched += proposals_for([v], targets_for(sd.level, targets, nfl), games, hidden_v, hidden_c,
+                                             cgames)
             stats["proposed"] += settle(vids, keyed, decided) + settle(vids, matched)
             stats["seeds"] = len(vids)
             conn.commit()
@@ -1551,7 +1802,7 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
             log(f"film: search stopped ({exc})")
             break
         put_cache(conn, vids, None, F.now())
-        props = proposals_for(vids, targets_for(t.level, targets, nfl), games, hidden_v, hidden_c)
+        props = proposals_for(vids, targets_for(t.level, targets, nfl), games, hidden_v, hidden_c, cgames)
         n = settle(vids, props)
         log_search(conn, t, len(ids), n)
         if t.level == "nfl":
@@ -1568,6 +1819,18 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
     if promotion:
         stats["promoted"] = promote_candidates(conn, promotion, log)
         conn.commit()
+    # DY-11: every college row classified again and its game resolved again when it has none or the schedule changed
+    # since (a person's link is never changed); then the per-season counts of this run
+    rc = reconcile_college(conn, targets, cgames, auto=auto)
+    stats["college_reconciled"], stats["auto_approved"] = rc["changed"], stats["auto_approved"] + rc["approved"]
+    conn.commit()
+    stats["college_seasons"] = college_season_counts(conn, started)
+    for season, c in sorted(stats["college_seasons"].items(), reverse=True):
+        log(f"film: college {season}: {c['new_reels']} new reel(s), {c['matched_games']} matched game(s), "
+            f"{c['condensed_games']} condensed game(s), {c['unmatched']} unmatched upload(s), "
+            f"{c['restricted']} restricted embed(s)")
+    if cgames is None:
+        log("film: prospects.game_log is not there yet: college game clips stay unresolved until it is")
     # refresh what reviews point at, and every board pin (so film.published_pin credits the current uploader), apart
     # from any decision; a spent YouTube quota skips it (the cached rows keep their dates and expire on time)
     yt.reserve = 0
@@ -1579,8 +1842,9 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
             fresh = yt.videos(refresh_ids)
             put_cache(conn, fresh, None, F.now())
             by_id = {v.video_id: v for v in fresh}
-            put_pins(conn, [(cy, aid, vid, *pin_words(by_id.get(vid) if vid else None), url)
-                            for cy, aid, vid, url in pin_rows])
+            put_pins(conn, [(cy, aid, vid, *pin_words(by_id.get(vid) if vid else None), url,
+                             pin_kind(by_id.get(vid) if vid else None, name))
+                            for cy, aid, vid, url, name in pin_rows])
             stats["refreshed"] = len(fresh)
             stats["pins"] = len(pin_rows)
             conn.commit()
