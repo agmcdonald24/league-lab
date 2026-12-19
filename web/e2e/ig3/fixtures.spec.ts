@@ -84,7 +84,8 @@ test("dad's league: My Week says when MFL's rosters were read; Waivers says MFL 
 test("League of Scrubs: Waivers says when claims run (Wednesday 3:00 AM ET, rolling waivers)", async ({ page }, info) => {
   await page.goto(`/waivers?league=${SCRUBS}&team=6`);
   const line = page.getByTestId("waiver-deadline");
-  await expect(line).toHaveText(/^Claims run Wednesday 3:00 AM ET \(rolling waivers\)(; players lock at their own kickoff — the next game starts .+ ET)?\.$/);
+  // ISAF C2: processing, lock and dropped players on their own rows (the processing row: the schedule and the kind)
+  await expect(line).toHaveText("Wednesday 3:00 AM ET (rolling waivers)");
   await expect(line.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d\d-\d\dT07:00:00\+00:00$/);
   await noSidewaysScroll(page);
   await page.getByTestId("waivers").screenshot({ path: join(process.env.SHOTS_DIR ?? "e2e/.out", `ig3-waivers-scrubs-${info.project.name}.png`) });

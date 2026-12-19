@@ -16,8 +16,8 @@
   import ErrorCard from "../components/ErrorCard.svelte";
   import MyPicks from "../components/team/MyPicks.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
-  import StatTile from "../components/StatTile.svelte";
   import Tabs from "../components/Tabs.svelte";
+  import { ordinal } from "../components/league/outlook";
 
   let { league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -63,6 +63,9 @@
   const picks = $derived(d?.picks ?? []);
   const PICKS_SHOWN = 12;
   const fmtValue = (v: number | null) => (v === null ? "—" : v.toLocaleString());
+  // ISAF C4: the roster's top asset, else the market's (the list's first row in this format)
+  const topAsset = $derived(you ? you.top : (d?.rows?.[0] ?? null));
+  const cap = (w: string | null | undefined) => (w ? w[0].toUpperCase() + w.slice(1) : "");
   const fmtEcr = (v: number | null) => (v === null ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(1));
   const ownerWords = (x: DynastyRow) => (x.yours ? "you" : x.rostered_by_team ? x.rostered_by_team : d?.ownership ? "free agent" : "");
   const open = (x: DynastyRow) => {
@@ -73,21 +76,30 @@
 <main class="space-y-4" data-testid="dynasty">
   <ScreenHead eyebrow="Research / Dynasty" title={d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
     {#if ready && d}
-      <!-- the redesign: the format, the source and its date in one context line -->
-      <p class="ll-context" data-testid="dynasty-meta">{d.flavour_words} · {d.source.name} · {d.source.date_words ?? "date unknown"}</p>
+      <!-- ISAF C4: two compact market lines (this roster's total and its top asset; without a team, the league's top
+           asset) and one metadata line (format · source · date · coverage). Market value rank, never a weekly lineup rank. -->
+      <dl class="space-y-0.5 text-base text-ink" data-testid="dynasty-summary">
+        {#if you}
+          <div class="flex flex-wrap gap-x-1.5" data-testid="dynasty-roster-value">
+            <dt class="text-ink-2">Roster value</dt>
+            <dd><span class="tabnum font-bold">{you.total.toLocaleString()}</span> <span class="text-ink-2" aria-hidden="true">·</span> <span class="tabnum">{ordinal(you.rank)} of {you.of}</span><span class="sr-only"> rosters by dynasty market value</span></dd>
+          </div>
+        {/if}
+        {#if topAsset}
+          <div class="flex flex-wrap gap-x-1.5" data-testid="dynasty-top-asset">
+            <dt class="text-ink-2">{you ? "Top asset" : "Top asset in the market"}</dt>
+            <dd class="min-w-0"><span class="font-bold">{topAsset.name}</span> <span class="text-ink-2" aria-hidden="true">·</span> <span class="tabnum">{fmtValue(topAsset.value)}</span></dd>
+          </div>
+        {/if}
+      </dl>
+      <p class="text-sm text-ink-3" data-testid="dynasty-meta">
+        Dynasty market values · {cap(d.flavour_words)} · {d.source.name} · {d.source.date_words ?? "date unknown"} · {d.total?.toLocaleString() ?? "—"} players{picks.length ? `, ${picks.length} picks` : ""} valued
+      </p>
+    {:else if d && !d.available}
+      <p class="text-base text-ink-2" data-testid="dynasty-answer">{d.words}</p>
+    {:else}
+      <p class="text-base text-ink-2">What the dynasty market says every player and pick is worth, in this league's format.</p>
     {/if}
-    {#snippet answer()}
-      {#if ready && d}
-        <span data-testid="dynasty-answer"
-          >Values in {d.flavour_words} ({d.flavour_reason}), from {d.source.name} on {d.source.date_words ?? "an unknown date"}: {d.total} players and {picks.length} picks.
-          {#if you}Your roster's total ranks {you.rank} of {you.of}.{/if} These are the experts' consensus numbers, not ours: use them to see what the market says a trade is worth.</span
-        >
-      {:else if d && !d.available}
-        <span data-testid="dynasty-answer">{d.words}</span>
-      {:else}
-        What the dynasty market says every player and pick is worth, in this league's flavour.
-      {/if}
-    {/snippet}
   </ScreenHead>
 
   {#if r.failure}
@@ -100,18 +112,6 @@
   {:else if !ready}
     <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="dynasty-tiles">
-      <StatTile label="Players valued" value={d.total?.toLocaleString()} caption="QB, RB, WR and TE with a consensus rank" testid="tile-valued" />
-      {#if you}
-        <StatTile label="Your roster" value={you.total.toLocaleString()} caption="total value · {you.rank} of {you.of} rosters" testid="tile-you" />
-        <StatTile label="Your top asset" value={you.top?.name ?? "—"} size="sm" caption={you.top ? `${you.top.position} · ${fmtValue(you.top.value)}` : "no valued player"} testid="tile-top" />
-      {:else}
-        <StatTile label="Rosters" value={d.rosters?.length ?? 0} caption={d.ownership ? "with a total below" : "a reference league has no rosters"} testid="tile-rosters" />
-        <StatTile label="Top asset" value={d.rows?.[0]?.name ?? "—"} size="sm" caption={d.rows?.[0] ? `${d.rows[0].position} · ${fmtValue(d.rows[0].value)}` : ""} testid="tile-top" />
-      {/if}
-      <StatTile label="Values as of" value={d.source.date_words ?? "—"} size="sm" caption="{d.source.name}, from FantasyPros" testid="tile-date" />
-    </div>
-
     <!-- the redesign: player values, roster totals and pick prices as three views on ?view= (market values, never weekly points) -->
     <Tabs items={VIEWS} current={view} onpick={(v) => setParams({ view: v === "players" ? null : v, all: null })} size="sm" label="View" testid="dynasty-views" />
     <div class="space-y-4 wide:grid wide:grid-cols-[1.6fr_1fr] wide:items-start wide:gap-4 wide:space-y-0">

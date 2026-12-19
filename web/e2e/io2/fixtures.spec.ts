@@ -139,7 +139,7 @@ test("an ESPN league never gets a Share button", async ({ context, page }) => {
     route.fulfill({ status: 200, contentType: "application/json", body: readFileSync(join(IO2, "..", `league_${SCRUBS}_2.json`), "utf8") }),
   );
   await page.goto(`/league?league=espn:5150&team=2`);
-  await expect(page.getByTestId("league-answer")).toBeVisible();
+  await expect(page.getByTestId("standings")).toBeVisible(); // ISAF C5: the standings are the first thing shown
   await expect(page.getByTestId("league-share")).toHaveCount(0);
   await page.goto(`/league?league=${SCRUBS}&team=2`);
   await expect(page.getByTestId("league-share")).toBeVisible();

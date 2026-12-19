@@ -132,12 +132,13 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await expect(page).toHaveURL(new RegExp(`/\\?league=${TEST_LEAGUE}&team=3$`));
   await expect(page.getByTestId("team-name")).toHaveText("Fixture Falcons");
   await expect(page.getByTestId("record-line")).toHaveText(
-    "2-1, #3 in the league",
+    "2–1 · #3 in the league", // WK-A: record · standing (was "2-1, #3 in the league")
   );
-  // IX-4 (on purpose): one matchup summary, labelled (was "Week 4 vs Hail Marys, projects 108 — you project 134")
-  await expect(page.getByTestId("matchup-line")).toHaveText(
-    "Week 4 vs Hail Marys: you project 134, they project 108.",
-  );
+  // WK-A (on purpose): the scoreboard — both totals and the opponent, no sentence repeating them (IX-4's line was
+  // "Week 4 vs Hail Marys: you project 134, they project 108.")
+  await expect(page.getByTestId("matchup-mine")).toHaveText("134");
+  await expect(page.getByTestId("matchup-theirs")).toHaveText("108");
+  await expect(page.getByTestId("matchup-opponent")).toHaveText("Hail Marys");
   await expect(page.getByTestId("matchup-basis")).toHaveText(
     "Each side's best lineup by our projections.",
   );
@@ -291,11 +292,12 @@ test("a house league through the picker: opponent, a card's name, all five secti
   );
   await expect(page.getByTestId("team-name")).toHaveText("Shake & Bake");
   await expect(page.getByTestId("record-line")).toHaveText(
-    "0-2, #10 in the league",
+    "0–2 · #10 in the league", // WK-A
   );
-  await expect(page.getByTestId("matchup-line")).toHaveText(
-    "Week 4 vs 2 da Moon wit Love: you project 111.2, they project 110.7.",
-  ); // IX-4
+  // WK-A: the scoreboard (IX-4's line was "Week 4 vs 2 da Moon wit Love: you project 111.2, they project 110.7.")
+  await expect(page.getByTestId("matchup-mine")).toHaveText("111.2");
+  await expect(page.getByTestId("matchup-theirs")).toHaveText("110.7");
+  await expect(page.getByTestId("matchup-opponent")).toHaveText("2 da Moon wit Love");
   await shot(page, "week_dyn12", project, false);
   const name = page.getByTestId("decision-card").first().locator("a").first();
   const who = (await name.textContent())!.trim();
@@ -342,9 +344,9 @@ test("a shared link wins (no username needed); Scrubs: K and DEF in rest of seas
   const project = info.project.name;
   await page.goto(`/?league=${SCRUBS}&team=2`);
   await expect(page.getByTestId("team-name")).toHaveText("MacZaddy");
-  await expect(page.getByTestId("matchup-line")).toHaveText(
-    "Week 4 vs Daejon Loves PR team: you project 117, they project 115.",
-  ); // IX-4
+  // WK-A: the scoreboard (IX-4's line was "Week 4 vs Daejon Loves PR team: you project 117, they project 115.")
+  await expect(page.getByTestId("matchup-mine")).toHaveText("117");
+  await expect(page.getByTestId("matchup-theirs")).toHaveText("115");
   await openSeason(page, isMobile); // ISAF nav: Team · Season outlook
   await tap(page, page.getByTestId("ros-view-projections"), isMobile); // II-4: the projections view (My roster outlook leads)
   await expect(page.getByTestId("ros-pos-K")).toBeVisible();
@@ -466,14 +468,13 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   isMobile,
 }, info) => {
   await page.goto(dyn("/trends"));
-  // G1's rows (fixtures saved from the API); IA-1's words: below / above expectation, the work and the reason in a sentence
-  await expect(page.getByTestId("answer")).toContainText(
-    "Below expectation: Jameis Winston (getting the throws and runs of a 15.3-point player, scoring 3.6).",
-  );
-  await expect(page.getByTestId("answer")).toContainText(
-    "Above expectation: Jaxon Smith-Njigba (getting the targets of a 20.0-point player, scoring 39.4: 4 touchdowns in 2 games on 6 red-zone targets).",
-  );
+  // G1's rows (fixtures saved from the API). ISAF B: the answer is a table — expected, actual, the signed difference;
+  // the data window and "descriptive" under the title (the sentence that repeated both rows is gone)
+  await expect(page.getByTestId("answer")).toContainText("2026 regular season, weeks 1–3");
+  await expect(page.getByTestId("answer")).toContainText("Descriptive: what has happened, not a forecast.");
+  await expect(page.getByTestId("card-due")).toContainText("Jameis Winston");
   await expect(page.getByTestId("card-due")).toContainText("−11.7");
+  await expect(page.getByTestId("card-hot")).toContainText("Jaxon Smith-Njigba");
   await expect(page.getByTestId("card-hot")).toContainText("+19.4");
   await expect(page.getByTestId("tab-players")).toHaveAttribute(
     "aria-current",
@@ -485,7 +486,7 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   );
   const rows = page.getByTestId("trends-list").getByTestId("player-row");
   await expect(rows).toHaveCount(30);
-  await expect(rows.first().getByTestId("gap")).toHaveText("+19.4");
+  await expect(rows.first().getByTestId("gap")).toContainText("+19.4"); // ISAF B: with ▲ beside it
   await noSidewaysScroll(page);
   if (isMobile) await expect(page.getByTestId("trends-detail")).toBeHidden();
   else {
@@ -532,8 +533,8 @@ test("Matchups: your starters' best and toughest, the heatmap with your cells ri
 }) => {
   await page.goto(dyn("/matchups"));
   await expect(page.getByTestId("matchups-answer")).toContainText(
-    // IB-3: the tone first, the rank in words (IX-5: one direction everywhere, 1 = gives up the most)
-    "Best matchup in your lineup: Jacory Croskey-Merritt (RB) vs IND, who gives up the 2nd-most to RBs: favorable. Toughest: Denzel Boston (WR) vs PIT, who gives up the 31st-most to WRs: difficult.",
+    // IB-3: the tone first, the rank in words; ISAF B: un-inverted where untied and complete (PIT is 31st of 32 vs WR)
+    "Best matchup in your lineup: Jacory Croskey-Merritt (RB) vs IND, who allows the 2nd most fantasy points to RB: favorable. Toughest: Denzel Boston (WR) vs PIT, who allows the 2nd fewest fantasy points to WR: difficult.",
   );
   await expect(
     page.getByTestId("starters").getByTestId("player-row"),
@@ -1291,18 +1292,13 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   isMobile,
 }, info) => {
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "Values in one quarterback (this league starts one quarterback)",
+  // ISAF C4: two compact market lines and one metadata line (no tiles, no repeated paragraph)
+  await expect(page.getByTestId("dynasty-meta")).toHaveText(
+    "Dynasty market values · One quarterback · DynastyProcess · 11 Dec 2026 · 155 players, 85 picks valued",
   );
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "from DynastyProcess on 11 Dec 2026: 155 players and 85 picks",
+  await expect(page.getByTestId("dynasty-roster-value")).toContainText(
+    "6th of 10",
   );
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "Your roster's total ranks",
-  );
-  await expect(
-    page.getByTestId("tile-valued").getByTestId("stat-value"),
-  ).toHaveText("155");
   await expect(page.getByTestId("dyn-row")).toHaveCount(60); // the first 60, then "Show all"
   await expect(page.getByTestId("dyn-row").first()).toContainText(
     "Jaxon Smith-Njigba",
@@ -1344,8 +1340,9 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   await expect(page.getByTestId("dyn-row")).toHaveCount(155);
   // the house dynasty league opens in superflex, with its twelve rosters
   await page.goto(`/dynasty?league=${DYNASTY}&team=12`);
-  await expect(page.getByTestId("dynasty-answer")).toContainText(
-    "Values in superflex (this league starts two quarterback slots)",
+  await expect(page.getByTestId("dynasty-meta")).toContainText("Superflex");
+  await expect(page.getByTestId("dynasty-roster-value")).toContainText(
+    "10th of 12",
   );
   await expect(page.getByTestId("dynasty-flavour-sf")).toHaveAttribute(
     "aria-pressed",

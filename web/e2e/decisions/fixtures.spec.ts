@@ -86,7 +86,7 @@ for (const scheme of SCHEMES) {
       // strongest moves; the four tiles became one lineup line; the free agents are the "All available" view
       const w = fx(`waivers_${SCRUBS}_2_ALL.json`);
       await page.goto(`/waivers?league=${SCRUBS}&team=2`);
-      await expect(page.getByTestId("waiver-answer")).toHaveText("The three strongest claims below: 2 help this week, 1 covers a bye (week 7). Each card's total is its gain over weeks 4–7."); // integ: II-4's intro (lib/feed.ts topIntro) replaces the API's headline on the web
+      await expect(page.getByTestId("waiver-answer")).toHaveText("The three strongest claims below: 2 help this week, 1 covers a bye (week 7). Each card's total is its gain over the next 4 NFL weeks (4–7)."); // integ: II-4's intro; ISAF C3: the window as NFL weeks (lib/waiverWords.ts claimsIntro) replaces the API's headline on the web
       expect(await isDark(page)).toBe(scheme === "dark");
       await expect(page.getByTestId("waiver-lineup")).toContainText(f1(w.lineup_value));
       const cards = page.getByTestId("top-move");
@@ -188,13 +188,14 @@ for (const scheme of SCHEMES) {
       const { context, page } = await open(browser, info, scheme);
       const l = fx(`league_${DYNASTY}_12.json`);
       await page.goto(`/league?league=${DYNASTY}&team=12`);
-      await expect(page.getByTestId("league-answer")).toContainText(plain(l.words.headline));
       const me = l.all_play.find((r: { roster_id: number }) => r.roster_id === 12);
       await expect(page.getByTestId("standing-row")).toHaveCount(l.standings.length);
       await expect(page.getByTestId("standing-row").first()).toContainText(l.standings[0].team_name);
       await expect(page.locator('[data-testid="standing-row"][data-yours="1"]')).toContainText(`${me.wins}-${me.losses}`);
       // the redesign: luck, the bench and the weekly ranks under Season insights; the moves under Activity; the draft under Draft
       await page.getByTestId("league-views-insights").click();
+      // ISAF C5: the luck-and-bench sentence leads Season insights (no longer the screen's answer)
+      await expect(page.getByTestId("league-answer")).toContainText(plain(l.words.headline));
       await expect(page.getByTestId("luck-bar")).toHaveCount(l.all_play.length);
       const luckiest = [...l.all_play].sort((a, b) => b.luck_wins - a.luck_wins)[0];
       await expect(page.getByTestId("luck-bar").first()).toContainText(luckiest.team_name);
@@ -213,11 +214,11 @@ for (const scheme of SCHEMES) {
       // the Test League (on demand from Sleeper's weeks): no profiles, no draft: the lines say so
       const t = fx(`league_${TEST_LEAGUE}_3.json`);
       await page.goto(`/league?league=${TEST_LEAGUE}&team=3`);
-      await expect(page.getByTestId("league-answer")).toContainText(plain(t.words.headline));
       await expect(page.getByTestId("standing-row")).toHaveCount(t.standings.length);
       await page.getByTestId("league-views-draft").click();
       await expect(page.getByTestId("no-draft")).toBeVisible();
       await page.getByTestId("league-views-insights").click();
+      await expect(page.getByTestId("league-answer")).toContainText(plain(t.words.headline));
       await expect(page.getByTestId("no-profiles")).toBeVisible();
       await noSidewaysScroll(page);
       await shot(page, "league_test", info, scheme);

@@ -174,15 +174,15 @@
   });
   // ---- the redesign (PDF p. 7; docs/DESIGN.md § "League"): standings first; projections, results, luck and the rest
   // in labelled views, one at a time (?view=; rewritten in place, as Waivers' views are)
-  const LEAGUE_VIEWS = [
+  const LEAGUE_VIEWS = $derived([
     { key: "standings", label: "Standings" },
     { key: "power", label: "Power rankings" },
     { key: "matchups", label: "Matchups" },
     { key: "rosters", label: "Rosters" }, // ---- PR 1: "Every roster", moved here from Team
     { key: "insights", label: "Season insights" },
     { key: "activity", label: "Activity" },
-    { key: "draft", label: "Draft" },
-  ];
+    { key: "draft", label: data ? `${data.season} draft` : "Draft" }, // ISAF C5: this season's draft; history is /draft
+  ]);
   const view = $derived.by(() => {
     const v = route.current.params.get("view");
     return LEAGUE_VIEWS.some((x) => x.key === v) ? (v as string) : "standings";
@@ -312,9 +312,6 @@
     </div>
   {:else}
     <ScreenHead eyebrow={`League · ${data.season} · ${data.weeks_scored} week${data.weeks_scored === 1 ? "" : "s"} played`} title={leagueName}>
-      {#snippet answer()}
-        <p data-testid="league-answer"><Md text={luckLine(data!, team)} {ctx} /></p>
-      {/snippet}
       <p class="text-sm text-ink-3" data-testid="league-meta">{data.standings.length} teams{scoringLabel ? ` · ${scoringLabel}` : ""}</p>
       {#snippet aside()}
         {#if shareable}
@@ -342,16 +339,18 @@
 
     {#if view === "standings"}
       <div class="grid grid-cols-1 gap-gap wide:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] wide:items-start" data-testid="view-standings">
-      <Card title="Standings" pad={false} testid="standings">
-        <div class="grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.75rem_3.75rem] items-center gap-x-2 px-3 pt-1 pb-1.5 text-label font-semibold tracking-[0.08em] text-ink-3 uppercase">
-          <span class="text-right">#</span><span>Team</span><span class="text-right">W-L</span><span class="text-right">Points</span><span class="text-right" title="Your record if you had played every team every week">All-play</span>
+      <!-- ISAF C5: the tab is the one visible "Standings" label; the list keeps an accessible name -->
+      <Card pad={false} testid="standings">
+        <h2 class="sr-only">Standings</h2>
+        <div class="grid grid-cols-[1.25rem_minmax(0,1fr)_2.75rem_3.25rem] min-[360px]:grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.75rem_3.75rem] items-center gap-x-2 px-3 pt-1 pb-1.5 text-label font-semibold tracking-[0.08em] text-ink-3 uppercase">
+          <span class="text-right">#</span><span>Team</span><span class="text-right">W-L</span><span class="text-right">Points</span><span class="hidden text-right min-[360px]:block" title="Your record if you had played every team every week">All-play</span>
         </div>
         <ol class="divide-y divide-line">
           {#each data.standings as s (s.roster_id)}
             {@const yours = s.roster_id === team}
             {@const ap = allPlay.get(s.roster_id)}
             <li
-              class="relative grid min-h-12 grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.75rem_3.75rem] items-center gap-x-2 px-3 py-1.5 {yours ? 'bg-accent-soft' : ''}"
+              class="relative grid min-h-12 grid-cols-[1.25rem_minmax(0,1fr)_2.75rem_3.25rem] min-[360px]:grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.75rem_3.75rem] items-center gap-x-2 px-3 py-1.5 {yours ? 'bg-accent-soft' : ''}"
               data-testid="standing-row"
               data-yours={yours ? "1" : undefined}
             >
@@ -359,11 +358,15 @@
               <span class="tabnum text-right text-sm font-semibold text-ink-3">{s.standing}</span>
               <span class="min-w-0">
                 <span class="line-clamp-2 block text-base leading-tight font-semibold break-words">{s.team_name}</span>
-                <span class="block truncate text-xs text-ink-3">{s.manager_name ?? ""}</span>
+                <span class="block truncate text-xs text-ink-3"
+                  >{#if yours}<span class="mr-1 rounded-sm bg-accent px-1 font-bold text-on-accent uppercase" data-testid="standing-you">You</span>{/if}{s.manager_name ?? ""}</span
+                >
+                <!-- under 360 px the all-play record moves under the name, so the name keeps its width -->
+                <span class="tabnum block text-xs text-ink-3 min-[360px]:hidden">All-play {ap ? allPlayRecord(ap) : "—"}</span>
               </span>
               <span class="tabnum text-right text-base font-semibold">{s.wins}-{s.losses}{s.ties ? `-${s.ties}` : ""}</span>
               <span class="tabnum text-right text-base">{f1(s.points_for)}</span>
-              <span class="tabnum text-right text-sm text-ink-2">{ap ? allPlayRecord(ap) : "—"}</span>
+              <span class="tabnum hidden text-right text-sm text-ink-2 min-[360px]:block">{ap ? allPlayRecord(ap) : "—"}</span>
             </li>
           {/each}
         </ol>
@@ -379,18 +382,16 @@
                   <dd class="tabnum text-2xl font-extrabold text-ink" data-testid="season-standing">{ordinal(mineRow.standing)}</dd>
                 </div>
                 {#if pointsRank}
-                  <div class="flex items-start justify-between gap-3 py-2.5">
+                  <div class="flex items-start justify-between gap-3 py-2.5 last:pb-0">
                     <div><dt class="text-base font-semibold text-ink">Points scored</dt><dd class="tabnum text-sm text-ink-3">{fmt.whole(mineRow.points_for)} points over {data.weeks_scored} week{data.weeks_scored === 1 ? "" : "s"}</dd></div>
                     <dd class="tabnum text-2xl font-extrabold text-ink" data-testid="season-points-rank">{ordinal(pointsRank)}</dd>
                   </div>
                 {/if}
-                {#if mineLuck?.luck_wins != null}
-                  <div class="flex items-start justify-between gap-3 py-2.5 last:pb-0">
-                    <div><dt class="text-base font-semibold text-ink">Schedule luck</dt><dd class="tabnum text-sm text-ink-3">{mineLuck.wins} win{mineLuck.wins === 1 ? "" : "s"} vs. {mineLuck.expected_wins != null ? f1(mineLuck.expected_wins) : "—"} expected from all-play</dd></div>
-                    <dd class="tabnum text-2xl font-extrabold {mineLuck.luck_wins < -0.05 ? 'text-warn' : mineLuck.luck_wins > 0.05 ? 'text-good' : 'text-ink'}" data-testid="season-luck">{s1(mineLuck.luck_wins)} wins</dd>
-                  </div>
-                {/if}
               </dl>
+              <!-- ISAF C5: schedule luck and the bench live under Season insights now -->
+              <button type="button" class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-accent" onclick={() => setParams({ view: "insights" })} data-testid="to-insights"
+                >Schedule luck and bench <span aria-hidden="true">›</span></button
+              >
             </Card>
           {/if}
           {#if myGame && mySide && theirSide && odds?.week != null && mySide.expected != null && theirSide.expected != null}
@@ -461,6 +462,20 @@
     {:else if view === "insights"}
       <div class="grid grid-cols-1 gap-gap wide:grid-cols-2 wide:items-start" data-testid="view-insights">
         <div class="min-w-0 space-y-gap">
+        <!-- ISAF C5: the schedule-luck and bench summary (was the screen's answer and a "Your season" row) -->
+        <Card title={mineRow ? "Your season so far" : "The season so far"} testid="insights-summary">
+          <p class="text-base leading-snug text-ink-2" data-testid="league-answer"><Md text={luckLine(data, team)} {ctx} /></p>
+          {#if mineLuck?.luck_wins != null}
+            <dl class="mt-2 border-t border-line pt-2">
+                {#if mineLuck?.luck_wins != null}
+                  <div class="flex items-start justify-between gap-3 py-2.5 pb-0">
+                    <div><dt class="text-base font-semibold text-ink">Schedule luck</dt><dd class="tabnum text-sm text-ink-3">{mineLuck.wins} win{mineLuck.wins === 1 ? "" : "s"} vs. {mineLuck.expected_wins != null ? f1(mineLuck.expected_wins) : "—"} expected from all-play</dd></div>
+                    <dd class="tabnum text-2xl font-extrabold {mineLuck.luck_wins < -0.05 ? 'text-warn' : mineLuck.luck_wins > 0.05 ? 'text-good' : 'text-ink'}" data-testid="season-luck">{s1(mineLuck.luck_wins)} wins</dd>
+                  </div>
+                {/if}
+            </dl>
+          {/if}
+        </Card>
         <Card title="Who has been lucky" testid="luck">
           <div class="space-y-2">
             {#each luck as r (r.roster_id)}
@@ -597,7 +612,10 @@
       </div>
     {:else if view === "draft"}
       <div data-testid="view-draft">
-      <Card title={data.draft ? `The draft · ${draftRounds.length} rounds` : "The draft"} pad={false} testid="draft">
+      <Card title={data.draft ? `${data.season} draft results · ${draftRounds.length} rounds` : `${data.season} draft results`} pad={false} testid="draft">
+        <p class="px-4 pb-2 text-sm text-ink-3" data-testid="draft-scope">
+          This season's draft only. <a class="inline-flex min-h-11 items-center font-semibold text-accent" href={withContext("/draft", ctx)} data-testid="draft-history-link">Draft history across seasons <span aria-hidden="true">›</span></a>
+        </p>
         {#if !data.draft}
           <p class="px-4 pb-4 text-base text-ink-2" data-testid="no-draft">
             {data.source === "sleeper"
@@ -646,7 +664,7 @@
             "- **All-play** is that record against everyone, every week.\n" +
             "- **Points left on the bench (hindsight)** is how much the best lineup *knowing the final scores* would have added: hindsight, not an avoidable mistake — before kickoff nobody knows the scores. High numbers over many weeks mark managers who don't sweat start / sit: useful when you trade with them.\n" + // ---- II-4
             "- **Latest moves**: completed claims, adds, drops and trades, newest first: who is chasing the same positions and what bids clear.\n" +
-            "- **The draft**: every pick and where the player ranks at his position by points so far.",
+            "- **Draft** (this season's): every pick and where the player ranks at his position by points so far. **Draft History** compares every season's drafts and each manager's habits.",
         )}
       </div>
     </Expander>
