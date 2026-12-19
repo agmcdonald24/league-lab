@@ -11,7 +11,7 @@
 
 {#if group.sources.length > 1}
   <div class="mt-3" data-testid="film-sources">
-    <h3 class="ll-label mb-1.5" id="film-sources-h">{group.videos} uploads of this {group.kind === "game" ? "game" : "player"} · pick one</h3>
+    <h3 class="ll-label mb-1.5" id="film-sources-h">{group.videos} uploads of this {group.kind === "game" || group.kind === "condensed" ? "game" : "player"} · pick one</h3>
     <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-labelledby="film-sources-h">
       {#each group.sources as s, i (s.video_id)}
         {@const on = s.video_id === current}

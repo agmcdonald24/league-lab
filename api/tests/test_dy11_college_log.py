@@ -622,3 +622,10 @@ def test_record_e2e_answers(client, fake):
         r = client.get(path)
         assert r.status_code == 200 and r.json()["available"] is True, path
         (ROOT / "web" / "fixtures" / name).write_text(json.dumps(r.json(), separators=(",", ":")) + "\n")
+
+
+def test_an_explicit_season_with_no_games_says_so_in_words(client, fake):
+    d = client.get(LOG + "?season=2019").json()
+    assert d["season"] == 2019 and d["season_explicit"] and d["rows"] == [] and d["featured"] is None
+    assert d["older_reel"] is None                    # the 2025 reel is not older than 2019: never offered as such
+    assert d["words"].startswith("No 2019 games on record for Jeremiah Smith. Seasons with games: ")

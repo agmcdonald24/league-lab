@@ -461,6 +461,9 @@ def log_build(class_year: int, athlete_id: str, season: int | None = None, v: st
               "condensed_uploads": len({x["video_id"] for r in out_rows for x in r["film"]["condensed"]}),
               "unresolved": sum(1 for x in other if x.get("clip_kind") != "partial_season")}
     words = _words(player["name"], shown, counts, stats_available, film_available)
+    if explicit and stats_available and not out_rows and not other:
+        have = ", ".join(str(s["season"]) for s in seasons) or "none"
+        words = f"No {shown} games on record for {player['name'] or 'him'}. Seasons with games: {have}."
     return 200, {**base, "available": True, "player": player, "seasons": seasons, "season": shown,
                  "season_explicit": explicit,
                  "featured": ({"season": feat["season"], "item": feat["item"], "alternates": feat["alternates"],
