@@ -23920,6 +23920,9 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Not verified live**: My Picks (`/api/team/picks` needs a signed-in user; Sleeper is blocked from the sandbox, so
   the Shake & Bake 2027 3rd case is pinned by tests only); bracket labels (need the new
   `mart_league_playoff_bracket` in the hosted copy — a nightly on the new code was queued); real thumb use on a phone.
+* **Bracket labels, verified after nightly run 50492569615 (new code)**: `/api/my-week` context for League of Scrubs
+  team 2 = "Consolation" (source bracket, losers bracket, eliminated → the "Your season" card leads, matchup below);
+  Forever Unclean team 12 = "Playoff quarterfinal" (winners bracket). Trade deadlines: week 11 and week 14, both closed.
 
 ## DY-8b round 3 — verified on production (2026-12-19)
 
