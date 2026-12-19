@@ -20,7 +20,7 @@
   //   week); the general room keeps its latest-week default. "All weeks" carries the season's count (the answer's
   //   `all_weeks`, else a remembered every-week answer of the same filters), a zero-result week included; a week the
   //   user picked stays. The heading counts games apart from reels, both apart from the uploads.
-  import { filmGroupsPath, Unauthorized, type FilmGroup, type FilmGroups, type FilmLevel, type FilmRoomItem, type FilmScope, type FilmType } from "../lib/api";
+  import { filmGroupsPath, filmProspectsPath, Unauthorized, type CollegeLog, type FilmGroup, type FilmGroups, type FilmLevel, type FilmProspects, type FilmProspectSeason, type FilmRoomItem, type FilmScope, type FilmType } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { errorWords } from "../lib/remote.svelte";
   import { coverageLabel, getFilm, groupGameWords, isAbort, materialLabel, parsePlayerKey, peekFilm, playerKey, validId } from "../lib/film";
@@ -40,6 +40,7 @@
   import FilmPlayer from "../components/film/FilmPlayer.svelte";
   import FilmRoomFilters, { type FilterValues } from "../components/film/FilmRoomFilters.svelte";
   import FilmSources from "../components/film/FilmSources.svelte";
+  import CollegeLogView from "../components/film/CollegeLogView.svelte"; // ---- DY-11
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -65,6 +66,15 @@
   const classYear = $derived(level === "college" ? int(P("class_year")) : null);
   const coverage = $derived(text(P("coverage"), 40));
   const phase = $derived(level === "nfl" && ["regular", "post", "pre"].includes(P("phase") ?? "") ? P("phase") : null);
+  // ---- DY-11: which college view (the list, a prospect's log, or the grouped game search; docs/COLLEGE_FILM.md § 4)
+  const gameSearch = $derived(level === "college" && !!(opponent || type || channel || coverage || P("who")));
+  const collegeWho = $derived.by((): { cy: number; aid: string } | null => {
+    if (level !== "college" || gameSearch || !player) return null;
+    const m = player.match(/^(\d{4}):([0-9A-Za-z]{1,20})$/);
+    return m ? { cy: Number(m[1]), aid: m[2] } : null;
+  });
+  const collegeLanding = $derived(level === "college" && !gameSearch && !player);
+  const grouped = $derived(!collegeWho && !collegeLanding);
 
   // ---- the league scopes: only with a real league and a team; the watchlist only when signed in
   const leagueCtx = $derived(!!league && !isRef(league) && team !== null);
@@ -232,15 +242,19 @@
     return true;
   }
   const picked = $derived.by((): FilmGroup | null => {
+    if (!grouped) return null; // ---- DY-11: the college list and a prospect's log have no grouped pick
     if (asked) return groups.find(matches) ?? (mineFor === who || !who ? mine.find(matches) : undefined) ?? null;
     return phone ? null : (groups[0] ?? null);
   });
-  const lost = $derived(asked && !picked && (!who || (mineFor === who && mineDone)) && !!list);
+  const lost = $derived(grouped && asked && !picked && (!who || (mineFor === who && mineDone)) && !!list);
   const source = $derived(picked && v ? (picked.sources.find((s) => s.video_id === v) ?? null) : null);
   const gone = $derived(!!(picked && v && !source)); // the deep-linked upload has left the group
   const video = $derived<FilmRoomItem | null>(source ?? picked?.lead ?? null);
   const pickedWho = $derived(picked ? playerKey(picked.player) : null);
-  const others = $derived(mineFor && mineFor === pickedWho ? mine.filter((g) => g.key !== picked?.key) : []);
+  // ---- DY-11: a college team broadcast (kind "condensed") is never one of HIS games: listed apart, said as such
+  const othersAll = $derived(mineFor && mineFor === pickedWho ? mine.filter((g) => g.key !== picked?.key) : []);
+  const others = $derived(othersAll.filter((g) => g.kind !== "condensed"));
+  const otherCondensed = $derived(othersAll.filter((g) => g.kind === "condensed"));
   let start = $state(0);
   $effect(() => {
     void video?.video_id;
@@ -324,7 +338,7 @@
   }
   function mode(k: string) {
     if (k === level) return;
-    const u: Record<string, string | null> = { level: k === "college" ? "college" : null };
+    const u: Record<string, string | null> = { level: k === "college" ? "college" : null, log: null };
     for (const f of FILTERS) u[f] = null;
     filter(u);
   }
@@ -346,8 +360,96 @@
     playerName,
   });
 
+  // ---- DY-11 (docs/COLLEGE_FILM.md § 4): the College Film Room. With nothing asked, the player-season list
+  // (GET /api/film/prospects: search, class, position, school, season); a prospect opens his reel and game log (the
+  // same view as his page: season, vs, v in the URL); an explicit game search (an opponent, a type, an uploader, a
+  // coverage, or a grouped pick) keeps the grouped view. NFL is unchanged.
+  const LAND_PER = 20;
+  let land = $state<FilmProspects | null>(null);
+  let landItems = $state<FilmProspectSeason[]>([]);
+  let landPage = $state(1);
+  let landLoading = $state(false);
+  let landMore = $state(false);
+  let landError = $state<string | null>(null);
+  const landQuery = $derived({ class_year: classYear, position, school, season, q, per_page: LAND_PER });
+  $effect(() => {
+    if (!collegeLanding) return;
+    const path = filmProspectsPath(landQuery);
+    landError = null;
+    landPage = 1;
+    const hit = peekFilm<FilmProspects>(path);
+    if (hit) {
+      land = hit;
+      landItems = hit.items ?? [];
+      restoreScroll();
+      return;
+    }
+    landLoading = true;
+    const ctl = new AbortController();
+    getFilm<FilmProspects>(path, ctl.signal)
+      .then((d) => {
+        landLoading = false;
+        land = d;
+        landItems = d.items ?? [];
+        restoreScroll();
+      })
+      .catch((e) => {
+        if (isAbort(e)) return;
+        landLoading = false;
+        if (e instanceof Unauthorized) onauth();
+        else landError = errorWords(e);
+      });
+    return () => ctl.abort();
+  });
+  function landLoadMore() {
+    if (!land || landMore) return;
+    const next = landPage + 1;
+    landMore = true;
+    getFilm<FilmProspects>(filmProspectsPath({ ...landQuery, page: next }))
+      .then((d) => {
+        landMore = false;
+        landPage = next;
+        const seen = new Set(landItems.map((x) => `${playerKey(x.player)}|${x.season}`));
+        landItems = [...landItems, ...(d.items ?? []).filter((x) => !seen.has(`${playerKey(x.player)}|${x.season}`))];
+      })
+      .catch((e) => {
+        landMore = false;
+        if (e instanceof Unauthorized) onauth();
+        else landError = errorWords(e);
+      });
+  }
+  const landFacets = $derived.by(() => {
+    const base = list?.facets ?? { seasons: [], weeks: [], positions: [], channels: [] };
+    if (!collegeLanding && !collegeWho) return list?.facets ?? null;
+    const f = land?.facets;
+    if (!f) return base;
+    return { ...base, class_years: f.class_years, positions: f.positions?.length ? f.positions : base.positions, schools: f.schools, seasons: f.seasons?.length ? f.seasons : base.seasons };
+  });
+  function openProspect(x: FilmProspectSeason, e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate(prospectHref(x), { state: { collegeOpen: true } }); // a new entry: Back returns to the list
+  }
+  function prospectHref(x: FilmProspectSeason): string {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy for the link, never observed
+    const qs = new URLSearchParams(route.current.params);
+    qs.set("level", "college");
+    qs.set("player", playerKey(x.player) ?? "");
+    qs.set("season", String(x.season));
+    for (const k of ["vs", "v", "who", "log"]) qs.delete(k);
+    return `/film?${qs.toString()}`;
+  }
+  let collegeLog = $state<CollegeLog | null>(null);
+  function backToCollegeList() {
+    if (history.state?.collegeOpen === true) history.back();
+    else setParams({ player: null, season: null, vs: null, v: null, log: null });
+  }
+  const collegeProspectPath = $derived(collegeWho ? (collegeLog?.player?.path ?? `/prospects/${collegeWho.cy}/${collegeWho.aid}`) : null);
+
   const scoring = $derived(isRef(league) ? refScoringLabel(league) : (options.find((o) => o.league_id === league)?.name ?? null));
   const head = $derived.by(() => {
+    if (collegeLanding) return land ? `${land.total} prospect season${land.total === 1 ? "" : "s"} with film · college${season ? ` · the ${season} season` : ""}` : "";
+    if (collegeWho) return collegeLog ? `${collegeLog.player.name} · ${collegeLog.season ?? ""} season reel and game log` : "";
     if (!list) return "";
     const where =
       level === "nfl"
@@ -394,8 +496,14 @@
     <!-- search and filters: across the top -->
     <div class="min-w-0 space-y-3 min-[801px]:col-span-2" class:hidden={phone && !!picked}>
       <Tabs label="League level" testid="film-mode" current={level} onpick={mode} items={[{ key: "nfl", label: "NFL" }, { key: "college", label: "College" }]} />
-      <FilmRoomFilters {level} {values} facets={list?.facets ?? null} league={league || null} {groups} allWeeks={allWeeks?.groups ?? null} onfilter={filter} {onplayer} {onauth} />
-      {#if scopes.length}
+      {#if collegeWho}
+        <button type="button" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent" onclick={backToCollegeList} data-testid="film-college-back"
+          ><span aria-hidden="true">←</span> All college film</button
+        >
+      {:else}
+        <FilmRoomFilters {level} {values} facets={landFacets} league={league || null} {groups} allWeeks={allWeeks?.groups ?? null} onfilter={filter} {onplayer} {onauth} />
+      {/if}
+      {#if scopes.length && grouped}
         <Chips items={scopes} current={scope} label="Whose film" testid="film-scope" onpick={(k) => filter({ scope: k === "all" ? null : k })} />
       {/if}
       {#if widened && list}
@@ -406,6 +514,79 @@
       {/if}
     </div>
 
+    {#if collegeLanding}
+      <!-- ---- DY-11: the College Film Room's list, one row per prospect and playing season with film -->
+      <section class="min-w-0 min-[801px]:col-span-2" aria-labelledby="film-college-h" data-testid="film-college-list">
+        {#if landError && !land}
+          <p class="ll-error" data-testid="film-error">{landError}</p>
+        {:else if !land || (landLoading && !landItems.length)}
+          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div></div>
+        {:else if land.available === false}
+          <p class="ll-empty" data-testid="film-unavailable">{land.words ?? "The film library is not available right now."}</p>
+        {:else if !landItems.length}
+          <div class="rounded-lg border border-line bg-surface p-5 text-center" data-testid="film-empty">
+            <p class="text-base text-ink-2">No prospect has film for these filters.</p>
+            <button type="button" class="ll-control mt-3" onclick={clearAll} data-testid="film-clear">Clear filters</button>
+          </div>
+        {:else}
+          <h2 id="film-college-h" class="ll-label mb-1.5" data-testid="film-college-count">{landItems.length} of {land.total} prospect seasons with film{landLoading ? " · updating…" : ""}</h2>
+          <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label="Prospects with film">
+            {#each landItems as x (`${playerKey(x.player)}|${x.season}`)}
+              <li>
+                <a
+                  href={prospectHref(x)}
+                  onclick={(e) => openProspect(x, e)}
+                  class="flex min-h-14 items-center gap-3 px-3 py-2.5 hover:bg-raised"
+                  data-testid="film-college-row"
+                  data-key={`${playerKey(x.player)}|${x.season}`}
+                >
+                  <PosBadge pos={x.player.position} size="md" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-semibold text-ink">{x.player.name}</span>
+                    <span class="block truncate text-sm text-ink-3"
+                      >{[x.school ?? x.player.school, x.player.class_year ? `${x.player.class_year} class` : null, x.consensus_rank ? `#${x.consensus_rank} ISAF consensus` : null]
+                        .filter(Boolean)
+                        .join(" · ")}</span
+                    >
+                    <span class="block text-sm text-ink-2 sm:hidden"
+                      ><span class="font-semibold text-ink">{x.season} season</span>{x.reel ? " · Season reel" : ""}{x.games_with_film ? ` · ${x.games_with_film} game${x.games_with_film === 1 ? "" : "s"} with film` : ""}</span
+                    >
+                  </span>
+                  <span class="hidden shrink-0 text-right text-sm sm:block">
+                    <span class="block font-semibold text-ink" data-testid="film-college-season">{x.season} season</span>
+                    <span class="block text-xs text-ink-3"
+                      >{[x.reel ? "Season reel" : null, x.games_with_film ? `${x.games_with_film} game${x.games_with_film === 1 ? "" : "s"} with film` : null].filter(Boolean).join(" · ") ||
+                        `${x.uploads} upload${x.uploads === 1 ? "" : "s"}`}</span
+                    >
+                  </span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+          {#if landItems.length < land.total}
+            <button type="button" class="ll-control mt-3 w-full text-sm" disabled={landMore} onclick={landLoadMore} data-testid="film-college-more">{landMore ? "Loading…" : `Load more (${land.total - landItems.length} left)`}</button>
+          {/if}
+          <p class="mt-2 text-xs text-ink-3">Pick a game by opponent above to see every upload of that game across prospects.</p>
+        {/if}
+      </section>
+    {:else if collegeWho}
+      <!-- ---- DY-11: one prospect's reel and game log (the same view as his page) -->
+      <section class="min-w-0 min-[801px]:col-span-2" aria-labelledby="film-college-player-h" data-testid="film-college-player">
+        <header class="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div class="flex min-w-0 items-start gap-2">
+            {#if collegeLog?.player.position}<span class="mt-1"><PosBadge pos={collegeLog.player.position} size="md" /></span>{/if}
+            <div class="min-w-0">
+              <h2 id="film-college-player-h" class="text-2xl leading-tight font-bold text-ink" data-testid="film-player-name">{collegeLog?.player.name ?? "Prospect"}</h2>
+              {#if collegeLog}<p class="text-sm text-ink-2">{[collegeLog.player.school, `${collegeLog.class_year} draft class`].filter(Boolean).join(" · ")}</p>{/if}
+            </div>
+          </div>
+          {#if collegeProspectPath}<a class="ll-link text-sm" href={collegeProspectPath} data-testid="film-prospect">Prospect page ›</a>{/if}
+        </header>
+        {#key `${collegeWho.cy}:${collegeWho.aid}`}
+          <CollegeLogView classYear={collegeWho.cy} athleteId={collegeWho.aid} name={collegeLog?.player.name ?? "this prospect"} {onauth} onlog={(l) => (collegeLog = l)} />
+        {/key}
+      </section>
+    {:else}
     <!-- the results: left from 801 px; first on a phone -->
     <section class="min-w-0 min-[801px]:col-start-1" class:hidden={phone && !!picked} aria-labelledby="film-results-h" bind:this={resultsBox} data-testid="film-results">
       {#if error && !list}
@@ -467,6 +648,9 @@
               {[teamThen, picked.season, groupGameWords(picked), picked.game_date].filter((x) => x !== null && x !== "").join(" · ")}
             </p>
             {#if picked.stat_line}<p class="text-xs text-ink-3" data-testid="film-player-line">{picked.stat_line}</p>{/if}
+            {#if picked.kind === "condensed"}
+              <p class="mt-1 text-xs font-semibold text-ink-3" data-testid="film-condensed-note">Condensed game — a whole-team broadcast of {groupGameWords(picked)}, not {picked.player?.name ?? "his"}'s own film.</p>
+            {/if}
           </div>
         </header>
         {#if gone}
@@ -503,6 +687,12 @@
             <FilmList groups={others} selected={null} onselect={pick} showPlayer={false} testid="film-more-list" label={`Other games of ${picked.player.name}`} />
           </div>
         {/if}
+        {#if otherCondensed.length}
+          <div class="mt-4" data-testid="film-more-condensed">
+            <h3 class="ll-label mb-1.5">Condensed games of {picked.player.team ?? picked.player.school ?? picked.team ?? "his team"}</h3>
+            <FilmList groups={otherCondensed} selected={null} onselect={pick} showPlayer={false} testid="film-more-condensed-list" label="Condensed games" />
+          </div>
+        {/if}
         <p class="mt-3 text-xs text-ink-3">
           Videos made and posted by others; they play from YouTube, which sets its own cookies once you press play. Which player and game a video shows is our call;
           how much it covers is the uploader's word unless marked checked. The uploader does not endorse this site.
@@ -517,6 +707,7 @@
         {/if}
         <div class="ll-skel h-48" aria-label="Loading"></div>
       </section>
+    {/if}
     {/if}
   </div>
 </main>

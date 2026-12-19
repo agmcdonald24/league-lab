@@ -40,7 +40,7 @@ export function clock(s: number): string {
 
 export const markerAt = (m: FilmMarker) => m.at || clock(m.start_s);
 
-export const TYPE_WORDS: Record<FilmItem["section"], string> = { highlights: "Highlights", game: "Game film", season: "Season cut" };
+export const TYPE_WORDS: Record<FilmItem["section"], string> = { highlights: "Highlights", game: "Game film", season: "Season cut", condensed: "Condensed game", other: "Other film" };
 
 /** "Week 12 vs HOU" (NFL), "vs Texas" (college), "Season" when the upload is not one game. */
 export function gameWords(f: FilmItem): string {
@@ -131,6 +131,7 @@ export function coverageLabel(f: FilmItem): string | null {
 /** The kind of material, kept apart: Highlights · Individual cutup · Game film · Season reel · Multi-game reel · Analysis. */
 export function materialLabel(f: FilmRoomItem, kind?: FilmGroup["kind"]): string {
   if ((f.tags ?? []).some((t) => t === "qb_concepts" || t === "analysis")) return "Analysis";
+  if (kind === "condensed" || f.section === "condensed") return "Condensed game";
   if (kind === "multi_game" || f.scope === "multi_game") return "Multi-game reel";
   if (kind === "season" || f.scope === "season" || f.section === "season") return f.section === "highlights" ? "Season highlights" : "Season reel";
   if (f.section === "highlights") return "Highlights";

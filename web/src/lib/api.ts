@@ -4343,6 +4343,8 @@ export interface Prospect {
   sleeper_id: string | null;
   youtube_id: string | null; // his highlight tape on YouTube (the 11-character id; the page embeds it when his row is opened)
   film?: number; // DY-8: approved videos of him in the film library (0: none; the list comes from prospectFilmPath)
+  reel?: { season: number; video_id: string } | null; // DY-11: the featured season reel (college_log.featured), all seasons
+  film_games?: number; // DY-11: distinct games with player-specific film, all seasons
   updated: string | null; // the day a hand column last changed
   rank: number | null; // the board's order: our ranks first, then the seed
   pos_rank: number | null;
@@ -4396,7 +4398,7 @@ export interface FilmMarker {
 export interface FilmItem {
   video_id: string;
   kind: "pin" | "film"; // pin: the board's hand-picked tape, always first
-  section: "highlights" | "game" | "season"; // DY-8b: + season (a season reel or cut that is not highlights)
+  section: "highlights" | "game" | "season" | "condensed" | "other"; // DY-8b: + season; DY-11 (college): + condensed (a team broadcast), other (unresolved)
   title: string | null; // the uploader's title (null for a pin the library has not seen)
   channel: string | null;
   channel_url: string | null;
@@ -4422,6 +4424,10 @@ export interface FilmItem {
   game_date?: string | null;
   team?: string | null; // the player's team at game time (NFL) or school (college)
   embed_url?: string | null;
+  // ---- DY-11 (docs/COLLEGE_FILM.md § 3): the clip's classification (the uploader's words, never a fact), why it was
+  // matched to its game, and the game's local date (null when absent)
+  clip_kind?: CollegeClipKind | null;
+  match_reason?: string | null;
 }
 export interface FilmPlayerRef {
   gsis_id: string | null;
@@ -4859,7 +4865,7 @@ export type FilmRoomItem = FilmItem & {
   tags?: string[] | null; // e.g. ["qb_concepts"]
   group_key?: string | null;
 };
-export type FilmGroupKind = "game" | "season" | "multi_game" | "video";
+export type FilmGroupKind = "game" | "condensed" | "season" | "multi_game" | "video"; // DY-11: condensed = a college team broadcast of one game
 export interface FilmGroup {
   key: string; // n:{gsis}:{season}:{phase}:{game_id} · c:{class}:{athlete}:{season}:{game_id} · s:… · v:…
   kind: FilmGroupKind;
@@ -4994,6 +5000,134 @@ export const filmLinePath = (gsis: string, gameId: string, league: string) =>
   `/api/player/${encodeURIComponent(gsis)}/film/line?game_id=${encodeURIComponent(gameId)}&league=${encodeURIComponent(league)}`;
 // ---- end DY-8b round 3 · the player card's film
 
+// ---- DY-11: the college game log and the College Film Room (docs/COLLEGE_FILM.md § 3; owner of the API: the API worker)
+export type CollegeClipKind = "season_reel" | "partial_season" | "player_game" | "condensed_game" | "unresolved";
+export type CollegeLineKey = "rec" | "rec_yds" | "rec_td" | "rush_att" | "rush_yds" | "rush_td" | "pass_cmp_att" | "pass_yds" | "pass_td" | "pass_int";
+export type CollegeExtraKey = "targets" | "rec_long" | "rush_att" | "rush_yds" | "rush_td" | "rec" | "rec_yds" | "rec_td";
+/** One game's box numbers: null = not in the box score (never shown as 0); 0 = a real zero. */
+export interface CollegeStats {
+  rec: number | null;
+  rec_yds: number | null;
+  rec_td: number | null;
+  rec_long: number | null;
+  targets: number | null;
+  rush_att: number | null;
+  rush_yds: number | null;
+  rush_td: number | null;
+  rush_long: number | null;
+  pass_cmp: number | null;
+  pass_att: number | null;
+  pass_yds: number | null;
+  pass_td: number | null;
+  pass_int: number | null;
+  pass_cmp_att?: string | null; // "9/13" (the API's own words for the QB line)
+}
+export type CollegeGameStatus = "played" | "no_stats" | "upcoming" | "dnp";
+export interface CollegeLogRow {
+  game_id: string;
+  date: string | null; // YYYY-MM-DD, America/New_York
+  kickoff_at: string | null;
+  week: number | null;
+  phase: "regular" | "post" | null;
+  round: string | null; // "Big Ten Championship", "CFP Quarterfinal · Cotton Bowl"
+  home_away: "home" | "away" | "neutral" | null;
+  opponent: string | null;
+  opponent_id: string | null;
+  school: string | null;
+  status: CollegeGameStatus | null; // null: no schedule (stats_available false)
+  status_words?: string | null; // Final | No stat line | Upcoming | Result pending | DNP (the API's words; preferred)
+  result: { outcome: "W" | "L" | "T"; team_points: number; opp_points: number } | null;
+  stats: Partial<CollegeStats> | null;
+  film: {
+    lead: FilmRoomItem | null;
+    sources: FilmRoomItem[]; // player-specific, the API's order
+    condensed: FilmRoomItem[]; // team broadcasts: only under "Condensed game"
+    player_videos: number;
+    condensed_videos: number;
+  };
+}
+export interface CollegeLogSeason {
+  season: number;
+  schools: string[];
+  has_reel: boolean;
+  games_with_film: number;
+  games_with_stats: number;
+  schedule_games: number;
+}
+export interface CollegeLog {
+  available: boolean;
+  class_year: number;
+  athlete_id: string;
+  player: { name: string; position: string | null; school: string | null; class_year: number; athlete_id: string; path: string | null };
+  seasons: CollegeLogSeason[]; // newest first
+  season: number | null; // the season shown
+  season_explicit: boolean;
+  featured: { season: number; item: FilmRoomItem; alternates: FilmRoomItem[]; link_only?: boolean } | null;
+  older_reel: { season: number; item: FilmRoomItem } | null; // a selected season without a reel: an explicitly dated older reel
+  newer_game_log: { season: number; games_with_film: number } | null;
+  totals: {
+    season: number;
+    games_with_stats: number;
+    stats: Partial<CollegeStats>;
+    source: { name: string; url: string | null; licence: string | null; words: string | null } | null;
+  } | null;
+  line: CollegeLineKey[];
+  extra: CollegeExtraKey[];
+  rows: CollegeLogRow[]; // chronological
+  counts: { schedule_games: number; games_with_stats: number; games_with_film: number; player_uploads: number; condensed_uploads: number; unresolved: number };
+  other_film: FilmRoomItem[]; // unresolved and partial-season clips of this season
+  stats_available: boolean;
+  film_available: boolean;
+  words: string | null;
+}
+export const collegeLogPath = (classYear: number, athleteId: string, season?: number | null) =>
+  `/api/prospects/${classYear}/${encodeURIComponent(athleteId)}/log${season ? `?season=${season}` : ""}`;
+
+/** GET /api/film/prospects: the College Film Room's landing, one result per prospect × playing season with film. */
+export interface FilmProspectSeason {
+  player: FilmPlayerRef & { path?: string | null }; // path: the prospect's page
+  consensus_rank?: number | null; // the ISAF superflex consensus (null: not ranked)
+  school: string | null;
+  season: number;
+  reel: FilmRoomItem | null;
+  games_with_film: number;
+  uploads: number;
+  log_path: string | null; // the API path of his log for that season
+}
+export interface FilmProspects {
+  available: boolean;
+  items: FilmProspectSeason[];
+  total: number;
+  page: number;
+  per_page: number;
+  facets: { class_years: FilmFacetOption[]; positions: string[]; schools: FilmFacetOption[]; seasons: number[] };
+  words?: string | null;
+}
+export interface FilmProspectsQuery {
+  class_year?: number | null;
+  position?: string | null;
+  school?: string | null;
+  season?: number | null;
+  q?: string | null;
+  page?: number;
+  per_page?: number;
+}
+export function filmProspectsPath(f: FilmProspectsQuery): string {
+  const qs = new URLSearchParams();
+  const put = (k: string, v: string | number | null | undefined) => {
+    if (v !== null && v !== undefined && v !== "") qs.set(k, String(v));
+  };
+  put("class_year", f.class_year);
+  put("position", f.position);
+  put("school", f.school);
+  put("season", f.season);
+  put("q", f.q?.trim());
+  if (f.page && f.page > 1) put("page", f.page);
+  put("per_page", f.per_page);
+  const s = qs.toString();
+  return `/api/film/prospects${s ? `?${s}` : ""}`;
+}
+// ---- end DY-11
 // ---- MW-2 (ISAF mobile navigation, PR 2 · "Give Week the right context"): where the team stands, above the matchup
 // (GET /api/my-week `context`; api/league_lab_api/week_context.py). `label` comes from the bracket's actual round
 // ("Playoff semifinal", "Consolation", "Playoff bye"), else rank and field size ("5th of 10 · 4 playoff spots"), else

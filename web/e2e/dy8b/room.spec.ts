@@ -131,7 +131,8 @@ test("an automatic week widens on a player search; an explicit week stays and of
 test("college: an exact opponent from the API (Texas is not Texas State), the right total from page two of the raw catalog", async ({ page, isMobile }, info) => {
   await page.goto(`/film?level=college&${CTX}`);
   await expect(page.getByTestId("film-mode-college")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("film-count")).toHaveText("20 of 25 shown");
+  // ---- DY-11: the college room opens on the player-season list; an opponent is a game search (the grouped view)
+  await expect(page.getByTestId("film-college-count")).toHaveText("4 of 4 prospect seasons with film"); // the recorded film_prospects.json
   await page.getByTestId("film-opponent").selectOption("Texas State");
   await expect(page).toHaveURL(/opponent=Texas\+State/);
   await expect(page.getByTestId("film-count")).toHaveText("1 of 1 shown");
@@ -159,17 +160,16 @@ test("the Big Board's ▶ opens Smith's film (2025 reel and 2026 Texas game) and
   expect(y).toBeGreaterThan(0);
   await tape.click();
   await expect(page).toHaveURL(/\/film\?level=college&player=2027(%3A|:)5079720/);
-  await expect(rows(page)).toHaveCount(2);
-  await expect(rows(page).nth(0)).toContainText("2026 · vs Texas");
-  await expect(rows(page).nth(1)).toContainText("2025 season");
-  await rows(page).nth(1).click();
-  await oneFrame(page, "MhacadRYgpQ");
-  // his other game, no retyping
-  await page.getByTestId("film-more-list").getByTestId("film-row").click();
-  await oneFrame(page, "_PMMwjYph0I");
-  await page.goBack();
+  // ---- DY-11: a prospect opens on his reel and game log (docs/COLLEGE_FILM.md § 4)
+  await expect(page.getByTestId("film-player-name")).toHaveText("Jeremiah Smith");
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2025 game log");
+  if (!isMobile) await oneFrame(page, "MhacadRYgpQ");
+  // one of his games, no retyping
+  await page.getByTestId("cl-rows").getByTestId("cl-row").filter({ hasText: "Minnesota" }).getByTestId("cl-watch").click();
+  await oneFrame(page, "qokZfHPgVa4");
   await page.goBack();
   await expect(page).toHaveURL(/\/film\?level=college&player=/);
+  await expect(page).not.toHaveURL(/vs=/);
   await page.goBack();
   await expect(page).toHaveURL(/\/prospects\?class=2027&format=1qb&level=FBS/);
   await expect(tape).toBeVisible();
