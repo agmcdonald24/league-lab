@@ -11,7 +11,7 @@
   // player mounted later (the drawer over a page), this one steps aside.
   import { onMount } from "svelte";
   import type { FilmItem, FilmItemR3Fields } from "../../lib/api";
-  import { embedSrc } from "../../lib/film";
+  import { embedSrc, watchHref } from "../../lib/film";
   import { claimFrame, clipFailed, markFailed, ownsFrame, playbackOf, releaseFrame } from "../../lib/film-selection.svelte";
 
   type Item = FilmItem & FilmItemR3Fields;
@@ -47,6 +47,17 @@
   });
 
   let frameEl = $state<HTMLIFrameElement | null>(null);
+
+  // ---- a clip that cannot play here still looks like a player: its thumbnail in the player's box, one big target that
+  // opens the upload on YouTube (new tab). The thumbnail is YouTube's own still (CSP img-src allows https); an id that
+  // fails the check has no link and stays the plain card.
+  const watch = $derived(watchHref(item.video_id, start));
+  const thumb = $derived(watch ? `https://i.ytimg.com/vi/${item.video_id}/hqdefault.jpg` : null);
+  let thumbBroken = $state(false);
+  $effect(() => {
+    void item.video_id;
+    thumbBroken = false;
+  });
 
   // the player's events: say we listen once the frame has loaded, then read only its own messages
   function onload() {
@@ -104,13 +115,34 @@
 {:else if src}
   <p class="rounded-lg border border-line bg-sunken p-3 text-sm text-ink-2" data-testid={`${testid}-elsewhere`}>This video is open in the other film panel.</p>
 {:else}
-  <div class="rounded-lg border border-line bg-sunken p-3 text-sm text-ink-2" data-testid={linkTestid} data-status={failed ? "failed" : status}>
+  <div class="text-sm text-ink-2" data-testid={linkTestid} data-status={failed ? "failed" : status}>
+    {#if watch && status !== "unavailable"}
+      <a
+        href={watch}
+        target="_blank"
+        rel="noopener"
+        class="group relative mb-2 block aspect-video min-h-[200px] w-full min-w-[200px] overflow-hidden rounded-lg bg-black focus-visible:outline-2 focus-visible:outline-offset-2"
+        aria-label={`Watch on YouTube: ${title}`}
+        data-testid={`${linkTestid}-tile`}
+      >
+        {#if thumb && !thumbBroken}
+          <img src={thumb} alt="" loading="lazy" referrerpolicy="no-referrer" class="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" onerror={() => (thumbBroken = true)} />
+        {/if}
+        <span class="absolute inset-0 flex flex-col items-center justify-center gap-2">
+          <span class="flex h-16 w-16 items-center justify-center rounded-full bg-[#ff0000] shadow-lg transition-transform group-hover:scale-110" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="ml-1 h-8 w-8 fill-white"><path d="M8 5v14l11-7z" /></svg>
+          </span>
+          <span class="rounded bg-black/70 px-2 py-1 text-sm font-semibold text-white">Watch on YouTube ↗</span>
+        </span>
+      </a>
+    {/if}
+    <div class="rounded-lg border border-line bg-sunken p-3">
     {#if failed}
-      <p>YouTube would not play this one here. Use the link below to watch it on YouTube.</p>
+      <p>YouTube would not play this one here. Tap the player to watch it on YouTube.</p>
     {:else if status === "unavailable"}
       <p>This upload is no longer available on YouTube.</p>
     {:else}
-      <p>This one plays on YouTube only: the uploader has not allowed it to play on other sites, or we have not checked yet. Use the link below.</p>
+      <p>This one plays on YouTube only: the uploader has not allowed it to play on other sites. Tap the player to watch it there.</p>
     {/if}
     {#if next && onnext}
       <button
@@ -120,5 +152,6 @@
         data-testid={`${linkTestid}-next`}>Try another source: {next.channel ?? "another upload"}</button
       >
     {/if}
+  </div>
   </div>
 {/if}

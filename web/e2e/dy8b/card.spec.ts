@@ -240,6 +240,10 @@ test("playback: an onError 150 from the frame turns it into a link card and offe
   await expect(page.locator("iframe")).toHaveCount(0);
   await expect(page.getByTestId("pane-film-linkonly")).toHaveAttribute("data-status", "failed");
   await expect(page.getByTestId("pane-film-watch")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk05");
+  // it still looks like a player: one big tile that opens the upload on YouTube
+  await expect(page.getByTestId("pane-film-linkonly-tile")).toBeVisible();
+  await expect(page.getByTestId("pane-film-linkonly-tile")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk05");
+  expect((await page.getByTestId("pane-film-linkonly-tile").boundingBox())!.height).toBeGreaterThanOrEqual(150);
   await page.getByTestId("pane-film-linkonly-next").click();
   await frameIs(page, "fixtureCk5b");
   // Week 9: only a restricted upload — the credit and the link, no frame
@@ -247,6 +251,15 @@ test("playback: an onError 150 from the frame turns it into a link card and offe
   await expect(page.locator("iframe")).toHaveCount(0);
   await expect(page.getByTestId("pane-film-linkonly")).toHaveAttribute("data-status", "restricted");
   await expect(page.getByTestId("pane-film-watch")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk09");
+  await expect(page.getByTestId("pane-film-linkonly-tile")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk09");
+  await expect(page.getByTestId("pane-film-linkonly-tile")).toHaveAttribute("target", "_blank");
+});
+
+test("the full page with ?tab=film and no chosen video opens at his film", async ({ page }) => {
+  await page.goto(`/player/${COOK}?league=${TEST_LEAGUE}&team=3&tab=film`);
+  await expect(page.getByTestId("player-film")).toHaveAttribute("data-gsis", COOK);
+  await expect(page.getByTestId("player-film")).toBeInViewport();
+  await expect(page.locator("#player-film-h")).toBeFocused();
 });
 
 test("phone: the Film tab is visible without scrolling the tab bar; keyboard and focus through the tabs", async ({ page, isMobile }, info) => {
