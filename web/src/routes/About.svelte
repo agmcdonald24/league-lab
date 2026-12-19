@@ -376,7 +376,7 @@
           <!-- ---- V-2 (Wave I-H): Sleeper's projections as a lineup, and the way to your own team's calls -->
           {#if dec.sentences?.market}<p class="text-base leading-snug" data-testid="decisions-market">{dec.sentences.market}</p>{/if}
           {#if team !== null}
-            <p class="text-base"><a class="ll-link" href={withContext("/team", { league, team })} data-testid="decisions-team-link">Your team's calls this season ›</a></p>
+            <p class="text-base"><a class="ll-link" href={withContext("/team?analysis=1", { league, team })} data-testid="decisions-team-link">Your team's calls this season ›</a></p>
           {/if}
           <!-- ---- end V-2 -->
           <Expander title="How to read our lineups' record" testid="decisions-howto"><Md text={DECISIONS_HOWTO} block class="text-base leading-snug" /></Expander>

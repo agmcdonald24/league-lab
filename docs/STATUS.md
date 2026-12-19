@@ -23896,6 +23896,12 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   Cook's clip is fully within the first screen and above the card's head; Derrick Henry (no film) has no clip, tile or
   skeleton.
 * **Gaps**: real playback is still unobserved from the sandbox (youtube-nocookie blocked).
+* **Follow-up (clip first in the section)**: live at 390×844 the page's clip started at y≈834 (the section led with
+  its links, season buttons and game picker). `PlayerFilm.svelte` (the full page and the drawer's Film tab) now runs:
+  heading with the game · the clip or tile · credit · chapters · season buttons · game picker · box score (beside the
+  clip from @2xl) · sources · All film / College film. Its loading skeleton is player-sized. On fixtures (Cook, phone)
+  the page's clip is at y 516–716. The page head was not changed. Keyboard: Tab from the Film tab lands on the clip.
+  Evidence: dy8b 31 passed / 5 skipped; full fixtures suite 749 passed / 69 skipped / 0 failed (818, 13.5 min).
 
 ## DY-8b round 3 — verified on production (2026-12-19)
 
@@ -24524,3 +24530,64 @@ providers and carries DY-9's disclosure.
 * **Not done here**: the production run. It needs the merge to `main`, then GitHub → Actions → film ingest (the
   sandbox cannot reach YouTube or the hosted database). The acceptance counts come from that run's summary.
 
+
+## MW-2 — ISAF mobile navigation, PR 2 · "Give Week the right context" (2026-12-19)
+
+* **Context line above the matchup** (`GET /api/my-week` → `context`, `league_type`; `api/league_lab_api/week_context.py`):
+  the bracket's actual round once the league is in its playoff weeks (`Playoff quarterfinal / semifinal / final`,
+  `3rd-place game`, `Playoff bye`, `Consolation`, `Consolation bye`, `Champion`, `Runner-up`, `Finished Nth`,
+  `Missed the playoffs` — the last only when the title bracket holds every playoff team); else rank and field size
+  (`5th of 10 · 4 playoff spots`); unknown `playoff_teams` → no label. `eliminated` is true only from bracket data.
+  The on-demand path (`ondemand.my_week`) reads settings + roster records from the payload, no bracket (playoff weeks:
+  rank fallback, `bracket_missing: true`). `trade_deadline` {open | this_week | closed | none}.
+* **New mart** `analytics.mart_league_playoff_bracket` (one row per bracket match, `n_rounds`); tests: unique
+  (league_id, bracket_type, match_no), not_null keys, accepted_values bracket_type, round ≤ n_rounds, winner ∈ teams,
+  winner/loser both set or both null. Built + tested on a scratch Postgres 16 with synthetic raw rows (15/15 pass).
+  Until the hosted copy has it, the API treats the bracket as missing (never fails My Week).
+* `GET /api/dynasty` rosters carry `n_taxi` / `taxi_slots` (null when the league has no taxi squad).
+* **My Week** (`web/src/routes/MyWeek.svelte`, `lib/weekContext.ts`, `components/week/`): the context chip; the next
+  change and its lock time first (the live matchup first while a game is on; "games are over" once the week is final);
+  the matchup's basis/assumptions behind *How it works*; "Weekly lineup rank" labelled; a bracket-eliminated redraft
+  team gets *Your season* (Season Recap · lineup decisions · Draft History) above the matchup; dynasty gets the
+  long-term row (market value rank, taxi, upcoming class) under the weekly decision and in the offseason.
+* Evidence: `api/tests/test_mw2.py` 42 pass; `web/e2e/mw2/fixtures.spec.ts` 22 pass (phone + desktop, 320 px);
+  fixtures suite 770 pass / 68 skipped; `make pytest` 1936 pass; lint clean.
+* Gaps: production bracket rows were not visible through any read-only endpoint, so real-data behaviour in week 15 is
+  unverified; Sleeper's `playoff_round_type` (two-week rounds) is not modelled (the round comes from pending matches).
+
+## PR 1 · Team roster first and Team Film (ISAF mobile navigation, 2026-12-19)
+
+* **Team** (`web/src/routes/Team.svelte`): opens on the roster — a compact head naming the team ("My Team · week N",
+  or "Another manager's roster" with a Back to My Team strip for `?roster=<id>`, which never changes My Team), one-tap
+  Team Film and Watchlist, then Starters · Bench · IR · Taxi squad (only when the roster has one). The first starter
+  is on the first screen at 390 × 844 (was ≈3,500 px down). Lineup strength, the next weeks, the decision record, the
+  season line and "How to read this" sit under a collapsed **Analysis** (`?analysis=1` opens it; About's "Your team's
+  calls" link uses it). `<!-- MY-PICKS-MOUNT -->` marks where PR 3's dynasty pick module goes, right after the roster.
+* **League** gains a **Rosters** view (`?view=rosters`): every roster's best lineup this week (moved from Team); a row
+  opens that roster on Team as another manager's.
+* **Film** (`/api/film/groups` + Film Room): `total_games`, `total_reels`, `all_weeks {groups, videos, games, reels}`;
+  the heading counts games apart from reels apart from videos; "All weeks · N" (also on a zero-result week); Team
+  Film = `/film?season=<season>&week=all&scope=my_team`. Contract note in `docs/FILM_ROOM.md`.
+* **Tests**: API `pytest -k film` 51 passed (new: film only in an older week); web typecheck 0/0, eslint clean, build
+  ok; new `web/e2e/pr1/team.spec.ts` (14 passed: phone + desktop); full fixtures suite 749 passed, 69 skipped, 0 failed.
+
+## PR 3 (ISAF Mobile Navigation) — dynasty picks connected to prospects (2026-12-19; worker agent, cloud sandbox)
+
+* **Rule** `src/league_lab/pick_ownership.py`: the grid = the next 3 drafts not yet held × `settings.draft_rounds`
+  (else the newest draft's rounds) × every roster as original owner; a cell moves only on a Sleeper traded-pick row
+  (`roster_id` = original, `owner_id` = current, `previous_owner_id`). Unplaceable rows (round past the settings, an
+  owner the league lacks, two rows for one pick) and an unread traded-picks call make the pick `certain: false` with
+  its reason. A pick's number (`3.05`) only from a confirmed order (`slot_to_roster_id`, else `draft_order`; linear or
+  plain snake); otherwise the round alone.
+* **API** `GET /api/team/picks?league=&team=` (`api/league_lab_api/team_picks.py`, bucket research, needs a league):
+  `owned` (own + acquired, with origin), `traded_away`, `by_season`, `board_href` (`/prospects?class=&format=`) and
+  `film_href` (`/film?level=college&class_year=`). Redraft/keeper → `not_dynasty`; MFL/ESPN/Yahoo → `provider`.
+  Sleeper client: `traded_picks()` (TTL 10 min).
+* **dbt** `stg_sleeper__traded_picks`, `mart_league_pick_ownership` (+ `draft_rounds` on `stg_sleeper__leagues`,
+  `reversal_round` on `stg_sleeper__drafts`); built and tested on a scratch Postgres 16 with the regression rows.
+* **Web** `web/src/components/team/MyPicks.svelte` (mounted on Dynasty → Pick prices; Team mounts it at
+  `<!-- MY-PICKS-MOUNT -->`); e2e `web/e2e/pr3/my-picks.spec.ts`.
+* **Regression case** Shake & Bake (dynasty 1321941740235550720, team 12): own 2027 3rd → Taco Corp.; holds Them
+  GriDDy Njigba's 2027 3rd; 2027 net even. Pinned in `tests/test_pr3_pick_ownership.py`, `api/tests/test_pr3_team_picks.py`
+  and the e2e. Not checked against Sleeper's live answer: api.sleeper.app is blocked from this sandbox, and production
+  exposes no traded-picks endpoint before this change ships.

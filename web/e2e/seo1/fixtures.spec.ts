@@ -150,10 +150,12 @@ test("the public screen: the page in the frame, links in place, a missing page s
   // a page the API does not know
   await page.goto(`/research/no-such-study?league=${DYNASTY}`);
   await expect(page.getByTestId("public-missing")).toBeVisible();
-  // the ⋯ menu's Research and NFL stats (the one on screen marked); the Research tab lit
+  // the ⋯ menu's Public research and NFL stats (the one on screen marked). ISAF nav: the public site is apart from the
+  // league's Research tools, so no destination is lit on it
   await page.goto(`/nfl?league=${DYNASTY}`);
-  await expect(page.getByTestId("tab-players")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("tabs").locator('[aria-current="page"]')).toHaveCount(0);
   await expect(page.getByTestId("menu-research")).toHaveAttribute("href", "/research");
+  await expect(page.getByTestId("menu-research")).toHaveText("Public research");
   await expect(page.getByTestId("menu-nfl")).toHaveAttribute("aria-current", "page");
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(over).toBeLessThanOrEqual(0);

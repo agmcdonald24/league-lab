@@ -31,7 +31,7 @@ from league_lab import anyleague as A
 from league_lab import scoring as S  # ---- M4 (Wave I-G): the pricing mode (record_pricing)
 from league_lab.lineup import UNVALUED, Player  # ---- IB-3
 
-from . import availability, db, why
+from . import availability, db, week_context, why  # week_context: MW-2
 from .applib import cards, ui
 from .db import query
 from .myweek import (  # IE-1 (IX-4: annotate_swaps → finish)
@@ -88,7 +88,8 @@ def my_week(league_id: str, roster_id: int, *, as_of=None, exclude_reference: st
         if week is None:
             return {"league_id": league_id, "league_name": league.get("name"), "season": season, "roster_id": int(roster_id),
                     "week": None, "source": "sleeper", "cards": [], "lineup": [], "lineup_full": [],
-                    "notice": "The regular season is over: no lineup decisions left."}
+                    "notice": "The regular season is over: no lineup decisions left.",
+                    "context": week_context.from_payload(int(roster_id), None, league, None)}            # ---- MW-2
         # ---- I0-A + IB-0: the roster's context (the on-demand rows + the availability overlay: the board's statuses
         # are the nightly's, newer news re-solves the lineup) - the rows Waivers, Team and the player card read too
         ctx = availability.roster_context(league_id, int(roster_id), week, house=False, as_of=as_of,
@@ -123,6 +124,8 @@ def my_week(league_id: str, roster_id: int, *, as_of=None, exclude_reference: st
                  "roster_id": int(roster_id), "team_name": names.get("team_name"), "manager_name": _str(names.get("manager_name")),
                  "week": week, "record": rec, "opponent": opp, "source": "sleeper"}
     out["availability"] = avail                      # ---- I0-A
+    out["context"] = week_context.from_payload(int(roster_id), week, league, rosters)              # ---- MW-2
+    out["league_type"] = out["context"]["league_type"]                                               # ---- MW-2
     bits = [f"**{out['team_name']}**"]
     if out["manager_name"] and A.platforms.is_mfl(league_id):     # ---- IC-4: "Knight Train · <owner>" when MFL shares it
         bits.append(out["manager_name"])

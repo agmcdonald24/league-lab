@@ -10,14 +10,21 @@
   // 5 Oct") and a chevron that turns when it opens; the detail under it.
   import type { Snippet } from "svelte";
 
-  let { title, caption, children, testid }: { title: string; caption?: string | null; children: Snippet; testid?: string } = $props();
+  // `initiallyOpen` (PR 1): open on arrival unless the reader has toggled it on this page (Team's Analysis from a link)
+  let {
+    title,
+    caption,
+    children,
+    testid,
+    initiallyOpen = false,
+  }: { title: string; caption?: string | null; children: Snippet; testid?: string; initiallyOpen?: boolean } = $props();
   const key = $derived(`${location.pathname}${location.search}|${testid ?? title}`);
 </script>
 
 <details
   class="rounded-lg border border-line bg-surface"
   data-testid={testid}
-  open={opened.get(key) ?? false}
+  open={opened.get(key) ?? initiallyOpen}
   ontoggle={(e) => opened.set(key, e.currentTarget.open)}
 >
   <summary class="flex min-h-12 cursor-pointer items-center gap-3 px-inset py-2.5 text-base font-semibold">

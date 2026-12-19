@@ -33,6 +33,7 @@
     facets,
     league,
     groups,
+    allWeeks = null,
     onfilter,
     onplayer,
     onauth,
@@ -42,6 +43,7 @@
     facets: FilmGroupFacets | null;
     league: string | null;
     groups: FilmGroup[];
+    allWeeks?: number | null; // PR 1: the same filters' games and reels over every week (the answer's or a cached one)
     onfilter: (updates: Record<string, string | null>) => void;
     onplayer: (id: string | null, name: string | null) => void;
     onauth: () => void;
@@ -303,7 +305,9 @@
         </select>
       </label>
       {#if v.week !== null && !v.widened}
-        <button type="button" class="ll-control min-h-11 text-sm" onclick={() => onfilter({ week: "all", auto: null })} data-testid="film-all-weeks">All weeks</button>
+        <button type="button" class="ll-control min-h-11 text-sm" onclick={() => onfilter({ week: "all", auto: null })} data-testid="film-all-weeks"
+          >All weeks{#if allWeeks !== null && allWeeks !== undefined}<span class="tabnum" data-testid="film-all-weeks-count"> · {allWeeks}</span>{/if}</button
+        >
       {/if}
     {:else}
       <label class="flex min-w-0 flex-col gap-1">

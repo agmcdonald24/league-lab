@@ -3,7 +3,7 @@
   // League (plan G4; app/pages/8_League.py on GET /api/league): the answer first (your schedule luck and your bench;
   // without a team, the league's luckiest and unluckiest), then IN-6's power rankings and rest of season, then the standings with the record against everyone, who
   // has been lucky (bars either side of 0), points left on the bench, the latest moves, the draft where Sleeper has it.
-  import { get, peek, Unauthorized, decisionPaths, type LeagueView, type TransactionRow } from "../lib/api";
+  import { get, peek, Unauthorized, decisionPaths, type LeagueView, type Team, type TransactionRow } from "../lib/api";
   import { weekOddsPath, type WeekOdds, type WeekOddsGame } from "../lib/api"; // ---- IH-3
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
@@ -178,6 +178,7 @@
     { key: "standings", label: "Standings" },
     { key: "power", label: "Power rankings" },
     { key: "matchups", label: "Matchups" },
+    { key: "rosters", label: "Rosters" }, // ---- PR 1: "Every roster", moved here from Team
     { key: "insights", label: "Season insights" },
     { key: "activity", label: "Activity" },
     { key: "draft", label: "Draft" },
@@ -200,6 +201,40 @@
   const mySide = $derived(myGame ? (myGame.a.roster_id === team ? myGame.a : myGame.b) : null);
   const theirSide = $derived(myGame ? (myGame.a.roster_id === team ? myGame.b : myGame.a) : null);
   // ---- end the redesign
+  // ---- PR 1 (ISAF mobile navigation): "Every roster" lives on League now — each roster's best lineup this week (GET
+  // /api/team's `league` rows: one league-wide answer, read through the selected team, else the standings' first), and
+  // each roster opens on Team as another manager's roster (`/team?roster=<id>`) without changing My Team
+  let rosters = $state<Team | null>(null);
+  let rostersError = $state<string | null>(null);
+  const rostersVia = $derived(team ?? data?.standings[0]?.roster_id ?? null);
+  $effect(() => {
+    if (view !== "rosters" || rostersVia === null || isRef(league)) return;
+    const l = league;
+    const t = rostersVia;
+    const path = decisionPaths.team(l, t);
+    rostersError = null;
+    const hit = peek<Team>(path);
+    if (hit) {
+      rosters = hit;
+      return;
+    }
+    rosters = null;
+    get<Team>(path)
+      .then((d) => {
+        if (league === l && rostersVia === t) rosters = d;
+      })
+      .catch((e) => {
+        if (league !== l || rostersVia !== t) return;
+        if (e instanceof Unauthorized) onauth();
+        else rostersError = errorWords(e);
+      });
+  });
+  const rosterRows = $derived(
+    rosters && rosters.league_id === league ? [...(rosters.league ?? [])].sort((a, b) => b.lineup_value - a.lineup_value) : [],
+  );
+  const rosterMax = $derived(Math.max(1, ...rosterRows.map((r) => r.lineup_value)));
+  const managerOf = (rid: number) => data?.standings.find((s) => s.roster_id === rid)?.manager_name ?? null;
+  // ---- end PR 1
   const bench = $derived([...(data?.profiles ?? [])].sort((a, b) => (b.total_bench_points_left ?? 0) - (a.total_bench_points_left ?? 0)));
   const benchMax = $derived(Math.max(1, ...bench.map((r) => r.total_bench_points_left ?? 0)));
   // one card per transaction (a trade or an add + drop is one move)
@@ -491,6 +526,38 @@
         </Card>
       {/if}
         </div>
+      </div>
+    {:else if view === "rosters"}
+      <!-- ---- PR 1: every roster's best lineup this week; a tap opens that roster on Team (not My Team) -->
+      <div class="grid grid-cols-1 gap-gap wide:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] wide:items-start" data-testid="view-rosters">
+        <Card title={`Every roster${rosters ? ` · ${rosters.value.week_label}` : ""}`} testid="team-league">
+          {#if rostersError}
+            <p class="ll-error" data-testid="rosters-error">{rostersError}</p>
+          {:else if isRef(league)}
+            <p class="ll-empty text-sm">Rosters belong to a real league: open yours to see them.</p>
+          {:else if !rosterRows.length}
+            <div class="space-y-2" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div></div>
+          {:else}
+            <ul class="space-y-1.5">
+              {#each rosterRows as r, ix (`${r.roster_id}#${ix}`)}
+                {@const yours = r.roster_id === team}
+                <li>
+                  <a
+                    class="block rounded-md px-2 py-1.5 hover:bg-sunken {yours ? 'bg-accent-soft' : ''}"
+                    href={withContext(yours ? "/team" : `/team?roster=${r.roster_id}`, ctx)}
+                    data-testid="league-bar"
+                    data-roster={r.roster_id}
+                    data-yours={yours ? "1" : undefined}
+                  >
+                    <Bar label={r.team_name + (yours ? " (you)" : "")} value={r.lineup_value} max={rosterMax} display={f1(r.lineup_value)} color={yours ? "var(--ll-accent)" : "var(--ll-series-1)"} thick={6} />
+                    {#if managerOf(r.roster_id)}<span class="mt-0.5 block text-xs text-ink-3">{managerOf(r.roster_id)} · view roster ›</span>{/if}
+                  </a>
+                </li>
+              {/each}
+            </ul>
+            <p class="mt-3 text-xs text-ink-3">Each roster's best lineup this week, in this league's scoring. Tap one to see its players; your own team stays My Team.</p>
+          {/if}
+        </Card>
       </div>
     {:else if view === "activity"}
       <div class="grid grid-cols-1 gap-gap wide:grid-cols-2 wide:items-start" data-testid="view-activity">

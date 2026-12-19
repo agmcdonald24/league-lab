@@ -123,6 +123,12 @@ when the mart has them). Null = unavailable (em dash), 0 = zero.
   `empty_hint {all_weeks, words}`; `/film/line` `unit` and per-metric `n`, `sample_words`; `league` optional (reference
   scoring). A restricted or unavailable item has `embed: false`.
 * The API never picks a week: the client applies `latest` and sends `auto_week=1` only with an explicit week.
+* PR 1 (Team Film, the archive apparent): `/groups` also returns `total_games` (n:/c: groups), `total_reels` (s:
+  groups) and `all_weeks {groups, videos, games, reels}` — the same filters and scope without the week, on every NFL
+  answer that has a week (a zero-result week included; null otherwise). The room's heading reads "158 games · 3 reels ·
+  412 videos"; "All weeks · N" carries the count (the answer's, else a remembered every-week answer of the same
+  filters). Team's "Team Film" opens `/film?season=<season>&week=all&scope=my_team` (no automatic week); the general
+  room keeps its latest-week default; an explicitly chosen week stays even when empty.
 * Card URL keys: `tab=film`, `vs=<game_id or group key>`, `v=<video>`, `t=<chapter second>`; the Film Room uses the same
   `who`/`vs`/`v`. `openPlayer(gsis, {section: "film"})` opens the drawer on its Film tab.
 * The iframe src carries `enablejsapi=1&origin=…`; YouTube's onError 100/101/150 (postMessage from the nocookie origin,

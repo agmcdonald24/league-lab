@@ -653,6 +653,35 @@ models:
           arguments:
             expression: "wins + losses + ties = games"
 
+  # MW-2: the playoff brackets My Week reads (api/league_lab_api/week_context.py)
+  - name: mart_league_playoff_bracket
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [league_id, bracket_type, match_no]
+      - expression_is_true:
+          arguments:
+            expression: "round between 1 and n_rounds"
+      - expression_is_true:
+          arguments:
+            expression: "winner_roster_id is null or winner_roster_id in (roster_id_1, roster_id_2)"
+      - expression_is_true:
+          arguments:
+            expression: "(winner_roster_id is null) = (loser_roster_id is null)"
+    columns:
+      - name: league_id
+        tests: [not_null]
+      - name: bracket_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["winners", "losers"]
+      - name: match_no
+        tests: [not_null]
+      - name: round
+        tests: [not_null]
+
   - name: mart_league_kicker_week
     tests:
       - unique_combination_of_columns:
@@ -676,6 +705,32 @@ models:
       - unique_combination_of_columns:
           arguments:
             combination_of_columns: [draft_id, pick_no]
+  # PR 3 (ISAF Mobile Navigation): dynasty pick ownership — the rule in src/league_lab/pick_ownership.py
+  - name: mart_league_pick_ownership
+    description: "One row per future rookie pick of each dynasty chain's newest league-season: season x round x original roster, its current owner from Sleeper's traded picks. An unplaceable traded row is kept with is_certain = false and its reason; pick_in_round only from a confirmed draft order (else NULL)."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [league_id, season, round, original_roster_id]
+      - expression_is_true:
+          name: pick_ownership_certainty_has_a_reason
+          arguments:
+            expression: "is_certain = (uncertain_reason is null) and is_traded = (owner_roster_id <> original_roster_id) and (pick_in_round is null or pick_in_round >= 1)"
+    columns:
+      - name: league_id
+        tests: [not_null]
+      - name: season
+        tests: [not_null]
+      - name: round
+        tests: [not_null]
+      - name: original_roster_id
+        tests: [not_null]
+      - name: owner_roster_id
+        tests: [not_null]
+      - name: uncertain_reason
+        tests:
+          - accepted_values:
+              arguments: {values: ["outside_settings", "unknown_owner", "conflict"]}
 
   # ------------------------------------------------------------------ ops
   - name: mart_data_status

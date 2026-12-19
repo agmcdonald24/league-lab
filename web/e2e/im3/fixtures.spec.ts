@@ -167,7 +167,8 @@ test("My Team and Waivers invite you to open your league; Trades is the calculat
     if (tab === "myteam") await page.screenshot({ path: join(SHOTS, `im3-invite-${info.project.name}.png`), fullPage: false });
   }
   await expect(page.getByTestId("invite-open")).toHaveAttribute("href", "/leagues");
-  await page.getByTestId("tab-players").click();
+  await page.getByTestId("tab-players").click(); // ISAF nav: Research opens the chooser → Player Stats
+  await page.getByTestId("tool-players").click();
   await expect(page.getByTestId("players")).toBeVisible();
   await expect(page.getByTestId("invite-card")).toHaveCount(0);
   await page.getByTestId("ref-open").click();

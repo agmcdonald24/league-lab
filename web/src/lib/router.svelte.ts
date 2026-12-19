@@ -170,6 +170,18 @@ export function navigate(href: string, opts: NavigateOptions = {}): void {
     return;
   }
   const target = url.pathname + url.search;
+  // ---- ISAF nav: a page opened while an overlay (the Research chooser) holds its own entry takes that entry's place —
+  // one navigation, and Back goes to the page under the overlay
+  if (history.state?.overlay) {
+    const close = overlayClose;
+    overlayClose = null;
+    close?.();
+    const { overlay: _drop, ...rest } = history.state as Record<string, unknown>;
+    void _drop;
+    history.replaceState(rest, "");
+    if (!opts.replace) opts = { ...opts, replace: true, top: !opts.keepScroll };
+  }
+  // ---- end ISAF nav
   if (opts.replace) {
     const extra = opts.top ? { scroll: 0 } : {};
     history.replaceState({ ...(history.state ?? {}), ...extra, ...(opts.state ?? {}) }, "", target);
@@ -221,8 +233,38 @@ export function back(fallback: string): void {
 
 let pendingScroll: number | null = null;
 
+// ---- ISAF nav: an overlay (the Research chooser) holds a history entry of its own on the same URL, so the phone's
+// Back (or the browser's) closes it and leaves the page under it as it was. `pushOverlay` opens the entry,
+// `popOverlay` closes it (Escape, the close button, a tap outside); a navigation from inside replaces it (navigate).
+let overlayClose: (() => void) | null = null;
+export function pushOverlay(onClose: () => void): void {
+  if (overlayClose) return;
+  saveScroll();
+  const depth = (history.state?.depth ?? 0) + 1;
+  history.pushState({ depth, scroll: window.scrollY, overlay: true }, "", location.pathname + location.search);
+  overlayClose = onClose;
+}
+export function popOverlay(): void {
+  if (!overlayClose) return;
+  if (history.state?.overlay) history.back(); // popstate below calls overlayClose
+  else {
+    const close = overlayClose;
+    overlayClose = null;
+    close();
+  }
+}
+// ---- end ISAF nav
+
 if (typeof window !== "undefined") {
   window.addEventListener("popstate", () => {
+    // ---- ISAF nav: Back from an overlay's entry closes the overlay; the page under it never moved
+    if (overlayClose) {
+      const close = overlayClose;
+      overlayClose = null;
+      close();
+      if (location.pathname + location.search === lastHref) return;
+    }
+    // ---- end ISAF nav
     // ---- II-6: the pop hook may rewrite the entry just landed on before anything renders it (here, in this one
     // listener: a second popstate listener would run after a microtask checkpoint, so the screen would see the old URL)
     const landed = location.pathname + location.search;

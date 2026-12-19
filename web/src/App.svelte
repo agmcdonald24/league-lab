@@ -12,7 +12,8 @@
   import PlayerPane from "./components/PlayerPane.svelte";
   import { withContext } from "./lib/md";
   import { platformOf } from "./lib/providers"; // PO 2026-10-05: Yahoo's attribution line under a Yahoo league's screens
-  import TopBar, { sectionOf } from "./components/TopBar.svelte";
+  import TopBar from "./components/TopBar.svelte";
+  import { destOf } from "./lib/nav"; // ---- ISAF nav: the one route → destination map
   import LeaguesPage from "./routes/Leagues.svelte";
   import MyWeekPage from "./routes/MyWeek.svelte";
   import PlayerPage from "./routes/Player.svelte";
@@ -127,6 +128,12 @@
   const league = $derived(r.params.get("league") || prefs.league() || null);
   const frameLeague = $derived(league ?? REF_DEFAULT); // ---- IN-1: the frame without a league (the home, the blog)
   const options = $derived<LeagueOption[]>(leagueOptions(mine, house, league, leagueNames));
+  // ---- ISAF nav: the league's season (My Team Film opens on it): the user's list, else the house leagues' (unknown: none)
+  const season = $derived<number | null>(
+    (league && (mine?.leagues.find((l) => l.league_id === league)?.season ?? house.find((l) => l.league_id === league)?.season)) || null,
+  );
+  // the foot's "About the numbers" under the screens that were My Team's (Week, Season, Team, League)
+  const MYTEAM_FOOT: ReadonlySet<string> = new Set(["week", "ros", "team", "league"]);
   // team: the URL's (it belongs to the URL's league), else the one picked in this league on this phone, else the
   // user's own team in that league (pre-selected from the username's league list).
   const team = $derived.by(() => {
@@ -286,9 +293,9 @@
   {@const league = frameLeague}<!-- IN-1: the frame's league (the reference league on the home / blog without one) -->
   <!-- the league's screens: one bar (picker + tabs + search), then the screen, the research pane beside it (1024 px+) or
        over it (a phone). IB-1: a player's page sits in the same frame (the tab bar stays). -->
-  <TopBar {options} {league} {team} onauth={needLogin} />
+  <TopBar {options} {league} {team} {season} onauth={needLogin} />
   <div class="wide:flex wide:items-start">
-    <div class="ll-under-bar mx-auto w-full max-w-content min-w-0 px-gutter pt-3 wide:flex-1 wide:pt-6" data-section={sectionOf(r.name)}>
+    <div class="ll-under-bar mx-auto w-full max-w-content min-w-0 px-gutter pt-3 wide:flex-1 wide:pt-6" data-section={destOf(r.name, r.params, isRef(league), r.path)}>
       <!-- ---- IN-5: each screen behind a boundary (a render error: ErrorCard, the bar stays; a new screen starts again) -->
       <svelte:boundary onerror={(e, reset) => crashed(e, reset, "screen")}>
       {#snippet failed()}<ErrorCard crashed={r.name} />{/snippet}
@@ -352,7 +359,7 @@
         <MyWeekPage {options} {league} {team} {mine} {status} onauth={needLogin} />
       {/if}
       </svelte:boundary><!-- ---- IN-5 -->
-      {#if sectionOf(r.name) === "myteam" && !isRef(league)}
+      {#if MYTEAM_FOOT.has(r.name) && !isRef(league)}
         <!-- IB-1: About the numbers left the tab bar: the overflow menu (⋯) and here, at the foot of My Team -->
         <footer class="mt-6 border-t border-line pt-3 text-sm" data-testid="myteam-foot">
           <a class="ll-link" href={withContext("/about", { league, team })} data-testid="foot-about">About the numbers and our record</a>

@@ -1176,6 +1176,7 @@ export interface Team {
   roster_context?: RosterContextSummary; // ---- IB-0
   value: {
     week: number;
+    season?: number | null; // the NFL season the values are for (PR 1: Team Film opens on it)
     horizon_weeks: number;
     week_label: string;
     horizon_label: string;
@@ -4041,6 +4042,63 @@ export const draftIntelPath = (league: string, team: number | null) =>
   `/api/draft-intel?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
 // ---- end DY-1
 
+// ---- PR 3 (ISAF Mobile Navigation): a dynasty team's draft picks (GET /api/team/picks; api/league_lab_api/team_picks.py,
+// the rule in src/league_lab/pick_ownership.py). Ownership from the league's rounds and Sleeper's traded picks; a pick's
+// number only from a confirmed order (else the round alone); an unplaceable or unread row is said (certain: false).
+export type PickOrigin = "own" | "acquired" | "traded_away";
+export interface TeamPick {
+  season: number;
+  round: number;
+  round_label: string; // "3rd"
+  pick_label: string; // "2027 3rd", or "2027 3.05" once the order is confirmed
+  original_roster_id: number;
+  owner_roster_id: number | null;
+  previous_owner_roster_id: number | null;
+  original_team: string | null;
+  owner_team: string | null;
+  previous_owner_team: string | null;
+  traded: boolean;
+  slot: number | null;
+  pick_in_round: number | null;
+  order_confirmed: boolean;
+  certain: boolean;
+  uncertain_reason: "unread" | "outside_settings" | "unknown_owner" | "conflict" | null;
+  origin: PickOrigin;
+  board_href: string; // the class board in the league's format
+  film_href: string; // that class's film in the Film Room
+}
+export interface TeamPicksSeason {
+  season: number;
+  owned: number;
+  own: number;
+  acquired: number;
+  traded_away: number;
+  default: number;
+  net: number;
+}
+export interface TeamPicks {
+  league_id: string;
+  league_name?: string | null;
+  available: boolean;
+  reason?: "not_dynasty" | "provider" | "no_rounds";
+  words?: string | null;
+  team?: number;
+  team_name?: string;
+  format?: RankFormat;
+  format_words?: string;
+  seasons?: number[];
+  rounds?: number;
+  rounds_from?: "league" | "draft";
+  ownership_known?: boolean;
+  owned?: TeamPick[];
+  traded_away?: TeamPick[];
+  by_season?: TeamPicksSeason[];
+  issues?: string[];
+}
+export const teamPicksPath = (league: string, team: number) =>
+  `/api/team/picks?league=${encodeURIComponent(league)}&team=${team}`;
+// ---- end PR 3
+
 // ---- DY-3 (Iteration 39): dynasty values from DynastyProcess (GET /api/dynasty; api/league_lab_api/dynasty.py)
 export type DynastyFlavour = "1qb" | "sf";
 // ---- DY-4: both trade calculators' `dynasty` block (api dynasty.trade_block): each side's total in the league's flavour
@@ -4091,6 +4149,8 @@ export interface DynastyRoster {
   n_players: number;
   top: { name: string; position: string; value: number | null } | null;
   rank: number;
+  n_taxi?: number | null; // ---- MW-2: the taxi squad's size; null = the league has no taxi squad (or does not say)
+  taxi_slots?: number | null; // ---- MW-2
 }
 export interface DynastyPick {
   rank: number;
@@ -4829,12 +4889,20 @@ export interface FilmGroupFacets {
   players?: FilmPlayerRef[]; // optional: the selector falls back to search / the board when absent
 }
 export type FilmScope = "all" | "my_team" | "watchlist" | "free_agents" | "opponent";
+export interface FilmCounts {
+  groups: number;
+  videos: number;
+  games: number;
+  reels: number;
+}
 export interface FilmGroups {
   available: boolean;
   level: FilmLevel;
   groups: FilmGroup[];
   total_groups: number;
   total_videos: number;
+  total_games?: number; // PR 1: distinct games among the groups (n: / c: keys)
+  total_reels?: number; // PR 1: season and multi-game reels among the groups (s: keys)
   page: number;
   per_page: number;
   facets: FilmGroupFacets;
@@ -4842,6 +4910,7 @@ export interface FilmGroups {
   week_was_auto: boolean;
   filters?: Record<string, unknown>;
   empty_hint?: { kind?: string; words?: string | null; week?: string | number | null } | string | null;
+  all_weeks?: FilmCounts | null; // PR 1: the same filters and scope without the week (NFL, an answer with a week)
   scope_week?: number | null; // the week "My opponent" is read for
   words?: string | null;
 }
@@ -4924,3 +4993,37 @@ export interface FilmLine {
 export const filmLinePath = (gsis: string, gameId: string, league: string) =>
   `/api/player/${encodeURIComponent(gsis)}/film/line?game_id=${encodeURIComponent(gameId)}&league=${encodeURIComponent(league)}`;
 // ---- end DY-8b round 3 · the player card's film
+
+// ---- MW-2 (ISAF mobile navigation, PR 2 · "Give Week the right context"): where the team stands, above the matchup
+// (GET /api/my-week `context`; api/league_lab_api/week_context.py). `label` comes from the bracket's actual round
+// ("Playoff semifinal", "Consolation", "Playoff bye"), else rank and field size ("5th of 10 · 4 playoff spots"), else
+// null (the settings unknown: no guess). `eliminated` is true only when the bracket says so — never from rank.
+export interface WeekTradeDeadline {
+  week: number | null;
+  state: "open" | "this_week" | "closed" | "none";
+  words: string;
+}
+export interface WeekContext {
+  phase: "regular" | "playoffs" | "offseason" | null;
+  label: string | null;
+  source: "bracket" | "standings" | "season" | null;
+  bracket: "winners" | "losers" | null;
+  bye: boolean;
+  eliminated: boolean;
+  season_over: boolean;
+  league_type: "redraft" | "keeper" | "dynasty" | null;
+  rank: number | null;
+  of: number | null;
+  tied: boolean;
+  playoff_teams: number | null;
+  playoff_week_start: number | null;
+  bracket_round: number | null;
+  bracket_missing: boolean;
+  trade_deadline: WeekTradeDeadline | null;
+  why_no_label: string | null;
+}
+export interface MyWeek {
+  context?: WeekContext | null;
+  league_type?: "redraft" | "keeper" | "dynasty" | null;
+}
+// ---- end MW-2

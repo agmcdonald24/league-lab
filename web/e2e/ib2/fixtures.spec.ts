@@ -62,9 +62,11 @@ test("waivers: the three strongest moves first, with one reason, the cost, and t
     } else await expect(card.getByTestId("keep-alt")).toHaveCount(0);
   }
   expect(w.top3.some((c: { move: { drop_starts: unknown } }) => c.move.drop_starts)).toBe(true); // Giants for the Chiefs
-  // the page is short: the chip row within the first two phone screens
+  // the page is short: the chip row within the first two phone screens of the page's own content (ISAF nav: measured
+  // from the foot of the bar, which now carries Moves' row — Waivers · Trade Finder · Calculator — and the team's name)
   const chipsY = await pageTop(page, "views");
-  if (info.project.name === "phone") expect(chipsY, "the chips start within two phone screens").toBeLessThan(2 * PHONE_H);
+  const barH = (await page.getByTestId("top-bar").boundingBox())!.height;
+  if (info.project.name === "phone") expect(chipsY - barH, "the chips start within two phone screens").toBeLessThan(2 * PHONE_H);
   await noSidewaysScroll(page);
   await shot(page, "waivers_scrubs", info);
 });
