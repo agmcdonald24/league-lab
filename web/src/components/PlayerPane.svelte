@@ -30,7 +30,7 @@
   } from "../lib/player-drawer.svelte";
   import { navigate, route, setParams } from "../lib/router.svelte";
   import { filmState, requestSelection, selectGame, selectionParams } from "../lib/film-selection.svelte"; // ---- DY-8b round 3
-  import WatchFilm from "./film/WatchFilm.svelte"; // ---- DY-8b round 3
+  import FilmLead from "./film/FilmLead.svelte"; // ---- owner request: the Overview leads with his film (Watch film under it)
   import { canWatch, isWatched, unwatch, watch } from "../lib/watchlist.svelte"; // ---- IL-5: Watch / Watching
   import GameLog from "./GameLog.svelte";
   import PlayerFilm from "./film/PlayerFilm.svelte"; // ---- DY-8b: his film (round 3: the Film tab), the game's line beside it
@@ -307,12 +307,14 @@
   {/if}
 {/snippet}
 
-{#snippet overview(d: PlayerCard)}
+{#snippet overview(d: PlayerCard, lead = true)}
   <div class="space-y-3" data-testid="drawer-overview">
+    <!-- ---- owner request (film first on the card): his film is the first thing under his name — the clip, its credit
+         and "Watch film · Week N vs OPP ›" (one tap to the Film tab). Its place is kept while it loads (no jump); none
+         for a team defense or a player without film. The larger view has the Film section itself (one frame). -->
+    {#if lead && d.position !== "DEF"}<FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} onmore={openFilm} testid="pane-lead" watchTestid="pane-watch-film" />{/if}
     <!-- ---- IP-4 (Wave I-P): the card's head (compact), then the ratings and the first chart, then the sections -->
     <CardHead d={d} line={headLine} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} compact testid="pane-card" />
-    <!-- ---- DY-8b round 3: the film on the first screen — one tap to the Film tab (the latest game with film named) -->
-    {#if d.position !== "DEF"}<WatchFilm gsis={d.gsis_id} season={d.season} {onauth} onwatch={openFilm} testid="pane-watch-film" />{/if}
     {#if d.why}
       <p class="text-sm leading-snug font-semibold text-ink-2" data-testid="pane-why">{d.why.sentence}</p>
     {/if}
@@ -455,17 +457,17 @@
   {:else if which === "all"}
     <div class="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start" data-testid="drawer-expanded-body">
       <div class="space-y-4">
-        {@render overview(data)}
+        {@render overview(data, false)}
       </div>
       <div class="space-y-4">
-        <h3 class="ll-label">Usage</h3>
-        {@render usagePanel()}
-        <h3 class="ll-label">Game log</h3>
-        {@render gamelogPanel(data)}
         {#if data.position !== "DEF"}
           <h3 class="ll-label">Film</h3>
           {@render filmPanel(data)}
         {/if}
+        <h3 class="ll-label">Usage</h3>
+        {@render usagePanel()}
+        <h3 class="ll-label">Game log</h3>
+        {@render gamelogPanel(data)}
         <h3 class="ll-label">News</h3>
         {@render newsPanel(data)}
       </div>

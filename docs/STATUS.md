@@ -23870,6 +23870,33 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## DY-8b — film first on the player card (2026-12-19; owner request, cloud sandbox)
+
+* **Task**: owner request "make the film be the first thing to pop up on the player card and not buried" (DY-8b
+  follow-up). Files: `web/src/components/film/FilmLead.svelte` (new), `web/src/components/PlayerPane.svelte`,
+  `web/src/routes/Player.svelte`, `web/src/components/film/PlayerFilm.svelte`, `web/src/lib/film-selection.svelte.ts`,
+  `web/src/lib/player-drawer.svelte.ts`, `web/e2e/dy8b/card.spec.ts`, `web/e2e/dy8b/fixtures.spec.ts`,
+  `web/e2e/ii2/fixtures.spec.ts`.
+* **Drawer**: the Overview (still the default tab: nothing switches after open) leads with his film — the clip on
+  screen (the selection, else his latest game with film, else a reel) directly under the name header, above the card's
+  head, with the uploader credit and then "Watch film · Week N vs OPP ›" (opens the Film tab: other games, every
+  source, the box score). While his film is read its place is a player-sized skeleton (no jump when it arrives); a team
+  defense, a player without film, or a failed read has nothing there. A clip that cannot play here is the same
+  player-sized YouTube tile. Tabs are now Overview · Film · Usage · Game log · News; the larger view puts Film first in
+  its second column and does not repeat the clip in its Overview (one frame). `?tab=film` / `openPlayer(…, {section})`
+  still open the Film tab.
+* **Full page**: the film section sits right under the head (before the ratings and the points chart) while his film
+  is read and when he has some; a player without film keeps it after the charts. The page's separate "Watch film"
+  button is gone (the section itself is the first-screen film); `?tab=film` and Game log "Watch Week N" still jump to it.
+* **Store**: `hasFilm(gsis)` (null while unknown) and `nextSource(now)` in `lib/film-selection.svelte.ts`; `wantFilm`
+  no longer re-reads after a failed read for the same player (the components' effects read that state, so a failure
+  re-requested in a loop).
+* **Evidence**: typecheck 0 errors; eslint clean on touched files; `npm run build` ok; Playwright fixtures
+  `e2e/dy8b` 31 passed / 5 skipped (phone- or desktop-only); full fixtures suite 749 passed / 69 skipped / 0 failed (818, 15.9 min). New test: at 390 × 844
+  Cook's clip is fully within the first screen and above the card's head; Derrick Henry (no film) has no clip, tile or
+  skeleton.
+* **Gaps**: real playback is still unobserved from the sandbox (youtube-nocookie blocked).
+
 ## DY-8b round 3 — verified on production (2026-12-19)
 
 * **Deployed**: `/api/health` reports version `0e0608944c93` (PR 10 merge, which follows round 3 in PR 9).

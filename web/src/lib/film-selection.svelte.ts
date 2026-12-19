@@ -87,7 +87,8 @@ function load(gsis: string, season: number | null): void {
 export function wantFilm(gsis: string | null | undefined, season: number | null | undefined, onauth?: () => void): void {
   if (onauth) onauthFn = onauth;
   if (!gsis) return;
-  if (st.gsis === gsis && (st.data || st.loading)) return;
+  // a failed read is not retried by every component that asks (their effects read this state: that would be a loop)
+  if (st.gsis === gsis && (st.data || st.loading || st.failed)) return;
   if (st.gsis !== gsis) clearSel();
   load(gsis, season ?? null);
 }
@@ -263,6 +264,21 @@ export function current(): { game: string | null; sources: CardFilmItem[]; playi
   const picked = sel.video ? sources.find((f) => f.video_id === sel.video) : undefined;
   const playing = picked ?? sources.find((f) => !failedClips.has(f.video_id) && playbackOf(f) !== "restricted") ?? sources[0] ?? null;
   return { game, sources, playing, start: picked ? sel.start : 0 };
+}
+
+/** The source after the one playing that can play here (offered when a clip will not play here), else null. */
+export function nextSource(now: { sources: CardFilmItem[]; playing: CardFilmItem | null }): CardFilmItem | null {
+  if (!now.playing) return null;
+  const i = now.sources.indexOf(now.playing);
+  return now.sources.slice(i + 1).find((f) => f.embed && playbackOf(f) !== "restricted" && !clipFailed(f.video_id)) ?? null;
+}
+
+/** Owner request (film first on the card): does `gsis` have film to lead with? `null` while it is not known yet (not
+ *  read, or loading) — the card keeps the film's place then, so nothing jumps when it arrives. A failed read: false. */
+export function hasFilm(gsis: string): boolean | null {
+  if (st.gsis !== gsis || st.loading) return null;
+  if (!st.data?.available) return false;
+  return filmGames().length > 0 || reelItems().length > 0;
 }
 
 /** The latest game with film (the Overview's "Watch film · Week N vs OPP"). */
