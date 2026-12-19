@@ -82,6 +82,19 @@
     void (async () => {
       for (let i = 0; i < 40 && !document.getElementById("player-film-section"); i++) await new Promise((r) => setTimeout(r, 50));
       await toFilm();
+      // the panels above it (ratings, the points chart) load after the jump and push it down: keep it in place while the
+      // page settles (≤ 3 s), and stop the moment the reader scrolls, touches or types
+      const el = document.getElementById("player-film-section");
+      if (!el) return;
+      let stop = false;
+      const quit = () => (stop = true);
+      const evs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+      evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
+      for (let i = 0; i < 20 && !stop; i++) {
+        await new Promise((r) => setTimeout(r, 150));
+        if (!stop && Math.abs(el.getBoundingClientRect().top) > 8) el.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+      evs.forEach((e) => window.removeEventListener(e, quit));
     })();
   });
   // ---- end DY-8b round 3
