@@ -90,6 +90,11 @@ export interface DecisionCard {
   strength?: "clear" | "lean" | "coin flip" | null;
   in_sleeper_lineup?: { player: boolean; alt: boolean } | null;
   // ---- end IB-0
+  // ---- JW-1: where the other player would actually play (FLEX when an RB slides into RB2 and he takes FLEX), and the
+  // slide in words; alt_slot_label / chain_words are null when he takes the card's own slot
+  alt_slot?: string | null;
+  alt_slot_label?: string | null;
+  chain_words?: string | null;
   blocks: Block[];
 }
 
