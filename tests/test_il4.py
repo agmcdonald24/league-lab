@@ -49,7 +49,7 @@ def test_rows_keep_only_the_fields_read():
     d = _client().players()
     assert set(d) == {"9001", "9002"}
     a, b = d["9001"], d["9002"]
-    assert set(a) <= set(SC.DIRECTORY_FIELDS) and len(SC.DIRECTORY_FIELDS) == 15
+    assert set(a) <= set(SC.DIRECTORY_FIELDS) and len(SC.DIRECTORY_FIELDS) == 17
     for f in SC.DIRECTORY_FIELDS:                       # every kept field keeps its value; get() answers as before
         assert a.get(f) == FULL[f]
         assert b.get(f) == (None if f in ("gsis_id", "injury_status", "injury_body_part", "depth_chart_order") else
@@ -108,10 +108,10 @@ def test_fixture_mode_and_the_refresh_after_a_day_stay_trimmed(tmp_path):
 
 def test_directory_info_and_the_console_words():
     c = _client()
-    assert c.directory_info() == {"loaded": False, "rows": 0, "fields": 0, "mb": 0.0, "kept": 15}
+    assert c.directory_info() == {"loaded": False, "rows": 0, "fields": 0, "mb": 0.0, "kept": 17}
     c.players()
     info = c.directory_info()
-    assert info["loaded"] and info["rows"] == 2 and info["fields"] == 15 and info["mb"] >= 0
+    assert info["loaded"] and info["rows"] == 2 and info["fields"] == 17 and info["mb"] >= 0
     words = memo.directory_words({"directory": {"loaded": True, "rows": 12229, "fields": 15, "mb": 8.6}})
     assert words == "Sleeper's player directory: 12,229 players, 15 fields, 8.6 MB (outside the caches' budget)."
     assert memo.directory_words({"directory": {"loaded": False}}).endswith("not read yet (the first league opened reads it).")

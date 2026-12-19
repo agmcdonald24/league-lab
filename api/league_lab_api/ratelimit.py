@@ -115,6 +115,9 @@ RESEARCH_EXACT = RESEARCH_EXACT | {"/api/team/picks"}       # ---- PR 3: a dynas
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/dynasty", "/api/rookies"}        # ---- DY-3 (Iteration 39): dynasty values
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/prospects"}        # ---- DY-7 (Iteration 39): our prospect board (a cached table read)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap"}            # ---- DY-2 (Iteration 39): the season recap (cached Sleeper reads, an hour)
+# ---- MS-1: My Season (cached Sleeper reads) and its replay — a POST that only calculates (never writes): research
+RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap/mine", "/api/recap/replay"}
+CALCULATION_POSTS = frozenset({"/api/recap/replay"})
 # ---- end DY-1
 UNLIMITED = frozenset({"/api/health"})
 WRITES = frozenset({"POST", "PUT", "PATCH", "DELETE"})
@@ -166,7 +169,7 @@ def bucket_for(method: str, path: str, query: str = "") -> str | None:
         return "heavy"
     if path == "/api/ros" and lineup_view(q.get("view")):
         return "heavy"
-    if method.upper() in WRITES:
+    if method.upper() in WRITES and path not in CALCULATION_POSTS:
         return "write"
     # ---- IP-4 (Wave I-P): a player's past projections (one indexed read of at most 18 rows, 5–13 ms) and his ratings
     # (the Stats frame's cached season aggregate, 23 ms warm): `read`, so the card's two extra calls do not spend the

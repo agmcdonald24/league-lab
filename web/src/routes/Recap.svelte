@@ -14,11 +14,26 @@
   import ErrorCard from "../components/ErrorCard.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
   import StatTile from "../components/StatTile.svelte";
+  import Tabs from "../components/Tabs.svelte"; // ---- MS-1
+  import MySeason from "../components/season/MySeason.svelte"; // ---- MS-1
 
-  let { league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
+  let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
+
+  // ---- MS-1 (My Season): `view=mine` with a team is My Season (components/season/MySeason.svelte, its own request);
+  // without it, or without a team, the screen is the League recap it always was. The switch is links (one history entry).
+  const mine = $derived(team !== null && route.current.params.get("view") === "mine");
+  const viewHref = (v: "mine" | "league") => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy for a link
+    const qs = new URLSearchParams(route.current.params);
+    if (v === "mine") qs.set("view", "mine");
+    else qs.delete("view");
+    return `/recap?${qs.toString()}`;
+  };
+  const leagueName = $derived(options.find((o) => o.league_id === league)?.name ?? null);
+  // ---- end MS-1
 
   const r = new Remote<Recap>();
-  $effect(() => r.load(recapPath(league, team), onauth));
+  $effect(() => r.load(mine ? null : recapPath(league, team), onauth));
   const d = $derived(r.data);
   const ready = $derived(d !== null && d.available);
 
@@ -70,6 +85,15 @@
 </script>
 
 <main class="space-y-4" data-testid="recap">
+  <!-- ---- MS-1: My Season / League (only with a team) -->
+  {#if team !== null}
+    <div class="max-w-md">
+      <Tabs items={[{ key: "mine", label: "My Season", href: viewHref("mine") }, { key: "league", label: "League", href: viewHref("league") }]} current={mine ? "mine" : "league"} fill label="Recap view" testid="recap-view" />
+    </div>
+  {/if}
+  {#if mine && team !== null}
+    {#key `${league}|${team}`}<MySeason {league} {team} {onauth} {leagueName} />{/key}
+  {:else}
   <ScreenHead eyebrow="Research · Recap" title={d?.league_name ? `${d.league_name}: the ${d.season ?? ""} season recap` : "Season recap"} testid="recap-head">
     {#snippet answer()}
       {#if ready && d}
@@ -365,4 +389,6 @@
       </div>
     </div>
   {/if}
+  {/if}
+  <!-- ---- end MS-1 -->
 </main>

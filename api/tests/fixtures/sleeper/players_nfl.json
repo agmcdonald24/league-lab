@@ -7337,6 +7337,7 @@
 },
 "4217": {
 "active": true,
+"birth_date": "1993-10-09",
 "fantasy_positions": [
 "TE"
 ],
@@ -7348,7 +7349,8 @@
 "player_id": "4217",
 "position": "TE",
 "status": "Active",
-"team": "SF"
+"team": "SF",
+"years_exp": 9
 },
 "4219": {
 "active": true,
@@ -10322,6 +10324,7 @@
 },
 "8131": {
 "active": true,
+"birth_date": "2000-01-30",
 "fantasy_positions": [
 "TE"
 ],
@@ -10333,7 +10336,8 @@
 "player_id": "8131",
 "position": "TE",
 "status": "Active",
-"team": "NYG"
+"team": "NYG",
+"years_exp": 4
 },
 "8132": {
 "active": true,

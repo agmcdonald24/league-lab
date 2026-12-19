@@ -24631,3 +24631,49 @@ Hotfix (no plan task ID; code marker JW-1) · branch `claude/stoic-cori-kx57mo`.
   `svelte-check` 0 errors 0 warnings.
 * **Not verified**: the page itself on his live league (needs his sign-in). Waiver "move" cards and the record's
   `lineup._alternative` still allow the same ineligible-alternative pick; they say where the add starts, so they are left alone.
+
+## MS-1 — My Season, Release 1: the lineup replay, the rookie class, the lineup's depth (2026-12-19; cloud sandbox)
+
+Andrew's brief "ISAF · What changed your season?" (not in the repository). Contract and rules: `docs/MY_SEASON.md`.
+Branch `claude/vibrant-newton-hgczo2`. **Implemented and tested; not deployed; not checked on the live site.**
+
+* **Routes**: `GET /api/recap/mine?league=&team=`, `POST /api/recap/replay` (research bucket; the POST only calculates,
+  never writes to Sleeper). `/recap?league=&team=&view=mine&story=lineup|rookies|depth&weeks=&sol=&add=` — the
+  My Season / League switch on Recap; no `view=mine` (or no team) is the League recap, unchanged. My Week: one story
+  card, after the head for a team that is out, below the actions for a team still alive (fetched after the page paints,
+  only once the regular season is over; silent on error).
+* **Files**: `src/league_lab/replay.py`, `roster_stories.py`, `my_season.py`; `src/league_lab/sleeper_client.py`
+  (`winners_bracket`; `birth_date` and `years_exp` kept in the directory: 17 fields); `api/league_lab_api/my_season.py`,
+  `main.py`, `ratelimit.py`; `web/src/components/season/*` (MySeason, LineupReplay, RookieClass, DepthChain, AllWeeks,
+  SeasonStoryCard, WeekSeasonStory, scenario, format), `web/src/routes/Recap.svelte`, `MyWeek.svelte` (two mounts),
+  `web/src/lib/api.ts`, `web/e2e/fixtures.ts`, `web/e2e/ms1/my-season.spec.ts`, `web/playwright.fixtures.config.ts`;
+  fixtures: `api/tests/fixtures/make_my_season_fixtures.py` (synthetic Test Redraft …031 and Test Dynasty …041; two TEs
+  in `players_nfl.json` get a birth date), `web/fixtures/my_season_*.json` (recorded by `api/tests/test_ms1.py`);
+  `scripts/my_season_acceptance.py`; tests `tests/test_replay.py` (35), `tests/test_roster_stories.py` (14),
+  `api/tests/test_ms1.py` (9); `tests/test_il4.py` (field count 15 → 17).
+* **The brief's acceptance on the real leagues** — `scripts/my_season_acceptance.py <dir>` on a local download of
+  Sleeper's public API (never committed): **all checks pass**. League of Scrubs, the 7–7 fifth-place team: 1,697.12;
+  week 8 Brissett 4.46 → Mahomes 25.44 (130.66–132.50 L → 151.64–132.50 W), week 10 Love 11.80 → Mahomes 35.42
+  (133.50–141.48 L → 157.12–141.48 W); both 9–5, 1,741.72, 4th, in; either alone 8–6, out; the two opponents 9–5 → 8–6
+  and 6–8 → 5–9; the no-op replay 7–7, 1,697.12, 5th; the search ranks the Mahomes pair first of 33 ways in; bracket
+  state "out". Forever Unclean, the 7–7 fifth-place team: 1,751.50, fourth in scoring, in the six-team bracket (not
+  "out"); 1.04 Lemon 2/16.8, 1.10 Coleman 6/119.5, 2.03 Boston 3/16.3, 3.03 Randall 0, 4.03 Heidenreich 0 → 11 starts,
+  152.6, Coleman 78.3%; rostered points Coleman 143.2, Boston 115.4; the original 1.03 became Carnell Tate on another
+  roster; Coleman's week 11 is 32.9 in League of Scrubs and 37.9 in Forever Unclean; Kittle + Likely together weeks 6,
+  7, 9–14. The depth replay on those weeks: the bench outscored Kittle in hindsight (+31.3 across the eight weeks).
+* **Checks**: `make pytest` (root): 2 failures before the fix, both `test_il4`'s field count (now 17) — fixed and green
+  for the touched modules; `make lint` clean; api: `test_ms1` + `test_dy2` 17 passed; the full api suite in this sandbox
+  fails on the tests that need Postgres (`test_ic3` fails identically on a clean checkout of `main`'s HEAD); web: `npm
+  run lint` 0/0, `npm run build` ok, `e2e/ms1/my-season.spec.ts` 8 passed (phone and desktop). Playwright 1.56 here
+  expects chromium build 1194 and `/opt/pw-browsers` has 1243: the e2e ran through a config pointing
+  `launchOptions.executablePath` at `/opt/pw-browsers/chromium_headless_shell` (outside the repository).
+* **Rules decided while building** (in `docs/MY_SEASON.md`): the depth pair counts only weeks where one of the two sat
+  outside his own position's slot (a QB at Superflex is at home) — the plain rule picks two everyday WRs on the real
+  roster; the depth story is a dynasty story only; seeds are wins then points for, an exact tie at the cut makes no seed
+  claim; every swap is "assumed available" (Sleeper keeps no history of locks or availability); "At kickoff" says
+  "Pregame comparison unavailable".
+* **Not verified / open**: the populated screens on the live site for both leagues; My Week's card has no e2e (no
+  fixture pairs a finished season with a My Season answer); choosing another "way in" is not covered by the fixture
+  e2e; cold-load and repeat-replay latency on the server (in the sandbox the search takes ~0.02 s on the real league,
+  the inputs are one Sleeper read per week plus the directory, kept an hour); IR/taxi exclusion only when Sleeper's
+  matchup carries `reserve`/`taxi` (it usually does not); Releases 2–3 of the brief.

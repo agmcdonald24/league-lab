@@ -6,6 +6,13 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **MS-1, My Season Release 1, built and tested on a branch (2026-12-19)**: Recap's My Season / League switch
+  (`view=mine`), the lineup replay (`POST /api/recap/replay`), the rookie class and the depth chain, one story card on
+  My Week. `docs/MY_SEASON.md` is the contract; STATUS § "MS-1". The brief's numbers reproduce on the real leagues
+  (`scripts/my_season_acceptance.py` on a local download). Traps: fixtures are synthetic (`make_my_season_fixtures.py`)
+  and the web e2e asserts their recorded numbers, so regenerating them means updating `e2e/ms1/my-season.spec.ts`;
+  `/api/recap` stays team-free (a test pins it); Releases 2–3 (policies, schedule swap, trades, grades, dynasty
+  outlook) are not started.
 * **DY-8b verified on production (2026-12-19)**: backfill complete (16 sources), college draft-year seasons fixed, counts and
   screenshots in STATUS § "DY-8b round 3 — verified on production". Open: `?tab=film` on the /player page.
 * **DY-8b round 3 (2026-12-18)**: film on the player card (Film tab, Watch film on Overview, Game log actions), the Film

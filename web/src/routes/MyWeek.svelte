@@ -35,6 +35,7 @@
   import { contextTone, isDynasty, matchupFirst, nextMove, seasonWrapFirst } from "../lib/weekContext";
   import LongTermRow from "../components/week/LongTermRow.svelte";
   import SeasonWrap from "../components/week/SeasonWrap.svelte";
+  import WeekSeasonStory from "../components/season/WeekSeasonStory.svelte"; // ---- MS-1: the season's story card
   // ---- end MW-2
 
   let {
@@ -350,6 +351,7 @@
       </p>
     {/if}
     {#if wrapFirst && wctx && team !== null}<SeasonWrap c={wctx} {league} {team} />{/if}
+    {#if team !== null}<WeekSeasonStory c={wctx} {league} {team} place="high" />{/if}<!-- ---- MS-1 -->
     {#if liveFirst}{@render matchupBlock()}{@render nextBlock()}{:else}{@render nextBlock()}{@render matchupBlock()}{/if}
     <!-- ---- end MW-2 -->
 
@@ -596,6 +598,7 @@
           {/each}
           {/if}
           {#if dynasty && team !== null}<LongTermRow {league} {team} />{/if}<!-- ---- MW-2: under the weekly decision -->
+          {#if team !== null}<WeekSeasonStory c={wctx} {league} {team} place="low" />{/if}<!-- ---- MS-1: a playoff team's story, below the actions -->
         </section>
 
         <div class="space-y-3">
