@@ -24497,3 +24497,33 @@ providers and carries DY-9's disclosure.
 * **Not done here**: the production run. It needs the merge to `main`, then GitHub → Actions → film ingest (the
   sandbox cannot reach YouTube or the hosted database). The acceptance counts come from that run's summary.
 
+
+## DY-11 — College Film Room and prospect game logs (2026-12-19; lead + four agents, cloud sandbox)
+
+Contract and as-built notes: `docs/COLLEGE_FILM.md`. Branch `claude/fervent-feynman-mmlwyw`. **Not yet on production when
+this entry was written** — the evidence below is from tests and a full-data integration database, not Neon.
+
+* **Data** (`src/league_lab/college_games.py`, `scripts/college_games_load.py`, `scripts/hosted_prospects.sql`, sync
+  step after the seed, before the film scan; `LEAGUE_LAB_COLLEGE_GAMES=0` turns it off): sportsdataverse
+  cfbfastR-cfb-data (CC BY 4.0) schedules, player box, game rosters → `prospects.college_game`,
+  `college_player_game`, `college_roster_game`, `college_ingest`; app reads only the view `prospects.game_log`.
+  Full real files: 2025 3,831 games / 21,380 player-games; 2026 3,850 games (48 not completed) / 20,732; load 0.7 s.
+* **Smith (2027 / 5079720) from the real files**: 2025 14 dates, 13 with a stat line, 87 / 1,243 / 12 — matches
+  CFBStats; Rutgers `no_stats` (shown "No stat line": the source's `did_not_play` is false on all 214,432 roster rows,
+  so no DNP can be confirmed); Washington 8/81/1, Minnesota 7/67/2; Big Ten Championship Dec 6; Cotton Bowl CFP
+  quarterfinal dated Dec 31 (America/New_York). 2026: 12 games, 94 / 1,572 / 20 (the board seed says 8 TD: the play
+  file misses scoring catches; the profile now shows the box-score totals and keeps the seed only as fallback).
+* **Film** (`film.py`, `film_scan.py`, `hosted_film.sql`, `film_report.py`): `film.review.clip_kind / match_reason /
+  matched_at`; classifier + schedule resolver; every scan re-resolves scan-owned college rows (backfill). Integration DB
+  with Smith's 10 production uploads in their production state (9 without a game): all 10 resolved correctly (6 player
+  games, 3 condensed broadcasts, 1 season reel); rerun changes 0.
+* **API** (`college_log.py`, `film_items.py`, `film_groups.py`, `film_api.py`, `prospects.py`):
+  `GET /api/prospects/{c}/{a}/log`, `GET /api/film/prospects`, board `reel`/`film_games`, condensed groups
+  (`t:` key, kind `condensed`). `/log` ~20 ms warm on the integration DB.
+* **Web**: `CollegeGameLog.svelte`, `CollegeLogView.svelte`, profile actions + Production tabs, college Film Room list.
+* **Tests**: `make pytest` 2014 passed; Postgres suites (film, college, rankings) 199 passed on PG16; API DY-11 + film
+  suites 64 passed (+16 groups on Postgres); web lint clean; dy11 e2e 27 passed (320 / 390 / 1280); full fixtures
+  e2e 766 passed, 68 skipped.
+* **Open**: the coverage report for the top 50 / full board exists only after a production scan
+  (`scripts/film_report.py`); the grouped room's heading count includes condensed groups; the 2026 CFP games are
+  still upcoming in the source (Ohio State's postseason will appear when the file has it).
