@@ -24612,3 +24612,37 @@ providers and carries DY-9's disclosure.
   GriDDy Njigba's 2027 3rd; 2027 net even. Pinned in `tests/test_pr3_pick_ownership.py`, `api/tests/test_pr3_team_picks.py`
   and the e2e. Not checked against Sleeper's live answer: api.sleeper.app is blocked from this sandbox, and production
   exposes no traded-picks endpoint before this change ships.
+
+## ISAF build review 2026-12-19 §2 — Team and player-card navigation finished (worker agent, cloud sandbox)
+
+* **Team + My picks** (`web/src/routes/Team.svelte`): PR 3's `MyPicks` now sits where `MY-PICKS-MOUNT` was, right after
+  the roster, only when the answer is this league's and roster's and the league reads as dynasty (`rules.league_type`,
+  else the scoring line, `lib/nav.isDynasty`) — a redraft roster mounts and fetches nothing. A "My picks ↓" jump link
+  (a "Their picks" link on another manager's roster) sits under the team name once the module draws; it scrolls and
+  focuses the module without adding a `#` to the URL. On another manager's roster the module shows THAT roster's picks
+  ("Taco Corp.'s picks") while its board / film links keep My Team (`MyPicks` gained `title`, `ctx`, `onshown`; Dynasty
+  is unchanged). The head's duplicate **Team Film** and **Watchlist** buttons are gone: the header's row (Roster ·
+  Season outlook · Team film · Watchlist when accounts are on) is the one place for both.
+* **Data check (read-only, production)**: `GET https://isuckatfantasy.io/api/team/picks?league=1321941740235550720&team=12`
+  → Shake & Bake, Superflex, 2027: 4 picks (1st, 2nd, 4th own; 3rd from Them GriDDy Njigba’s), own 2027 3rd → Taco
+  Corp., net even — the same as the e2e fixture. League of Scrubs team 2 → `not_dynasty`. New fixture
+  `web/fixtures/team-picks_1321941740235550720_8.json` (Taco Corp.; recorded by `api/tests/test_pr3_team_picks.py`).
+* **Player card at 320 px**: the drawer's tab row wraps instead of clipping News (labels and padding `clamp()` first, so
+  one row from ~360 px); the last name (`CardHead`, `.ll-card-name` in `app.css`) is sized by container units to the
+  longest unbreakable piece and never breaks mid-word (`overflow-wrap: normal; hyphens: none`). A clip that cannot
+  play here has ONE watch action — the player-sized "Watch on YouTube" tile — plus "Uploaded by … on YouTube" (the
+  credit drops its second watch link, in every film placement); the Film Room link reads **All film** (accessible name
+  "All film: <player> in the Film Room").
+* **Tab title on every route change** (`web/src/lib/title.svelte.ts`, one effect in `App.svelte`): a screen's own title
+  (prospect profile, blog post, public page, player page — now `setPageTitle()` with cleanup), else the server's title
+  for the SSR path it rendered, else the route's default ("Dynasty Values · isuckatfantasy", "Team · isuckatfantasy").
+  Jeremiah Smith's profile title no longer survives on Dynasty Values or Team.
+* **Evidence**: `npm run lint` (eslint + svelte-check 0/0 + tsc) and `npm run build` clean; the whole fixtures config
+  (`playwright.fixtures.config.ts`, 817 tests incl. new ones in `e2e/pr1/team.spec.ts`) passed, then `e2e/dy8b/card.spec.ts`
+  again after the last credit tweak (15 passed, 3 project skips); `make pytest` 1941 passed / 61 skipped, `make lint`
+  clean. Screenshots (fixtures, deviceScaleFactor 1): `docs/evidence/isaf-review-s2/` — Parker Washington's card at
+  320/390 (name on one line at 20.8 px / 24 px, News tab right edge 298 px of 320), his full page at 320, Cook's
+  restricted Week 9 fixture clip at 320, Team head at 320 and My picks at 390.
+* **Not verified**: production after deploy (not deployed from here); James Cook Week 14 and Parker Washington Week 11
+  on production are `embed: true, playback: untested` — their restriction shows only when YouTube refuses the frame
+  in the browser (onError 150), which the fixtures simulate (Cook Week 5 / Week 9), not the live clips.

@@ -4,7 +4,7 @@
 //  * Cook opened from his roster, research (Stats), waivers (a pane link) and the search field: "Watch film · Week 12
 //    vs KC" on the first screen; one tap opens the Film tab.
 //  * Week 12 + SUT1M56jxsc + a chapter survive Usage → Game log → Film; the game log's "Watch Week N" (keyboard), never
-//    a neighbour week; the box score's real 0 and its em dash; "All film for James Cook" carries who / player / vs / v,
+//    a neighbour week; the box score's real 0 and its em dash; "All film" carries who / player / vs / v,
 //    and Back restores the card, the game, the upload and the chapter.
 //  * `?pane=<gsis>&tab=film&vs=<game>&v=<video>` opens that upload (Purdy's NBC WjMnL5Cl3Wc of four sources, Curtain
 //    Call leading by default); a gone upload is said, with the game's other sources offered.
@@ -145,9 +145,11 @@ test("Week 12 + SUT1M56jxsc + a chapter survive Usage → Game log → Film; All
   await frameIs(page, "SUT1M56jxsc", 218);
   await expect(page.getByTestId("pane-film-week")).toHaveValue(W12);
 
-  // All film for James Cook: the Film Room on his stable id, this game and upload selected
+  // "All film" (ISAF build review §2: navigation, named apart from playback): the Film Room on his stable id, this game
+  // and upload selected
   const all = page.getByTestId("pane-film-all");
-  await expect(all).toHaveText(/All film for James Cook/);
+  await expect(all).toHaveText(/^All film\s*›$/);
+  await expect(all).toHaveAccessibleName("All film: James Cook in the Film Room");
   const href = new URL((await all.getAttribute("href"))!, "http://x");
   expect(href.pathname).toBe("/film");
   expect(href.searchParams.get("who")).toBe(COOK);
@@ -255,7 +257,10 @@ test("playback: an onError 150 from the frame turns it into a link card and offe
   await post("https://www.youtube-nocookie.com", 150);
   await expect(page.locator("iframe")).toHaveCount(0);
   await expect(page.getByTestId("pane-film-linkonly")).toHaveAttribute("data-status", "failed");
-  await expect(page.getByTestId("pane-film-watch")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk05");
+  // ISAF build review §2: ONE watch action (the tile) plus the uploader's credit — no second "Watch on YouTube" link
+  await expect(page.getByTestId("pane-film-watch")).toHaveCount(0);
+  await expect(page.getByTestId("pane-film-uploader")).toBeVisible();
+  await expect(page.getByTestId("pane-film").getByText("Watch on YouTube", { exact: false })).toHaveCount(1);
   // it still looks like a player: one big tile that opens the upload on YouTube
   await expect(page.getByTestId("pane-film-linkonly-tile")).toBeVisible();
   await expect(page.getByTestId("pane-film-linkonly-tile")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk05");
@@ -266,7 +271,7 @@ test("playback: an onError 150 from the frame turns it into a link card and offe
   await page.getByTestId("pane-film-week").selectOption("2026_09_MIA_BUF");
   await expect(page.locator("iframe")).toHaveCount(0);
   await expect(page.getByTestId("pane-film-linkonly")).toHaveAttribute("data-status", "restricted");
-  await expect(page.getByTestId("pane-film-watch")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk09");
+  await expect(page.getByTestId("pane-film-watch")).toHaveCount(0); // the tile is the one watch action
   await expect(page.getByTestId("pane-film-linkonly-tile")).toHaveAttribute("href", "https://www.youtube.com/watch?v=fixtureCk09");
   await expect(page.getByTestId("pane-film-linkonly-tile")).toHaveAttribute("target", "_blank");
 });

@@ -10,6 +10,7 @@
   import { restoreScroll } from "../lib/router.svelte";
   import { normPath, takeSsr, type PublicPageData } from "../lib/ssr";
   import ErrorCard from "../components/ErrorCard.svelte";
+  import { setPageTitle } from "../lib/title.svelte"; // ISAF build review §2
 
   let { path }: { path: string } = $props();
 
@@ -50,11 +51,7 @@
   });
 
   // the tab's title is the page's (the server's own words, "… | isuckatfantasy")
-  $effect(() => {
-    const before = document.title;
-    document.title = page?.title ?? (pageState === "missing" ? `Not found · ${APP_NAME}` : APP_NAME);
-    return () => (document.title = before);
-  });
+  $effect(() => setPageTitle(page?.title ?? (pageState === "missing" ? `Not found · ${APP_NAME}` : APP_NAME))); // ISAF review §2: lib/title
 
   const crumbs = $derived(page?.breadcrumbs ?? []);
   const eyebrow = $derived(crumbs.length > 2 ? crumbs.slice(1, -1).map((c) => c.name).join(" / ") : "Research");

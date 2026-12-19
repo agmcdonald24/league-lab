@@ -1,8 +1,9 @@
 <script lang="ts">
   // Team Hub (plan G4; app/pages/1_Team_Hub.py on GET /api/team). PR 1 (ISAF mobile navigation, "roster first"): /team
   // opens the selected roster with its STARTERS on the first screen at 390 × 844 — a compact head naming the team (My
-  // Team, or another manager's roster: `?roster=<id>` views it without changing My Team), one-tap Team Film and
-  // Watchlist, then Starters · Bench · IR · Taxi (when the league has one), the dynasty pick module's mount point, and
+  // Team, or another manager's roster: `?roster=<id>` views it without changing My Team; Team film and Watchlist are the
+  // header's row), then Starters · Bench · IR · Taxi (when the league has one), the dynasty picks module (a "My picks"
+  // jump link in the head; ISAF build review §2), and
   // under a collapsed "Analysis": the answer, the three values with their ranks, the closest call, strength by slot
   // against the league, the next four weeks, the decision record, the season line and "How to read this". Every
   // roster's lineup value moved to League (its "Rosters" view).
@@ -11,7 +12,8 @@
   import { md, withContext } from "../lib/md";
   import { acquiredLine, closestCall, errorWords, f1, ordinal, slotLabel, teamAnswer } from "../lib/decisions";
   import { restoreScroll, route } from "../lib/router.svelte";
-  import { account } from "../lib/account.svelte"; // ---- PR 1: the watchlist's count when signed in
+  import { isDynasty } from "../lib/nav"; // ---- ISAF build review §2: the picks module on a dynasty roster only
+  import MyPicks from "../components/team/MyPicks.svelte";
   import { fmt } from "../lib/theme";
   import Bar from "../components/Bar.svelte";
   import Card from "../components/Card.svelte";
@@ -93,10 +95,23 @@
       { key: "taxi", title: "Taxi squad", rows: taxi },
     ].filter((s) => s.rows.length || s.key === "starters" || s.key === "bench"),
   );
-  // ---- PR 1: one tap to the team's film — NFL, this season, every week, My team (the Film Room's own scope)
-  const filmSeason = $derived(data?.value.season ?? null);
-  const teamFilmHref = $derived(withContext(`/film?${filmSeason ? `season=${filmSeason}&` : ""}week=all&scope=my_team`, ctx));
-  const watchCount = $derived(account.me ? account.me.watchlist.length : null);
+  // ---- ISAF build review §2: the dynasty picks module (PR 3's MyPicks) under the roster, with a jump link in the head.
+  // Dynasty from the answer's own rules (else the league's scoring line, as the header reads it); the link shows once
+  // the module has something to show (a dynasty league outside Sleeper says so, a redraft roster fetches nothing).
+  // (the answer must be this league's and this roster's: on a switch the old answer never mounts the module for the new one)
+  const dynasty = $derived(
+    data !== null &&
+      String(data.league_id) === String(league) &&
+      data.roster_id === viewed &&
+      isDynasty(data.rules?.league_type, options.find((o) => o.league_id === league)?.scoring_label),
+  );
+  let picksShown = $state(false);
+  function jumpToPicks(e: MouseEvent) {
+    e.preventDefault(); // the router's URL stays as it is (no "#" entry); the section scrolls into view and takes focus
+    const el = document.getElementById("team-picks");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.focus({ preventScroll: true });
+  }
   const REASON: Record<string, string> = {
     "IR slot": "IR",
     "taxi squad": "Taxi",
@@ -175,11 +190,12 @@
               .join(" · ")}
           </p>
         </div>
-        {#if !other}
+        <!-- ---- ISAF build review §2: Team film and Watchlist are the header's own row (Roster · Season outlook · Team film
+             · Watchlist), so they are not repeated here; on a dynasty roster, one tap down to its picks -->
+        {#if dynasty && picksShown}
           <nav class="flex flex-wrap gap-2" aria-label="Team shortcuts" data-testid="team-links">
-            <a class="ll-control inline-flex min-h-11 items-center gap-1 text-sm font-semibold" href={teamFilmHref} data-testid="team-film-link">Team Film <span aria-hidden="true">›</span></a>
-            <a class="ll-control inline-flex min-h-11 items-center gap-1 text-sm" href={withContext("/watchlist", ctx)} data-testid="team-watchlist-link"
-              >Watchlist{watchCount !== null ? ` · ${watchCount}` : ""} <span aria-hidden="true">›</span></a
+            <a class="ll-control inline-flex min-h-11 items-center gap-1 text-sm font-semibold" href="#team-picks" onclick={jumpToPicks} data-testid="team-picks-link"
+              >{other ? "Their picks" : "My picks"} <span aria-hidden="true">↓</span></a
             >
           </nav>
         {/if}
@@ -247,7 +263,13 @@
           {/if}
         {/if}
         <!-- ---- end IH-2 -->
-        <!-- MY-PICKS-MOUNT: PR 3 mounts the dynasty-only "My Picks" module here, right after the roster (never on a redraft roster) -->
+        <!-- ---- ISAF build review §2 (PR 3's mount): the dynasty-only picks module right after the roster — never on a redraft
+             or keeper roster (nothing is fetched there); the viewed roster's picks, refetched on a league or roster change -->
+        {#if dynasty && viewed !== null}
+          <div id="team-picks" class="scroll-mt-28" tabindex="-1" data-testid="team-picks">
+            <MyPicks {league} team={viewed} {onauth} dynasty={true} title={other ? `${data.team_name}'s picks` : "My picks"} {ctx} onshown={(v) => (picksShown = v)} />
+          </div>
+        {/if}
       </div>
 
       <div class="space-y-4">

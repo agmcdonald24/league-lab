@@ -207,6 +207,14 @@ body {
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
+/* ISAF build review §2: the player card's last name — sized to fit its column (CardHead sets --name-fit, the longest
+   piece × em per capital, and --name-max), broken only at spaces and hyphens, never mid-word or hyphenated */
+.ll-card-name {
+  font-size: clamp(0.875rem, calc(100cqi / var(--name-fit, 8)), var(--name-max, 1.875rem));
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
 /* a visible 3 px focus ring on everything that takes focus */
 :focus-visible {
   outline: 3px solid var(--ll-focus);
