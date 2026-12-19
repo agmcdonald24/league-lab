@@ -33,7 +33,6 @@ import logging
 import os
 import re
 import time
-import unicodedata
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
@@ -118,19 +117,11 @@ def round_words(round_name: str | None, bowl_name: str | None, notes: str | None
     return None
 
 
-def _ascii(s: str) -> str:
-    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
-
-
 def _key(name: str) -> str:
-    s = _ascii(str(name)).lower().replace("&", " and ")
-    s = re.sub(r"[’'ʻ`]", "", s)
-    s = re.sub(r"^st\.?\s+", "saint ", s)                 # St. John's, St. Thomas
-    s = re.sub(r"\bst\b\.?", "state", s)                   # Michigan St. → michigan state
-    s = re.sub(r"[^a-z0-9()]+", " ", s)                   # keep (fl) / (oh) as part of the key
-    s = re.sub(r"\(\s*", "(", re.sub(r"\s*\)", ")", s))
-    s = re.sub(r"\s*\(", " (", s)
-    return re.sub(r"\s+", " ", s).strip()
+    """One school key for the pipeline and the film rules: ``league_lab.film.normalize_school``."""
+    from .film import normalize_school as key
+
+    return key(name)
 
 
 def normalize_school(name: str | None, schools: Iterable[str] | None = None) -> str:

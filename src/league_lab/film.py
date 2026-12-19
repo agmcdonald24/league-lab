@@ -823,9 +823,8 @@ def classify(title: str | None, description: str | None = None, published_at: da
 
 def normalize_school(name: str | None) -> str:
     """A school's key: lower case ASCII, apostrophes off, '&' → 'and', a leading 'St.' → 'saint', any other 'St' →
-    'state', a qualifier in parentheses kept ('Miami (OH)' → 'miami (oh)', 'Hawai'i' → 'hawaii'). The same key as
-    ``league_lab.college_games.normalize_school`` without its ``schools`` argument (the pipeline's, DY-11 § 1: kept
-    here so the film rules stay importable without the pipeline module; reconcile to one at merge)."""
+    'state', a qualifier in parentheses kept ('Miami (OH)' → 'miami (oh)', 'Hawai'i' → 'hawaii'). The one copy:
+    ``league_lab.college_games.normalize_school`` uses it (and adds mascot stripping by the schedule's schools)."""
     s = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower().replace("&", " and ")
     s = re.sub(r"[’‘'ʻ`]", "", s)
     s = re.sub(r"^st\.?\s+", "saint ", s)
