@@ -14,6 +14,7 @@
   import Card from "../components/Card.svelte";
   import Chips from "../components/Chips.svelte";
   import ErrorCard from "../components/ErrorCard.svelte";
+  import MyPicks from "../components/team/MyPicks.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
   import StatTile from "../components/StatTile.svelte";
   import Tabs from "../components/Tabs.svelte";
@@ -180,6 +181,10 @@
             </div>
           </Card>
       {:else}
+        <div class="space-y-4">
+        <!-- PR 3: the team's own picks (held, acquired, traded away) beside what the market pays for one; draws nothing
+             outside a dynasty league or without a team -->
+        {#if d.ownership && team !== null}<MyPicks {league} {team} {onauth} />{/if}
         <Card title="Draft picks" testid="dynasty-picks">
           <p class="mb-2 text-sm text-ink-3">What the market pays for a pick, in {d.flavour_words}. A slot (1.01) once the order is known, a third of a round before it.</p>
           <ul class="divide-y divide-line">
@@ -194,6 +199,7 @@
             <button type="button" class="mt-2 text-sm font-semibold text-accent" onclick={() => setParams({ all: "1" })}>All {picks.length} picks</button>
           {/if}
         </Card>
+        </div>
       {/if}
 
       <!-- column 2: how to read this -->
