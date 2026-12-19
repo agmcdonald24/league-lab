@@ -79,7 +79,7 @@ function filmList(q: URLSearchParams): string | null {
 // ---- DY-8b round 3 · Film Room groups (the Film Room worker): GET /api/film/groups on fixtures — the level's raw catalog
 // (web/fixtures/film/film_<level>.json) filtered, then grouped (docs/FILM_ROOM.md § "Round 3 contract" keys), then
 // counted, then paged: never the first page of raw uploads collapsed. Scopes answer from fixed fixture memberships.
-interface RawFilm {
+export interface RawFilm {
   video_id: string;
   level: string;
   section: string;
@@ -100,6 +100,7 @@ interface RawFilm {
   source_priority?: number;
   playback?: string;
   player: { gsis_id: string | null; class_year: number | null; athlete_id: string | null; name: string; position: string; team: string | null; school: string | null };
+  [field: string]: unknown; // the rest of the API's item fields (markers, embed_url, length, …) pass through untouched
 }
 const SCOPE_MEMBERS: Record<string, string[]> = {
   my_team: ["00-0034857", "00-0037248"], // Allen, Cook
@@ -114,6 +115,9 @@ const STAT_LINES: Record<string, string> = {
 const filmKey = (p: RawFilm["player"]) => p.gsis_id ?? `${p.class_year}:${p.athlete_id}`;
 function groupKey(f: RawFilm): { key: string; kind: string } {
   const who = filmKey(f.player);
+  // ---- DY-11: a college team broadcast of one game is its own group (t:class:athlete:season:game), never his game
+  if (f.level === "college" && f.section === "condensed" && f.game_id)
+    return { key: `t:${f.player.class_year}:${f.player.athlete_id}:${f.season}:${f.game_id}`, kind: "condensed" };
   if (f.scope === "game" && f.game_id)
     return f.level === "nfl"
       ? { key: `n:${who}:${f.season}:${f.phase}:${f.game_id}`, kind: "game" }
@@ -121,11 +125,12 @@ function groupKey(f: RawFilm): { key: string; kind: string } {
   if (f.scope === "season" || f.scope === "multi_game") return { key: `s:${who}:${f.level}:${f.season}:${f.scope}`, kind: f.scope };
   return { key: `v:${who}:${f.video_id}`, kind: "video" };
 }
-function filmGroups(q: URLSearchParams): string | null {
+export function filmGroups(q: URLSearchParams, extra: RawFilm[] = []): string | null {
   const level = q.get("level") === "college" ? "college" : "nfl";
   const raw = file(`film/film_${level}.json`);
   if (raw === null) return null;
   const d = JSON.parse(raw) as { items: RawFilm[]; facets: Record<string, unknown>; latest: unknown };
+  d.items = [...d.items, ...extra.filter((f) => f.level === level)]; // ---- DY-11: a test's extra uploads
   const num = (k: string) => (q.get(k) ? Number(q.get(k)) : null);
   const str = (k: string) => q.get(k) || null;
   const text = (str("q") ?? "").trim().toLowerCase();

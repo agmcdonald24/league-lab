@@ -132,7 +132,7 @@ test("college: an exact opponent from the API (Texas is not Texas State), the ri
   await page.goto(`/film?level=college&${CTX}`);
   await expect(page.getByTestId("film-mode-college")).toHaveAttribute("aria-pressed", "true");
   // ---- DY-11: the college room opens on the player-season list; an opponent is a game search (the grouped view)
-  await expect(page.getByTestId("film-college-count")).toHaveText("20 of 25 prospect seasons with film");
+  await expect(page.getByTestId("film-college-count")).toHaveText("4 of 4 prospect seasons with film"); // the recorded film_prospects.json
   await page.getByTestId("film-opponent").selectOption("Texas State");
   await expect(page).toHaveURL(/opponent=Texas\+State/);
   await expect(page.getByTestId("film-count")).toHaveText("1 of 1 shown");

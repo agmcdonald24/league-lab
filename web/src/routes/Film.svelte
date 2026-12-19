@@ -241,7 +241,10 @@
   const gone = $derived(!!(picked && v && !source)); // the deep-linked upload has left the group
   const video = $derived<FilmRoomItem | null>(source ?? picked?.lead ?? null);
   const pickedWho = $derived(picked ? playerKey(picked.player) : null);
-  const others = $derived(mineFor && mineFor === pickedWho ? mine.filter((g) => g.key !== picked?.key) : []);
+  // ---- DY-11: a college team broadcast (kind "condensed") is never one of HIS games: listed apart, said as such
+  const othersAll = $derived(mineFor && mineFor === pickedWho ? mine.filter((g) => g.key !== picked?.key) : []);
+  const others = $derived(othersAll.filter((g) => g.kind !== "condensed"));
+  const otherCondensed = $derived(othersAll.filter((g) => g.kind === "condensed"));
   let start = $state(0);
   $effect(() => {
     void video?.video_id;
@@ -626,6 +629,9 @@
               {[teamThen, picked.season, groupGameWords(picked), picked.game_date].filter((x) => x !== null && x !== "").join(" · ")}
             </p>
             {#if picked.stat_line}<p class="text-xs text-ink-3" data-testid="film-player-line">{picked.stat_line}</p>{/if}
+            {#if picked.kind === "condensed"}
+              <p class="mt-1 text-xs font-semibold text-ink-3" data-testid="film-condensed-note">Condensed game — a whole-team broadcast of {groupGameWords(picked)}, not {picked.player?.name ?? "his"}'s own film.</p>
+            {/if}
           </div>
         </header>
         {#if gone}
@@ -660,6 +666,12 @@
           <div class="mt-4" data-testid="film-more">
             <h3 class="ll-label mb-1.5">Other games of {picked.player.name}</h3>
             <FilmList groups={others} selected={null} onselect={pick} showPlayer={false} testid="film-more-list" label={`Other games of ${picked.player.name}`} />
+          </div>
+        {/if}
+        {#if otherCondensed.length}
+          <div class="mt-4" data-testid="film-more-condensed">
+            <h3 class="ll-label mb-1.5">Condensed games of {picked.player.team ?? picked.player.school ?? picked.team ?? "his team"}</h3>
+            <FilmList groups={otherCondensed} selected={null} onselect={pick} showPlayer={false} testid="film-more-condensed-list" label="Condensed games" />
           </div>
         {/if}
         <p class="mt-3 text-xs text-ink-3">

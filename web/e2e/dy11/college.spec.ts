@@ -5,7 +5,7 @@
 //   npm run build && npx playwright test --config playwright.dy11.config.ts      (SHOTS_DIR for the screenshots)
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
-import { serveFixtures, TEST_LEAGUE } from "../fixtures";
+import { filmGroups, serveFixtures, TEST_LEAGUE, type RawFilm } from "../fixtures";
 
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
 const shot = (page: Page, name: string, project: string) => page.screenshot({ path: join(SHOTS, `dy11-${name}-${project}.png`), fullPage: false });
@@ -276,4 +276,60 @@ test("one total per season: the 2026 card and Season totals read the box scores,
   const seasons = page.getByTestId("pr-seasons").locator("li");
   await expect(seasons.nth(0)).toContainText("12 games with stats · 2 with film · 94 rec · 1,572 yds · 20 TD");
   await expect(seasons.nth(1)).toContainText("13 games with stats · 2 with film · 87 rec · 1,243 yds · 12 TD");
+});
+
+// ---- the grouped college Film Room: a team broadcast is its own group of kind "condensed" (t:…), labelled Condensed
+// game and never one of his games. The groups fixture (film_college.json) gains one broadcast in this test only.
+const NW_CONDENSED: RawFilm = {
+  video_id: "osu26nwcond",
+  level: "college",
+  section: "condensed",
+  title: "Ohio State vs Northwestern | Condensed Game (fixture)",
+  channel: "Ohio State Football",
+  channel_id: "UCoooooooooooooooooooooo",
+  published: "2026-11-15",
+  season: 2026,
+  phase: "regular",
+  week: null,
+  game_id: "401858522",
+  game_date: "2026-11-14",
+  opponent: "Northwestern",
+  team: "Ohio State",
+  scope: "game",
+  coverage: "highlights",
+  coverage_words: "Game highlights",
+  embed: true,
+  playback: "untested",
+  player: { gsis_id: null, class_year: 2027, athlete_id: "5079720", name: "Jeremiah Smith", position: "WR", team: null, school: "Ohio State" },
+  // the rest of an API item, shaped like film_college.json's
+  kind: "film",
+  channel_url: "https://www.youtube.com/channel/UCoooooooooooooooooooooo",
+  length: "21:40",
+  duration_s: 1300,
+  verified: false,
+  embed_url: "https://www.youtube-nocookie.com/embed/osu26nwcond",
+  watch_url: "https://www.youtube.com/watch?v=osu26nwcond",
+  markers: [],
+  source_priority: 50,
+  angle: null,
+  tags: [],
+};
+test("the grouped room: a condensed broadcast is a Condensed game group, never one of his games", async ({ page, context }) => {
+  await context.route(/\/api\/film\/groups\?/, (route) =>
+    route.fulfill({ contentType: "application/json", body: filmGroups(new URL(route.request().url()).searchParams, [NW_CONDENSED]) ?? "{}" }),
+  );
+  await page.goto(`/film?level=college&${CTX}&opponent=Northwestern`);
+  const rows = page.getByTestId("film-list").getByTestId("film-row");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-key", "t:2027:5079720:2026:401858522");
+  await expect(rows.first()).toContainText("Condensed game · Ohio State Football");
+  await rows.first().click();
+  await expect(page.getByTestId("film-condensed-note")).toContainText("Condensed game — a whole-team broadcast of vs Northwestern");
+  await expect(page.getByTestId("film-material")).toContainText("Condensed game");
+  await oneFrame(page, "osu26nwcond");
+  // his Texas game: the broadcast is not among "Other games of Jeremiah Smith"; it stands apart
+  await page.goto(`/film?level=college&${CTX}&opponent=Texas`);
+  await rows.first().click();
+  await expect(page.getByTestId("film-more-list")).not.toContainText("Northwestern");
+  await expect(page.getByTestId("film-more-condensed")).toContainText("vs Northwestern");
 });
