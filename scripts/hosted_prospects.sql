@@ -137,3 +137,132 @@ delete from prospects.seed_runs r
 grant usage on schema prospects to league_lab_app;
 grant select on prospects.board, prospects.seed_runs to league_lab_app;
 revoke insert, update, delete, truncate, references, trigger on prospects.board, prospects.seed_runs from league_lab_app;
+
+-- ---- DY-11: college schedules, box lines and game-time rosters (docs/COLLEGE_FILM.md § 1) --------------------------
+-- Written by scripts/college_games_load.py (the owner, every night, before the film scan) from sportsdataverse's
+-- cfbfastR-cfb-data (CC BY 4.0): every game of every division (upcoming included), one box line per athlete and game
+-- (passing, rushing and receiving categories combined; a category with no row is null, a 0 is a real zero), and the
+-- school at game time for the athletes on the board. Upserted by ESPN id; a failed file never deletes a season's rows.
+-- updated_at moves only when a row's content changes (the film scan retries its matches when the schedule moves).
+create table if not exists prospects.college_game (
+  game_id      text primary key,
+  season       int not null,
+  week         int,
+  season_type  text not null,
+  phase        text not null,
+  kickoff_at   timestamptz,
+  game_date    date,                              -- the America/New_York date of the kickoff (Jan 1 00:30Z → Dec 31)
+  neutral      boolean not null default false,
+  completed    boolean not null default false,
+  status       text not null,                     -- 'final' | 'scheduled' | the source's word (postponed, canceled)
+  home_id      text not null,
+  home_school  text not null,
+  away_id      text not null,
+  away_school  text not null,
+  home_points  int,
+  away_points  int,
+  round_words  text,                              -- 'CFP Quarterfinal · Cotton Bowl', 'Big Ten Championship'; else null
+  updated_at   timestamptz not null default now(),
+  constraint college_game_type  check (season_type in ('regular', 'postseason')),
+  constraint college_game_phase check (phase in ('regular', 'post'))
+);
+create index if not exists college_game_home on prospects.college_game (season, home_id);
+create index if not exists college_game_away on prospects.college_game (season, away_id);
+
+create table if not exists prospects.college_player_game (
+  game_id     text not null,
+  athlete_id  text not null,                      -- the ESPN athlete id; never a name
+  season      int not null,
+  team_id     text,
+  pass_cmp    int, pass_att int, pass_yds int, pass_td int, pass_int int,
+  rush_att    int, rush_yds int, rush_td int, rush_long int,
+  rec         int, rec_yds int, rec_td int, rec_long int,
+  targets     int,                                -- not in the source: always null today
+  updated_at  timestamptz not null default now(),
+  primary key (game_id, athlete_id)
+);
+create index if not exists college_player_game_athlete on prospects.college_player_game (athlete_id, season);
+
+create table if not exists prospects.college_roster_game (
+  game_id     text not null,
+  athlete_id  text not null,
+  season      int not null,
+  team_id     text not null,
+  primary key (game_id, athlete_id)
+);
+create index if not exists college_roster_game_athlete on prospects.college_roster_game (athlete_id, season);
+
+create table if not exists prospects.college_ingest (
+  id      bigserial primary key,
+  season  int not null,
+  file    text not null,                          -- the URL (or the local path an environment variable named)
+  rows    int not null default 0,
+  ok      boolean not null,
+  words   text,                                   -- '3831 games, 12 changed' | the failure
+  ran_at  timestamptz not null default now()
+);
+create index if not exists college_ingest_season on prospects.college_ingest (season, ran_at desc);
+delete from prospects.college_ingest where ran_at < now() - interval '90 days';
+
+comment on table prospects.college_game is 'DY-11: every college game of a season (cfbfastR-cfb-data cfb_schedules, CC BY 4.0), upcoming included. ESPN ids as text.';
+comment on table prospects.college_player_game is 'DY-11: one box line per athlete and game (passing, rushing, receiving combined). A category with no row is null, never 0.';
+comment on table prospects.college_roster_game is 'DY-11: the school at game time (cfbfastR-cfb-data game_rosters) for athletes on prospects.board. Membership, never participation.';
+
+-- The app's read: one row per (board class_year, athlete, season, game) of every team the athlete was on that season
+-- (his main game-time roster team and the team of his box lines), his box line left-joined. status: completed with a box line → played;
+-- completed without → no_stats (participation unknown — never a zero, never a DNP); not completed → upcoming. 'dnp'
+-- needs a source that says so: none today (game_rosters' did_not_play is false on every row).
+create or replace view prospects.game_log as
+with ath as (
+  select distinct class_year, athlete_id from prospects.board
+), team_season as (
+  -- his game-time roster team(s): the team(s) with the most roster games that season (a stray row — an athlete listed
+  -- for a second team in one game, which the file has a few of — does not pull that team's schedule in) ...
+  select athlete_id, season, team_id
+    from (select athlete_id, season, team_id, count(*) as n, max(count(*)) over (partition by athlete_id, season) as m
+            from prospects.college_roster_game group by athlete_id, season, team_id) r
+   where n = m
+  union
+  -- ... and the team of every box line he has (the only source when no roster row exists)
+  select athlete_id, season, team_id from prospects.college_player_game where team_id is not null
+), sides as (
+  -- each game once per side (an equality join: an "in (home_id, away_id)" join scans season × season)
+  select game_id, season, home_id as team_id, true as is_home from prospects.college_game
+  union all
+  select game_id, season, away_id, false from prospects.college_game
+), lines as (
+  select distinct on (a.class_year, a.athlete_id, g.season, g.game_id)
+         a.class_year, a.athlete_id, g.season, g.game_id, g.week, g.phase, g.round_words, g.kickoff_at, g.game_date,
+         t.team_id, s.is_home, g.neutral, g.completed,
+         g.home_id, g.home_school, g.away_id, g.away_school, g.home_points, g.away_points,
+         p.game_id is not null as has_box,
+         p.pass_cmp, p.pass_att, p.pass_yds, p.pass_td, p.pass_int, p.rush_att, p.rush_yds, p.rush_td, p.rush_long,
+         p.rec, p.rec_yds, p.rec_td, p.rec_long, p.targets
+    from ath a
+    join team_season t on t.athlete_id = a.athlete_id
+    join sides s on s.season = t.season and s.team_id = t.team_id
+    join prospects.college_game g on g.game_id = s.game_id
+    left join prospects.college_player_game p on p.game_id = g.game_id and p.athlete_id = a.athlete_id
+   order by a.class_year, a.athlete_id, g.season, g.game_id, (p.team_id is not distinct from t.team_id) desc, t.team_id
+)
+select class_year, athlete_id, season, game_id, week, phase, round_words, kickoff_at, game_date,
+       team_id,
+       case when is_home then home_school else away_school end as school,
+       case when is_home then away_id else home_id end as opponent_id,
+       case when is_home then away_school else home_school end as opponent,
+       case when neutral then 'neutral' when is_home then 'home' else 'away' end as home_away,
+       case when is_home then home_points else away_points end as team_points,
+       case when is_home then away_points else home_points end as opp_points,
+       case when not completed or home_points is null or away_points is null then null
+            when (case when is_home then home_points - away_points else away_points - home_points end) > 0 then 'W'
+            when home_points = away_points then 'T' else 'L' end as result,
+       completed,
+       case when not completed then 'upcoming' when has_box then 'played' else 'no_stats' end as status,
+       pass_cmp, pass_att, pass_yds, pass_td, pass_int, rush_att, rush_yds, rush_td, rush_long,
+       rec, rec_yds, rec_td, rec_long, targets
+  from lines;
+comment on view prospects.game_log is 'DY-11: the prospect game log (docs/COLLEGE_FILM.md § 1). status played | no_stats | upcoming (| dnp: no source today). Stats null when no box line.';
+
+grant select on prospects.game_log, prospects.college_ingest to league_lab_app;
+revoke all on prospects.college_game, prospects.college_player_game, prospects.college_roster_game from league_lab_app;
+revoke insert, update, delete, truncate, references, trigger on prospects.college_ingest from league_lab_app;
