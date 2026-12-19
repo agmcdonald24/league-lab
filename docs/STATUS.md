@@ -23903,6 +23903,24 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   the page's clip is at y 516–716. The page head was not changed. Keyboard: Tab from the Film tab lands on the clip.
   Evidence: dy8b 31 passed / 5 skipped; full fixtures suite 749 passed / 69 skipped / 0 failed (818, 13.5 min).
 
+## Mobile navigation release — verified on production (2026-12-19)
+
+* **Shipped**: PR 15 (`e9f2462`, live per `/api/health`), after PR 14 (film first on the player card). Brief: the owner's
+  "ISAF · Mobile navigation and league context" (PR 1–3). The sections below this one (PR 1, MW-2, PR 3, film first)
+  are the agents' own entries.
+* **Live checks (headless Chromium, both test leagues, 320 / 390 / 430 / 1300 px)**: the five destinations
+  (Week · Team · Moves · Research · League) all whole, no page wider than the viewport, 64 px targets on phones;
+  Week → Team in one tap, first starter at y≈297–332 on a phone (the brief measured the roster ~3,500 px down);
+  the Research chooser's three groups; Team Film = 120 games + 1 reel (Scrubs) and 160 games + 1 reel (Forever
+  Unclean), matching the brief's 121 and 161. Before/after captures: `docs/evidence/nav-before/`, `docs/evidence/nav-after/`.
+* **Tests**: the combined branch's full fixtures suite 809 passed, 4 failed (two specs × two projects asserting the
+  old Team layout / button text) → fixed, the affected areas re-run 99 passed; root pytest 1969 passed; API tests for
+  the new modules 94 passed. The full API suite does not finish in the sandbox (DB-dependent tests wait on a
+  database that is not there; `test_ic3` fails on main too).
+* **Not verified live**: My Picks (`/api/team/picks` needs a signed-in user; Sleeper is blocked from the sandbox, so
+  the Shake & Bake 2027 3rd case is pinned by tests only); bracket labels (need the new
+  `mart_league_playoff_bracket` in the hosted copy — a nightly on the new code was queued); real thumb use on a phone.
+
 ## DY-8b round 3 — verified on production (2026-12-19)
 
 * **Deployed**: `/api/health` reports version `0e0608944c93` (PR 10 merge, which follows round 3 in PR 9).
