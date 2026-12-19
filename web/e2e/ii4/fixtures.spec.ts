@@ -106,9 +106,9 @@ test("My Week: decisions, then What changed as decision items (status, forecast,
   await page.goto(`/?league=${SCRUBS}&team=2`);
   const box = page.getByTestId("what-changed");
   await expect(box).toBeVisible();
-  // the order: the actions first, What changed second, the lineup's status (the set line / where to change) after
+  // the order: the decision first (WK-A: where to change it is part of the decision area), the news after it
   const order = await page.evaluate(() =>
-    ["week-actions", "what-changed", "where-to-change"].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? -1),
+    ["week-decision", "where-to-change", "what-changed"].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? -1),
   );
   expect(order[1]).toBeGreaterThan(order[0]);
   expect(order[2]).toBeGreaterThan(order[1]);

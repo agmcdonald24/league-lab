@@ -132,12 +132,13 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await expect(page).toHaveURL(new RegExp(`/\\?league=${TEST_LEAGUE}&team=3$`));
   await expect(page.getByTestId("team-name")).toHaveText("Fixture Falcons");
   await expect(page.getByTestId("record-line")).toHaveText(
-    "2-1, #3 in the league",
+    "2–1 · #3 in the league", // WK-A: record · standing (was "2-1, #3 in the league")
   );
-  // IX-4 (on purpose): one matchup summary, labelled (was "Week 4 vs Hail Marys, projects 108 — you project 134")
-  await expect(page.getByTestId("matchup-line")).toHaveText(
-    "Week 4 vs Hail Marys: you project 134, they project 108.",
-  );
+  // WK-A (on purpose): the scoreboard — both totals and the opponent, no sentence repeating them (IX-4's line was
+  // "Week 4 vs Hail Marys: you project 134, they project 108.")
+  await expect(page.getByTestId("matchup-mine")).toHaveText("134");
+  await expect(page.getByTestId("matchup-theirs")).toHaveText("108");
+  await expect(page.getByTestId("matchup-opponent")).toHaveText("Hail Marys");
   await expect(page.getByTestId("matchup-basis")).toHaveText(
     "Each side's best lineup by our projections.",
   );
@@ -291,11 +292,12 @@ test("a house league through the picker: opponent, a card's name, all five secti
   );
   await expect(page.getByTestId("team-name")).toHaveText("Shake & Bake");
   await expect(page.getByTestId("record-line")).toHaveText(
-    "0-2, #10 in the league",
+    "0–2 · #10 in the league", // WK-A
   );
-  await expect(page.getByTestId("matchup-line")).toHaveText(
-    "Week 4 vs 2 da Moon wit Love: you project 111.2, they project 110.7.",
-  ); // IX-4
+  // WK-A: the scoreboard (IX-4's line was "Week 4 vs 2 da Moon wit Love: you project 111.2, they project 110.7.")
+  await expect(page.getByTestId("matchup-mine")).toHaveText("111.2");
+  await expect(page.getByTestId("matchup-theirs")).toHaveText("110.7");
+  await expect(page.getByTestId("matchup-opponent")).toHaveText("2 da Moon wit Love");
   await shot(page, "week_dyn12", project, false);
   const name = page.getByTestId("decision-card").first().locator("a").first();
   const who = (await name.textContent())!.trim();
@@ -342,9 +344,9 @@ test("a shared link wins (no username needed); Scrubs: K and DEF in rest of seas
   const project = info.project.name;
   await page.goto(`/?league=${SCRUBS}&team=2`);
   await expect(page.getByTestId("team-name")).toHaveText("MacZaddy");
-  await expect(page.getByTestId("matchup-line")).toHaveText(
-    "Week 4 vs Daejon Loves PR team: you project 117, they project 115.",
-  ); // IX-4
+  // WK-A: the scoreboard (IX-4's line was "Week 4 vs Daejon Loves PR team: you project 117, they project 115.")
+  await expect(page.getByTestId("matchup-mine")).toHaveText("117");
+  await expect(page.getByTestId("matchup-theirs")).toHaveText("115");
   await openSeason(page, isMobile); // ISAF nav: Team · Season outlook
   await tap(page, page.getByTestId("ros-view-projections"), isMobile); // II-4: the projections view (My roster outlook leads)
   await expect(page.getByTestId("ros-pos-K")).toBeVisible();

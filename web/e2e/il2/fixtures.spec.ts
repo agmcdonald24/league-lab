@@ -96,14 +96,16 @@ test("this week's matchups carry MFL's live score beside the odds; My Week count
 
   await page.goto(`/?league=${KEY}&team=1`);
   await expect(page.getByTestId("my-week")).toBeVisible();
-  // IX-4 (on purpose): a game in → the live line is the one summary (was IH-3's win line under the opponent line)
+  // WK-A (on purpose): a game in → the scoreboard's projected finish, one row per game (IX-4's line "98 to 115 expected" is gone)
   const lines = page.getByTestId("matchup");
   await expect(lines).toHaveCount(2);
   const w = myWeek().win;
   expect(w.n_played).toBe(1);
   await expect(lines.nth(0)).toHaveAttribute("data-state", "live");
-  await expect(lines.nth(0).getByTestId("matchup-line")).toContainText(`${Math.round(w.mine)} to ${Math.round(w.theirs)} expected`);
-  await expect(lines.nth(0).getByTestId("matchup-basis")).toContainText("Points scored so far plus projections for players still to play (1 of your");
+  await expect(lines.nth(0).getByTestId("matchup-mine")).toHaveText(String(Math.round(w.mine)));
+  await expect(lines.nth(0).getByTestId("matchup-theirs")).toHaveText(String(Math.round(w.theirs)));
+  await expect(page.getByTestId("score-live")).toBeVisible();
+  await expect(page.getByTestId("matchup-basis")).toContainText("Points scored so far plus projections for players still to play (1 of your");
   await noSidewaysScroll(page);
   await shot(page, "myweek-live", info.project.name);
 });

@@ -79,7 +79,8 @@ test("My Week, two open spots: each is its own roster alert with Waivers at the 
   for (const t of texts) expect(t).not.toMatch(/Start .* out of your lineup|in place of Mahomes|in place of Kelce/);
   await expect(cards.nth(0).getByTestId("action-kind")).toHaveText("⚠︎ Roster alert");
   await expect(cards.nth(1).getByTestId("action-kind")).toHaveText("⚠︎ Roster alert");
-  await expect(cards.nth(0).getByTestId("action-reason")).toHaveText(
+  // WK-A: the reasons sit in the decision area's one disclosure ("Why these moves?"), in the actions' order
+  await expect(page.getByTestId("decision-why").getByTestId("action-reason").first()).toHaveText(
     "Nobody else on your roster can play quarterback this week. Mahomes is still in your Sleeper lineup: start the player you add in his place.",
   );
   await expect(cards.nth(0).getByTestId("action-submitted")).toHaveText("→ Nothing is claimed from here: add a quarterback in Sleeper.");
@@ -139,7 +140,7 @@ test("duplicate-key answers (a call listed twice under one action, the same week
   await serve(context, { week, team });
   await page.goto(`/?${Q}`);
   await expect(page.getByTestId("action-card").first()).toBeVisible();
-  await expect(page.getByTestId("action-call")).toHaveCount(2 * n);
+  await expect(page.getByTestId("action-call")).toHaveCount(n); // WK-A: each call once in the disclosure (a listed-twice call is not drawn twice)
   await expect(page.getByTestId("error-card")).toHaveCount(0);
   await page.goto(`/team?${Q}`);
   await expect(page.getByTestId("team-roster")).toBeVisible();

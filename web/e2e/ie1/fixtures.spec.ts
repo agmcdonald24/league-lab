@@ -76,7 +76,7 @@ const shot = (page: Page, name: string, project: string) =>
 
 test("the review's roster: one receiver decision, already in the MFL lineup, where to change it, nothing submitted", async ({ page, isMobile }, info) => {
   await page.goto(`/?league=${encodeURIComponent(MFL)}&team=8`);
-  const acts = page.getByTestId("week-actions");
+  const acts = page.getByTestId("week-decision"); // WK-A: the one decision area (was IE-1's "week-actions" card)
   await expect(acts).toBeVisible();
   const cards = acts.getByTestId("action-card");
   await expect(cards.first()).toBeVisible();
@@ -85,15 +85,14 @@ test("the review's roster: one receiver decision, already in the MFL lineup, whe
   await expect(first).toHaveAttribute("data-kind", "close");
   await expect(first.getByTestId("action-kind")).toContainText("Close call");
   await expect(first.getByTestId("action-text")).toHaveText("Keep Addison and Nabers ahead of McConkey for now.");
-  await expect(first.getByTestId("action-reason")).toContainText("McConkey's questionable status breaks the tie. Check his status again before kickoff.");
+  await expect(acts.getByTestId("decision-why").getByTestId("action-reason").first()).toContainText("McConkey's questionable status breaks the tie. Check his status again before kickoff."); // WK-A: in the disclosure
   await expect(first.getByTestId("action-submitted")).toHaveText("✓ Already in your MFL lineup — nothing to change.");
   await expect(first.getByTestId("action-lock")).toHaveText("before Sun 4:05 PM ET");
   await expect(first.getByTestId("action-slot")).toHaveText("WR/TE 2 · WR/TE 3");
-  // the analysis is one tap away (layer 3): the two calls behind the one decision
-  await expect(first.getByTestId("action-call").first()).toBeHidden();
-  await tap(page, first.getByTestId("action-why").locator("summary"), isMobile);
-  await expect(first.getByTestId("action-call")).toHaveCount(2);
-  await expect(first.getByTestId("action-call").first()).toContainText(/McConkey|Nabers/);
+  // the analysis is one tap away (layer 3; WK-A: the decision area's one disclosure): the calls behind the decision
+  await expect(acts.getByTestId("action-call").first()).toBeHidden();
+  await tap(page, acts.getByTestId("decision-why").locator("summary"), isMobile);
+  await expect(acts.getByTestId("action-call").filter({ hasText: /McConkey|Nabers/ }).first()).toBeVisible();
   // the rest is one line, the claim from Waivers is the third kind of action (after the lineup calls), with its link
   await expect(page.getByTestId("set-line")).toContainText("The rest of your lineup is set — nothing to change.");
   const move = acts.locator('[data-testid="action-card"][data-kind="move"]');
@@ -122,7 +121,7 @@ test("Scrubs roster 2: the change before the first kickoff, and the Sleeper link
   await expect(first).toHaveAttribute("data-submitted", "false");
   await expect(first.getByTestId("action-kind")).toContainText("Roster alert"); // IN-5: was "Change needed"
   await expect(first.getByTestId("action-text")).toHaveText("Start Wilson at FLEX (or Croskey-Merritt: a coin flip) in place of Jefferson.");
-  await expect(first.getByTestId("action-reason")).toContainText("Jefferson is out");
+  await expect(page.getByTestId("decision-why").getByTestId("action-reason").first()).toContainText("Jefferson is out"); // WK-A: in the disclosure
   await expect(first.getByTestId("action-submitted")).toHaveText("→ Not in your Sleeper lineup yet: make the change in Sleeper.");
   await expect(first.getByTestId("action-lock")).toHaveText("before Sun 9:30 AM ET");
   await expect(page.getByTestId("edit-link")).toHaveAttribute("href", `https://sleeper.com/leagues/${SCRUBS}`);

@@ -56,7 +56,9 @@ test("after: the two Jefferson lines sit on the call about him, the feed keeps t
   expect(a, "the saved answer's call about Jefferson carries his news").toBeTruthy();
   const card = page.getByTestId("action-card").filter({ hasText: "in place of Jefferson" });
   await expect(card).toHaveCount(1);
-  const lines = card.getByTestId("decision-news").getByTestId("decision-news-line");
+  // WK-A: the call's news sits in the decision area's one disclosure (with the reasons and the sources)
+  await page.getByTestId("decision-why").locator("summary").click();
+  const lines = page.getByTestId("decision-why").getByTestId("decision-news").getByTestId("decision-news-line");
   await expect(lines).toHaveCount(a.news.length);
   for (const [i, n] of a.news.entries()) {
     await expect(lines.nth(i)).toContainText(n.text);

@@ -45,14 +45,13 @@ test("My Week: the Boston / Jefferson coin flip says Sleeper's numbers lean to J
   expect(a?.sleeper_lean).toBe(LEAN);
   await serve(page, /\/api\/my-week\?/, WEEK);
   await page.goto(`/?league=${SCRUBS}&team=2`);
-  await expect(page.getByTestId("action-card").first()).toBeVisible();
-  const more = page.getByTestId("decisions-more");
-  if (await more.count()) await more.locator(":scope > summary").click();
+  await expect(page.getByTestId("week-decision")).toBeVisible();
+  await page.getByTestId("decision-why").locator("summary").click(); // WK-A: the lean sits with the reasons in the one disclosure
   const lean = page.getByTestId("sleeper-lean");
   await expect(lean).toHaveCount(1);
   await expect(lean).toHaveText(LEAN);
-  // no number on the call moved: the action's own words are the saved answer's
-  await expect(lean.locator("xpath=..").getByTestId("action-text")).toHaveText(a.action.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"));
+  // no number on the call moved: the lean sits with the action's own reason (the saved answer's words)
+  await expect(lean.locator("xpath=..").getByTestId("action-reason")).toHaveText(a.reason.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"));
   await noSidewaysScroll(page);
   await shot(page, "myweek-lean", info.project.name);
 });
@@ -62,7 +61,7 @@ test("My Week: no lean line when the answer carries none (a snapshot after the f
   for (const x of [...plain.actions, ...(plain.more_actions ?? []), ...(plain.review ?? [])]) delete x.sleeper_lean;
   await serve(page, /\/api\/my-week\?/, plain);
   await page.goto(`/?league=${SCRUBS}&team=2`);
-  await expect(page.getByTestId("action-card").first()).toBeVisible();
+  await expect(page.getByTestId("week-decision")).toBeVisible();
   await expect(page.getByTestId("sleeper-lean")).toHaveCount(0);
 });
 

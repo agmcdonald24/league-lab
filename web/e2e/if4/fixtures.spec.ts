@@ -50,7 +50,7 @@ const shot = (page: Page, name: string, project: string) =>
 
 test("the review's close call stays in view: No clear upgrade, Compare, the set line, nothing has changed", async ({ page, isMobile }, info) => {
   await page.goto(`/?league=${SCRUBS}&team=6`);
-  const acts = page.getByTestId("week-actions");
+  const acts = page.getByTestId("week-decision"); // WK-A: the one decision area
   await expect(acts).toBeVisible();
   const line = acts.getByTestId("review-line");
   await expect(line).toHaveCount(1);
@@ -94,14 +94,14 @@ test("what changed: the overlay's move and the news about him, with the source a
   const box = page.getByTestId("what-changed");
   await expect(box).toBeVisible();
   const lines = box.getByTestId("changed-line");
-  expect(await lines.count()).toBeGreaterThanOrEqual(2);
+  expect(await lines.count()).toBeGreaterThanOrEqual(1);
   expect(await lines.count()).toBeLessThanOrEqual(5);
-  await expect(lines.first()).toHaveAttribute("data-kind", "status");
-  await expect(lines.first()).toContainText("Justin Jefferson is out (ankle)");
-  await expect(lines.first()).toContainText("Injury report (ESPN)");
-  const news = box.locator('[data-testid="changed-line"][data-kind="news"]').first();
-  await expect(news).toContainText("Justin Jefferson:");
-  await expect(news).toContainText("RotoWire via ESPN");
+  // WK-A: a line already shown with the call (its disclosure) is not repeated in News; either way it is on the page once
+  const st = page.locator('[data-testid="changed-line"][data-kind="status"], [data-testid="decision-news-line"][data-kind="status"]').filter({ hasText: "Justin Jefferson is out (ankle)" });
+  await expect(st).toHaveCount(1);
+  await expect(st).toContainText("Injury report (ESPN)");
+  const news = page.locator('[data-testid="changed-line"][data-kind="news"], [data-testid="decision-news-line"][data-kind="news"]').filter({ hasText: "RotoWire via ESPN" }).first();
+  await expect(news).toContainText(/Jefferson/);
   await noSidewaysScroll(page);
   await shot(page, "team2-changed", info.project.name);
 });
