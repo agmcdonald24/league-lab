@@ -614,9 +614,9 @@ def test_the_buckets_and_no_hardcoded_player():
 
 # ------------------------------------------------------------------------------------------- the web's fixtures
 def test_record_e2e_answers(client, fake):
-    """web/fixtures/college_log.json (Smith, the default answer: 2025 with its reel), college_log_2026.json
+    """web/fixtures/college_log_2027_5079720.json (Smith, the default answer: 2025 with its reel), college_log_2027_5079720_2026.json
     (?season=2026: no reel, the older 2025 reel offered) and film_prospects.json (the College Film Room landing)."""
-    out = {"college_log.json": LOG, "college_log_2026.json": LOG + "?season=2026",
+    out = {"college_log_2027_5079720.json": LOG, "college_log_2027_5079720_2026.json": LOG + "?season=2026",
            "film_prospects.json": "/api/film/prospects"}
     for name, path in out.items():
         r = client.get(path)

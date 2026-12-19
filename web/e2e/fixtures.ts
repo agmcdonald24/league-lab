@@ -217,8 +217,8 @@ function filmGroups(q: URLSearchParams): string | null {
 }
 // ---- end DY-8b round 3 · Film Room groups
 
-// ---- DY-11: the college game log and the College Film Room's list (docs/COLLEGE_FILM.md § 3), HAND-WRITTEN fixtures
-// (web/fixtures/film/make_college_log_fixtures.py) until the API worker records them. The log: `?season=` reads
+// ---- DY-11: the college game log and the College Film Room's list (docs/COLLEGE_FILM.md § 3), recorded by
+// api/tests/test_dy11_college_log.py::test_record_e2e_answers. The log: `?season=` reads
 // college_log_<class>_<athlete>_<season>.json, else the default file when it is that season (then season_explicit);
 // another season → 404. The list: filtered by class_year, position, school, season, q (the name), then paged.
 function collegeLog(classYear: string, athlete: string, q: URLSearchParams): { status: number; body: string } | null {
