@@ -84,7 +84,8 @@ test("a Sleeper league's Team page has no MFL line", async ({ page }) => {
 test("the dynasty: Waivers says which days daily claims run", async ({ page }, info) => {
   await page.goto(`/waivers?league=${DYNASTY}&team=12`);
   const line = page.getByTestId("waiver-deadline");
-  await expect(line).toHaveText(/^Claims run every day except Saturday at 5:00 AM ET \(FAAB blind bids\)(; players lock at their own kickoff — the next game starts .+ ET)?\.$/);
+  // ISAF C2: processing, lock and dropped players on their own rows (the processing row: the schedule and the kind)
+  await expect(line).toHaveText("every day except Saturday at 5:00 AM ET (FAAB blind bids)");
   await expect(line.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d\d-\d\dT09:00:00\+00:00$/);
   await noSidewaysScroll(page);
   await page.getByTestId("waivers").screenshot({ path: shot("waivers-dynasty", info.project.name) });

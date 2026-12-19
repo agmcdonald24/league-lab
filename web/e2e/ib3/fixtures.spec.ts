@@ -75,7 +75,8 @@ test("Rest of season: Value to my lineup leads, a reason per row, whose players,
   void d;
   await expect(page.getByTestId("ros-title")).toHaveText("My roster outlook");
   await expect(page.getByTestId("ros-view-outlook")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("ros-lineup-answer")).toContainText(`Your most important player over weeks 4–16: ${mine.players[0].player_name}`);
+  // ISAF C1: the lead is "name · value over replacement · starts · weeks", built from the row's fields
+  await expect(page.getByTestId("ros-lineup-answer")).toContainText(`${mine.players[0].player_name} · +${Math.round(mine.players[0].lineup_points)} pts over replacement`);
   await expect(page.getByTestId("ros-lineup-why").first()).toContainText(mine.players[0].lineup_why);
   await expect(page.getByTestId("ros-value").first()).toContainText(`+${Math.round(mine.players[0].lineup_points)}`);
   // yours: the backup QB ranks below every starter, and says why

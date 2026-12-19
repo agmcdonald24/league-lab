@@ -117,7 +117,7 @@ test("Waivers (MFL 70587, Big Mac Attack): a defense's card when the graded posi
   await expect(card.getByTestId("top-move-horizon")).toHaveText(/: a rough guide$/);
   await expect(card.getByTestId("claim-total")).toHaveCount(0);
   await expect(page.getByTestId("top-move-wrap").first().getByTestId("claim-guide")).toHaveCount(0);
-  await expect(page.getByTestId("waiver-answer")).toHaveText("The two strongest claims below: each helps this week. Each card's total is its gain over weeks 5–8. After them, a kicker or defense for this week only: a rough guide.");
+  await expect(page.getByTestId("waiver-answer")).toHaveText("The two strongest claims below: each helps this week. Each card's total is its gain over the next 4 NFL weeks (5–8). After them, a kicker or defense for this week only: a rough guide.");
   await expect(page.locator("main")).not.toContainText(/analytics\.|mart_/);
   await noSideways(page);
   await shot(page, "waivers-guide", info.project.name, true);
