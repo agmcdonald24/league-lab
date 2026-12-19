@@ -12,7 +12,7 @@
   import type { ChangeRow, Decision } from "../../lib/weekView";
   import { withContext, type LinkContext } from "../../lib/md";
   import { shortName } from "../../lib/names.svelte";
-  import { ACTION_WORD, cardCall, cardStatus, compareHref, whyBlocks } from "../../lib/week";
+  import { ACTION_WORD, cardCall, cardSlots, cardStatus, compareHref, whyBlocks } from "../../lib/week";
   import DecisionNews from "../news/DecisionNews.svelte";
   import Md from "../Md.svelte";
 
@@ -191,7 +191,7 @@
             {@const c = data.cards[k]}
             {@const cmp = compareHref(c)}
             <div class="space-y-1 border-t border-line pt-2" data-testid="action-call">
-              <p class="text-ink"><span class="ll-label mr-1 text-ink-3">{c.slot_label}</span><Md text={cardCall(c, cardStatus(c, data.lineup_full))} {ctx} /></p>
+              <p class="text-ink"><span class="ll-label mr-1 text-ink-3">{cardSlots(c)}</span><Md text={cardCall(c, cardStatus(c, data.lineup_full))} {ctx} />{#if c.alt_slot_label && c.chain_words} <span class="text-sm text-ink-2" data-testid="card-chain">({c.chain_words})</span>{/if}</p>
               {#if c.why}<p><Md text={c.why} {ctx} /></p>{/if}
               {#each whyBlocks(c) as b, j (j)}<p class="text-ink-3"><Md text={b.text} {ctx} /></p>{/each}
               {#if cmp}<a class="ll-link inline-flex min-h-8 items-center font-semibold" href={withContext(cmp, ctx)}>Compare these players ›</a>{/if}

@@ -1,8 +1,9 @@
 <script lang="ts">
   // Team Hub (plan G4; app/pages/1_Team_Hub.py on GET /api/team). PR 1 (ISAF mobile navigation, "roster first"): /team
   // opens the selected roster with its STARTERS on the first screen at 390 × 844 — a compact head naming the team (My
-  // Team, or another manager's roster: `?roster=<id>` views it without changing My Team), one-tap Team Film and
-  // Watchlist, then Starters · Bench · IR · Taxi (when the league has one), the dynasty pick module's mount point, and
+  // Team, or another manager's roster: `?roster=<id>` views it without changing My Team; Team film and Watchlist are the
+  // header's row), then Starters · Bench · IR · Taxi (when the league has one), the dynasty picks module (a "My picks"
+  // jump link in the head; ISAF build review §2), and
   // under a collapsed "Analysis": the answer, the three values with their ranks, the closest call, strength by slot
   // against the league, the next four weeks, the decision record, the season line and "How to read this". Every
   // roster's lineup value moved to League (its "Rosters" view).
@@ -11,7 +12,8 @@
   import { md, withContext } from "../lib/md";
   import { acquiredLine, closestCall, errorWords, f1, ordinal, slotLabel, teamAnswer } from "../lib/decisions";
   import { restoreScroll, route } from "../lib/router.svelte";
-  import { account } from "../lib/account.svelte"; // ---- PR 1: the watchlist's count when signed in
+  import { isDynasty } from "../lib/nav"; // ---- ISAF build review §2: the picks module on a dynasty roster only
+  import MyPicks from "../components/team/MyPicks.svelte";
   import { fmt } from "../lib/theme";
   import Bar from "../components/Bar.svelte";
   import Card from "../components/Card.svelte";
@@ -78,13 +80,36 @@
   const rank = (m: "lineup_value" | "horizon_value" | "bench_value") => data?.ranks?.[m] ?? null;
   const slotMax = $derived(Math.max(1, ...(data?.slot_strength ?? []).map((s) => Math.max(s.league?.best ?? 0, s.top?.value ?? 0))));
   const weekMax = $derived(Math.max(1, ...(data?.weekly ?? []).map((w) => Math.max(w.league?.best ?? 0, w.lineup_value ?? 0))));
-  const starters = $derived((data?.roster ?? []).filter((r) => r.role === "starter" || r.role === "empty"));
+  // ---- ISAF build review 2026-12-19 §1: the roster shows the lineup SUBMITTED in the provider by default (when we could
+  // read it); our projected best lineup is the "Recommended" view, labelled as ours — never "starter" by projection
+  let lineupView = $state<"submitted" | "recommended" | null>(null);
+  const sub = $derived(data?.submitted ?? null);
+  const showSubmitted = $derived(!!sub?.known && (lineupView ?? sub.default_view) === "submitted");
+  const starters = $derived(
+    showSubmitted
+      ? (data?.roster ?? []).filter((r) => r.submitted).sort((a, b) => (a.submitted_index ?? 99) - (b.submitted_index ?? 99))
+      : (data?.roster ?? []).filter((r) => r.role === "starter" || r.role === "empty"),
+  );
+  const startsHere = (r: TeamRosterRow) => (showSubmitted ? !!r.submitted : r.role === "starter");
+  function subRead(s: typeof sub): string {
+    if (!s?.known) return s?.words ?? "";
+    if (!s.fetched_at) return s.words;
+    const t = new Date(s.fetched_at);
+    if (Number.isNaN(t.getTime())) return s.words;
+    const clock = t.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
+    return `${s.words.replace(/\.$/, "")}, read ${clock} ET.`;
+  }
+  // ---- end ISAF §1
   // ---- PR 1: the roster in its league's sections — the IR slot and the taxi squad apart; a bench player who cannot
   // play this week (bye, NFL IR, his game started) stays on the Bench with the reason beside him
   const slotOf = (r: TeamRosterRow) => (r.reason === "IR slot" ? "ir" : r.reason === "taxi squad" ? "taxi" : null);
-  const bench = $derived((data?.roster ?? []).filter((r) => r.role === "bench" || (r.role === "unplayable" && !slotOf(r))));
-  const ir = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "ir"));
-  const taxi = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "taxi"));
+  const bench = $derived(
+    (data?.roster ?? []).filter((r) =>
+      showSubmitted ? !r.submitted && r.role !== "empty" && !(r.role === "unplayable" && slotOf(r)) : r.role === "bench" || (r.role === "unplayable" && !slotOf(r)),
+    ),
+  );
+  const ir = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "ir" && !(showSubmitted && r.submitted)));
+  const taxi = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "taxi" && !(showSubmitted && r.submitted)));
   const sections = $derived(
     [
       { key: "starters", title: "Starters", rows: starters },
@@ -93,10 +118,23 @@
       { key: "taxi", title: "Taxi squad", rows: taxi },
     ].filter((s) => s.rows.length || s.key === "starters" || s.key === "bench"),
   );
-  // ---- PR 1: one tap to the team's film — NFL, this season, every week, My team (the Film Room's own scope)
-  const filmSeason = $derived(data?.value.season ?? null);
-  const teamFilmHref = $derived(withContext(`/film?${filmSeason ? `season=${filmSeason}&` : ""}week=all&scope=my_team`, ctx));
-  const watchCount = $derived(account.me ? account.me.watchlist.length : null);
+  // ---- ISAF build review §2: the dynasty picks module (PR 3's MyPicks) under the roster, with a jump link in the head.
+  // Dynasty from the answer's own rules (else the league's scoring line, as the header reads it); the link shows once
+  // the module has something to show (a dynasty league outside Sleeper says so, a redraft roster fetches nothing).
+  // (the answer must be this league's and this roster's: on a switch the old answer never mounts the module for the new one)
+  const dynasty = $derived(
+    data !== null &&
+      String(data.league_id) === String(league) &&
+      data.roster_id === viewed &&
+      isDynasty(data.rules?.league_type, options.find((o) => o.league_id === league)?.scoring_label),
+  );
+  let picksShown = $state(false);
+  function jumpToPicks(e: MouseEvent) {
+    e.preventDefault(); // the router's URL stays as it is (no "#" entry); the section scrolls into view and takes focus
+    const el = document.getElementById("team-picks");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.focus({ preventScroll: true });
+  }
   const REASON: Record<string, string> = {
     "IR slot": "IR",
     "taxi squad": "Taxi",
@@ -126,9 +164,22 @@
     "- **By slot**: each starting slot apart (RB1 and RB2, each FLEX): the player you start there, his projected points, against the player every other team starts at the same slot — the league's average (the tick) and its best (the end of the scale). An orange bar is below the average: that is where a claim or a trade helps most. Under the bars: each position's starters added up, and usable depth — the best lineup your bench alone could field, not the bench's raw points."; // ---- II-0
 
   function rowContext(r: TeamRosterRow): string {
-    const where = r.role === "starter" ? slotLabel(r.slot) + (r.is_locked ? " · locked" : "") : r.role === "bench" ? "Bench" : (REASON[r.reason ?? ""] ?? r.reason ?? "Out");
+    // ---- ISAF §1: in the submitted view the slot is the provider's; ours is said beside it when it differs
+    const where = showSubmitted
+      ? r.submitted
+        ? (r.submitted_slot ? slotLabel(r.submitted_slot) : "Starting") + (r.is_locked ? " · locked" : "")
+        : r.role === "unplayable"
+          ? (REASON[r.reason ?? ""] ?? r.reason ?? "Out")
+          : "Bench"
+      : r.role === "starter"
+        ? slotLabel(r.slot) + (r.is_locked ? " · locked" : "")
+        : r.role === "bench"
+          ? "Bench"
+          : (REASON[r.reason ?? ""] ?? r.reason ?? "Out");
     const bits = [where];
-    if (r.role === "starter" && r.margin != null) bits.push(`margin ${f1(r.margin)}`);
+    if (showSubmitted && r.submitted && r.role !== "starter") bits.push(r.role === "unplayable" ? "can't play" : "we'd bench him");
+    if (showSubmitted && !r.submitted && r.role === "starter") bits.push(`we'd start him at ${slotLabel(r.slot)}`);
+    if (!showSubmitted && r.role === "starter" && r.margin != null) bits.push(`margin ${f1(r.margin)}`);
     if (r.no_projection) bits.push("no projection"); // ---- IG-1: the dash in the number says it too
     // ---- IS-2: the one definition's status with its source and date ("IR (knee - acl) · Sleeper, Sep 28") beside his number
     const gate = (r as TeamRosterRow & { availability?: { why: string; sits: boolean } | null }).availability ?? null;
@@ -175,11 +226,12 @@
               .join(" · ")}
           </p>
         </div>
-        {#if !other}
+        <!-- ---- ISAF build review §2: Team film and Watchlist are the header's own row (Roster · Season outlook · Team film
+             · Watchlist), so they are not repeated here; on a dynasty roster, one tap down to its picks -->
+        {#if dynasty && picksShown}
           <nav class="flex flex-wrap gap-2" aria-label="Team shortcuts" data-testid="team-links">
-            <a class="ll-control inline-flex min-h-11 items-center gap-1 text-sm font-semibold" href={teamFilmHref} data-testid="team-film-link">Team Film <span aria-hidden="true">›</span></a>
-            <a class="ll-control inline-flex min-h-11 items-center gap-1 text-sm" href={withContext("/watchlist", ctx)} data-testid="team-watchlist-link"
-              >Watchlist{watchCount !== null ? ` · ${watchCount}` : ""} <span aria-hidden="true">›</span></a
+            <a class="ll-control inline-flex min-h-11 items-center gap-1 text-sm font-semibold" href="#team-picks" onclick={jumpToPicks} data-testid="team-picks-link"
+              >{other ? "Their picks" : "My picks"} <span aria-hidden="true">↓</span></a
             >
           </nav>
         {/if}
@@ -195,6 +247,24 @@
     <div class="grid grid-cols-1 gap-4 wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:items-start">
       <div class="space-y-4">
         <Card pad={false} testid="team-roster">
+          <!-- ---- ISAF §1: which lineup this is — the submitted one (and when it was read) or our recommended one -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-sm" data-testid="roster-lineup-source">
+            <p class="text-ink-2" data-testid="roster-lineup-words">
+              {#if showSubmitted}{subRead(sub)}{:else}<span class="font-semibold text-ink">Recommended</span> — our projected best lineup{sub?.known
+                  ? ", not necessarily what you submitted."
+                  : "; we could not read the lineup you submitted."}{/if}
+            </p>
+            {#if sub?.known}
+              <div class="flex gap-1" role="group" aria-label="Which lineup">
+                <button type="button" class="ll-control px-3 text-sm" aria-pressed={showSubmitted} onclick={() => (lineupView = "submitted")} data-testid="roster-view-submitted"
+                  >{sub.platform_name} lineup</button
+                >
+                <button type="button" class="ll-control px-3 text-sm" aria-pressed={!showSubmitted} onclick={() => (lineupView = "recommended")} data-testid="roster-view-recommended"
+                  >Recommended</button
+                >
+              </div>
+            {/if}
+          </div>
           {#each sections as sec (sec.key)}
             <section class="border-t border-line first:border-t-0" aria-labelledby={`roster-h-${sec.key}`} data-testid={`roster-section-${sec.key}`}>
               <h2 id={`roster-h-${sec.key}`} class="ll-label flex items-baseline justify-between px-3 pt-2.5 pb-1">
@@ -220,7 +290,7 @@
                           href={r.gsis_id ? withContext(`/player/${r.gsis_id}`, ctx) : r.unit && r.sleeper_id ? withContext(`/player/${encodeURIComponent(r.sleeper_id)}`, ctx) : null}
                           context={rowContext(r)}
                           value={r.role === "unplayable" ? "—" : f1(r.value)}
-                          valueLabel={r.role === "starter" ? "starts" : r.role === "bench" ? "bench" : "out"}
+                          valueLabel={startsHere(r) ? (showSubmitted ? "starts" : "recommended") : r.role === "unplayable" ? "out" : "bench"}
                           testid={`roster-${r.role}`}
                         />
                       {/if}
@@ -247,7 +317,13 @@
           {/if}
         {/if}
         <!-- ---- end IH-2 -->
-        <!-- MY-PICKS-MOUNT: PR 3 mounts the dynasty-only "My Picks" module here, right after the roster (never on a redraft roster) -->
+        <!-- ---- ISAF build review §2 (PR 3's mount): the dynasty-only picks module right after the roster — never on a redraft
+             or keeper roster (nothing is fetched there); the viewed roster's picks, refetched on a league or roster change -->
+        {#if dynasty && viewed !== null}
+          <div id="team-picks" class="scroll-mt-28" tabindex="-1" data-testid="team-picks">
+            <MyPicks {league} team={viewed} {onauth} dynasty={true} title={other ? `${data.team_name}'s picks` : "My picks"} {ctx} onshown={(v) => (picksShown = v)} />
+          </div>
+        {/if}
       </div>
 
       <div class="space-y-4">

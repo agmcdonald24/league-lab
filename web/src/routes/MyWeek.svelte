@@ -9,7 +9,7 @@
   import { decisionsOf, matchupOf, rankLine } from "../lib/week"; // ---- IX-4
   import type { RecommendedRow, ReviewLine } from "../lib/api"; // ---- IX-4
   // ---- IB-3: the card's default content for an answer from before the actions (Wave I-E)
-  import { cardCall, cardStatus, cardStrength, compareHref, STATUS_WORD, STRENGTH_WORD, whyBlocks } from "../lib/week";
+  import { cardCall, cardSlots, cardStatus, cardStrength, compareHref, STATUS_WORD, STRENGTH_WORD, whyBlocks } from "../lib/week";
   import type { Availability, AvailabilityStatus } from "../lib/shapes";
   import { restoreScroll } from "../lib/router.svelte";
   import { ago } from "../lib/card"; // ---- IF-4
@@ -294,10 +294,14 @@
                   <span class="rounded-sm px-2 py-0.5 text-sm font-bold {st === 'change' ? 'bg-warn-soft text-warn' : st === 'set' ? 'bg-accent-soft text-accent' : 'bg-raised text-ink-2'}"
                     data-testid="card-status">{st === "change" ? "⚠︎ " : st === "set" ? "✓ " : "≈ "}{STATUS_WORD[st]}</span>
                 {/if}
-                <span class="ll-label text-ink-3" data-testid="card-slot">{c.slot_label}</span>
+                <span class="ll-label text-ink-3" data-testid="card-slot">{cardSlots(c)}</span>
                 <span class="ml-auto text-sm font-semibold text-ink-2" data-testid="card-strength">{STRENGTH_WORD[strength]}</span>
               </div>
               <p class="text-lg leading-snug" data-testid="card-call"><Md text={cardCall(c, st)} {ctx} /></p>
+              {#if c.alt_slot_label && c.chain_words}
+                <!-- ---- JW-1: the other player does not play this slot: say where he goes and who slides over -->
+                <p class="text-sm leading-snug text-ink-2" data-testid="card-chain">{c.chain_words}.</p>
+              {/if}
               {#if c.why}
                 <p class="text-base leading-snug text-ink-2" data-testid="card-why"><Md text={c.why} {ctx} /></p>
               {/if}

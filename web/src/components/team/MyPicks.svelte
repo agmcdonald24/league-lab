@@ -6,6 +6,7 @@
   // prospect has a profile and film; the class's film is one tap away too. A pick's number only from a confirmed order.
   // Never on a redraft roster: `dynasty={false}` fetches nothing; with no hint, it draws only once the API says dynasty.
   import { teamPicksPath, type TeamPick, type TeamPicks } from "../../lib/api";
+  import { withContext, type LinkContext } from "../../lib/md";
   import { Remote } from "../../lib/remote.svelte";
   import Card from "../Card.svelte";
   import ErrorCard from "../ErrorCard.svelte";
@@ -15,18 +16,29 @@
     team,
     onauth,
     dynasty = null,
+    title = "My picks",
+    ctx = null,
+    onshown,
   }: {
     league: string;
     team: number | null;
     onauth: () => void;
     /** the page's own knowledge of the league type: false = draw and fetch nothing; null = ask the API */
     dynasty?: boolean | null;
+    /** the card's title (Team: "<team>'s picks" on another manager's roster) */
+    title?: string;
+    /** ISAF build review §2: the screen's league and team, carried on the board links (Team keeps My Team on them) */
+    ctx?: LinkContext | null;
+    /** told whether the module is drawn (Team shows its "My picks" jump link only then) */
+    onshown?: (shown: boolean) => void;
   } = $props();
 
   const r = new Remote<TeamPicks>();
   $effect(() => r.load(dynasty !== false && league && team !== null ? teamPicksPath(league, team) : null, onauth));
   const d = $derived(r.data);
   const show = $derived(dynasty !== false && team !== null && (d ? d.available : dynasty === true));
+  $effect(() => onshown?.(show));
+  const link = (href: string) => (ctx ? withContext(href, ctx) : href);
 
   const UNCERTAIN: Record<string, string> = {
     unread: "not confirmed: Sleeper's traded picks could not be read",
@@ -43,7 +55,7 @@
 </script>
 
 {#if show}
-  <Card title="My picks" testid="my-picks">
+  <Card {title} testid="my-picks">
     {#snippet action()}
       {#if d?.format_words}<span class="text-xs text-ink-3" data-testid="my-picks-format">{d.format_words} boards</span>{/if}
     {/snippet}
@@ -71,7 +83,7 @@
               {#each owned(s) as p (`${p.season}-${p.round}-${p.original_roster_id}`)}
                 <li class="flex items-center gap-2 py-1" data-testid="my-pick" data-origin={p.origin} data-certain={p.certain ? undefined : "false"}>
                   <a
-                    href={p.board_href}
+                    href={link(p.board_href)}
                     class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-accent"
                     title={`Open the ${p.season} class board (${d.format_words})`}
                     data-testid="my-pick-board"
@@ -85,7 +97,7 @@
                     >
                   {/if}
                   <a
-                    href={p.film_href}
+                    href={link(p.film_href)}
                     class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
                     data-testid="my-pick-film">▶<span class="sr-only"> {p.season} class film</span></a
                   >

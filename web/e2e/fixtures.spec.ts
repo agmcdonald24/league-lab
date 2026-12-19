@@ -1035,10 +1035,12 @@ test("Prospects: a prospect's own page — overview, production, film from the l
     .click(); // embedding off: a link, no iframe
   await expect(page.getByTestId("pr-sheet-tape")).toHaveCount(0);
   await expect(page.getByTestId("pr-film-linkonly")).toBeVisible();
-  await expect(page.getByTestId("pr-film-watch")).toHaveAttribute(
+  // ISAF build review §2: one watch action — the player-sized tile — and no second link in the credit
+  await expect(page.getByTestId("pr-film-linkonly-tile")).toHaveAttribute(
     "href",
     "https://www.youtube.com/watch?v=linkonly001",
   );
+  await expect(page.getByTestId("pr-film-watch")).toHaveCount(0);
   // production by kind, with the efficiency the line implies
   await expect(page.getByTestId("pr-sheet-stats")).toContainText("Rushing");
   await expect(page.getByTestId("pr-sheet-stats")).toContainText("1,776");

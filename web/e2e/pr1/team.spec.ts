@@ -4,6 +4,7 @@
 // roster's place and filters kept through a player's card, its Film tab and Back.
 //   npm run build && npx playwright test --config playwright.fixtures.config.ts e2e/pr1/team.spec.ts
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { serveDecisions } from "../decisions-fixtures";
 import { DYNASTY, SCRUBS, serveFixtures, TEST_LEAGUE } from "../fixtures";
@@ -45,9 +46,10 @@ for (const [league, team, name] of [
     } else {
       await expect(page.getByTestId("roster-section-taxi")).toHaveCount(0); // a redraft league has no taxi squad
     }
-    // Team Film and the watchlist one tap away; the analysis is there, collapsed
-    await expect(page.getByTestId("team-film-link")).toBeVisible();
-    await expect(page.getByTestId("team-watchlist-link")).toBeVisible();
+    // Team film one tap away in the header's row — not repeated in the head (ISAF build review §2); the analysis is there, collapsed
+    await expect(page.getByTestId("sub-teamfilm")).toBeVisible();
+    await expect(page.getByTestId("team-film-link")).toHaveCount(0);
+    await expect(page.getByTestId("team-watchlist-link")).toHaveCount(0);
     await expect(page.getByTestId("team-analysis")).toBeVisible();
     await expect(page.getByTestId("team-tiles")).toBeHidden();
     await expect(page.getByTestId("team-league")).toHaveCount(0); // Every roster lives on League now
@@ -61,7 +63,8 @@ for (const [league, team, name] of [
 
 test("Team Film: one tap opens NFL, the season, My team, every week; games counted apart from videos", async ({ page }, info) => {
   await page.goto(`/team?league=${DYNASTY}&team=12`);
-  await page.getByTestId("team-film-link").click();
+  await expect(page.getByTestId("team-name")).toBeVisible();
+  await page.getByTestId("sub-teamfilm").click(); // ISAF build review §2: the header's row is the one Team film link
   await expect(page).toHaveURL(/\/film\?/);
   const url = new URL(page.url());
   expect(url.searchParams.get("season")).toBe("2026");
@@ -69,7 +72,7 @@ test("Team Film: one tap opens NFL, the season, My team, every week; games count
   expect(url.searchParams.get("scope")).toBe("my_team");
   expect(url.searchParams.get("league")).toBe(DYNASTY);
   expect(url.searchParams.get("team")).toBe("12");
-  expect(url.searchParams.get("level")).toBeNull(); // NFL
+  expect(url.searchParams.get("level") ?? "nfl").toBe("nfl"); // NFL (the header's Team film says so)
   await expect(page.getByTestId("film-scope-my_team")).toHaveAttribute("aria-pressed", "true");
   // the fixture roster (Allen, Cook) has film only in older weeks: 14, 12 and 2 — all three games, every week
   await expect(page.getByTestId("film-list").getByTestId("film-row")).toHaveCount(3);
@@ -187,4 +190,134 @@ test("Back from a player's Film tab returns to the same roster position and filt
   await expect(page.getByTestId("team-label")).toContainText("Another manager's roster");
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y0 - 4);
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - y0)).toBeLessThanOrEqual(4);
+});
+
+// ---- ISAF build review 2026-12-19 §2: Team mounts PR 3's My Picks after the roster (dynasty only) with a "My picks"
+// jump link in the head; the module follows a league switch, the way back and another manager's roster, and keeps the
+// selected manager and the league's Superflex boards on its links. The tab's title follows every route change.
+const inPlace = (page: Page, params: Record<string, string | null>) =>
+  page.evaluate((p) => {
+    const u = new URL(location.href);
+    for (const [k, v] of Object.entries(p)) {
+      if (v === null) u.searchParams.delete(k);
+      else u.searchParams.set(k, v);
+    }
+    history.pushState(history.state, "", u.pathname + u.search);
+    dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+  }, params);
+
+test("Team: My picks after the roster on a dynasty roster, never on a redraft one; refetched on league and roster change", async ({ page }, info) => {
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/team/picks")) asked.push(new URL(r.url()).search);
+  });
+  await page.goto(`/team?league=${DYNASTY}&team=12`);
+  const link = page.getByTestId("team-picks-link");
+  await expect(link).toHaveText(/My picks/);
+  const card = page.getByTestId("team-picks").getByTestId("my-picks");
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("my-picks-format")).toHaveText("Superflex boards");
+  const s27 = card.locator('[data-testid="my-picks-season"][data-season="2027"]');
+  await expect(s27.getByTestId("my-picks-summary")).toHaveText("4 picks · 1 acquired · 1 traded away · net even");
+  await expect(s27.locator('[data-testid="my-pick"][data-origin="acquired"]').getByTestId("my-pick-origin")).toHaveText("· from Them GriDDy Njigba’s");
+  await expect(s27.getByTestId("my-pick-away")).toHaveText(/Own 2027 3rd\s*→\s*traded to\s*Taco Corp\./);
+  // after the roster (the module sits under it in the same column)
+  const rosterBox = (await page.getByTestId("team-roster").boundingBox())!;
+  expect((await card.boundingBox())!.y).toBeGreaterThan(rosterBox.y + rosterBox.height - 1);
+  // the board link keeps the league, My Team and the league's format
+  const board = new URL((await s27.getByTestId("my-pick-board").first().getAttribute("href"))!, "http://x");
+  expect(board.pathname).toBe("/prospects");
+  expect(board.searchParams.get("format")).toBe("superflex");
+  expect(board.searchParams.get("league")).toBe(DYNASTY);
+  expect(board.searchParams.get("team")).toBe("12");
+  // the jump link scrolls the module into view without adding a "#" to the URL
+  await link.click();
+  await expect(card).toBeInViewport();
+  expect(page.url()).not.toContain("#");
+  await noSidewaysScroll(page);
+  await shot(page, "team-my-picks", info.project.name);
+  expect(asked.filter((q) => q.includes(`league=${DYNASTY}`) && q.includes("team=12")).length).toBeGreaterThanOrEqual(1);
+
+  // switch to the redraft league: no module, no link, nothing asked
+  asked.length = 0;
+  await inPlace(page, { league: SCRUBS, team: "2" });
+  await expect(page.getByTestId("team-name")).toHaveText("MacZaddy");
+  await expect(page.getByTestId("team-picks")).toHaveCount(0);
+  await expect(page.getByTestId("team-picks-link")).toHaveCount(0);
+  expect(asked).toEqual([]);
+
+  // back to the dynasty: the module again, Shake & Bake's picks
+  await page.goBack();
+  await expect(page.getByTestId("team-name")).toHaveText("Shake & Bake");
+  await expect(card.locator('[data-testid="my-picks-season"][data-season="2027"]').getByTestId("my-picks-summary")).toHaveText(
+    "4 picks · 1 acquired · 1 traded away · net even",
+  );
+
+  // another manager's roster (Taco Corp., who holds Shake & Bake's 3rd): refetched for roster 8, My Team kept on the links
+  asked.length = 0;
+  await inPlace(page, { roster: "8" });
+  await expect(page.getByTestId("team")).toHaveAttribute("data-viewing", "other");
+  await expect(page.getByTestId("team-picks-link")).toHaveText(/Their picks/);
+  await expect(card.locator("h2")).toHaveText("Taco Corp.'s picks");
+  const t27 = card.locator('[data-testid="my-picks-season"][data-season="2027"]');
+  await expect(t27.locator('[data-testid="my-pick"][data-origin="acquired"]').getByTestId("my-pick-origin")).toHaveText("· from Shake & Bake");
+  await expect(card.getByTestId("my-picks-format")).toHaveText("Superflex boards");
+  expect(asked.some((q) => q.includes(`league=${DYNASTY}`) && q.includes("team=8"))).toBe(true);
+  const other = new URL((await t27.getByTestId("my-pick-board").first().getAttribute("href"))!, "http://x");
+  expect(other.searchParams.get("team")).toBe("12"); // My Team, not the roster on screen
+  expect(other.searchParams.get("format")).toBe("superflex");
+  expect(new URL(page.url()).searchParams.get("team")).toBe("12");
+});
+
+test("the tab's title follows every route change (a prospect's profile does not stay on Dynasty Values or Team)", async ({ page }) => {
+  await page.goto(`/prospects?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("prospects")).toBeVisible();
+  await expect(page).toHaveTitle(/Draft Class · isuckatfantasy$/);
+  // open the first prospect's profile: his name in the tab
+  await page.getByTestId("prospects").locator('a[href^="/prospects/"]').first().click();
+  await expect(page).toHaveTitle(/Rookie Big Board$/);
+  // leave it: Dynasty Values, then Team, each its own title
+  await page.evaluate(() => {
+    history.pushState(history.state, "", `/dynasty${location.search}`);
+    dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+  });
+  await expect(page).toHaveTitle("Dynasty Values · isuckatfantasy");
+  await page.evaluate(() => {
+    history.pushState(history.state, "", `/team${location.search}`);
+    dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+  });
+  await expect(page).toHaveTitle("Team · isuckatfantasy");
+});
+
+// ---- ISAF build review 2026-12-19 §1: the roster defaults to the lineup SUBMITTED in Sleeper (when the answer carries
+// it), with when it was read; our projected lineup is the "Recommended" view, labelled as ours. The recorded answer is
+// given a submitted lineup that benches two of our projected starters and starts two of our bench players.
+test("Team: the submitted lineup by default, the projected one as Recommended", async ({ page }) => {
+  const ans = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", `team_${DYNASTY}_12.json`), "utf8"));
+  type Row = { role: string; sleeper_id: string | null; slot: string | null; slot_type: string | null; player_name: string | null };
+  const roster = ans.roster as Row[];
+  const ours = roster.filter((r) => r.role === "starter" && r.sleeper_id);
+  const bench = roster.filter((r) => r.role === "bench" && r.sleeper_id);
+  expect(ours.length).toBeGreaterThan(2);
+  expect(bench.length).toBeGreaterThan(1);
+  const benched = ours.slice(-2);
+  const started = bench.slice(0, 2);
+  const lineup = [...ours.slice(0, -2), ...started];
+  lineup.forEach((r, i) => Object.assign(r, { submitted: true, submitted_slot: (i < ours.length - 2 ? r.slot_type : benched[i - (ours.length - 2)].slot_type) ?? null, submitted_index: i }));
+  for (const r of roster) if (!lineup.includes(r)) Object.assign(r, { submitted: false, submitted_slot: null, submitted_index: null });
+  ans.submitted = { known: true, source: "provider", fetched_at: "2026-12-20T16:05:00+00:00", platform_name: "Sleeper", n_differ: 2, default_view: "submitted", words: "Your Sleeper lineup as submitted." };
+  await page.route(new RegExp(`/api/team\\?league=${DYNASTY}&team=12$`), (route) => route.fulfill({ json: ans }));
+  await page.goto(`/team?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("roster-lineup-words")).toHaveText("Your Sleeper lineup as submitted, read Sun 11:05 AM ET.");
+  await expect(page.getByTestId("roster-view-submitted")).toHaveAttribute("aria-pressed", "true");
+  const st = page.getByTestId("roster-section-starters");
+  for (const r of started) await expect(st).toContainText(r.player_name!);
+  for (const r of benched) {
+    await expect(st).not.toContainText(r.player_name!);
+    await expect(page.getByTestId("roster-section-bench")).toContainText(r.player_name!);
+  }
+  await expect(st).toContainText("we'd bench him");
+  await page.getByTestId("roster-view-recommended").click();
+  await expect(page.getByTestId("roster-lineup-words")).toContainText("Recommended — our projected best lineup, not necessarily what you submitted.");
+  for (const r of benched) await expect(page.getByTestId("roster-section-starters")).toContainText(r.player_name!);
 });

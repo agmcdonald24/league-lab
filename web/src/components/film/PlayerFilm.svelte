@@ -6,7 +6,8 @@
   // game picker lists only games with film (another game is never put in a missing one's place); the source picker
   // lists the game's uploads in source order (Curtain Call leads; the manager's pick sticks); a clip YouTube will not
   // play here becomes a link card with the next source offered; the box score (ISAF data) sits beside the clip on a
-  // wide panel and under it — above the other games — on a phone. "All film for <player>" opens the Film Room on his
+  // wide panel and under it — above the other games — on a phone. "All film" (ISAF build review §2: navigation, named
+  // apart from playback) opens the Film Room on his
   // stable id with this game and upload selected. A link to an upload that is gone is said, with the game's other
   // sources offered. An empty state when the library has none of him (the Film tab is there for every skill player).
   import { navigate } from "../../lib/router.svelte";
@@ -102,7 +103,8 @@
           class="ll-link inline-flex min-h-11 items-center font-semibold"
           href={allHref}
           onclick={(e) => (e.preventDefault(), navigate(allHref))}
-          data-testid={`${testid}-all`}>All film for {name}&nbsp;<span aria-hidden="true">›</span></a
+          aria-label={`All film: ${name} in the Film Room`}
+          data-testid={`${testid}-all`}>All film&nbsp;<span aria-hidden="true">›</span></a
         >
       {/if}
       {#if college}
