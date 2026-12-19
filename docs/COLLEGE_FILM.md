@@ -128,6 +128,32 @@ game_date     date  (exists)
   prospects with individual game film, exact game matches, unresolved clips, condensed games, stat discrepancies
   (season totals in `prospects.board` vs sums of `college_player_game`), indexed vs playback-tested videos.
 
+### § 2 as built (film worker, 2026-12-19)
+
+* Columns: `film.review.clip_kind`, `match_reason` (≤ 500), `matched_at`; `film.pin_check.clip_kind` (same check);
+  `film.published_prospect` ends `…, angle, tags, clip_kind, match_reason, game_date, team`; `film.published_pin` ends
+  `…, embed, clip_kind`; `film.inbox` appends `clip_kind, match_reason, matched_at`; `film.search_log.kind` gains
+  `prospect_reel`, `prospect_game` (the old `prospect` search is replaced by them).
+* Rules: `league_lab.film.classify` (title → kind, season, coverage, matchup, week, round words, draft year),
+  `resolve_college_game` (schedule rows → one game or the reason), `apply_college` (the proposal's hints),
+  `college_season` (Aug–Jan that season, Feb–Jul the one before, the date in the East). "Every play" is `every_snap`.
+  A draft-class year is dropped from `hints()` too. Rematches: round words, week, the only game played by the upload,
+  or an upload ≤ 3 days after exactly one game. A title year with no such game is tried as the season before's
+  postseason ("2026 Cotton Bowl" → season 2025).
+* Auto-approval: a college clip whose season comes only from the upload date is published only when it is a season
+  reel / part of a season or the schedule resolved its game; a title whose only year is a draft class's stays pending.
+* The trigger `film.review_touch` leaves `reviewer` alone when the transaction set `film.writer = 'scan'` (the scan's
+  re-linking of its own `auto` rows); any other edit still stamps the editor.
+* `film.normalize_school` is the same key as `league_lab.college_games.normalize_school` without its `schools`
+  argument (kept in film.py so the film rules import without the pipeline module; one copy at merge).
+* Backfill (`film_scan.reconcile_college`, every scan): scan-owned rows (pending with no reviewer, or approved by
+  `auto`) with no classification, no game, no `matched_at` or one older than `max(prospects.college_game.updated_at)`;
+  a person's row only gets a classification when it has none. Without `prospects.game_log` only unclassified rows are
+  touched (game clips: `unresolved`, reason "no schedule (prospects.game_log) yet").
+* Search: one season-reel search a prospect a run ("<name> <school> <season> season highlights", newest missing
+  played season first, a season from 15 November on), then the targets' `played` games of the last 8 days with no
+  published `player_game` film ("<name> vs <opponent> <season>", every 2 days at most).
+
 ## 3 · API (owner: API worker)
 
 Files: `api/league_lab_api/prospects.py`, new `api/league_lab_api/college_log.py`, `film_items.py`, `film_groups.py`,

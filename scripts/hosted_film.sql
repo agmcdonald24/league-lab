@@ -244,6 +244,18 @@ alter table film.review add constraint review_nfl_game check (decision <> 'appro
                                                           or scope is distinct from 'game'
                                                           or (game_id is not null and season is not null and week is not null));
 
+-- DY-11 (docs/COLLEGE_FILM.md § 2): what a college upload is (the uploader's words: a season reel, part of a season, one
+-- player's game, a team's condensed game, or unresolved), why it is the game it is linked to (or why none is), and when
+-- the scan last resolved it against prospects.game_log (a row whose schedule changed since is resolved again)
+alter table film.review add column if not exists clip_kind    text;
+alter table film.review add column if not exists match_reason text;
+alter table film.review add column if not exists matched_at   timestamptz;
+alter table film.review drop constraint if exists review_clip_kind;
+alter table film.review add constraint review_clip_kind check (clip_kind is null or clip_kind in
+  ('season_reel', 'partial_season', 'player_game', 'condensed_game', 'unresolved'));
+alter table film.review drop constraint if exists review_match_reason;
+alter table film.review add constraint review_match_reason check (match_reason is null or length(match_reason) <= 500);
+
 create unique index if not exists review_proposed on film.review (video_id, proposed_class_year, proposed_athlete_id)
   where proposed_athlete_id is not null;
 create unique index if not exists review_proposed_nfl on film.review (video_id, proposed_gsis_id)
@@ -270,7 +282,10 @@ begin
      or new.coverage_verified is distinct from old.coverage_verified or new.game_id is distinct from old.game_id
      or new.week is distinct from old.week or new.featured_priority is distinct from old.featured_priority then
     new.reviewed_at := now();
-    if new.reviewer is not distinct from old.reviewer then
+    -- DY-11: the scan re-resolving its own ('auto') link says so for its transaction (film.writer = 'scan'): the row
+    -- stays the scan's; any other unchanged reviewer becomes the person who made the edit
+    if new.reviewer is not distinct from old.reviewer
+       and coalesce(current_setting('film.writer', true), '') <> 'scan' then
       new.reviewer := current_user;
     end if;
   end if;
@@ -300,6 +315,12 @@ create table if not exists film.pin_check (
 );
 -- DY-8b: the board value the check read (a pin edited since is not published until the next check)
 alter table film.pin_check add column if not exists highlight_url text;
+-- DY-11: the checked pin's classification from its title (a pinned season reel can lead a profile; a pinned game cut
+-- never does)
+alter table film.pin_check add column if not exists clip_kind text;
+alter table film.pin_check drop constraint if exists pin_check_clip_kind;
+alter table film.pin_check add constraint pin_check_clip_kind check (clip_kind is null or clip_kind in
+  ('season_reel', 'partial_season', 'player_game', 'condensed_game', 'unresolved'));
 
 -- 2026-12-18 (automation): the searches the scan ran (search.list costs 100 units: a query is not repeated while it is
 -- recent), and one row per scan with its counts and the API units it used (scripts/film_report.py reads them).
@@ -320,7 +341,8 @@ create index if not exists search_log_query on film.search_log (query, ran_at);
 -- round 3: the creator-discovery searches (a team's thin coverage) and the team they were for
 alter table film.search_log add column if not exists team text;
 alter table film.search_log drop constraint if exists search_kind;
-alter table film.search_log add constraint search_kind check (kind in ('prospect', 'nfl_game', 'nfl_discovery'));
+alter table film.search_log add constraint search_kind check (kind in ('prospect', 'nfl_game', 'nfl_discovery',
+                                                                     'prospect_reel', 'prospect_game'));
 create index if not exists search_log_game on film.search_log (gsis_id, game_id, ran_at) where game_id is not null;
 
 -- round 3: playback, per upload, apart from approval and priority. From metadata on every cache write (not available
@@ -433,7 +455,8 @@ select r.review_id,
        'https://www.youtube.com/channel/' || v.channel_id as channel,
        (sv.ref is not null) as hidden,
        (sc.ref is not null) as channel_hidden,
-       r.reviewer, r.reviewed_at
+       r.reviewer, r.reviewed_at,
+       r.clip_kind, r.match_reason, r.matched_at                        -- DY-11 (appended)
   from film.review r
   left join film.video_cache v on v.video_id = r.video_id
   left join film.playable_video pv on pv.video_id = r.video_id
@@ -539,7 +562,9 @@ select r.class_year, r.athlete_id, r.review_id, r.video_id, r.season, r.phase, r
                              (select min(s.priority) from film.source s where s.channel_id = v.channel_id)),
                        90) as source_priority,
        coalesce(pb.status, 'untested') as playback,
-       r.angle, r.tags
+       r.angle, r.tags,
+       -- DY-11 (appended): the classification, why its game is the one, the game's date and his school that day
+       r.clip_kind, r.match_reason, r.game_date, r.team
   from film.review r
   join film.playable_video v on v.video_id = r.video_id
   join prospects.board b on b.class_year = r.class_year and b.athlete_id = r.athlete_id
@@ -579,7 +604,8 @@ comment on view film.published_nfl is
 
 create or replace view film.published_pin as
 select b.class_year, b.athlete_id, v.video_id, v.title, v.channel_title, v.channel_id, v.published_at, v.duration_s,
-       v.embed
+       v.embed,
+       p.clip_kind                                                     -- DY-11 (appended)
   from film.pin_check p
   join prospects.board b on b.class_year = p.class_year and b.athlete_id = p.athlete_id
                         and b.highlight_url = p.highlight_url          -- the pin as checked, not one edited since
