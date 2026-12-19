@@ -165,7 +165,20 @@
     start = at;
   };
   // ---- DY-8b round 3: his footage in the Film Room by canonical id (class:athlete), every game and reel of his
-  const roomHref = $derived(x.athlete_id && /^[0-9A-Za-z]{1,20}$/.test(x.athlete_id) ? `/film?level=college&player=${classYear}:${x.athlete_id}` : null);
+  // ---- DY-11: and the Film Room keeps what is on screen here: the resolved season, the game (vs), the upload (v), the filter
+  const roomHref = $derived.by(() => {
+    if (!x.athlete_id || !/^[0-9A-Za-z]{1,20}$/.test(x.athlete_id)) return null;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy for the link, never observed
+    const qs = new URLSearchParams({ level: "college", player: `${classYear}:${x.athlete_id}` });
+    const params = route.current.params;
+    const season = hasLog && clog?.season ? clog.season : seasonAsked;
+    if (season) qs.set("season", String(season));
+    for (const k of ["vs", "v", "log"]) {
+      const val = params.get(k);
+      if (val) qs.set(k, val);
+    }
+    return `/film?${qs.toString()}`;
+  });
   function toFilm(e: MouseEvent) {
     e.preventDefault();
     const h = document.getElementById("pr-film-h");
@@ -230,7 +243,7 @@
     e.preventDefault();
     if (innerW < 1024) {
       // a phone: the sheet opens on the reel (a new entry: Back closes it)
-      navigate(hrefWith({ prod: null, vs: null, v: reelItem.video_id }), { keepScroll: true, state: { collegePick: true } });
+      navigate(hrefWith({ season: clog?.season ? String(clog.season) : null, prod: null, vs: null, v: reelItem.video_id }), { keepScroll: true, state: { collegePick: true } });
       return;
     }
     setParams({ prod: null, vs: null, v: null });
@@ -292,7 +305,7 @@
         <!-- ---- DY-11: the season reel (its year said) and the game log, right under who he is -->
         <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="pr-log-entry">
           {#if reelItem}
-            <a class="ll-control primary text-sm" href={hrefWith({ prod: null, vs: null, v: reelItem.video_id })} onclick={watchReel} data-testid="pr-watch-reel"
+            <a class="ll-control primary text-sm" href={hrefWith({ season: clog.season ? String(clog.season) : null, prod: null, vs: null, v: reelItem.video_id })} onclick={watchReel} data-testid="pr-watch-reel"
               ><span aria-hidden="true">▶</span> Watch {clog.featured?.season} season highlights</a
             >
           {:else if older}

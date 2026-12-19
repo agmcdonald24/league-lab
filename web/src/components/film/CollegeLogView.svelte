@@ -6,6 +6,8 @@
   // * Below: no player inline; Watch (or "Watch season highlights") opens a sheet with the opponent, the stat line, the
   //   player, the credit and the other uploads in a selector. Closing it (or the browser's Back) returns to the row.
   // * URL: `season` (explicit; never switched silently), `vs` (the game id), `v` (the upload), `log=film` (the filter).
+  //   Every game or reel link carries the RESOLVED season, also when the visitor never picked one: the default season
+  //   moves when a newer reel arrives, and an unpinned `vs`/`v` would then open another season's log.
   //   A Watch is a new history entry (Back returns to the row, the scroll unchanged: the page never moves under the
   //   sheet); another upload of the same game, the filter and the season rewrite the entry in place.
   // * An embed that fails (FilmPlayer: YouTube's onError) offers the next source of the same selection, else the link
@@ -143,7 +145,8 @@
     const s = qs.toString();
     return `${typeof location === "undefined" ? "" : location.pathname}${s ? `?${s}` : ""}`;
   }
-  const seasonKey = $derived(log?.season_explicit && log.season ? String(log.season) : seasonParam ? String(seasonParam) : null);
+  // the season the log on screen resolved to (the API's default when none was asked), pinned into every game/reel link
+  const seasonKey = $derived(log?.season ? String(log.season) : seasonParam ? String(seasonParam) : null);
   const hrefFor = (r: CollegeLogRow, f: FilmRoomItem) => {
     void route.current; // a link that follows the URL on screen
     return hrefWith({ season: seasonKey, vs: r.game_id, v: f.video_id });
@@ -165,11 +168,11 @@
     focusHead();
   }
   function pickSource(id: string) {
-    setParams({ v: id }); // another upload of the same selection: in place
+    setParams({ season: seasonKey, v: id }); // another upload of the same selection: in place (the season pinned)
   }
   function backToReel() {
     if (!reels.length) return;
-    setParams({ vs: null, v: sheetMode ? reels[0].video_id : null });
+    setParams({ season: seasonKey, vs: null, v: sheetMode ? reels[0].video_id : null });
   }
   function closeSheet() {
     if (history.state?.collegePick === true) history.back();
@@ -215,7 +218,7 @@
         {name} {opponentWords(r)}
       </h3>
       <p class="tabnum text-sm text-ink-2" data-testid="cl-sel-line">
-        {[resultWords(r), r.status === "played" ? lineWords(r.stats, keys) : statusText(r)].filter(Boolean).join(" · ") || "No stat line"}
+        {[resultWords(r), r.status === "played" ? (lineWords(r.stats, keys) ?? "No stat line") : statusText(r)].filter(Boolean).join(" · ") || "No stat line"}
       </p>
       {#if s.condensed}<p class="mt-1 text-xs font-semibold text-ink-3" data-testid="cl-sel-condensed">Condensed game — a whole-team broadcast, not {name}'s own film.</p>{/if}
       {#if !selection}<p class="mt-1 text-xs text-ink-3">No {log?.season} season reel yet: his latest game with film.</p>{/if}

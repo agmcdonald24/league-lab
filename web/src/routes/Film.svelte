@@ -444,7 +444,21 @@
     if (history.state?.collegeOpen === true) history.back();
     else setParams({ player: null, season: null, vs: null, v: null, log: null });
   }
-  const collegeProspectPath = $derived(collegeWho ? (collegeLog?.player?.path ?? `/prospects/${collegeWho.cy}/${collegeWho.aid}`) : null);
+  // the prospect page keeps what is on screen: the resolved season, the game (vs), the upload (v) and the filter
+  const collegeProspectPath = $derived.by(() => {
+    if (!collegeWho) return null;
+    const base = collegeLog?.player?.path ?? `/prospects/${collegeWho.cy}/${collegeWho.aid}`;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy for the link, never observed
+    const qs = new URLSearchParams();
+    const season = collegeLog?.season ? String(collegeLog.season) : P("season");
+    if (season && /^\d{4}$/.test(season)) qs.set("season", season);
+    for (const k of ["vs", "v", "log"]) {
+      const val = P(k);
+      if (val) qs.set(k, val);
+    }
+    const q = qs.toString();
+    return q ? `${base}?${q}` : base;
+  });
 
   const scoring = $derived(isRef(league) ? refScoringLabel(league) : (options.find((o) => o.league_id === league)?.name ?? null));
   const head = $derived.by(() => {

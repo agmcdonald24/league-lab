@@ -4,6 +4,7 @@
 // beside the log):
 //   npm run build && npx playwright test --config playwright.dy11.config.ts      (SHOTS_DIR for the screenshots)
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { filmGroups, serveFixtures, TEST_LEAGUE, type RawFilm } from "../fixtures";
 
@@ -211,7 +212,7 @@ test("the College Film Room: the player-season list first; a prospect opens his 
   await expect(page).toHaveURL(/season=2025/);
   await expect(page.getByTestId("film-player-name")).toHaveText("Jeremiah Smith");
   await expect(page.getByTestId("cl-log-title")).toHaveText("2025 game log");
-  await expect(page.getByTestId("film-prospect")).toHaveAttribute("href", "/prospects/2027/5079720-jeremiah-smith");
+  await expect(page.getByTestId("film-prospect")).toHaveAttribute("href", "/prospects/2027/5079720-jeremiah-smith?season=2025"); // the season on screen goes along
   await row(page, "Minnesota").getByTestId("cl-watch").click();
   await oneFrame(page, "qokZfHPgVa4");
   await expect((sheetMode(page) ? page.getByTestId("cl-sheet") : page.getByTestId("cl-panel")).getByTestId("cl-sel-line")).toHaveText("W 42–3 · 7 rec · 67 yds · 2 TD");
@@ -332,4 +333,88 @@ test("the grouped room: a condensed broadcast is a Condensed game group, never o
   await rows.first().click();
   await expect(page.getByTestId("film-more-list")).not.toContainText("Northwestern");
   await expect(page.getByTestId("film-more-condensed")).toContainText("vs Northwestern");
+});
+
+// ---- owner review § 3: a game or reel link names the season it was made in. The default season moves when a newer
+// reel arrives; a saved 2025 link must keep opening the 2025 game (never the newer default season's log).
+const LOG_API = /\/api\/prospects\/2027\/5079720\/log(\?|$)/;
+const fixtureJson = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", name), "utf8"));
+
+test("a saved 2025 game link still opens the 2025 game after a 2026 reel arrives (the season is pinned)", async ({ page, context }) => {
+  await page.goto(SMITH); // no season asked: the API's default (2025) resolves
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2025 game log");
+  await expect(page).not.toHaveURL(/season=/);
+  await row(page, "Washington").getByTestId("cl-watch").click();
+  await expect(page).toHaveURL(new RegExp(`vs=${WASHINGTON}`));
+  await expect(page).toHaveURL(/season=2025/); // pinned although the visitor never touched the season
+  const saved = page.url();
+  // the reel link is pinned too
+  if (sheetMode(page)) await page.getByTestId("cl-sheet-close").click();
+  else expect(await page.getByTestId("pr-watch-reel").getAttribute("href")).toMatch(/season=2025/);
+
+  // a 2026 season reel arrives: the default season is now 2026 (2025 still answers when asked by its year)
+  const y26 = fixtureJson("college_log_2027_5079720_2026.json");
+  const reel26 = { ...y26.older_reel.item, video_id: "smith26reel", season: 2026, title: "Jeremiah Smith 2026 Season Highlights", group_key: "s:2027:5079720:college:2026:season" };
+  const newDefault = {
+    ...y26,
+    season_explicit: false,
+    featured: { season: 2026, item: reel26, alternates: [], link_only: false },
+    older_reel: null,
+    seasons: y26.seasons.map((s: { season: number }) => (s.season === 2026 ? { ...s, has_reel: true } : s)),
+  };
+  await context.route(LOG_API, (route) => {
+    const season = new URL(route.request().url()).searchParams.get("season");
+    if (!season) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(newDefault) });
+    if (season === "2026") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...newDefault, season_explicit: true }) });
+    return route.fallback(); // 2025: the recorded answer
+  });
+  // the change took: an unpinned page now opens on 2026
+  await page.goto(SMITH);
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2026 game log");
+  // the saved link: still the 2025 Washington game, 8/81/1
+  await page.goto(saved);
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2025 game log");
+  await expect(page.getByTestId("cl-missing-game")).toHaveCount(0);
+  const where = sheetMode(page) ? page.getByTestId("cl-sheet") : page.getByTestId("cl-panel");
+  await expect(where.getByTestId("cl-sel-head")).toHaveText("Jeremiah Smith at Washington");
+  await expect(where.getByTestId("cl-sel-line")).toHaveText("W 24–6 · 8 rec · 81 yds · 1 TD");
+  await oneFrame(page, "uhhIivA-4wE");
+});
+
+test("season, game and video go along between the Film Room and the prospect page, both ways", async ({ page }) => {
+  await page.goto(`/film?level=college&player=2027:5079720&${CTX}`); // no season asked
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2025 game log");
+  await row(page, "Washington").getByTestId("cl-watch").click();
+  await expect(page).toHaveURL(/season=2025/);
+  const toProfile = await page.getByTestId("film-prospect").getAttribute("href");
+  expect(toProfile).toMatch(/^\/prospects\/2027\/5079720-jeremiah-smith\?/);
+  const q1 = new URL(toProfile!, "http://x").searchParams;
+  expect([q1.get("season"), q1.get("vs"), q1.get("v")]).toEqual(["2025", WASHINGTON, "uhhIivA-4wE"]);
+  await page.goto(`${toProfile}&${CTX}`);
+  const where = () => (sheetMode(page) ? page.getByTestId("cl-sheet") : page.getByTestId("cl-panel"));
+  await expect(where().getByTestId("cl-sel-head")).toHaveText("Jeremiah Smith at Washington");
+  await oneFrame(page, "uhhIivA-4wE");
+  // and back: the Film Room link from the profile keeps them
+  const toRoom = await page.getByTestId("pr-film-room-top").getAttribute("href");
+  const q2 = new URL(toRoom!, "http://x").searchParams;
+  expect([q2.get("level"), q2.get("player"), q2.get("season"), q2.get("vs"), q2.get("v")]).toEqual(["college", "2027:5079720", "2025", WASHINGTON, "uhhIivA-4wE"]);
+  await page.goto(`${toRoom}&${CTX}`);
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2025 game log");
+  await expect(where().getByTestId("cl-sel-head")).toHaveText("Jeremiah Smith at Washington");
+  // a 2026 game opened in the room keeps 2026 on the way to the profile
+  await page.goto(`/film?level=college&player=2027:5079720&season=2026&${CTX}`);
+  await expect(page.getByTestId("cl-log-title")).toHaveText("2026 game log");
+  expect(new URL((await page.getByTestId("film-prospect").getAttribute("href"))!, "http://x").searchParams.get("season")).toBe("2026");
+});
+
+test("a played game with no box line says No stat line in the row and the selection, never 0 or blank", async ({ page, context }) => {
+  const d = fixtureJson("college_log_2027_5079720.json");
+  d.rows = d.rows.map((r: { game_id: string }) => (r.game_id === WASHINGTON ? { ...r, status: "played", status_words: null, stats: null } : r));
+  await context.route(LOG_API, (route) =>
+    new URL(route.request().url()).searchParams.get("season") ? route.fallback() : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(d) }),
+  );
+  await page.goto(`${SMITH}&vs=${WASHINGTON}&v=uhhIivA-4wE`);
+  await expect(row(page, "Washington").getByTestId("cl-status")).toHaveText("No stat line");
+  const where = sheetMode(page) ? page.getByTestId("cl-sheet") : page.getByTestId("cl-panel");
+  await expect(where.getByTestId("cl-sel-line")).toHaveText("W 24–6 · No stat line");
 });
