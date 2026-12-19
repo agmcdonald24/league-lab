@@ -43,9 +43,10 @@ test("Trends with the record: the grade under the title, words that send you to 
   await trendsApi(context, RECORD.trend);
   await size(page, info.project.name);
   await page.goto(`/trends?league=${DYNASTY}&team=12`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Below and above expectation");
-  await expect(page.getByTestId("trends-record")).toHaveText(RECORD.trend.head);
-  await expect(page.getByTestId("answer")).toContainText("Below expectation:");
+  // ISAF B: the results lead; the historical grade sits in "How this is measured", after them
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Actual vs expected points per game");
+  await expect(page.getByTestId("trends-record")).toBeHidden();
+  await expect(page.getByTestId("card-due")).toContainText("Furthest below");
   await expect(page.getByTestId("trends-list").locator("li").first()).toBeVisible();
   if (info.project.name === "desktop") {
     // the picked player's line: what happened, already in his projection (never "an observed gap" or "due")
@@ -56,6 +57,10 @@ test("Trends with the record: the grade under the title, words that send you to 
   // How to read this: the graded sentence and no promise
   await page.getByTestId("howto").locator("summary").click();
   const howto = page.getByTestId("howto");
+  await expect(howto).toHaveText(/How this is measured/);
+  await expect(page.getByTestId("trends-record")).toHaveText(RECORD.trend.head);
+  const [listY, howtoY] = await Promise.all([page.getByTestId("trends-list").boundingBox(), howto.boundingBox()]);
+  expect(howtoY!.y, "the method after the results").toBeGreaterThan(listY!.y);
   await expect(howto).toContainText("Graded on past weeks, players like him scored more the next week");
   await expect(howto).toContainText("not a reason to buy on its own");
   await expect(howto).toContainText(`Graded: ${RECORD.trend.words.replace(/\.$/, "")}`);

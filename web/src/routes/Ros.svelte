@@ -28,6 +28,7 @@
   import Md from "../components/Md.svelte";
   import NotPlaying from "../components/availability/NotPlaying.svelte"; // ---- IR-1
   import ProvenanceLine from "../components/provenance/ProvenanceLine.svelte"; // ---- IR-4
+  import { rosterIds, scopedNotPlaying, seasonLead } from "../lib/seasonLead"; // ---- ISAF C1: the lead, the scoped "Not playing"
 
   let {
     options,
@@ -46,6 +47,9 @@
   let data = $state<RosList | null>(null);
   let error = $state<string | null>(null);
   let slots = $state<string[]>([]); // the league's lineup slots (from My Week): K / DEF tabs only when it has them
+  // ---- ISAF C1: My Week's answer for this league and team — its full roster (starters, bench, IR and taxi) is the
+  // roster set "Not playing" is scoped to in My roster outlook
+  let week = $state<{ league: string; team: number; d: MyWeek } | null>(null);
 
   const ctx = $derived({ league, team });
   const position = $derived.by(() => {
@@ -77,11 +81,14 @@
     if (t === null) return;
     const path = paths.myWeek(l, t);
     const hit = peek<MyWeek>(path);
-    const take = (d: MyWeek) => (slots = d.lineup_full.map((r) => r.position ?? "").concat(d.lineup_full.map((r) => r.slot)));
+    const take = (d: MyWeek) => {
+      slots = d.lineup_full.map((r) => r.position ?? "").concat(d.lineup_full.map((r) => r.slot));
+      week = { league: l, team: t, d }; // ---- ISAF C1
+    };
     if (hit) take(hit);
     else
       get<MyWeek>(path)
-        .then((d) => league === l && take(d))
+        .then((d) => league === l && team === t && take(d))
         .catch(() => {});
   });
 
@@ -161,6 +168,18 @@
   }
   // ---- end IA-3
   const label = (p: string) => (p === "ALL" ? "All" : (UNIT_LABEL[p] ?? p)); // IC-4
+  // ---- ISAF C1: "Not playing" in the view's scope — My roster outlook: the selected roster only (IR and taxi
+  // included, by stable ids), then the position; Potential upgrades: everyone else; projections: league-wide. No
+  // reliable roster set (My Week not loaded): no scoped count — the league-wide list stays under Projections.
+  const ids = $derived(week && week.league === league && week.team === team ? rosterIds(week.d, players, team) : null);
+  const notPlaying = $derived(scopedNotPlaying(data?.not_playing ?? [], view, ids, position));
+  const NP_WORDS: Record<string, string> = {
+    outlook: "On your roster, IR and taxi included: out with no return date, so no rest-of-season value until his status changes.",
+    upgrades: "Everyone else at this position who is out with no return date: no rest-of-season value until his status changes.",
+    projections: "Out with no return date: no rest-of-season value until his status changes.",
+  };
+  const lead = $derived(isLineup && players.length && view !== "projections" ? seasonLead(view, players[0], data?.window ?? null) : null);
+  // ---- end ISAF C1
 </script>
 
 
@@ -198,7 +217,17 @@
     <section class="relative space-y-1.5 overflow-hidden rounded-lg border border-line bg-surface p-4 pl-5" style="box-shadow:var(--ll-shadow)" data-testid="ros-answer">
       {#if isLineup}
         <!-- ---- IB-3: the lineup view's answer: the top row and why, then what the number means -->
-        <p class="text-lg leading-snug" data-testid="ros-lineup-answer"><Md text={seasonAnswer(view, players[0], data.window?.span ?? span)} {ctx} /></p>
+        {#if lead}
+          <!-- ---- ISAF C1: the lead — who, what he is worth to this lineup, how many starts and when; then that value kept
+               apart from his own projected points -->
+          <p class="text-lg leading-snug" data-testid="ros-lineup-answer">
+            <strong>{lead.name}</strong> · <strong class="tabnum">{lead.value}</strong
+            >{#if lead.starts}&#32;·&#32;<span class="tabnum">{lead.starts}</span>{/if}{#if lead.weeks}&#32;·&#32;<span class="tabnum" data-testid="ros-lead-weeks">{lead.weeks}</span>{/if}
+          </p>
+          {#if lead.apart}<p class="text-sm leading-snug text-ink-2" data-testid="ros-lead-apart">{lead.apart}</p>{/if}
+        {:else}
+          <p class="text-lg leading-snug" data-testid="ros-lineup-answer"><Md text={seasonAnswer(view, players[0], data.window?.span ?? span)} {ctx} /></p>
+        {/if}
       {:else}
         <p class="text-lg leading-snug"><Md text={answerLine(players[0], position)} {ctx} /></p>
         {#if team !== null}<p class="text-base leading-snug" data-testid="ros-yours">{yoursLine(players, team, position)}</p>{/if}
@@ -217,15 +246,6 @@
         {#if data?.lines_note}{" " + data.lines_note}{/if}
       </p>
       <span class="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true"></span>
-    </section>
-
-    <!-- ---- IA-3: how to read the rankings (the honesty line), then the table -->
-    <section class="rounded-lg border border-line bg-raised p-4 text-sm leading-snug text-ink-2" data-testid="ros-honesty">
-      <!-- ---- IQ-4: what we know about the rest of season -->
-      {#if data.ros_grade}<p class="mb-2" data-testid="ros-grade">{data.ros_grade.words}{data.ros_grade.kd_words ? ` ${data.ros_grade.kd_words}` : ""}</p>{/if}
-      <!-- ---- end IQ-4 -->
-      <Md text={data.howto_rankings ?? RANKINGS_HOWTO} {ctx} />
-      <div class="mt-2"><ProvenanceLine p={data.provenance} testid="ros-provenance" /></div><!-- ---- IR-4: what is verified -->
     </section>
 
     {#snippet head(k: SortKey, text: string, cls: string, title?: string)}
@@ -366,7 +386,23 @@
     </table>
     </div>
     <!-- ---- end IA-3 -->
-    <NotPlaying rows={data.not_playing ?? []} words="Out with no return date: no rest-of-season value until his status changes." testid="ros-not-playing" /><!-- ---- IR-1 -->
+    <!-- ---- IR-1; ISAF C1: in the view's scope (My roster outlook: your roster only, IR and taxi included) -->
+    {#if notPlaying}
+      <NotPlaying rows={notPlaying} words={NP_WORDS[view]} testid="ros-not-playing" />
+    {:else if (data.not_playing ?? []).length}
+      <p class="text-sm leading-snug text-ink-3" data-testid="ros-not-playing-elsewhere">
+        Players who cannot play are listed under <button type="button" class="ll-link min-h-11 font-semibold" onclick={() => pickView("projections")}>Projections</button>: your roster could not be checked against that list just now.
+      </p>
+    {/if}
+    <!-- ---- IA-3: how to read the rankings (the honesty line); ISAF C1: under the table, so the table comes sooner -->
+    <section class="rounded-lg border border-line bg-raised p-4 text-sm leading-snug text-ink-2" data-testid="ros-honesty">
+      <!-- ---- IQ-4: what we know about the rest of season -->
+      {#if data.ros_grade}<p class="mb-2" data-testid="ros-grade">{data.ros_grade.words}{data.ros_grade.kd_words ? ` ${data.ros_grade.kd_words}` : ""}</p>{/if}
+      <!-- ---- end IQ-4 -->
+      <Md text={data.howto_rankings ?? RANKINGS_HOWTO} {ctx} />
+      <div class="mt-2"><ProvenanceLine p={data.provenance} testid="ros-provenance" /></div><!-- ---- IR-4: what is verified -->
+    </section>
+
 
     <Expander title="How to read this" testid="howto">
       <div class="text-base leading-snug">

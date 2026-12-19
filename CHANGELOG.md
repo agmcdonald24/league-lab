@@ -2,6 +2,28 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-19 — ISAF My Week refresh and stats cleanup (brief "Week and Stats"; lead + nine agents)
+
+- **My Week** (`routes/MyWeek.svelte`, new `components/week/Week{Identity,Scoreboard,Decision,Lineup,News}.svelte`,
+  `lib/weekView.ts`): identity eyebrow (week · bracket), one-row scoreboard (projected finish / final score, win chance
+  labelled apart from the weekly lineup rank, hidden when absent or final), one decision area counting slot changes
+  (swap vs toss-up, linked moves grouped, earliest lock, provider column only when the submitted lineup is known, the
+  API notice when there is no proposal), "Why these moves?" disclosure, news de-duplicated against the call, full /
+  "Review N calls" lineup views. Fixture variants in `web/fixtures/week/` (generator `make_week_fixtures.py`).
+- **Compare**: suffix-aware column names (`lib/personName.ts`), one player order and colour across sections, "Toss-up ·
+  X pts apart" from the server's verdict (`lib/compareCall.ts`), calibration behind a disclosure.
+- **Player Stats**: info control + separate Export; compact phone table (player, G, Pts/G, one sortable metric) with
+  "All columns"; All · Key stats uses total points instead of targets.
+- **Trends**: "Actual vs expected points per game" table first; "How this is measured" after results.
+  **Rankings**: one control row, data-built summary, tiers on demand, owner/matchup second line, "My players only".
+  **Matchups**: "Fantasy points allowed to WR · 3rd fewest" when untied and complete (`components/matchups/allowedRank.ts`).
+- **Season Outlook**: "Not playing" scoped to the whole roster (IR, taxi) by stable id in My roster (108 → 2 for Shake &
+  Bake); table first; value-over-replacement lead. **Waivers**: one "Hold your roster" + best alternative line, timing
+  and eligibility before recommendations, one precision per card, "next 4 NFL weeks (15–18)".
+- **Dynasty Values**: compact roster value / top asset lines and one metadata line. **League**: standings first with a
+  "You" tag, "{season} draft" vs draft history, schedule luck and bench in Season insights.
+- No model, projection or sort changes; no API changes. Missing API fields are listed in STATUS.
+
 ## 2026-12-17 — the ISAF redesign, sixth slice: league setup and the phone's context control
 
 - **League setup** (`/leagues`): the context line and "Open your league" head; the step strip as pills; the platform

@@ -57,37 +57,37 @@ const shot = (page: Page, name: string, project: string) =>
   page.screenshot({ path: join(process.env.SHOTS_DIR ?? "e2e/.out", `ih3-${name}-${project}.png`), fullPage: false });
 
 
-// IX-4 (Wave I-X, on purpose): the win chance is part of the ONE matchup summary — the line with the totals, what they are,
-// and the chance without a second total (was IH-3's win line "…: 53%, 120 to 117 expected." under the opponent line)
-const CHANCE = /^(This week is a coin flip|You're a (slight|clear) (favorite|underdog) this week): \d{1,2}%\.$/;
-const SUMMARY = /^Week \d+ vs .+: (you project [\d.]+, they project [\d.]+|[\d.]+ to [\d.]+ expected|[\d.]+ to [\d.]+)\.$/;
+// WK-A (ISAF "My Week refresh", on purpose): the scoreboard — one row per game with both totals, the opponent's name
+// and the win chance in the centre ("53% win chance"); no sentence repeats the totals (IX-4's summary line
+// "Week 4 vs X: you project 120, they project 117." and its chance sentence are gone); the assumptions under "How it's
+// calculated"; the weekly lineup rank labelled apart.
+const PCT = /^\d{1,2}%\s*win chance$/;
 
-test("League of Scrubs roster 6: one matchup summary, the chance under it with no second total", async ({ page }, info) => {
+test("League of Scrubs roster 6: one scoreboard row, the chance in the centre with no second total", async ({ page }, info) => {
   await page.goto(`/?league=${SCRUBS}&team=6`);
   await expect(page.getByTestId("my-week")).toBeVisible();
   const d = myWeekScrubs6();
   await expect(page.getByTestId("matchup")).toHaveCount(1);
-  await expect(page.getByTestId("matchup-line")).toHaveText(SUMMARY);
+  await expect(page.getByTestId("matchup-line")).toHaveCount(0);
+  await expect(page.getByTestId("matchup-mine")).toHaveText(/^[\d.]+$/);
+  await expect(page.getByTestId("matchup-theirs")).toHaveText(/^[\d.]+$/);
   const chance = page.getByTestId("matchup-chance");
-  await expect(chance).toHaveText(CHANCE);
-  await expect(chance).toContainText(`${d.win.percent}%`);         // the recording's own chance (53% at 12:58 ET)
-  await expect(chance).toHaveAttribute("title", "assuming the players' weeks are independent except teammates and opponents");
+  await expect(chance).toHaveText(PCT);
+  await expect(chance).toContainText(`${d.win.percent}%`); // the recording's own chance (53% at 12:58 ET)
+  await page.getByTestId("matchup-how").locator("summary").click();
+  await expect(page.getByTestId("matchup-assumptions")).toHaveText("The win chance: assuming the players' weeks are independent except teammates and opponents.");
   await expect(page.getByTestId("win-line")).toHaveCount(0);
   await expect(page.getByTestId("opponent-line")).toHaveCount(0);
-  // the totals once on the screen's head: the league line keeps the rank only
+  // the totals once on the screen's head: the weekly lineup rank is labelled apart and never a total
   await expect(page.getByTestId("league-line")).not.toContainText("projects");
-  const box = await chance.boundingBox();
-  const lg = await page.getByTestId("league-line").boundingBox();
-  const sm = await page.getByTestId("matchup-line").boundingBox();
-  expect(sm && box && box.y > sm.y).toBeTruthy();
-  if (lg) expect(box && box.y < lg.y).toBeTruthy();
+  await expect(page.getByTestId("league-line-label")).toHaveText("Weekly lineup rank");
   // information, never an instruction
   expect((await chance.textContent())?.toLowerCase()).not.toMatch(/\b(start|sit|bench|ceiling|chase)\b/);
   await noSidewaysScroll(page);
   await shot(page, "myweek-scrubs6", info.project.name);
 });
 
-test("dad's league, a double header: one summary per game, each naming its opponent", async ({ page }, info) => {
+test("dad's league, a double header: one scoreboard row per game, each naming its opponent", async ({ page }, info) => {
   await page.goto("/leagues"); // IN-1: "/" without a league is the home page now; the setup screen is /leagues
   await expect(page.getByTestId("leagues")).toBeVisible();
   await page.getByTestId("platform-mfl").click(); // ---- II-5 (Wave I-I): the fantasy platform first
@@ -100,19 +100,18 @@ test("dad's league, a double header: one summary per game, each naming its oppon
   const d = myWeekKnight();
   const name = (rid: number) => [d.opponent, ...d.opponent.also].find((o) => o.roster_id === rid)?.team_name;
   expect(name(d.win.opponent_roster_id)).toBe("Big Mac Attack");
-  await expect(games.nth(0).getByTestId("matchup-line")).toContainText("vs Big Mac Attack");
-  await expect(games.nth(1).getByTestId("matchup-line")).toContainText("vs Klaby Crew");
-  for (const t of await page.getByTestId("matchup-line").allTextContents()) expect(t).toMatch(SUMMARY);
+  await expect(games.nth(0).getByTestId("matchup-opponent")).toHaveText("Big Mac Attack");
+  await expect(games.nth(1).getByTestId("matchup-opponent")).toHaveText("Klaby Crew");
   await expect(games.nth(0).getByTestId("matchup-chance")).toContainText(`${d.win.percent}%`);
   await expect(games.nth(1).getByTestId("matchup-chance")).toContainText(`${d.win.also![0].percent}%`);
   await noSidewaysScroll(page);
   await shot(page, "myweek-double-header", info.project.name);
 });
 
-test("an answer without `win` shows the summary and no chance", async ({ page }) => {
-  await page.goto(`/?league=${SCRUBS}&team=2`);          // the base fixture (recorded before Wave I-H)
+test("an answer without `win` shows the totals and no chance", async ({ page }) => {
+  await page.goto(`/?league=${SCRUBS}&team=2`); // the base fixture (recorded before Wave I-H)
   await expect(page.getByTestId("my-week")).toBeVisible();
-  await expect(page.getByTestId("matchup-line")).toBeVisible();
+  await expect(page.getByTestId("matchup-mine")).toBeVisible();
   await expect(page.getByTestId("matchup-chance")).toHaveCount(0);
 });
 

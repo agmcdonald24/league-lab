@@ -7,7 +7,7 @@
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
   // ---- IB-3: the tone first, one rank direction (1 = the toughest for the offense), the rank in words
-  import { certaintyOf, defenseTone, givesUpShort, rankShort, TONE_COLOR, TONE_GLYPH, TONE_WORD, toneWash, type Tone } from "../lib/research";
+  import { certaintyOf, defenseTone, TONE_COLOR, TONE_GLYPH, TONE_WORD, toneEdge, toneWash, type Tone } from "../lib/research";
   import { Remote } from "../lib/remote.svelte";
   import { toCb, toDefense } from "../lib/shapes";
   import { fmt, SERIES, teamLabel } from "../lib/theme";
@@ -27,6 +27,7 @@
   import WeekSlider from "../components/stretch/WeekSlider.svelte"; // ---- JA-2: the weeks you choose (JA-1's control)
   import { readStretch } from "../lib/stretch"; // ---- JA-2
   import { defenseWeeksPath, type DefenseStretch } from "../lib/api"; // ---- JA-2
+  import { allowedRankShort, allowedSentence, allowedUnit, readRank } from "../components/matchups/allowedRank"; // ---- ISAF B
   // ---- end IN-3
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
@@ -74,8 +75,18 @@
   const toneOf = (t: DefenseCell | null | undefined): Tone | null => (t ? (t.tone ?? defenseTone(t.rank, t.n_ranked ?? nAt(t.position))) : null);
   // ---- IX-5: one direction for a defense's rank, 1 = gives up the most (was the "toughest" numbering, 1 = the fewest)
   const mostOf = (t: DefenseCell | null | undefined) => (t?.rank ?? null);
-  const nOf = (t: DefenseCell) => t.n_ranked ?? nAt(t.position);
-  const wordsOf = (t: DefenseCell | null | undefined) => (t ? givesUpShort(t.rank, t.n_ranked ?? nAt(t.position), t.position) : "");
+  // ---- ISAF B (Player Matchups): the rank un-inverted where it is safe ("3rd fewest"), the original where it is not
+  // (a tie, an incomplete sample): components/matchups/allowedRank.ts. The tone stays the API's.
+  const readOf = (t: DefenseCell | null | undefined) => (t ? readRank(t, d.data?.teams ?? []) : null);
+  const rankWords = (t: DefenseCell | null | undefined) => {
+    const r = readOf(t);
+    return r ? allowedRankShort(r) : "";
+  };
+  const allowsWords = (t: DefenseCell | null | undefined, pos: string) => {
+    const r = readOf(t);
+    return r ? allowedSentence(r, pos) : "";
+  };
+  // ---- end ISAF B
   // the best matchup = the defense that gives up the most (rank 1); the toughest = the other end
   const ranked = $derived(starters.filter((s) => mostOf(s.m) != null).sort((a, b) => mostOf(a.m)! - mostOf(b.m)!));
   const best = $derived(ranked[0] ?? null);
@@ -106,7 +117,7 @@
       v: t?.points_allowed_pg ?? null,
       tone,
       display: tone && TONE_GLYPH[tone] ? `${TONE_GLYPH[tone]} ${pts}` : pts,
-      title: tone && t ? `${TONE_WORD[tone]} · ${wordsOf(t)} · ${rankShort(t.rank, nOf(t), col)}` : undefined,
+      title: tone && t ? `${allowedUnit(col)}: ${rankWords(t)} · ${TONE_WORD[tone]}` : undefined, // ---- ISAF B
     };
   };
   // ---- end IB-3
@@ -123,16 +134,6 @@
   const cornerInfo = (m: CbMatchup): string =>
     m.call_status !== "called" ? "No call" : certaintyOf(m) !== "likely" ? "Either corner" : m.cover_label ? (QUARTER[m.cover_label] ?? "Unranked corner") : "Unranked corner";
 </script>
-
-<!-- ---- IB-3: the tone chip (the signal: a word in the state color on its wash), the rank under it, small and grey -->
-{#snippet toneChip(tone: Tone | null, small: string)}
-  <div class="text-right" data-testid="tone-chip" data-tone={tone ?? "none"}>
-    <div class="inline-block rounded-sm px-2 py-0.5 text-center text-sm font-bold whitespace-nowrap" style="background:{toneWash(tone)};color:{tone ? TONE_COLOR[tone] : 'var(--ll-ink-3)'}">
-      {#if tone && TONE_GLYPH[tone]}<span aria-hidden="true">{TONE_GLYPH[tone]} </span>{/if}{tone ? TONE_WORD[tone] : "No read"}
-    </div>
-    {#if small}<div class="tabnum mt-0.5 text-[11px] text-ink-3" data-testid="rank-small">{small}</div>{/if}
-  </div>
-{/snippet}
 
 {#snippet sideBar(m: CbMatchup)}
   {@const parts = [
@@ -261,10 +262,10 @@
       {:else if best}
         <span data-testid="matchups-answer"
           >Best matchup in your lineup: <strong>{best.player_name}</strong> ({best.position}) {best.is_home ? "vs" : "at"}
-          {teamLabel(best.opponent)}, who {wordsOf(best.m)}: <strong style="color:{TONE_COLOR[toneOf(best.m) ?? 'neutral']}">{TONE_WORD[toneOf(best.m) ?? "neutral"].toLowerCase()}</strong>{#if worst}. Toughest: <strong>{worst.player_name}</strong> ({worst.position}) {worst.is_home
+          {teamLabel(best.opponent)}, who {allowsWords(best.m, best.position)}: <strong style="color:{TONE_COLOR[toneOf(best.m) ?? 'neutral']}">{TONE_WORD[toneOf(best.m) ?? "neutral"].toLowerCase()}</strong>{#if worst}. Toughest: <strong>{worst.player_name}</strong> ({worst.position}) {worst.is_home
               ? "vs"
               : "at"}
-            {teamLabel(worst.opponent)}, who {wordsOf(worst.m)}: <strong style="color:{TONE_COLOR[toneOf(worst.m) ?? 'neutral']}">{TONE_WORD[toneOf(worst.m) ?? "neutral"].toLowerCase()}</strong>{/if}.</span
+            {teamLabel(worst.opponent)}, who {allowsWords(worst.m, worst.position)}: <strong style="color:{TONE_COLOR[toneOf(worst.m) ?? 'neutral']}">{TONE_WORD[toneOf(worst.m) ?? "neutral"].toLowerCase()}</strong>{/if}.</span
         >
       {:else if d.data && team === null}
         Pick your team above to see your starters' matchups. The heatmap below works for anyone.
@@ -305,17 +306,41 @@
           <Card title="Your starters this week" pad={false} testid="starters">
             <ul class="divide-y divide-line">
               {#each starters as s (s.gsis_id)}
-                <li>
-                  <PlayerRow
-                    player={s}
-                    href={withContext(`/player/${s.gsis_id}`, ctx)}
-                    context={`${s.slot ?? s.position} · ${s.is_home ? "vs" : "at"} ${teamLabel(s.opponent)} · ${wordsOf(s.m)}`}
-                  >
-                    {#snippet trailing()}{@render toneChip(toneOf(s.m), s.m ? rankShort(s.m.rank, nOf(s.m), s.position) : "")}{/snippet}
+                {@const tone = toneOf(s.m)}
+                <li data-testid="starter" data-gsis={s.gsis_id}>
+                  <PlayerRow player={s} href={withContext(`/player/${s.gsis_id}`, ctx)} context={`${s.slot ?? s.position} · ${s.is_home ? "vs" : "at"} ${teamLabel(s.opponent)}`}>
+                    {#snippet trailing()}
+                      <!-- the tone: a word and a glyph on its wash (never colour alone) -->
+                      <span
+                        class="inline-block rounded-sm px-2 py-0.5 text-sm font-bold whitespace-nowrap"
+                        style="background:{toneWash(tone)};color:{tone ? TONE_COLOR[tone] : 'var(--ll-ink-3)'}"
+                        data-testid="tone-chip"
+                        data-tone={tone ?? "none"}
+                        >{#if tone && TONE_GLYPH[tone]}<span aria-hidden="true">{`${TONE_GLYPH[tone]} `}</span>{/if}{tone ? TONE_WORD[tone] : "No read"}</span
+                      >
+                    {/snippet}
                   </PlayerRow>
+                  <!-- ---- ISAF B: the unit named per position and the rank un-inverted where safe ("Fantasy points allowed to WR: 3rd fewest") -->
+                  {#if s.m && rankWords(s.m)}
+                    <p class="-mt-1.5 pr-3 pb-2 pl-16 text-xs leading-snug text-ink-3" data-testid="allowed">
+                      <span data-testid="allowed-unit">{allowedUnit(s.position)}</span>:
+                      <span class="tabnum font-semibold whitespace-nowrap text-ink" data-testid="rank-small">{rankWords(s.m)}</span>
+                    </p>
+                  {/if}
                 </li>
               {/each}
             </ul>
+            <!-- ---- ISAF B: scoring, weeks covered and the caveats, on demand -->
+            <div class="border-t border-line p-3">
+              <Expander title="Scoring, weeks and caveats" testid="allowed-details">
+                <ul class="list-disc space-y-1.5 pl-5 text-sm leading-snug text-ink-2" data-testid="allowed-details-body">
+                  <li>Fantasy points per game each opponent's defense has allowed to the position, in {leagueName} scoring{d.data.weeks_used ? `, weeks 1–${d.data.weeks_used}` : ""}.</li>
+                  <li>“3rd fewest” counts from the stingiest defense among all {nDef}; “3rd most” from the most generous. Favorable / Difficult: one of the {toneEdge(nDef)} that allow the most / the fewest.</li>
+                  <li>When defenses are tied, or not every defense is ranked or some are missing games, the rank stays as the API gives it (1 = allows the most), marked “tied” or “of N ranked”.</li>
+                  <li>A few weeks is a small sample: a defense's rank moves a lot early.</li>
+                </ul>
+              </Expander>
+            </div>
           </Card>
         {/if}
 

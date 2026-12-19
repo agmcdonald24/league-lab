@@ -3450,6 +3450,38 @@ def od_team_marts(lw: A.LeagueWeeks) -> tuple[pd.DataFrame, pd.DataFrame, pd.Dat
     return value, rankings, slots, hf
 
 
+# ---- ISAF build review 2026-12-19 §1: the Team page's roster defaults to the SUBMITTED lineup (never "starter" from a
+# projection): each roster row says whether the provider's lineup starts him and in which slot; the block says where the
+# lineup came from and when it was read
+def submitted_view(roster: list[dict], sub: dict | None, pname: str) -> dict:
+    """Marks each roster row `submitted` (True / False; None when the submitted lineup is unknown), `submitted_slot`
+    (the provider's slot code, None when only who starts is known) and `submitted_index` (the provider's slot order), and
+    returns {known, source, fetched_at, platform_name, n_differ, default_view, words}."""
+    if not sub or not sub.get("starters"):
+        for x in roster:
+            x["submitted"], x["submitted_slot"], x["submitted_index"] = None, None, None
+        return {"known": False, "source": None, "fetched_at": None, "platform_name": pname, "n_differ": None,
+                "default_view": "recommended",
+                "words": f"We could not read your {pname} lineup: this is our recommended lineup, by projection."}
+    st = {str(k): v for k, v in sub["starters"].items()}
+    order = [str(k) for k in sub.get("order") or st]
+    for x in roster:
+        k = x.get("sleeper_id")
+        k = str(k) if k is not None else None
+        on = k is not None and k in st
+        x["submitted"] = on
+        x["submitted_slot"] = (_str(st.get(k)) or None) if on else None
+        x["submitted_index"] = order.index(k) if on and k in order else None
+    ours = {str(x.get("sleeper_id")) for x in roster if x.get("role") == "starter" and x.get("sleeper_id") is not None}
+    n_differ = len(set(st) - ours)
+    src = sub.get("source")
+    words = (f"Your {pname} lineup as submitted." if src == "provider" else
+             f"Your {pname} lineup as of the morning build (who starts, not which slot).")
+    return {"known": True, "source": src, "fetched_at": sub.get("fetched_at"), "platform_name": pname,
+            "n_differ": n_differ, "default_view": "submitted", "words": words}
+# ---- end ISAF §1
+
+
 def team(league_id: str, team_id: int, *, source: str | None = None, as_of: datetime | None = None) -> dict:
     t0 = time.perf_counter()
     is_house = house(league_id, source)
@@ -3543,6 +3575,15 @@ def team(league_id: str, team_id: int, *, source: str | None = None, as_of: date
     for x in out["roster"]:
         x["availability"] = LG.note(gate.get(x["gsis_id"])) if isinstance(x.get("gsis_id"), str) else None
     # ---- end IS-2
+    # ---- ISAF build review 2026-12-19 §1: the roster's `role` is our projected best lineup; who STARTS is the lineup
+    # submitted in the provider (read live, read-only). The page shows that one by default, labels ours "Recommended"
+    from .myweek import platform_name, submitted_lineup
+    try:
+        sub = submitted_lineup(league_id, int(team_id), house=is_house)
+    except Exception:  # noqa: BLE001 - the submitted lineup is information: never the page's failure
+        sub = None
+    out["submitted"] = submitted_view(out["roster"], sub, platform_name(league_id))
+    # ---- end ISAF §1
     # ---- II-0: strength by slot, one metric over one population (every roster's starter at each slot this week)
     out["strength_by_slot"] = strength_by_slot(int(team_id), _slot_population(league_id, is_house, None if is_house else hf,
                                                                               moved, int(team_id), rows), value, b)

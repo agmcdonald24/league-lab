@@ -70,7 +70,9 @@ test("Season: three named views, each with its counterfactual; upgrades before a
   await expect(page.getByTestId("ros-counterfactual")).toContainText("his injury cover is shown apart and is not added in");
   await expect(page.getByTestId("ros-row")).toHaveCount(outlook.players.length);
   await expect(page.getByTestId("ros-who")).toHaveCount(0); // yours only: no "whose" chips
-  await expect(page.getByTestId("ros-lineup-answer")).toContainText(`Your most important player over weeks 4–16: ${outlook.players[0].player_name}`);
+  // ISAF C1: the lead is "name · value over replacement · starts · weeks", the value kept apart from his projected points
+  await expect(page.getByTestId("ros-lineup-answer")).toContainText(`${outlook.players[0].player_name} · +${Math.round(outlook.players[0].lineup_points ?? 0)} pts over replacement`);
+  await expect(page.getByTestId("ros-lead-apart")).toContainText("is what your lineup loses without him over weeks 4–16 — not his");
   await noSidewaysScroll(page);
   await shot(page, "outlook", info.project.name);
   // 2. Potential upgrades: before acquisition cost, the costs left out said, each row's next step
@@ -80,7 +82,8 @@ test("Season: three named views, each with its counterfactual; upgrades before a
   await expect(page.getByTestId("ros-counterfactual")).toContainText("Before acquisition cost");
   await expect(page.getByTestId("ros-counterfactual")).toContainText("This is not his trade value.");
   await expect(page.getByTestId("ros-costs")).toHaveText("Not included: the drop a free agent needs, the players a trade sends, a waiver claim that might be lost.");
-  await expect(page.getByTestId("ros-lineup-answer")).toContainText(`The biggest potential upgrade over weeks 4–16, before acquisition cost: ${upgrades.players[0].player_name}`);
+  await expect(page.getByTestId("ros-lineup-answer")).toContainText(`${upgrades.players[0].player_name} · +${Math.round(upgrades.players[0].lineup_points ?? 0)} pts to your lineup`);
+  await expect(page.getByTestId("ros-lead-apart")).toContainText("before acquisition cost — not his");
   const first = page.getByTestId("ros-acquire").first();
   await expect(first).toHaveAttribute("data-kind", upgrades.players[0].acquire!.kind);
   await expect(first).toHaveAttribute("href", new RegExp(upgrades.players[0].acquire!.path.replace(/[?]/g, "\\?")));
@@ -106,9 +109,9 @@ test("My Week: decisions, then What changed as decision items (status, forecast,
   await page.goto(`/?league=${SCRUBS}&team=2`);
   const box = page.getByTestId("what-changed");
   await expect(box).toBeVisible();
-  // the order: the actions first, What changed second, the lineup's status (the set line / where to change) after
+  // the order: the decision first (WK-A: where to change it is part of the decision area), the news after it
   const order = await page.evaluate(() =>
-    ["week-actions", "what-changed", "where-to-change"].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? -1),
+    ["week-decision", "where-to-change", "what-changed"].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? -1),
   );
   expect(order[1]).toBeGreaterThan(order[0]);
   expect(order[2]).toBeGreaterThan(order[1]);
@@ -149,11 +152,11 @@ test("Waivers: each top claim says when it helps; the claims competing for one r
   await expect(top).toBeVisible();
   const hz = top.getByTestId("top-move-horizon");
   await expect(hz).toHaveCount(3);
-  await expect(hz.nth(0)).toHaveText("Helps this week (+1.8)"); // II-6: re-recorded at the pinned clock (Saturday noon ET: Daniel Carlson first; on the Sunday-afternoon recording Wan'Dale Robinson filled an empty WR2, +8.3)
+  await expect(hz.nth(0)).toHaveText("Helps this week"); // ISAF C2: the gain is said once, in the card's tiles (was "(+1.8)") // II-6: re-recorded at the pinned clock (Saturday noon ET: Daniel Carlson first; on the Sunday-afternoon recording Wan'Dale Robinson filled an empty WR2, +8.3)
   await expect(hz.nth(2)).toHaveText("Covers a bye in week 7");
   await expect(hz.nth(2)).toHaveAttribute("data-horizon", "bye");
   // the intro is honest about the horizon (the review: not "each with what it adds this week")
-  await expect(page.getByTestId("waiver-answer")).toContainText("The three strongest claims below: 2 help this week, 1 covers a bye (week 7). Each card's total is its gain over weeks 4–7.");
+  await expect(page.getByTestId("waiver-answer")).toContainText("The three strongest claims below: 2 help this week, 1 covers a bye (week 7). Each card's total is its gain over the next 4 NFL weeks (4–7)."); // ISAF C3
   await expect(page.getByTestId("waiver-answer")).not.toContainText("each with what it adds this week");
   // II-6: at the pinned moment the three drop three different players, so no competing line; the rule is checked below
   // on the same answer with the first claim's drop made the third's (a variant of the recording, not an API answer)

@@ -23870,6 +23870,64 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Next**: the first nightly's seed on Neon (check `prospects.board` has 1,952 rows and `/prospects` answers
   live); Andrew's first ranks in DataGrip (HOSTING.md § "The prospect board"); DY-2, the season recap on demand.
 
+## ISAF My Week refresh and stats cleanup (2026-12-19; lead + nine agents, cloud sandbox)
+
+* **Task**: Andrew's brief "ISAF · My Week refresh and stats cleanup" (A · My Week, B · research screens, C · league
+  and roster copy) with the `ISAF-My-Week.html` prototype (uploads, not in the repository). Branch
+  `claude/adoring-rubin-9j1t8p`. Frontend only: no change to `api/`, `src/`, dbt, model math, projections or sort
+  semantics; `LineupTable.svelte`, lineup computations, nav, `lib/api.ts` types, Team and player cards untouched.
+* **Files**: `web/src/routes/{MyWeek,Compare,Players,Trends,Rankings,Matchups,Ros,Waivers,Dynasty,League}.svelte`,
+  `routes/decisions/ClaimCard.svelte`, `components/rankings/StartAnswer.svelte` (Compare-only),
+  `components/week/{LongTermRow,SeasonWrap}.svelte` + new `Week{Identity,Scoreboard,Decision,Lineup,News}.svelte`,
+  new `lib/{weekView,personName,compareCall,seasonLead,waiverWords}.ts`, `components/matchups/allowedRank.ts`;
+  fixtures `web/fixtures/week/*` (live `/api/my-week` answers of 19 Dec + generated variants), `web/fixtures/isaf-c/*`;
+  specs `e2e/{week,isaf-compare,isaf-matchups,isaf-c,isaf-c45,isafb,brief-b-players}/`; existing specs updated for the
+  new copy and test ids (fixtures.spec, decisions, i0b, ia1, ib3, ie1, if4, ig3, ih2, ih3, ii3, ii4, il2, in5, io2,
+  ip2, ip3, iq2, ix3, ix4, ix5, iz4, jb2, mw2). `playwright.fixtures.config.ts` testMatch: `**/isaf-*/**/*.spec.ts`,
+  `**/week/week.spec.ts`.
+* **Validation**: `npm run lint` (eslint + svelte-check --fail-on-warnings) 0/0; `npm run build` ok; full fixture
+  suite 912 passed, 0 failed (playwright.fixtures.config.ts, phone + desktop); after merging main (#19 JW-1 slot chip ported into the decision area, #20) 918 passed, 0 failed, 78 skipped. An independent review of the merged diff found 12 issues (the worst: My Week dropped the
+  API's `notice` and said "No changes suggested" when no lineup was proposed); all were fixed before the final run.
+  Playwright 1.56 wants chromium-1194 and the sandbox has 1243: runs used `PLAYWRIGHT_BROWSERS_PATH` pointing at a
+  symlink shim (no `playwright install`). The suite rewrites `docs/handbacks/*` images; restored before commit.
+* **Measurements, 390 × 844, document top to the element (live = isuckatfantasy.io before; after = fixtures holding the
+  same 19 Dec answers, not yet the deployed site)**:
+
+  | Screen | Live before | After | Brief target |
+  |---|---:|---:|---:|
+  | My Week, Mike Tomlins (consolation): lineup heading | 2,606 | 1,308 | 827 (prototype) |
+  | My Week, Shake & Bake (dynasty playoff): lineup heading | 2,241 | 940 | 708 (prototype) |
+  | Compare (Sanders/Wallace III): history card | 1,721 | 1,021 (build on live API) | — |
+  | Rankings: first tier | 546 | 379 | — |
+  | Season Outlook, Shake & Bake: page height | 13,986 | 4,522 | — |
+  | Season Outlook: "Not playing" in My roster | 108 | 2 (Penix, Gainwell, IR) | — |
+  | Dynasty Values: first table row | 949 | 650 | — |
+  | League: first standing row | 595 | 479 | — |
+
+  The prototype heights are not reached on My Week: the full rank sentence (no structured rank field) and, in redraft,
+  the season-wrap shortcuts before the lineup cost the difference. Matchups' starters card grows (~+220 px) because of
+  the per-position unit line and the caveats disclosure.
+* **Missing API fields (kept truthful fallbacks)**:
+  * `GET /api/my-week`: `lineup_rank` / `lineup_rank_of` (the page shows the `league_line` sentence as is; no parsing);
+    per-row kickoff/lock and game status (`recommended.rows[]`); current points apart from projected totals; a
+    structured injury status; an explicit submitted-lineup flag; a positive "no matchup" flag besides `context.bye`
+    (a null opponent now reads "Matchup not available"). `swaps`, `now_in`, `now_words`, `reason`, `sits`,
+    `event_id`, `opponent_note` are sent but not declared in `lib/api.ts` (local types used).
+  * `GET /api/waivers`: the league's last week; per-player waiver vs free-agent status and kickoff; Sleeper FAAB
+    budget; free-agent opening time.
+  * `GET /api/rankings`: no owner/roster filter, so "My players only" reads the first 200 rows of a position.
+  * `GET /api/trends`: no explicit window (`from_week`/`to_week`); derived from `season` and max `latest_week`.
+  * `GET /api/matchups/board`: no raw rank, tie flag or games, so the board keeps "30th-most"; `/api/matchups/defense`
+    has no expected games / bye (completeness is a heuristic).
+* **Finding for the model (not changed here)**: waiver gains use a fixed 4-week horizon (`src/league_lab/waivers.py
+  HORIZON = 4`). The dynasty final is week 17 (gains count week 18); League of Scrubs' final is week 16 and team 2 is
+  only in consolation (gains count weeks 17–18). Clipping the horizon to the league's last week is model work (metric
+  version, METRICS.md, registry, tests).
+* **Open**: the duplicate "Standings" label in the shared secondary nav (`lib/nav.ts`, out of scope); My Week's
+  "Lineup decisions" link still goes to /team; `e2e/app.spec.ts`
+  (live API) not run and already referenced old ids.
+* **Next**: verify on production after deploy (both leagues, 320/390/430/desktop), then the API fields above.
+
 ## DY-8b — film first on the player card (2026-12-19; owner request, cloud sandbox)
 
 * **Task**: owner request "make the film be the first thing to pop up on the player card and not buried" (DY-8b
@@ -23920,6 +23978,9 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
 * **Not verified live**: My Picks (`/api/team/picks` needs a signed-in user; Sleeper is blocked from the sandbox, so
   the Shake & Bake 2027 3rd case is pinned by tests only); bracket labels (need the new
   `mart_league_playoff_bracket` in the hosted copy — a nightly on the new code was queued); real thumb use on a phone.
+* **Bracket labels, verified after nightly run 50492569615 (new code)**: `/api/my-week` context for League of Scrubs
+  team 2 = "Consolation" (source bracket, losers bracket, eliminated → the "Your season" card leads, matchup below);
+  Forever Unclean team 12 = "Playoff quarterfinal" (winners bracket). Trade deadlines: week 11 and week 14, both closed.
 
 ## DY-8b round 3 — verified on production (2026-12-19)
 
@@ -24268,6 +24329,56 @@ nocookie iframe, "Uploaded by … on YouTube" and the watch link.
   player the market does not list counts as 0 by value — right for a bust, harsh for a player the file simply
   lacks (606 of 609 rows map; the rest are rare); (3) a traded pick's maker is Sleeper's `picked_by`, which we
   cannot verify from the sandbox (api.sleeper.app is not reachable) — Andrew's Zach Wilson doubt stays open.
+
+## ISAF build review 2026-12-19 §1 — illegal lineup slot assignments (My Week recommendation, Team page)
+
+* **The bug** (Forever Unclean Dynasty `1321941740235550720`, roster 12 "Shake & Bake", week 15; slots QB, RB, RB, WR,
+  WR, TE, FLEX, SUPER_FLEX): an injury tiebreak (Gordon questionable → Harrison Wallace III, a WR) put Wallace in
+  Gordon's RB2 slot — `recommend` gave the incoming player the outgoing player's slot. The "In Sleeper now" marks came
+  from paired moves, not Sleeper's slots (Likely "under RB2", Gordon "under FLEX"), and Team labelled the projected
+  best lineup's Washington and Sanders as starters though both were on the Sleeper bench.
+* **The fix** (`api/league_lab_api/myweek.py`, block "ISAF §1"): `final_lineup` places the FINAL player set (the best
+  lineup + the injury swaps) on the lineup's slots with a matching (`assign_lineup`: locked players fixed, every
+  player in a slot his position may fill, the submitted slot then the best-lineup slot kept where possible, else the
+  shortest chain of moves); a swap with no legal placement is dropped (the last legal lineup stands, and the action
+  no longer suggests it). `legal_lineup` / `_rows_legal` check the result again as displayed. `slot_diff` compares the
+  final lineup with the submitted one slot TYPE by slot type (RB1/RB2, FLEX1/FLEX2 are one pool); the actions
+  (`move_pairs`: same-type pairs first, IN-5's `pair_moves` for the rest), the action's "at <slot>", the table's
+  marks, the bench, the total and the change count all read that one result. A player new to a slot type, and a
+  starter whose margin names a player who now starts, lose the margin (null, as an unknown). Both My Week paths
+  (`myweek.my_week`, `ondemand.my_week`) go through `build_actions` → `finish` → `recommend`. On the fixture: RB
+  Coleman + Sanders, WR St. Brown + Washington, FLEX Wallace; "3 changes from your Sleeper lineup"; the actions say
+  "Make 2 changes: Sanders at RB in place of Gordon; Wallace at FLEX in place of Likely." and "Start Washington at WR
+  in place of Bryant." (3 changes in all). When the submitted slots are unknown (the house path's nightly fallback,
+  codes ""), the marks keep the actions' pairing, on a legal table.
+* **Team** (`decisions.submitted_view`, `myweek.submitted_lineup`; `web/src/routes/Team.svelte`, `web/src/lib/api.ts`):
+  `GET /api/team` adds `submitted` {known, source provider|nightly, fetched_at, platform_name, n_differ, default_view,
+  words} and per roster row `submitted` / `submitted_slot` / `submitted_index`. The roster card shows the submitted
+  lineup by default ("Your Sleeper lineup as submitted, read Sun 11:05 AM ET."), with a "Recommended" view labelled as
+  ours ("we'd start him at FLEX" / "we'd bench him" beside a submitted row that differs). Read-only: nothing is written
+  to Sleeper. Answers recorded before this change (no `submitted`) show the Recommended view, labelled.
+* **Tests**: `api/tests/test_isaf_lineup.py` (15): the week-15 fixture (pure, and on both API paths with their data
+  sources stubbed), two FLEX slots (League of Scrubs' shape), a locked FLEX (still fits / blocks the only chain → swap
+  dropped), duplicate positions (one bench receiver named by two coin flips starts once), missing provider slots, an
+  impossible swap (a WR for the only QB), no submitted lineup, the matching itself, the Team view and the submitted
+  read. Every test asserts each displayed starter is eligible for his slot. One expectation changed:
+  `test_in5.py::test_the_coin_flip_clause_once` now reads "Start Wilson at WR …" (Washington keeps the FLEX he holds in
+  Sleeper; "at FLEX" implied a second move).
+* **Rebased** onto `e0d0ba8` (fa9cba1 + §2): the Team intent re-applied on the roster-first Team (its sections, §2's
+  MyPicks mount and jump link untouched); the submitted / Recommended strip sits at the top of the roster card. The
+  MW-2 `week_context` lines in both My Week paths hold (the house both-paths test stubs `week_context.load`).
+* **Evidence**: root `uv run pytest -q` 1941 passed, 61 skipped; `uv run ruff check src app tests scripts/playerwire_sync.py`
+  clean; `cd api && uv run ruff check .` clean; the My Week / Team API test files pass without a database (DB-backed
+  tests skip here); `cd web && npm run lint && npm run build` clean (248 files, 0 warnings). The Playwright fixtures
+  suite (`playwright.fixtures.config.ts`, phone + desktop, through a scratch config pointing at the installed
+  chrome-headless-shell 1243): 819 passed, 69 skipped, 0 failed (10.5 min), including a new `e2e/pr1/team.spec.ts` test
+  (the submitted lineup by default with its read time; Recommended on the toggle). The recorded answers carry no
+  `submitted`, so every existing Team spec sees the labelled Recommended view; no expectation changed.
+* **Not verified here**: the live week-15 answer itself (Sleeper's API is not reachable from the sandbox; the fixture is
+  rebuilt by hand from the review's table, values invented to reproduce the same best lineup and tiebreak); the
+  DB-backed My Week / Team tests. The coin-flip CARD still says "Go with Wallace" when its swap is dropped as
+  infeasible (the card text comes from `app/lib/cards.py`, unchanged); the Team page's strength-by-slot bars still
+  describe the projected best lineup ("the player you start there").
 
 ## The ISAF redesign, sixth slice (2026-12-17; one developer, cloud sandbox)
 
@@ -24638,3 +24749,56 @@ this entry was written** — the evidence below is from tests and a full-data in
   GriDDy Njigba's 2027 3rd; 2027 net even. Pinned in `tests/test_pr3_pick_ownership.py`, `api/tests/test_pr3_team_picks.py`
   and the e2e. Not checked against Sleeper's live answer: api.sleeper.app is blocked from this sandbox, and production
   exposes no traded-picks endpoint before this change ships.
+
+## ISAF build review 2026-12-19 §2 — Team and player-card navigation finished (worker agent, cloud sandbox)
+
+* **Team + My picks** (`web/src/routes/Team.svelte`): PR 3's `MyPicks` now sits where `MY-PICKS-MOUNT` was, right after
+  the roster, only when the answer is this league's and roster's and the league reads as dynasty (`rules.league_type`,
+  else the scoring line, `lib/nav.isDynasty`) — a redraft roster mounts and fetches nothing. A "My picks ↓" jump link
+  (a "Their picks" link on another manager's roster) sits under the team name once the module draws; it scrolls and
+  focuses the module without adding a `#` to the URL. On another manager's roster the module shows THAT roster's picks
+  ("Taco Corp.'s picks") while its board / film links keep My Team (`MyPicks` gained `title`, `ctx`, `onshown`; Dynasty
+  is unchanged). The head's duplicate **Team Film** and **Watchlist** buttons are gone: the header's row (Roster ·
+  Season outlook · Team film · Watchlist when accounts are on) is the one place for both.
+* **Data check (read-only, production)**: `GET https://isuckatfantasy.io/api/team/picks?league=1321941740235550720&team=12`
+  → Shake & Bake, Superflex, 2027: 4 picks (1st, 2nd, 4th own; 3rd from Them GriDDy Njigba’s), own 2027 3rd → Taco
+  Corp., net even — the same as the e2e fixture. League of Scrubs team 2 → `not_dynasty`. New fixture
+  `web/fixtures/team-picks_1321941740235550720_8.json` (Taco Corp.; recorded by `api/tests/test_pr3_team_picks.py`).
+* **Player card at 320 px**: the drawer's tab row wraps instead of clipping News (labels and padding `clamp()` first, so
+  one row from ~360 px); the last name (`CardHead`, `.ll-card-name` in `app.css`) is sized by container units to the
+  longest unbreakable piece and never breaks mid-word (`overflow-wrap: normal; hyphens: none`). A clip that cannot
+  play here has ONE watch action — the player-sized "Watch on YouTube" tile — plus "Uploaded by … on YouTube" (the
+  credit drops its second watch link, in every film placement); the Film Room link reads **All film** (accessible name
+  "All film: <player> in the Film Room").
+* **Tab title on every route change** (`web/src/lib/title.svelte.ts`, one effect in `App.svelte`): a screen's own title
+  (prospect profile, blog post, public page, player page — now `setPageTitle()` with cleanup), else the server's title
+  for the SSR path it rendered, else the route's default ("Dynasty Values · isuckatfantasy", "Team · isuckatfantasy").
+  Jeremiah Smith's profile title no longer survives on Dynasty Values or Team.
+* **Evidence**: `npm run lint` (eslint + svelte-check 0/0 + tsc) and `npm run build` clean; the whole fixtures config
+  (`playwright.fixtures.config.ts`, 817 tests incl. new ones in `e2e/pr1/team.spec.ts`) passed, then `e2e/dy8b/card.spec.ts`
+  again after the last credit tweak (15 passed, 3 project skips); `make pytest` 1941 passed / 61 skipped, `make lint`
+  clean. Screenshots (fixtures, deviceScaleFactor 1): `docs/evidence/isaf-review-s2/` — Parker Washington's card at
+  320/390 (name on one line at 20.8 px / 24 px, News tab right edge 298 px of 320), his full page at 320, Cook's
+  restricted Week 9 fixture clip at 320, Team head at 320 and My picks at 390.
+* **Not verified**: production after deploy (not deployed from here); James Cook Week 14 and Parker Washington Week 11
+  on production are `embed: true, playback: untested` — their restriction shows only when YouTube refuses the frame
+  in the browser (onError 150), which the fixtures simulate (Cook Week 5 / Week 9), not the live clips.
+
+## Hotfix — My Week card showed a WR at RB2 (2026-12-19)
+
+Hotfix (no plan task ID; code marker JW-1) · branch `claude/stoic-cori-kx57mo`.
+
+* **Report**: Andrew's dynasty roster (Forever Unclean team 12, week 15): a decision card headed **RB2** offered
+  Harrison Wallace III (Sleeper `13670`, `fantasy_positions` = `["WR"]`, checked live 2026-12-19).
+* **Cause**: not the solver (it seats by eligibility; ARI kicks off Sun 4:05 PM, so no lock). A card is keyed by the
+  starter's slot; its other player is "who enters when he sits" (`cards.alternative` / the II-0 chain). With an RB at
+  FLEX, sitting the RB2 starter slides that RB into RB2 and Wallace enters at FLEX. The chain was only under "Why?", so
+  the card read "RB2 · Coleman or Wallace".
+* **Fix**: `api/league_lab_api/myweek.py` `_alt_seat`: each card now carries `alt_slot`, `alt_slot_label`
+  and `chain_words`. `web/src/lib/week.ts` `cardSlots` + `MyWeek.svelte`: the chip reads "RB2 · FLEX" and the slide is
+  spelled out under the call (also in the action's card line). `web/src/lib/api.ts`: the three optional fields.
+* **Evidence**: `api/tests/test_jw1.py` (2 passed; the real solver and `cards.decisions` on a roster shaped like his);
+  `tests/test_in5 test_ib0 test_ia3 test_ii0 test_it3`: 30 passed, 35 skipped (need the database); ruff clean;
+  `svelte-check` 0 errors 0 warnings.
+* **Not verified**: the page itself on his live league (needs his sign-in). Waiver "move" cards and the record's
+  `lineup._alternative` still allow the same ineligible-alternative pick; they say where the add starts, so they are left alone.
