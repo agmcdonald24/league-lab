@@ -108,7 +108,7 @@ test("rest of season: the team units' rows with their team's badge, priced from 
 test("Team Hub: the unit is named with its team", async ({ page }, info) => {
   if (info.project.name === "phone") await page.setViewportSize({ width: 375, height: 812 });
   await pickKnightTrain(page);
-  await page.goto(`/team?${Q}`);
+  await page.goto(`/team?${Q}&analysis=1`); // PR 1: strength by slot is under the collapsed Analysis
   const team = page.getByTestId("team");
   await expect(team.getByTestId("team-answer")).toBeVisible();
   const unit = team.getByTestId("slot-unit");

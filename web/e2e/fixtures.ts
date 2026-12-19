@@ -198,12 +198,23 @@ function filmGroups(q: URLSearchParams): string | null {
   const empty_hint =
     !groups.length && player && week !== null && name ? { kind: "all_weeks", words: `No film of ${name} in Week ${week}.`, week: "all" } : null;
   const inSeason = d.items.filter((f) => season === null || f.season === season);
+  // ---- PR 1 (Team Film): games apart from reels; "All weeks" counted with the same filters and scope, no week
+  let all_weeks: { groups: number; videos: number; games: number; reels: number } | null = null;
+  if (level === "nfl" && week !== null) {
+    const nq = new URLSearchParams(q);
+    for (const k of ["week", "auto_week", "page"]) nq.delete(k);
+    const every = JSON.parse(filmGroups(nq)!) as { total_groups: number; total_videos: number; total_games: number; total_reels: number };
+    all_weeks = { groups: every.total_groups, videos: every.total_videos, games: every.total_games, reels: every.total_reels };
+  }
   return JSON.stringify({
     available: true,
     level,
     groups: groups.slice((page - 1) * per, page * per),
     total_groups: groups.length,
     total_videos: new Set(items.map((f) => f.video_id)).size,
+    total_games: groups.filter((g) => g.kind === "game").length,
+    total_reels: groups.filter((g) => g.kind === "season" || g.kind === "multi_game").length,
+    all_weeks,
     page,
     per_page: per,
     facets: { ...d.facets, weeks: [...new Set(inSeason.map((f) => f.week).filter((w) => w !== null))].sort((a, b) => a! - b!) },

@@ -8,7 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
 const port = Number(process.env.FIXTURES_PORT ?? 8584);
 export default defineConfig({
   testDir: "e2e",
-  testMatch: ["**/fixtures.spec.ts", "**/dy8b/card.spec.ts", "**/dy8b/room.spec.ts", "**/nav/fixtures.spec.ts"],
+  testMatch: ["**/fixtures.spec.ts", "**/dy8b/card.spec.ts", "**/dy8b/room.spec.ts", "**/pr1/team.spec.ts"],
   workers: 1,
   timeout: 60_000,
   reporter: [["list"]],

@@ -149,7 +149,8 @@ for (const scheme of SCHEMES) {
         [TEST_LEAGUE, 3, "test"],
       ] as const) {
         const t = fx(`team_${league}_${team}.json`);
-        await page.goto(`/team?league=${league}&team=${team}`);
+        // PR 1: the analysis is collapsed under the roster; ?analysis=1 opens it (About's link does the same)
+        await page.goto(`/team?league=${league}&team=${team}&analysis=1`);
         await expect(page.getByTestId("team-answer")).toHaveText(plain(t.words.lineup[0]));
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.team_name);
         const tiles = page.getByTestId("team-tiles").getByTestId("stat-value");
@@ -169,13 +170,16 @@ for (const scheme of SCHEMES) {
         await expect(page.getByTestId("week-bar").first().getByTestId("bar-value")).toHaveText(
           `${f1(t.weekly[0].lineup_value)} · ${ord(t.weekly[0].league.rank)} of ${t.weekly[0].league.n}`,
         );
-        await expect(page.getByTestId("league-bar")).toHaveCount(t.league.length);
-        await expect(page.locator('[data-testid="league-bar"][data-yours="1"]')).toHaveCount(1);
         const starters = t.roster.filter((r: { role: string }) => r.role === "starter");
         await expect(page.getByTestId("roster-starter")).toHaveCount(starters.length);
         await expect(page.getByTestId("roster-starter").first().getByTestId("row-value")).toHaveText(f1(starters[0].value));
         await noSidewaysScroll(page);
         await shot(page, `team_${label}`, info, scheme);
+        // PR 1: every roster's lineup value moved to League's Rosters view
+        await expect(page.getByTestId("league-bar")).toHaveCount(0);
+        await page.goto(`/league?league=${league}&team=${team}&view=rosters`);
+        await expect(page.getByTestId("league-bar")).toHaveCount(t.league.length);
+        await expect(page.locator('[data-testid="league-bar"][data-yours="1"]')).toHaveCount(1);
       }
       await context.close();
     });

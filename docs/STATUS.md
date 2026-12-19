@@ -24548,3 +24548,19 @@ providers and carries DY-9's disclosure.
   fixtures suite 770 pass / 68 skipped; `make pytest` 1936 pass; lint clean.
 * Gaps: production bracket rows were not visible through any read-only endpoint, so real-data behaviour in week 15 is
   unverified; Sleeper's `playoff_round_type` (two-week rounds) is not modelled (the round comes from pending matches).
+
+## PR 1 · Team roster first and Team Film (ISAF mobile navigation, 2026-12-19)
+
+* **Team** (`web/src/routes/Team.svelte`): opens on the roster — a compact head naming the team ("My Team · week N",
+  or "Another manager's roster" with a Back to My Team strip for `?roster=<id>`, which never changes My Team), one-tap
+  Team Film and Watchlist, then Starters · Bench · IR · Taxi squad (only when the roster has one). The first starter
+  is on the first screen at 390 × 844 (was ≈3,500 px down). Lineup strength, the next weeks, the decision record, the
+  season line and "How to read this" sit under a collapsed **Analysis** (`?analysis=1` opens it; About's "Your team's
+  calls" link uses it). `<!-- MY-PICKS-MOUNT -->` marks where PR 3's dynasty pick module goes, right after the roster.
+* **League** gains a **Rosters** view (`?view=rosters`): every roster's best lineup this week (moved from Team); a row
+  opens that roster on Team as another manager's.
+* **Film** (`/api/film/groups` + Film Room): `total_games`, `total_reels`, `all_weeks {groups, videos, games, reels}`;
+  the heading counts games apart from reels apart from videos; "All weeks · N" (also on a zero-result week); Team
+  Film = `/film?season=<season>&week=all&scope=my_team`. Contract note in `docs/FILM_ROOM.md`.
+* **Tests**: API `pytest -k film` 51 passed (new: film only in an older week); web typecheck 0/0, eslint clean, build
+  ok; new `web/e2e/pr1/team.spec.ts` (14 passed: phone + desktop); full fixtures suite 749 passed, 69 skipped, 0 failed.
