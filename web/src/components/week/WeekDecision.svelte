@@ -43,7 +43,7 @@
   const cardIx = $derived([...new Set([...shownActions.flatMap((a) => a.cards ?? []), ...(data.review ?? []).flatMap((r) => r.cards ?? [])])].filter((i) => data.cards[i]));
   const tone = $derived(closed ? "set" : dec.state);
   const BORDER: Record<string, string> = { moves: "border-t-warn", tossups: "border-t-line-strong", set: "border-t-good", none: "border-t-line-strong" };
-  const empty = $derived(!closed && dec.state === "none" && !dec.loose.length && !dec.claims.length && !dec.watch.length);
+  const empty = $derived(!closed && dec.state === "none" && !dec.notice && !dec.loose.length && !dec.claims.length && !dec.watch.length);
   function reviewHref(r: ReviewLine): string | null {
     return r.compare ? withContext(`/compare?a=${encodeURIComponent(r.compare.a)}&b=${encodeURIComponent(r.compare.b)}`, ctx) : null;
   }
@@ -59,13 +59,14 @@
 {#snippet changeRow(r: ChangeRow)}
   <li class="border-b border-line py-1.5 last:border-0" data-testid="decision-row" data-kind={r.kind} data-slot={r.slot} data-locked={String(r.locked)}>
     <div class="grid items-baseline gap-x-1.5 {dec.known ? 'grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]' : 'grid-cols-[2.75rem_minmax(0,1fr)]'}">
-      <span class="ll-label text-ink-2" data-testid="decision-slot">{r.slot}</span>
+      <!-- the column header is visual only (aria-hidden): each cell names its column for a screen reader -->
+      <span class="ll-label text-ink-2" data-testid="decision-slot"><span class="sr-only">Slot </span>{r.slot}</span>
       {#if dec.known}
-        <span class="min-w-0 text-sm break-words text-ink-2" data-testid="decision-submitted">{#if r.submitted}{@render person(r.submitted, "text-ink-2", "decision-submitted-name")}{:else}<em class="text-ink-3">Open</em>{/if}</span>
+        <span class="min-w-0 text-sm break-words text-ink-2" data-testid="decision-submitted"><span class="sr-only">In {dec.platform} now: </span>{#if r.submitted}{@render person(r.submitted, "text-ink-2", "decision-submitted-name")}{:else}<em class="text-ink-3">Open</em>{/if}</span>
         <span class="text-center text-ink-3" aria-hidden="true">{r.kind === "tossup" ? "≈" : "→"}</span>
       {/if}
       <span class="min-w-0 text-sm font-bold break-words text-ink" data-testid="decision-suggested">
-        {@render person(r.suggested, "font-bold", "decision-suggested-name")}{#if r.suggested.value !== null}<span class="tabnum ml-1 hidden font-normal text-ink-3 sm:inline">{r.suggested.value.toFixed(1)}</span>{/if}
+        <span class="sr-only">Suggested: </span>{@render person(r.suggested, "font-bold", "decision-suggested-name")}{#if r.suggested.value !== null}<span class="tabnum ml-1 hidden font-normal text-ink-3 sm:inline">{r.suggested.value.toFixed(1)}</span>{/if}
       </span>
     </div>
     <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-snug pl-[3.1rem] sm:pl-[3.9rem]">
@@ -82,7 +83,7 @@
         <span class="text-ink-2" data-testid="decision-alt">In for {r.injury.name}{r.injury.status ? ` (${r.injury.status})` : ""}</span>
       {/if}
       {#if r.check}<span class="text-ink-2" data-testid="decision-check">{r.check}</span>{/if}
-      {#if r.compare && r.kind === "tossup"}<a class="ll-link inline-flex min-h-6 items-center font-semibold" href={withContext(r.compare, ctx)} data-testid="decision-compare">Compare ›</a>{/if}
+      {#if r.compare && r.kind === "tossup"}<a class="ll-link inline-flex min-h-11 items-center px-1 font-semibold" href={withContext(r.compare, ctx)} data-testid="decision-compare">Compare ›</a>{/if}
     </p>
   </li>
 {/snippet}
@@ -110,6 +111,9 @@
     <p class="text-base leading-snug text-ink-2" data-testid="decision-closed">{closed}</p>
   {:else}
     {#if dec.sub}<p class="text-sm leading-snug text-ink-2" data-testid="decision-sub">{dec.sub}</p>{/if}
+    <!-- the API's own line when it has no calls (no proposed lineup yet; nobody on the bench can play): it explains the
+         empty area, so "No changes suggested" / "We can't see your submitted lineup" are not shown with it -->
+    {#if dec.notice}<p class="rounded-md bg-raised px-3 py-2 text-sm leading-snug text-ink-2" data-testid="decision-notice"><Md text={dec.notice} {ctx} /></p>{/if}
     {#if empty}<p class="text-sm leading-snug text-ink-3" data-testid="decision-empty">No change to suggest from our projections.</p>{/if}
 
     {#if dec.groups.length}
@@ -155,7 +159,7 @@
           {@const href = reviewHref(r)}
           <li class="text-sm leading-snug text-ink-2" data-testid="review-line" data-uncertain={String(r.matchup_uncertain)}>
             <span class="mr-1 rounded-sm bg-raised px-1.5 py-0.5 text-xs font-bold text-ink-2" data-testid="review-kind">≈ No clear upgrade</span><span data-testid="review-words"><Md text={r.words} {ctx} /></span>
-            {#if href}<a class="ll-link ml-1 font-semibold" {href} data-testid="review-compare">Compare ›</a>{/if}
+            {#if href}<a class="ll-link ml-1 inline-flex min-h-11 items-center px-1 align-middle font-semibold" {href} data-testid="review-compare">Compare ›</a>{/if}
           </li>
         {/each}
       </ul>
@@ -210,7 +214,7 @@
           <a class="ll-control {dec.state === 'moves' ? 'primary' : ''}" href={data.edit_link.url} target="_blank" rel="noopener noreferrer" data-testid="edit-link">{data.edit_link.label} ↗</a>
         {/if}
       </div>
-      {#if data.nothing_submitted && data.edit_link}<p class="text-xs leading-snug text-ink-3" data-testid="nothing-submitted">{data.nothing_submitted}</p>{/if}
     {/if}
+    {#if data.nothing_submitted}<p class="text-xs leading-snug text-ink-3" data-testid="nothing-submitted">{data.nothing_submitted}</p>{/if}
   {/if}
 </section>

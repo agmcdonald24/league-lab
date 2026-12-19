@@ -171,6 +171,33 @@ d["team_name"] = "The Extraordinarily Long-Named Shake & Bake Dynasty Club"
 d["opponent"]["team_name"] = "Chillen wit Mahomes and the Overtime Dynasty"
 variants["dyn_long_names"] = d
 
+# --- review fixes (week-fix) ---------------------------------------------------------------------------------------
+# no proposed lineup yet (the nightly has not written one): `recommended` null, no cards, the API's notice; no edit link
+# (the provider link is optional) while the "never changes your lineup" line still shows
+d = clone(DYN)
+d.update({"recommended": None, "cards": [], "actions": [], "more_actions": [], "review": [], "swaps": [], "lineup": [], "next_lock": None,
+          "set_line": None, "edit_link": None, "league_line": "",
+          "notice": "Lineup decisions unavailable: no proposed lineup for week 15 yet (the nightly refresh writes it)."})
+variants["dyn_no_proposal"] = d
+
+# nobody on the bench can play: a proposal whose submitted lineup is known and matches, no calls, the API's notice
+d = clone(variants["los_no_moves"])
+d.update({"cards": [], "review": [], "notice": "No lineup calls this week: nobody on your bench can play (byes, injuries)."})
+variants["los_no_bench"] = d
+
+# a locked swap row that also carries an injury: both the lock and the reason beside the player
+d = clone(DYN)
+for r in d["recommended"]["rows"]:
+    if r["slot"] == "WR2":
+        r["flag"] = "Questionable · locked (game started)"
+variants["dyn_locked_injury"] = d
+
+# no matchup and no bye: Sleeper did not answer the matchups call (`opponent_note`) — never "No opponent this week"
+d = clone(DYN)
+d["opponent"], d["matchup"], d["win"] = None, None, None
+d["opponent_note"] = "sleeper_unavailable"
+variants["dyn_nomatch"] = d
+
 for name, body in variants.items():
     (HERE / f"{name}.json").write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n")
 print(f"{len(variants)} variants: {', '.join(variants)}")

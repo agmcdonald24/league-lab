@@ -58,7 +58,12 @@ test("dynasty playoff: identity, one scoreboard row, linked swaps with the injur
   await expect(page.getByTestId("matchup-chance")).toContainText("43%");
   await expect(page.getByTestId("matchup-chance")).toContainText("win chance");
   await expect(page.getByTestId("league-line-label")).toHaveText("Weekly lineup rank");
-  await expect(page.getByTestId("league-line")).toHaveText("8th of 12");
+  // the API's sentence as-is (no structured lineup_rank / lineup_rank_of yet; the sentence is never parsed)
+  await expect(page.getByTestId("league-line")).toHaveText("Your best lineup ranks 8th of 12 in the league in week 15.");
+  await expect(page.getByTestId("league-line")).toHaveAttribute("data-structured", "false");
+  // screen readers hear each cell's column (the visual header is aria-hidden)
+  await expect(page.locator('[data-testid="decision-row"][data-slot="WR2"]').getByTestId("decision-submitted")).toContainText("In Sleeper now:");
+  await expect(page.locator('[data-testid="decision-row"][data-slot="WR2"]').getByTestId("decision-suggested")).toContainText("Suggested:");
   await expect(page.getByText(/124 to 133 expected/)).toHaveCount(0); // no sentence repeating both totals
   await expect(page.getByTestId("matchup-basis")).toBeHidden();
   await page.getByTestId("matchup-how").locator("summary").click();
@@ -321,4 +326,48 @@ test("keyboard: the disclosure, the lineup tabs and the review jump are reachabl
   await page.getByTestId("lineup-view-focus").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("lineup-view-focus")).toHaveAttribute("aria-pressed", "true");
+});
+
+// ---- week-fix: review findings
+test("no proposed lineup: the API's notice, never 'can't see your lineup' or 'No changes suggested'; the no-submit line without an edit link", async ({ page }, info) => {
+  await open(page, "dyn_no_proposal");
+  const dec = page.getByTestId("week-decision");
+  await expect(page.getByTestId("decision-notice")).toHaveText("Lineup decisions unavailable: no proposed lineup for week 15 yet (the nightly refresh writes it).");
+  await expect(dec).not.toContainText("can't see");
+  await expect(page.getByTestId("review-title")).not.toHaveText(/No changes suggested|Lineup set/);
+  await expect(page.getByTestId("decision-empty")).toHaveCount(0);
+  await expect(page.getByTestId("decision-sub")).toHaveCount(0);
+  await expect(page.getByTestId("edit-link")).toHaveCount(0);
+  await expect(page.getByTestId("nothing-submitted")).toContainText("never changes your lineup");
+  await shot(page, "dyn_no_proposal", info.project.name);
+});
+
+test("nobody on the bench can play: 'Lineup set' comes with the API's notice", async ({ page }) => {
+  await open(page, "los_no_bench");
+  await expect(page.getByTestId("review-title")).toHaveText(/Lineup set/);
+  await expect(page.getByTestId("decision-notice")).toHaveText("No lineup calls this week: nobody on your bench can play (byes, injuries).");
+});
+
+test("a locked row keeps its injury beside the lock", async ({ page }) => {
+  await open(page, "dyn_locked_injury");
+  const wr = page.locator('[data-testid="decision-row"][data-slot="WR2"]');
+  await expect(wr).toHaveAttribute("data-locked", "true");
+  await expect(wr.getByTestId("decision-locked")).toHaveText("🔒 Locked");
+  await expect(wr.getByTestId("decision-flag")).toHaveText("⚠︎ Questionable");
+});
+
+test("no matchup without a bye: a neutral line, never 'No opponent this week'", async ({ page }) => {
+  await open(page, "dyn_nomatch");
+  await expect(page.getByTestId("scoreboard")).toHaveCount(0);
+  await expect(page.getByTestId("week-nomatch")).toContainText("Matchup not available.");
+  await expect(page.getByText("No opponent this week")).toHaveCount(0);
+});
+
+test("compare links in the decision area are 44 px targets", async ({ page }) => {
+  await open(page, "los_consolation");
+  const b = (await page.getByTestId("decision-compare").first().boundingBox())!;
+  expect(b.height).toBeGreaterThanOrEqual(43.5);
+  await open(page, "los_no_moves");
+  const r = (await page.getByTestId("review-compare").first().boundingBox())!;
+  expect(r.height).toBeGreaterThanOrEqual(43.5);
 });

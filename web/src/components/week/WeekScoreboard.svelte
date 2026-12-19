@@ -27,7 +27,9 @@
     </p>
     {#if board.rank || board.rankWords}
       <p class="text-xs text-ink-3">
-        <span class="ll-label mr-1 text-[0.65rem] text-ink-3" data-testid="league-line-label">Weekly lineup rank</span><span class="font-semibold text-ink-2" data-testid="league-line"
+        <span class="ll-label mr-1 text-[0.65rem] text-ink-3" data-testid="league-line-label">Weekly lineup rank</span
+        ><!-- the compact "8th of 12" only from a structured field (missing: GET /api/my-week lineup_rank / lineup_rank_of);
+        until then the API's sentence as-is, never parsed --><span class={board.rank ? "font-semibold text-ink-2" : "text-ink-3"} data-testid="league-line" data-structured={String(!!board.rank)}
           >{#if board.rank}{board.rank}{:else}<Md text={board.rankWords ?? ""} {ctx} />{/if}</span
         >
       </p>
@@ -64,7 +66,8 @@
     <div class="space-y-1 pb-2">
       {#if board.basis}<p data-testid="matchup-basis">{board.basis}</p>{/if}
       {#if board.assumptions && board.games.some((g) => g.pct !== null)}<p data-testid="matchup-assumptions">The win chance: {board.assumptions}.</p>{/if}
-      {#if rankSentence}<p data-testid="matchup-rank-words">Weekly lineup rank: <Md text={rankSentence} {ctx} />{#if dynasty}<span> It is not the dynasty market value rank.</span>{/if}</p>{/if}
+      {#if rankSentence && board.rank}<p data-testid="matchup-rank-words">Weekly lineup rank: <Md text={rankSentence} {ctx} />{#if dynasty}<span> It is not the dynasty market value rank.</span>{/if}</p>
+      {:else if rankSentence && dynasty}<p data-testid="matchup-rank-words">The weekly lineup rank is not the dynasty market value rank.</p>{/if}
       {#each stamps as s (s.label)}<p data-testid="matchup-stamp">{s.label} {s.at}.</p>{/each}
     </div>
   </details>

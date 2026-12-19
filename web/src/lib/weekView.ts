@@ -74,8 +74,8 @@ export interface BoardGame {
 export interface Board {
   games: BoardGame[];
   label: string; // "Projected finish" | "Final score"
-  rank: string | null; // "8th of 12" (weekly lineup rank)
-  rankWords: string | null; // the API's sentence when the compact form can't be read
+  rank: string | null; // "8th of 12" (weekly lineup rank) — only from a structured field, never read out of a sentence
+  rankWords: string | null; // the API's sentence (`league_line`), shown as-is when there is no structured rank
   basis: string | null;
   assumptions: string | null;
   played: string | null;
@@ -95,12 +95,16 @@ export function boardOf(d: MyWeek, mu: Matchup | null, rankSentence: string): Bo
     const pct = g.state === "final" || !w || w.p === null || w.p === undefined ? null : (w.percent ?? Math.round(w.p * 100));
     return { state: g.state, mine: g.mine, theirs: g.theirs, opponent: names[i] ?? "Opponent", pct, chanceWords: pct === null ? null : (w?.words ?? null) };
   });
-  const m = /ranks (\d+(?:st|nd|rd|th) of \d+)/.exec(rankSentence);
+  // The compact "8th of 12" needs a structured field the answer does not carry yet (missing: GET /api/my-week
+  // `lineup_rank` / `lineup_rank_of`). The rendered `league_line` sentence is never parsed for it: until those fields
+  // exist the API's sentence is shown as-is. Read here, never required, so the compact form appears once they ship.
+  const r = d as MyWeek & { lineup_rank?: number | null; lineup_rank_of?: number | null };
+  const rank = typeof r.lineup_rank === "number" && typeof r.lineup_rank_of === "number" ? `${ordinal(r.lineup_rank)} of ${r.lineup_rank_of}` : null;
   return {
     games: out,
     label: mu.state === "final" ? "Final score" : "Projected finish",
-    rank: m ? m[1] : null,
-    rankWords: m ? null : rankSentence || null,
+    rank,
+    rankWords: rank ? null : rankSentence || null,
     basis: mu.basis,
     assumptions: mu.assumptions ?? null,
     played: d.win?.played_words ?? null,
@@ -134,6 +138,8 @@ export interface DecisionGroup {
 }
 export interface Decision {
   known: boolean; // the provider's submitted lineup is known (else: no provider comparison at all)
+  proposal: boolean; // the API sent a suggested lineup (`recommended`); false: no proposal yet (the notice says why)
+  notice: string | null; // the API's own line when there are no calls (`notice` with `cards` empty), shown as-is
   platform: string;
   groups: DecisionGroup[];
   loose: WeekAction[]; // change / close actions with no row to show (an open slot; an unknown submitted lineup)
@@ -205,6 +211,8 @@ export function decisionOf(d: MyWeek, extra: (WeekAction | ReviewLine)[] = []): 
       const sw = r.key ? swapsBy.get(r.key) : undefined;
       const flag = (r.flag ?? "").trim();
       const locked = /locked/i.test(flag);
+      // a locked row keeps its injury / reason beside the lock: the flag's other parts ("Questionable · locked …")
+      const rest = flag.split(" · ").filter((x) => x && !/locked/i.test(x)).join(" · ");
       const calls = cards.filter((c) => r.key && (c.key === r.key || c.alt_key === r.key));
       const callCard = calls.find((c) => c.slot === r.slot) ?? calls[0];
       changeRows.push({
@@ -213,7 +221,7 @@ export function decisionOf(d: MyWeek, extra: (WeekAction | ReviewLine)[] = []): 
         submitted,
         suggested: { name: r.player_name, gsis_id: r.gsis_id, key: r.key ?? null, value: r.value },
         locked,
-        flag: locked ? null : r.reason || flag || null,
+        flag: r.reason || (locked ? rest : flag) || null,
         check: r.check_words ?? null,
         alt,
         injury: sw ? { name: fullName(sw.out, all, sw.out_name ?? null)?.name ?? sw.out_name ?? "a player", status: sw.status ?? null } : null,
@@ -260,17 +268,22 @@ export function decisionOf(d: MyWeek, extra: (WeekAction | ReviewLine)[] = []): 
   for (const x of review) for (const k of [x.start.key, x.other.key]) if (k && rows.some((r) => r.key === k)) focus.add(k);
 
   const state: Decision["state"] = swaps > 0 ? "moves" : tossups > 0 || loose.length ? "tossups" : known ? "set" : "none";
+  // the API's notice when it has no calls ("Lineup decisions unavailable: no proposed lineup for week 15 yet …", "No
+  // lineup calls this week: nobody on your bench can play …"): it explains an empty decision area, so it replaces the
+  // generic words below
+  const notice = !(d.cards ?? []).length && d.notice ? d.notice : null;
   let title: string;
   if (state === "moves") title = `${NUMBER_WORDS[swaps] ?? swaps} suggested ${swaps === 1 ? "swap" : "swaps"}`;
   else if (state === "tossups") title = tossups ? `No clear upgrade · ${plural(tossups, "toss-up", "toss-ups")}` : "A call to check";
   else if (state === "set") title = "Lineup set";
-  else title = "No changes suggested";
+  else title = notice ? "Lineup calls" : "No changes suggested";
   const bits: string[] = [];
   if (state === "moves" && gain !== null) bits.push(`About ${gain >= 0 ? "+" : "−"}${Math.abs(gain).toFixed(1)} projected pts if you make ${swaps === 1 ? "it" : "all of them"}.`);
   if (state === "moves" && tossups) bits.push(`${NUMBER_WORDS[tossups] ?? tossups} toss-up${tossups === 1 ? "" : "s"}: no clear upgrade.`);
   if (state === "set") bits.push(`Matches your ${platform} lineup.`);
-  if (state === "none" && !known) bits.push(`We can't see your submitted ${platform} lineup: compare it with the suggested starters below.`);
-  return { known, platform, groups, loose, claims, watch, swaps, tossups, gain, lock, lockAt, focus, title, sub: bits.join(" ") || null, state };
+  // only with a proposal whose submitted lineup is unknown: no proposal (rec null) is not "we can't see your lineup"
+  if (state === "none" && rec && !rec.known && !notice) bits.push(`We can't see your submitted ${platform} lineup: compare it with the suggested starters below.`);
+  return { known, proposal: !!rec, notice, platform, groups, loose, claims, watch, swaps, tossups, gain, lock, lockAt, focus, title, sub: bits.join(" ") || null, state };
 }
 
 /** The news lines already shown with a call (its details), so News does not repeat the same headline. */

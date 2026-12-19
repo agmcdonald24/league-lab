@@ -258,7 +258,10 @@
         <WeekScoreboard {board} rankSentence={rank} {stamps} {ctx} {dynasty} dim={loading} />
       {:else}
         <p class="rounded-lg border border-line bg-surface px-inset py-3 text-base text-ink-2" data-testid="week-nomatch">
-          {wstate === "bye" ? "Bye this week: no matchup to play." : "No opponent this week."}
+          <!-- a bye is the only positive "no opponent" (context.bye from the bracket). Otherwise a null matchup can mean the
+               provider did not answer (opponent_note "busy" / "sleeper_unavailable"), no matchup row in the nightly yet, or
+               an eliminated team without a consolation game: the API cannot tell these apart, so the words stay neutral -->
+          {wstate === "bye" ? "Bye this week: no matchup to play." : "Matchup not available."}
           {#if rank}<span class="block text-sm text-ink-3"><span class="ll-label mr-1">Weekly lineup rank</span><Md text={rank} {ctx} /></span>{/if}
         </p>
       {/if}
