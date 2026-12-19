@@ -183,6 +183,33 @@ page, per_page, facets {class_years, positions, schools, seasons}}`: one result 
 has any film; ordered: has a reel first, then the board's consensus order, then name; ranked in SQL **before**
 pagination. Game search stays on `GET /api/film/groups` (`opponent`, `week`).
 
+### § 3 as built (API, 2026-12-19; `api/league_lab_api/college_log.py`, tests `api/tests/test_dy11_college_log.py`)
+
+* **Season shown** without `?season=`: the featured reel's season (so `newer_game_log` can point past it), else the
+  latest season with schedule rows, else the latest with film. `?season=` is never switched (`season_explicit`).
+  With an explicit season, `featured` is that season's reel or null (then `older_reel`); `?v=<video>` is also accepted
+  and always wins (`featured.item` = that video, any kind). `featured` adds `link_only`.
+* **Restricted reels**: a restricted / not-embeddable reel leads only when no season has a playable reel; then the
+  latest such reel leads with `link_only: true`.
+* **Pins**: "pinned" = the board pin's video when it is one of his approved rows, or `film.published_pin` holds it.
+  A pin-only reel (`published_pin.clip_kind = 'season_reel'`, not in `published_prospect`) takes its season from the
+  upload date (Aug–Jan → that season, Feb–Jul → the one before). The landing does not read pin-only reels.
+* **Rows** add `status_words` (`Final` | `No stat line` | `Upcoming` | `Result pending` — upcoming with a kickoff
+  in the past | `DNP`) and `stats.pass_cmp_att` ("9/13"). A category without a box row stays null in the row;
+  `totals.stats` sums it as 0 (`targets`, which has no source, stays null). `rec_long` / `rush_long` totals are maxima.
+  Rows drop nothing of the contract; `school` is the school at game time.
+* **Without `prospects.game_log`**: `stats_available: false`, rows are the filmed games (from the film rows: date,
+  opponent, week, phase; `status` null), `totals` null. **Without the film**: `film_available: false`, the schedule
+  and totals as usual. **Before the DY-11 view** (no `clip_kind`): nothing is derived — no reel is featured, game
+  rows with a `game_id` still attach as player film, sections stay DY-8b's.
+* `counts.player_uploads` / `condensed_uploads`: distinct videos attached to the shown season's rows;
+  `counts.unresolved`: `other_film` items that are not `partial_season`. `other_film` also holds a clip whose game is
+  not in his schedule (never attached to another game).
+* **Landing** items add `consensus_rank` (ISAF superflex consensus, null when not ranked); `log_path` is the API path
+  (`/api/prospects/{class}/{athlete}/log?season=`), `player.path` the profile page. Order: reel first, superflex
+  consensus, our rank, seed rank, name, newer season. Without the DY-9 tables the consensus key is skipped.
+* The prospect film sheet (`/film`) adds `condensed` and `other` counts. Buckets: both new routes are `read`.
+
 ## 4 · Web (owner: web worker)
 
 Files: `web/src/routes/Prospects.svelte`, `web/src/components/prospects/ProspectProfile.svelte`,
