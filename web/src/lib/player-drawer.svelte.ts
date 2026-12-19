@@ -8,7 +8,7 @@
 //   (browser Back closes the drawer before it leaves the screen); opening another player swaps in place.
 // * Focus: the drawer takes focus on open (its title); closing it (×, Escape, Back, Full page excepted) returns focus to
 //   the control that opened it.
-// * Sections: Overview · Usage · Game log · Film · News (the choice sticks while players are swapped); "Expand" opens all
+// * Sections: Overview · Film · Usage · Game log · News (the choice sticks while players are swapped); "Expand" opens all
 //   of them in a modal lightbox (<dialog>, Escape collapses it back to the drawer). DY-8b round 3: Film is a tab for
 //   every NFL skill player (not a team defense); `?tab=film&vs=<game id>&v=<video>&t=<second>` opens it on that upload
 //   (lib/film-selection.svelte.ts keeps the selection outside the panels).
@@ -28,9 +28,9 @@ import { track } from "./analytics"; // INF-1
 export type DrawerSection = "overview" | "usage" | "gamelog" | "film" | "news";
 export const DRAWER_SECTIONS: { key: DrawerSection; label: string }[] = [
   { key: "overview", label: "Overview" },
+  { key: "film", label: "Film" }, // ---- DY-8b round 3; owner request (film first): beside the Overview, which leads with it
   { key: "usage", label: "Usage" },
   { key: "gamelog", label: "Game log" },
-  { key: "film", label: "Film" }, // ---- DY-8b round 3
   { key: "news", label: "News" },
 ];
 // ---- DY-8b round 3: the tabs a player has (a team defense has no film); the URL's `tab` (only Film is written to it)

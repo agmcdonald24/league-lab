@@ -16,10 +16,15 @@
   // * League scopes (All players · My team · Watchlist · Free agents · My opponent) only with a league and team (the
   //   watchlist only when signed in); a change of league or team drops the old results at once. Roster and watchlist
   //   contents never enter the URL: only the scope's name and the league / team ids the app's URLs already carry.
+  // * PR 1 (Team Film): Team's "Team Film" opens NFL · the selected season · scope=my_team · week=all (no automatic
+  //   week); the general room keeps its latest-week default. "All weeks" carries the season's count (the answer's
+  //   `all_weeks`, else a remembered every-week answer of the same filters), a zero-result week included; a week the
+  //   user picked stays. The heading counts games apart from reels, both apart from the uploads.
   import { filmGroupsPath, filmProspectsPath, Unauthorized, type CollegeLog, type FilmGroup, type FilmGroups, type FilmLevel, type FilmProspects, type FilmProspectSeason, type FilmRoomItem, type FilmScope, type FilmType } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { errorWords } from "../lib/remote.svelte";
   import { coverageLabel, getFilm, groupGameWords, isAbort, materialLabel, parsePlayerKey, peekFilm, playerKey, validId } from "../lib/film";
+  import { allWeeksCount, countsOf, countWords, rememberAllWeeks } from "../lib/film"; // ---- PR 1: the archive's count
   import { isRef, refScoringLabel } from "../lib/refleague";
   import { navigate, restoreScroll, route, setParams } from "../lib/router.svelte";
   import { openPlayer } from "../lib/player-drawer.svelte";
@@ -123,6 +128,7 @@
   let loading = $state(false);
   let more = $state(false);
   let error = $state<string | null>(null);
+  let listPath = $state<string | null>(null); // ---- PR 1: the request the answer on screen is for
   let moreCtl: AbortController | null = null;
   let lastCtx = "";
 
@@ -142,13 +148,13 @@
     more = false;
     const hit = fresh ? undefined : peekFilm<FilmGroups>(path);
     if (hit) {
-      apply(hit);
+      apply(hit, path);
       return;
     }
     loading = true;
     const ctl = new AbortController();
     getFilm<FilmGroups>(path, ctl.signal, { fresh })
-      .then((d) => apply(d))
+      .then((d) => apply(d, path))
       .catch((e) => {
         if (isAbort(e)) return;
         loading = false;
@@ -157,13 +163,15 @@
       });
     return () => ctl.abort();
   });
-  function apply(d: FilmGroups) {
+  function apply(d: FilmGroups, path: string) {
     loading = false;
+    rememberAllWeeks(path, d, askWeek); // ---- PR 1: what this answer says about every week of its filters
     if (wantLatest && d.latest) {
       setParams({ season: String(d.latest.season), week: String(d.latest.week), auto: "1" }); // in place: the default, no Back step
       return;
     }
     list = d;
+    listPath = path;
     groups = (d.groups ?? []).filter((g) => g.lead && validId(g.lead.video_id));
     restoreScroll();
     requestAnimationFrame(returnToRow);
@@ -189,6 +197,8 @@
       });
   }
   const total = $derived(list?.total_groups ?? 0);
+  // ---- PR 1: "All weeks" with the season's count, for the week asked (null: no week, or no count known yet)
+  const allWeeks = $derived(level === "nfl" && askWeek !== null ? allWeeksCount(basePath, listPath === basePath ? list : null) : null);
 
   // ---- the pick: who (the player's id) · vs (the game id, else the group key) · v (the upload)
   let innerW = $state(1300);
@@ -449,7 +459,8 @@
         : season
           ? `the ${season} season`
           : "every season";
-    return `${total} ${total === 1 ? "game or reel" : "games and reels"} · ${list.total_videos} video${list.total_videos === 1 ? "" : "s"} · ${level === "nfl" ? "NFL" : "college"} · ${where}`;
+    // ---- PR 1: distinct games apart from reels, both apart from the uploads ("158 games · 3 reels · 412 videos")
+    return `${countWords(countsOf(list) ?? { groups: total })} · ${list.total_videos} video${list.total_videos === 1 ? "" : "s"} · ${level === "nfl" ? "NFL" : "college"} · ${where}`;
   });
   // the empty answer of an explicit week with a player: the season is one tap away
   const hintWords = $derived.by(() => {
@@ -474,7 +485,7 @@
 
 <main class="space-y-4" data-testid="film-room" data-level={level}>
   <div class:hidden={phone && !!picked}>
-    <ScreenHead eyebrow="Research · Film Room" title="Film Room" testid="film-head">
+    <ScreenHead eyebrow={scope === "my_team" ? "Research · Film Room · Team Film" : "Research · Film Room"} title="Film Room" testid="film-head">
       {#snippet answer()}
         <span data-testid="film-answer">{head || "Film of NFL players and college prospects, from YouTube uploaders we credit under every video."}</span>
       {/snippet}
@@ -490,7 +501,7 @@
           ><span aria-hidden="true">←</span> All college film</button
         >
       {:else}
-        <FilmRoomFilters {level} {values} facets={landFacets} league={league || null} {groups} onfilter={filter} {onplayer} {onauth} />
+        <FilmRoomFilters {level} {values} facets={landFacets} league={league || null} {groups} allWeeks={allWeeks?.groups ?? null} onfilter={filter} {onplayer} {onauth} />
       {/if}
       {#if scopes.length && grouped}
         <Chips items={scopes} current={scope} label="Whose film" testid="film-scope" onpick={(k) => filter({ scope: k === "all" ? null : k })} />
@@ -588,7 +599,15 @@
         <div class="rounded-lg border border-line bg-surface p-5 text-center" data-testid="film-empty">
           {#if allWeeksFor}
             <p class="text-base text-ink-2">{hintWords ?? `No film of ${playerName ?? "this player"} in Week ${week}.`}</p>
-            <button type="button" class="ll-control mt-3" onclick={() => filter({ week: "all", auto: null })} data-testid="film-all-weeks-for">Show all weeks for {playerName ?? "this player"}</button>
+            <button type="button" class="ll-control mt-3" onclick={() => filter({ week: "all", auto: null })} data-testid="film-all-weeks-for"
+              >Show all weeks for {playerName ?? "this player"}{allWeeks ? ` (${countWords(allWeeks)})` : ""}</button
+            >
+          {:else if allWeeks && allWeeks.groups > 0}
+            <!-- ---- PR 1: a week with nothing for these filters, film in other weeks: the archive, one tap, with its count -->
+            <p class="text-base text-ink-2" data-testid="film-empty-week">No film {scoped ? "for this group of players " : ""}in Week {askWeek}{auto ? " yet" : ""}.</p>
+            <button type="button" class="ll-control mt-3" onclick={() => filter({ week: "all", auto: null })} data-testid="film-empty-all-weeks"
+              >All weeks · {countWords(allWeeks)}</button
+            >
           {:else}
             <p class="text-base text-ink-2">{hintWords ?? "No film matches these filters."}</p>
             {#if scoped}<p class="mt-1 text-sm text-ink-3">No film yet for anyone in this group of players.</p>{/if}

@@ -8,8 +8,7 @@
   import Expander from "../components/Expander.svelte";
   import GameLog from "../components/GameLog.svelte";
   import PlayerFilm from "../components/film/PlayerFilm.svelte"; // ---- DY-8b
-  import WatchFilm from "../components/film/WatchFilm.svelte"; // ---- DY-8b round 3: the first-screen action
-  import { requestSelection, selectGame, wantFilm } from "../lib/film-selection.svelte"; // ---- DY-8b round 3
+  import { hasFilm, requestSelection, selectGame, wantFilm } from "../lib/film-selection.svelte"; // ---- DY-8b round 3
   import { scrollBehavior } from "../lib/film";
   import { tick } from "svelte";
   import Md from "../components/Md.svelte";
@@ -59,6 +58,10 @@
       h.focus({ preventScroll: true });
     }
   }
+  // ---- owner request (film first on the card): his film leads the page, right under the head, while it is read and
+  // when he has some (its place kept: nothing jumps when it arrives); a player without film keeps the section where it
+  // was, after the ratings and the points chart. The section itself is the first screen's film, so no "Watch film" here.
+  const filmLeads = $derived(!!data && data.position !== "DEF" && hasFilm(data.gsis_id) !== false);
   function watchGame(game: string) {
     selectGame(game);
     void toFilm();
@@ -92,7 +95,8 @@
       evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
       for (let i = 0; i < 20 && !stop; i++) {
         await new Promise((r) => setTimeout(r, 150));
-        if (!stop && Math.abs(el.getBoundingClientRect().top) > 8) el.scrollIntoView({ behavior: "instant", block: "start" });
+        const now = document.getElementById("player-film-section"); // it moves below the charts when he has no film
+        if (!stop && now && Math.abs(now.getBoundingClientRect().top) > 8) now.scrollIntoView({ behavior: "instant", block: "start" });
       }
       evs.forEach((e) => window.removeEventListener(e, quit));
     })();
@@ -145,6 +149,10 @@
   </button>
 </div>
 
+{#snippet film(d: PlayerCard)}
+  <PlayerFilm gsis={d.gsis_id} name={d.player_name} {league} {team} season={d.season} {onauth} scoring={browsing ? refScoringLabel(league) : d.league_name} testid="player-film" />
+{/snippet}
+
 <main class="space-y-3" data-testid="player">
   {#if error}
     <p class="ll-error">{error}</p>
@@ -159,7 +167,7 @@
          projection and its range, his value), the ratings and the first chart, then every section the card had,
          reorganised: one column on a phone, two from 1024 px, three from 1280 px (lib/card.ts's sections, unchanged) -->
     <CardHead d={data} line={headLine} scoring={scoringWord} testid="player-header" />
-    {#if data.position !== "DEF"}<WatchFilm gsis={data.gsis_id} season={data.season} {onauth} onwatch={toFilm} testid="player-watch-film" />{/if}<!-- ---- DY-8b round 3 -->
+    {#if filmLeads}{@render film(data)}{/if}<!-- ---- owner request: the film first, under the head -->
     <!-- ---- IZ-3: what he means for this roster, then at most three reasons -->
     {#if data.roster_line?.words}<p class="text-base leading-snug font-semibold text-ink" data-testid="player-roster-line" data-kind={data.roster_line.kind}>{data.roster_line.words}</p>{/if}
     {#if data.dynasty?.words}<p class="text-sm leading-snug text-ink-2" data-testid="player-dynasty-line">{data.dynasty.words}</p>{/if}<!-- ---- DY-3 -->
@@ -179,7 +187,7 @@
       {/if}
     </div>
     <!-- ---- DY-8b round 3: his film, the same section as the drawer's Film tab, full width (the box score beside the clip) -->
-    {#if data.position !== "DEF"}<PlayerFilm gsis={data.gsis_id} name={data.player_name} {league} {team} season={data.season} {onauth} scoring={browsing ? refScoringLabel(league) : data.league_name} testid="player-film" />{/if}
+    {#if data.position !== "DEF" && !filmLeads}{@render film(data)}{/if}
     <div class="gap-3 wide:columns-2 xl:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid" data-testid="card-sections">
       {#each lead as x (x.key)}
         <SectionBox section={x.sec} {ctx} testid={`section-${x.key}`}>

@@ -111,6 +111,7 @@ HEAVY_EXACT = HEAVY_EXACT | {"/api/league/outlook"}
 # ---- end IN-6
 # ---- DY-1 (Iteration 39): the draft history — a few cached Sleeper reads and counting (draft_intel.py)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/draft-intel"}
+RESEARCH_EXACT = RESEARCH_EXACT | {"/api/team/picks"}       # ---- PR 3: a dynasty team's picks (cached Sleeper reads)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/dynasty", "/api/rookies"}        # ---- DY-3 (Iteration 39): dynasty values
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/prospects"}        # ---- DY-7 (Iteration 39): our prospect board (a cached table read)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap"}            # ---- DY-2 (Iteration 39): the season recap (cached Sleeper reads, an hour)

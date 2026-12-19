@@ -198,8 +198,9 @@ def _keys(d: dict) -> list[str]:
 
 GROUP_KEYS = {"key", "kind", "player", "season", "phase", "week", "game_id", "game_date", "team", "opponent",
               "stat_line", "videos", "lead", "sources"}
-ANSWER_KEYS = {"available", "level", "groups", "total_groups", "total_videos", "page", "per_page", "facets", "latest",
-               "week_was_auto", "week_widened", "empty_hint", "filters", "scope", "scope_week", "scope_words", "words"}
+ANSWER_KEYS = {"available", "level", "groups", "total_groups", "total_videos", "total_games", "total_reels", "page",
+               "per_page", "facets", "latest", "week_was_auto", "week_widened", "empty_hint", "all_weeks", "filters",
+               "scope", "scope_week", "scope_words", "words"}
 
 
 # ------------------------------------------------------------------------------------------- grouping
@@ -361,6 +362,23 @@ def test_league_scopes_apply_before_pagination_and_never_cross(client, pg, monke
     assert {g["player"]["gsis_id"] for g in fa["groups"]} == {OTHER_QB, STAR}
     assert client.get("/api/film/groups?scope=opponent&league=222&team=1").status_code == 400   # no matchup
     assert client.get("/api/film/groups").json()["total_groups"] >= 6                          # all, anonymous
+
+
+@needs_pg
+def test_film_only_in_an_older_week_counts_on_the_all_weeks_action(client, pg, monkeypatch):
+    """PR 1 (Team Film): a roster whose film is all in older weeks — the selected week is empty, the answer still
+    carries the season's count for "All weeks", games apart from reels apart from uploads; no week, no count."""
+    _scoped(monkeypatch, {"333": _Ctx("333", {4: [COOK]})})
+    d = client.get("/api/film/groups?scope=my_team&league=333&team=4&season=2026&week=15").json()
+    assert d["total_groups"] == 0 and d["groups"] == [] and d["filters"]["week"] == 15
+    assert d["all_weeks"] == {"groups": 4, "videos": 4, "games": 2, "reels": 1}     # two games, one reel, one upload
+    e = client.get("/api/film/groups?scope=my_team&league=333&team=4&season=2026").json()
+    assert e["all_weeks"] is None and e["total_groups"] == 4 and e["total_videos"] == 4
+    assert e["total_games"] == 2 and e["total_reels"] == 1
+    f = client.get("/api/film/groups?season=2026&week=15").json()                    # scope=all, the week has film
+    assert f["total_groups"] == 2 and f["total_games"] == 2 and f["total_reels"] == 0
+    assert f["all_weeks"]["groups"] >= 6 and f["all_weeks"]["videos"] > f["total_videos"]
+    assert client.get("/api/film/groups?level=college").json()["all_weeks"] is None
 
 
 def test_private_scopes_without_context_are_400_in_words(client, monkeypatch):

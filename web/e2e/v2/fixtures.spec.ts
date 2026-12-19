@@ -58,7 +58,7 @@ const one = (v: number) => v.toFixed(1);
 test("Team: your calls this season, the sentence, the table adding up, the calls", async ({ page, context }, info) => {
   await context.route(/\/api\/record/, answerWith());
   if (info.project.name === "phone") await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(`/team?league=${SCRUBS}&team=${TEAM}`);
+  await page.goto(`/team?league=${SCRUBS}&team=${TEAM}&analysis=1`); // PR 1: under the Analysis
   const card = page.getByTestId("team-calls");
   await expect(card).toBeVisible();
   await card.scrollIntoViewIfNeeded();
@@ -96,7 +96,7 @@ test("Team: with Sleeper's projections as a lineup, a fourth column and its sent
     return d;
   }));
   if (info.project.name === "phone") await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(`/team?league=${SCRUBS}&team=${TEAM}`);
+  await page.goto(`/team?league=${SCRUBS}&team=${TEAM}&analysis=1`); // PR 1: under the Analysis
   const card = page.getByTestId("team-calls");
   await card.scrollIntoViewIfNeeded();
   await expect(page.getByTestId("team-calls-table").locator("th")).toHaveCount(5);
@@ -108,7 +108,7 @@ test("Team: with Sleeper's projections as a lineup, a fourth column and its sent
 
 test("Team: a team the record has no calls for shows no block", async ({ page, context }) => {
   await context.route(/\/api\/record/, answerWith());
-  await page.goto(`/team?league=${SCRUBS}&team=2`);
+  await page.goto(`/team?league=${SCRUBS}&team=2&analysis=1`);
   await expect(page.getByTestId("team-tiles")).toBeVisible();
   await expect(page.getByTestId("team-calls")).toHaveCount(0);
 });

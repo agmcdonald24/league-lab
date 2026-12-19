@@ -24,7 +24,7 @@
     selectGame,
     selectVideo,
     setStart,
-    clipFailed,
+    nextSource,
     wantFilm,
     type CardFilmItem,
   } from "../../lib/film-selection.svelte";
@@ -65,11 +65,7 @@
   const seasons = $derived((data?.seasons ?? []).filter((s) => Number.isInteger(s)).sort((a, b) => b - a));
   const college = $derived(data?.college && /^\/prospects\/\d{4}\/[0-9A-Za-z]+(-[a-z0-9-]*)?$/.test(data.college.path) ? data.college : null);
   const allHref = $derived(mine ? filmRoomHref(gsis, { league, team }) : "/film");
-  const next = $derived.by(() => {
-    if (!playing) return null;
-    const i = now.sources.indexOf(playing);
-    return now.sources.slice(i + 1).find((f) => f.embed && playbackOf(f) !== "restricted" && !clipFailed(f.video_id)) ?? null;
-  });
+  const next = $derived(nextSource(now));
   const label = (f: CardFilmItem) => (f.scope === "game" && f.week != null ? gameWords(f) : TYPE_WORDS[f.section]);
   const gameLabel = (f: CardFilmItem, n: number) => `${gameWords(f)}${n > 1 ? ` · ${n} videos` : ""}`;
   const sourceWords = (f: CardFilmItem) =>
@@ -83,40 +79,49 @@
   );
 </script>
 
-{#key gsis}
-  <section class="@container rounded-lg border border-line bg-surface p-3" aria-labelledby={`${testid}-h`} data-testid={testid} data-gsis={gsis} id={`${testid}-section`}>
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <h3 id={`${testid}-h`} class="text-lg font-bold text-ink">
-        Film{#if playing}<span class="font-semibold text-ink-2" data-testid={`${testid}-label`}>{` · ${shown} ${label(playing)}`}</span>{/if}
-      </h3>
-      <div class="flex flex-wrap gap-x-3 text-sm">
-        {#if data?.available && (games.length || reels.length)}
-          <a
-            class="ll-link inline-flex min-h-11 items-center font-semibold"
-            href={allHref}
-            onclick={(e) => (e.preventDefault(), navigate(allHref))}
-            data-testid={`${testid}-all`}>All film for {name}&nbsp;<span aria-hidden="true">›</span></a
-          >
-        {/if}
-        {#if college}
-          <a class="ll-link inline-flex min-h-11 items-center" href={college.path} onclick={(e) => (e.preventDefault(), navigate(college.path))} data-testid={`${testid}-college`}
-            >College film&nbsp;<span aria-hidden="true">›</span></a
-          >
-        {/if}
-      </div>
+{#snippet seasonsRow()}
+  {#if seasons.length > 1 || (seasons.length && !seasons.includes(shown))}
+    <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Season" data-testid={`${testid}-seasons`}>
+      {#each seasons as s (s)}
+        <button
+          type="button"
+          class="min-h-11 rounded-md border px-2.5 text-sm {s === shown ? 'border-accent bg-accent-soft text-ink' : 'border-line text-ink-2 hover:bg-raised'}"
+          aria-pressed={s === shown}
+          onclick={() => pickSeason(s)}>{s}</button
+        >
+      {/each}
     </div>
-    {#if seasons.length > 1 || (seasons.length && !seasons.includes(shown))}
-      <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Season" data-testid={`${testid}-seasons`}>
-        {#each seasons as s (s)}
-          <button
-            type="button"
-            class="min-h-11 rounded-md border px-2.5 text-sm {s === shown ? 'border-accent bg-accent-soft text-ink' : 'border-line text-ink-2 hover:bg-raised'}"
-            aria-pressed={s === shown}
-            onclick={() => pickSeason(s)}>{s}</button
-          >
-        {/each}
-      </div>
-    {/if}
+  {/if}
+{/snippet}
+
+{#snippet links()}
+  {#if (data?.available && (games.length || reels.length)) || college}
+    <div class="mt-1 flex flex-wrap gap-x-3 text-sm">
+      {#if data?.available && (games.length || reels.length)}
+        <a
+          class="ll-link inline-flex min-h-11 items-center font-semibold"
+          href={allHref}
+          onclick={(e) => (e.preventDefault(), navigate(allHref))}
+          data-testid={`${testid}-all`}>All film for {name}&nbsp;<span aria-hidden="true">›</span></a
+        >
+      {/if}
+      {#if college}
+        <a class="ll-link inline-flex min-h-11 items-center" href={college.path} onclick={(e) => (e.preventDefault(), navigate(college.path))} data-testid={`${testid}-college`}
+          >College film&nbsp;<span aria-hidden="true">›</span></a
+        >
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#key gsis}
+  <!-- owner request (film first): the clip leads — the heading names the game, then the clip (or the player-sized
+       YouTube tile), its credit and chapters; the season and game pickers, the box score, the sources and the links
+       follow -->
+  <section class="@container rounded-lg border border-line bg-surface p-3" aria-labelledby={`${testid}-h`} data-testid={testid} data-gsis={gsis} id={`${testid}-section`}>
+    <h3 id={`${testid}-h`} class="text-lg font-bold text-ink">
+      Film{#if playing}<span class="font-semibold text-ink-2" data-testid={`${testid}-label`}>{` · ${shown} ${label(playing)}`}</span>{/if}
+    </h3>
     {#if missingWords}
       <div class="mt-2 flex items-start gap-2 rounded-md border border-warn bg-warn-soft p-2.5 text-sm text-ink" role="status" data-testid={`${testid}-missing`}>
         <p class="flex-1">{missingWords}</p>
@@ -124,30 +129,52 @@
       </div>
     {/if}
     {#if !mine || filmState.loading}
-      <div class="ll-skel mt-2 h-40" aria-label="Loading film" data-testid={`${testid}-loading`}></div>
+      <div class="ll-skel mt-2 aspect-video min-h-[200px] w-full @2xl:w-3/5" aria-label="Loading film" data-testid={`${testid}-loading`}></div>
+      {@render seasonsRow()}
     {:else if !playing}
       <p class="mt-2 text-sm text-ink-3" data-testid={`${testid}-none`}>
         {filmState.failed ? "Film did not load. Try again in a minute." : `No film of ${name} in ${shown} in our library yet. New uploads are matched every night.`}
       </p>
+      {@render seasonsRow()}
+      {@render links()}
     {:else}
-      {#if games.length + (reels.length ? 1 : 0) > 1}
-        <label class="mt-2 block text-sm text-ink-2">
-          <span class="ll-label">Game with film</span>
-          <select
-            class="ll-input mt-1 block min-h-11 w-full py-1.5 text-sm"
-            value={now.game ?? ""}
-            onchange={(e) => selectGame(e.currentTarget.value)}
-            data-testid={`${testid}-week`}
-          >
-            {#each games as g (g.game)}
-              <option value={g.game}>{gameLabel(g.lead, g.count)}</option>
-            {/each}
-            {#if reels.length}<option value="s">Season reels</option>{/if}
-          </select>
-        </label>
-      {/if}
+      <div class="mt-2 grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @2xl:items-start">
+        <div class="min-w-0">
+          <FilmPlayer
+            item={playing}
+            start={now.start}
+            title={`${name}: ${playing.title ?? label(playing)} (YouTube)`}
+            testid={`${testid}-frame`}
+            linkTestid={`${testid}-linkonly`}
+            {next}
+            onnext={(f) => selectVideo(f.video_id)}
+          />
+          <FilmCredit item={playing} start={now.start} prefix={testid} />
+          <FilmMarkers item={playing} start={now.start} onpick={setStart} testid={`${testid}-markers`} />
+          {@render seasonsRow()}
+          {#if games.length + (reels.length ? 1 : 0) > 1}
+            <label class="mt-2 block text-sm text-ink-2">
+              <span class="ll-label">Game with film</span>
+              <select
+                class="ll-input mt-1 block min-h-11 w-full py-1.5 text-sm"
+                value={now.game ?? ""}
+                onchange={(e) => selectGame(e.currentTarget.value)}
+                data-testid={`${testid}-week`}
+              >
+                {#each games as g (g.game)}
+                  <option value={g.game}>{gameLabel(g.lead, g.count)}</option>
+                {/each}
+                {#if reels.length}<option value="s">Season reels</option>{/if}
+              </select>
+            </label>
+          {/if}
+        </div>
+        <div class="min-w-0">
+          <FilmGameLine {gsis} {league} item={playing} {onauth} {scoring} testid={`${testid}-line`} />
+        </div>
+      </div>
       {#if now.sources.length > 1}
-        <div class="mt-2" role="group" aria-label={`Sources for ${label(playing)}`} data-testid={`${testid}-sources`}>
+        <div class="mt-3" role="group" aria-label={`Sources for ${label(playing)}`} data-testid={`${testid}-sources`}>
           <p class="ll-label mb-1">{now.sources.length} sources</p>
           <div class="flex flex-col gap-1.5">
             {#each now.sources as f (f.video_id)}
@@ -167,24 +194,7 @@
           </div>
         </div>
       {/if}
-      <div class="mt-2 grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @2xl:items-start">
-        <div class="min-w-0">
-          <FilmPlayer
-            item={playing}
-            start={now.start}
-            title={`${name}: ${playing.title ?? label(playing)} (YouTube)`}
-            testid={`${testid}-frame`}
-            linkTestid={`${testid}-linkonly`}
-            {next}
-            onnext={(f) => selectVideo(f.video_id)}
-          />
-          <FilmCredit item={playing} start={now.start} prefix={testid} />
-          <FilmMarkers item={playing} start={now.start} onpick={setStart} testid={`${testid}-markers`} />
-        </div>
-        <div class="min-w-0 @2xl:-mt-3">
-          <FilmGameLine {gsis} {league} item={playing} {onauth} {scoring} testid={`${testid}-line`} />
-        </div>
-      </div>
+      {@render links()}
     {/if}
     <p class="mt-2 text-xs text-ink-3">
       Videos made and posted by others; they play from YouTube, which sets its own cookies once you press play. Which player and game a video shows is our

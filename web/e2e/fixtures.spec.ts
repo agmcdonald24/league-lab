@@ -47,6 +47,18 @@ async function tap(page: Page, loc: Locator, isMobile: boolean) {
   else await loc.click();
 }
 
+// ISAF nav (PR 1): the season outlook is a Team screen (Team → Season outlook: two taps from Week)
+async function openSeason(page: Page, isMobile: boolean) {
+  await tap(page, page.getByTestId("tab-team"), isMobile);
+  await tap(page, page.getByTestId("sub-ros"), isMobile);
+}
+
+// ISAF nav (PR 1): a research tool is picked from the chooser ("All tools" on a research screen)
+async function openTool(page: Page, key: string, isMobile: boolean) {
+  await tap(page, page.getByTestId("all-tools"), isMobile);
+  await tap(page, page.getByTestId(`tool-${key}`), isMobile);
+}
+
 // IB-1 (Wave I-B): About the numbers is in the top bar's overflow menu (⋯), not a tab
 async function openAbout(page: Page, isMobile: boolean) {
   await tap(page, page.getByTestId("overflow"), isMobile);
@@ -189,7 +201,7 @@ test("a stranger: password → username → picker → My Week → player → Ba
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
 
   // 7. rest of season: the answer first, then yours, then the list; K / DEF because this league starts them
-  await tap(page, page.getByTestId("sub-ros"), isMobile); // IB-1: My Team · Season
+  await openSeason(page, isMobile); // ISAF nav: Team · Season outlook
   await expect(page).toHaveURL(
     new RegExp(`/ros\\?league=${TEST_LEAGUE}&team=3$`),
   );
@@ -296,7 +308,7 @@ test("a house league through the picker: opponent, a card's name, all five secti
   await shot(page, "player_dyn12", project);
   await page.goBack();
   await expect(page.getByTestId("team-name")).toHaveText("Shake & Bake");
-  await tap(page, page.getByTestId("sub-ros"), isMobile); // IB-1: My Team · Season
+  await openSeason(page, isMobile); // ISAF nav: Team · Season outlook
   await expect(page.getByTestId("ros-answer")).toBeVisible();
   await expect(page.getByTestId("ros-pos-K")).toHaveCount(0); // the dynasty starts no kicker / defense
   await expect(page.getByTestId("ros-pos-DEF")).toHaveCount(0);
@@ -333,7 +345,7 @@ test("a shared link wins (no username needed); Scrubs: K and DEF in rest of seas
   await expect(page.getByTestId("matchup-line")).toHaveText(
     "Week 4 vs Daejon Loves PR team: you project 117, they project 115.",
   ); // IX-4
-  await tap(page, page.getByTestId("sub-ros"), isMobile); // IB-1: My Team · Season
+  await openSeason(page, isMobile); // ISAF nav: Team · Season outlook
   await tap(page, page.getByTestId("ros-view-projections"), isMobile); // II-4: the projections view (My roster outlook leads)
   await expect(page.getByTestId("ros-pos-K")).toBeVisible();
   await tap(page, page.getByTestId("ros-pos-K"), isMobile);
@@ -688,7 +700,7 @@ test("the Test League (no database): Trends, Matchups and Compare answer on fixt
 }) => {
   await page.goto(`/trends?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("trends-answer")).toBeVisible();
-  await tap(page, page.getByTestId("sub-matchups"), isMobile);
+  await openTool(page, "matchups", isMobile); // ISAF nav: the Research chooser
   await expect(page).toHaveURL(
     new RegExp(`/matchups\\?league=${TEST_LEAGUE}&team=3$`),
   );
@@ -703,7 +715,7 @@ test("the Test League (no database): Trends, Matchups and Compare answer on fixt
   await expect(page.getByTestId("matchups-answer")).toContainText(
     "Best matchup in your lineup:",
   );
-  await tap(page, page.getByTestId("sub-compare"), isMobile);
+  await openTool(page, "compare", isMobile);
   await expect(page.getByTestId("compare-answer")).toContainText("projects");
   await noSidewaysScroll(page);
 });
@@ -748,17 +760,25 @@ test("the decisions tabs say what is coming; the bottom bar on a phone, the top 
   if (isMobile)
     expect(bar.y + bar.height).toBeGreaterThan(page.viewportSize()!.height - 2);
   else expect(bar.y).toBeLessThan(80);
-  await tap(page, page.getByTestId("tab-waivers"), isMobile); // IB-1: the four tabs by task
+  // ISAF nav: Week · Team · Moves · Research · League — Moves opens Waivers with the trade tools beside it
+  await tap(page, page.getByTestId("tab-waivers"), isMobile);
   await expect(page).toHaveURL(/\/waivers\?/);
   await expect(page.getByTestId("waivers")).toBeVisible();
-  await tap(page, page.getByTestId("tab-trades"), isMobile);
-  for (const s of ["trades", "trade-calc"])
+  for (const s of ["waivers", "trades", "trade-calc"])
     await expect(page.getByTestId(`sub-${s}`)).toBeVisible();
-  await tap(page, page.getByTestId("tab-myteam"), isMobile);
-  for (const s of ["team", "league"])
+  await tap(page, page.getByTestId("tab-team"), isMobile);
+  await expect(page).toHaveURL(/\/team\?/);
+  for (const s of ["team", "ros"])
     await expect(page.getByTestId(`sub-${s}`)).toBeVisible();
-  await tap(page, page.getByTestId("tab-players"), isMobile);
-  await expect(page).toHaveURL(/\/players\?/); // ---- II-3: the Players tab opens Stats
+  await tap(page, page.getByTestId("tab-league"), isMobile);
+  await expect(page).toHaveURL(/\/league\?/);
+  for (const s of ["league", "draft", "recap"])
+    await expect(page.getByTestId(`sub-${s}`)).toBeVisible();
+  await tap(page, page.getByTestId("tab-players"), isMobile); // Research: the chooser, the page stays
+  await expect(page.getByTestId("tools")).toBeVisible();
+  await expect(page).toHaveURL(/\/league\?/);
+  await tap(page, page.getByTestId("tool-players"), isMobile);
+  await expect(page).toHaveURL(/\/players\?/);
 });
 
 // ---- DY-1 (Iteration 39): the Draft screen on the Test League's three synthetic drafts (web/fixtures/draft-intel_<league>.json,

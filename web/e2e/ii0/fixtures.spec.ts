@@ -56,7 +56,7 @@ test.beforeEach(async ({ context, page }, info) => {
 });
 
 test("Team: strength by slot, each slot apart, the bar and the league on one metric", async ({ page }, info) => {
-  await page.goto(`/team?league=${SCRUBS}&team=2`);
+  await page.goto(`/team?league=${SCRUBS}&team=2&analysis=1`); // PR 1: under the Analysis
   const card = page.getByTestId("team-slots");
   await expect(card).toBeVisible();
   const sb = team().strength_by_slot;
