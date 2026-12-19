@@ -433,6 +433,8 @@ export async function serveFixtures(
       body = file(`about_${q.get("league")}.json`); // H1 (Wave H)
     else if (p === "/api/draft-intel")
       body = file(`draft-intel_${q.get("league")}.json`); // ---- DY-1: the draft history
+    else if (p === "/api/team/picks")
+      body = file(`team-picks_${q.get("league")}_${q.get("team")}.json`); // ---- PR 3: a dynasty team's picks
     else if (p === "/api/dynasty")
       body = file(`dynasty_${q.get("league")}.json`); // ---- DY-3: the values (one flavour recorded)
     else if (p === "/api/rookies")

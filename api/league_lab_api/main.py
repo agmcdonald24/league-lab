@@ -1019,6 +1019,10 @@ app.include_router(outlook_mod.router, dependencies=[Depends(require_auth), Depe
 from . import draft_intel as draft_intel_mod  # noqa: E402 - the block stays self-contained
 
 app.include_router(draft_intel_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])
+# ---- PR 3 (ISAF Mobile Navigation): a dynasty team's draft picks — held, acquired and traded away (team_picks.py)
+from . import team_picks as team_picks_mod  # noqa: E402 - the block stays self-contained
+
+app.include_router(team_picks_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])
 # ---- DY-3 (Iteration 39): dynasty values (a reference key answers too: the list in its shape, no owners)
 from . import dynasty as dynasty_mod  # noqa: E402
 

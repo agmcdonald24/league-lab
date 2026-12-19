@@ -4041,6 +4041,63 @@ export const draftIntelPath = (league: string, team: number | null) =>
   `/api/draft-intel?league=${encodeURIComponent(league)}${team != null ? `&team=${team}` : ""}`;
 // ---- end DY-1
 
+// ---- PR 3 (ISAF Mobile Navigation): a dynasty team's draft picks (GET /api/team/picks; api/league_lab_api/team_picks.py,
+// the rule in src/league_lab/pick_ownership.py). Ownership from the league's rounds and Sleeper's traded picks; a pick's
+// number only from a confirmed order (else the round alone); an unplaceable or unread row is said (certain: false).
+export type PickOrigin = "own" | "acquired" | "traded_away";
+export interface TeamPick {
+  season: number;
+  round: number;
+  round_label: string; // "3rd"
+  pick_label: string; // "2027 3rd", or "2027 3.05" once the order is confirmed
+  original_roster_id: number;
+  owner_roster_id: number | null;
+  previous_owner_roster_id: number | null;
+  original_team: string | null;
+  owner_team: string | null;
+  previous_owner_team: string | null;
+  traded: boolean;
+  slot: number | null;
+  pick_in_round: number | null;
+  order_confirmed: boolean;
+  certain: boolean;
+  uncertain_reason: "unread" | "outside_settings" | "unknown_owner" | "conflict" | null;
+  origin: PickOrigin;
+  board_href: string; // the class board in the league's format
+  film_href: string; // that class's film in the Film Room
+}
+export interface TeamPicksSeason {
+  season: number;
+  owned: number;
+  own: number;
+  acquired: number;
+  traded_away: number;
+  default: number;
+  net: number;
+}
+export interface TeamPicks {
+  league_id: string;
+  league_name?: string | null;
+  available: boolean;
+  reason?: "not_dynasty" | "provider" | "no_rounds";
+  words?: string | null;
+  team?: number;
+  team_name?: string;
+  format?: RankFormat;
+  format_words?: string;
+  seasons?: number[];
+  rounds?: number;
+  rounds_from?: "league" | "draft";
+  ownership_known?: boolean;
+  owned?: TeamPick[];
+  traded_away?: TeamPick[];
+  by_season?: TeamPicksSeason[];
+  issues?: string[];
+}
+export const teamPicksPath = (league: string, team: number) =>
+  `/api/team/picks?league=${encodeURIComponent(league)}&team=${team}`;
+// ---- end PR 3
+
 // ---- DY-3 (Iteration 39): dynasty values from DynastyProcess (GET /api/dynasty; api/league_lab_api/dynasty.py)
 export type DynastyFlavour = "1qb" | "sf";
 // ---- DY-4: both trade calculators' `dynasty` block (api dynasty.trade_block): each side's total in the league's flavour

@@ -24497,3 +24497,24 @@ providers and carries DY-9's disclosure.
 * **Not done here**: the production run. It needs the merge to `main`, then GitHub → Actions → film ingest (the
   sandbox cannot reach YouTube or the hosted database). The acceptance counts come from that run's summary.
 
+
+## PR 3 (ISAF Mobile Navigation) — dynasty picks connected to prospects (2026-12-19; worker agent, cloud sandbox)
+
+* **Rule** `src/league_lab/pick_ownership.py`: the grid = the next 3 drafts not yet held × `settings.draft_rounds`
+  (else the newest draft's rounds) × every roster as original owner; a cell moves only on a Sleeper traded-pick row
+  (`roster_id` = original, `owner_id` = current, `previous_owner_id`). Unplaceable rows (round past the settings, an
+  owner the league lacks, two rows for one pick) and an unread traded-picks call make the pick `certain: false` with
+  its reason. A pick's number (`3.05`) only from a confirmed order (`slot_to_roster_id`, else `draft_order`; linear or
+  plain snake); otherwise the round alone.
+* **API** `GET /api/team/picks?league=&team=` (`api/league_lab_api/team_picks.py`, bucket research, needs a league):
+  `owned` (own + acquired, with origin), `traded_away`, `by_season`, `board_href` (`/prospects?class=&format=`) and
+  `film_href` (`/film?level=college&class_year=`). Redraft/keeper → `not_dynasty`; MFL/ESPN/Yahoo → `provider`.
+  Sleeper client: `traded_picks()` (TTL 10 min).
+* **dbt** `stg_sleeper__traded_picks`, `mart_league_pick_ownership` (+ `draft_rounds` on `stg_sleeper__leagues`,
+  `reversal_round` on `stg_sleeper__drafts`); built and tested on a scratch Postgres 16 with the regression rows.
+* **Web** `web/src/components/team/MyPicks.svelte` (mounted on Dynasty → Pick prices; Team mounts it at
+  `<!-- MY-PICKS-MOUNT -->`); e2e `web/e2e/pr3/my-picks.spec.ts`.
+* **Regression case** Shake & Bake (dynasty 1321941740235550720, team 12): own 2027 3rd → Taco Corp.; holds Them
+  GriDDy Njigba's 2027 3rd; 2027 net even. Pinned in `tests/test_pr3_pick_ownership.py`, `api/tests/test_pr3_team_picks.py`
+  and the e2e. Not checked against Sleeper's live answer: api.sleeper.app is blocked from this sandbox, and production
+  exposes no traded-picks endpoint before this change ships.
