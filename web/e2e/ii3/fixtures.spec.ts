@@ -56,6 +56,13 @@ async function tap(page: Page, el: Locator, isMobile: boolean) {
   if (isMobile) await el.tap();
   else await el.click();
 }
+/** The brief (B · Player stats): a phone opens Key stats compact — "All columns" shows the view's every column (no-op on a desktop). */
+async function allColumns(page: Page) {
+  const t = page.getByTestId("stats-compact-toggle");
+  if (!(await t.count()) || (await t.getAttribute("aria-pressed")) === "true") return;
+  if (!(await t.isVisible())) await page.getByTestId("stats-view-info").click(); // the toggle sits in the view's explanation
+  await t.click();
+}
 const pct = (v: unknown) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : "—");
 
 test("the question on one screen: available WRs by target share, with their receiving yards per game", async ({ page, isMobile }, info) => {
@@ -66,6 +73,7 @@ test("the question on one screen: available WRs by target share, with their rece
   await page.goto(scrubs("&position=WR&who=fa"));
   const table = page.getByTestId("players-table");
   await expect(table.getByTestId("players-table-row").first()).toBeVisible();
+  await allColumns(page); // brief B: a phone's compact table shows target share; receiving yards one tap away
   // the WR / TE preset: target share sorted, receiving yards per game a column beside it
   await expect(page.getByTestId("sort-target_share")).toBeVisible();
   await expect(page.getByTestId("sort-receiving_yards")).toHaveText(/REC YDS\/G/i);
@@ -120,6 +128,7 @@ test("windows: last 3 games played vs last 3 calendar weeks vs a week range; tot
   await expect(page).toHaveURL(/minopp=20/);
   await expect(page.getByTestId("players-answer")).toContainText(`· ${over} players ·`);
   // totals ↔ per game: counts switch, shares keep their own denominators
+  await allColumns(page); // brief B: a phone's compact table
   await expect(page.getByTestId("sort-carries")).toHaveText(/CAR\/G/i);
   await openFilters(page); // IX-3 round 2
   await tap(page, page.getByTestId("mode-total"), isMobile);
