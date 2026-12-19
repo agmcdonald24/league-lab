@@ -205,6 +205,14 @@ test("Purdy's full page → search Cook: the name, numbers, URL and film change 
   await expect(page.getByTestId("player-watch-film")).toHaveCount(0); // the section itself is the first screen's film
   await frameIs(page, "fixturePu1a");
   await expect(page.getByTestId("player-film")).toBeInViewport();
+  // the clip leads the section (heading, then the clip; the pickers, box score and sources after it): on a phone it is
+  // whole on the first screen
+  if (isMobile) {
+    const fb = (await page.getByTestId("player-film-frame").boundingBox())!;
+    expect(fb.y + fb.height).toBeLessThanOrEqual(844);
+    expect(fb.y).toBeLessThan((await page.getByTestId("player-film-week").boundingBox())!.y);
+    expect(fb.y).toBeLessThan((await page.getByTestId("player-film-sources").boundingBox())!.y);
+  }
   const filmTop = (await page.getByTestId("player-film").boundingBox())!.y;
   await expect(page.getByTestId("card-points").first()).toBeAttached();
   const pointsTop = (await page.getByTestId("card-points").first().boundingBox())!.y;
@@ -288,11 +296,18 @@ test("phone: the Film tab is visible without scrolling the tab bar; keyboard and
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("drawer-tab-film")).toBeFocused();
   await expect(page.getByTestId("drawer-tab-film")).toHaveAttribute("aria-selected", "true");
+  // the clip leads the Film tab: Tab lands on the player itself (the frame), on screen
   await page.keyboard.press("Tab");
-  const focused = page.locator(":focus");
-  await expect(focused).toBeVisible();
-  await focused.scrollIntoViewIfNeeded();
-  await expect(focused).toBeInViewport();
+  const active = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return null;
+    const r = el.getBoundingClientRect();
+    return { tag: el.tagName, top: r.top, bottom: r.bottom };
+  });
+  expect(active, "Tab reaches a control").not.toBeNull();
+  expect(active!.tag).toBe("IFRAME");
+  expect(active!.bottom).toBeGreaterThan(0);
+  expect(active!.top).toBeLessThan(844);
   await page.getByTestId("drawer-tab-news").focus();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");

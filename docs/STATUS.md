@@ -23896,6 +23896,12 @@ Hotfix (no plan task ID) · branch `claude/serene-galileo-ahzl7p` · plan §9 (a
   Cook's clip is fully within the first screen and above the card's head; Derrick Henry (no film) has no clip, tile or
   skeleton.
 * **Gaps**: real playback is still unobserved from the sandbox (youtube-nocookie blocked).
+* **Follow-up (clip first in the section)**: live at 390×844 the page's clip started at y≈834 (the section led with
+  its links, season buttons and game picker). `PlayerFilm.svelte` (the full page and the drawer's Film tab) now runs:
+  heading with the game · the clip or tile · credit · chapters · season buttons · game picker · box score (beside the
+  clip from @2xl) · sources · All film / College film. Its loading skeleton is player-sized. On fixtures (Cook, phone)
+  the page's clip is at y 516–716. The page head was not changed. Keyboard: Tab from the Film tab lands on the clip.
+  Evidence: dy8b 31 passed / 5 skipped; full fixtures suite 749 passed / 69 skipped / 0 failed (818, 13.5 min).
 
 ## DY-8b round 3 — verified on production (2026-12-19)
 
