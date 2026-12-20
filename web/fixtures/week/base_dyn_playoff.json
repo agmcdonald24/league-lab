@@ -1,11 +1,11 @@
 {
  "league_id": "1321941740235550720",
- "league_name": "Forever Unclean Dynasty",
+ "league_name": "Dynasty League",
  "season": 2026,
  "scoring_label": "12-team superflex dynasty · full PPR · 6‑pt pass TD · yardage bonuses",
  "roster_id": 12,
- "team_name": "Shake & Bake",
- "manager_name": "amcdonald24",
+ "team_name": "Sideline Sauce",
+ "manager_name": "manager_me",
  "week": 15,
  "record": {
   "wins": 7,
@@ -14,14 +14,14 @@
  },
  "opponent": {
   "roster_id": 7,
-  "team_name": "Chillen wit Mahomes",
+  "team_name": "Fourth and Forever",
   "manager": "blatta24",
   "matchup_id": 1,
   "lineup_value": 133.42,
   "changes": []
  },
  "source": "database",
- "summary": "**Shake & Bake** · 7-7, #5 in the league · week 15 vs **Chillen wit Mahomes**",
+ "summary": "**Sideline Sauce** · 7-7, #5 in the league · week 15 vs **Fourth and Forever**",
  "league_line": "Your best lineup ranks 8th of 12 in the league in week 15.",
  "cards": [
   {
@@ -1438,7 +1438,7 @@
  },
  "matchup": {
   "state": "live",
-  "line": "Week 15 vs **Chillen wit Mahomes**: 124 to 133 expected.",
+  "line": "Week 15 vs **Fourth and Forever**: 124 to 133 expected.",
   "basis": "Points scored so far plus projections for players still to play (1 of your 8 have played, 0 of theirs).",
   "chance": "You're a slight underdog this week: 43%.",
   "mine": 123.86,

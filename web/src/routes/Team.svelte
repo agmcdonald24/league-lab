@@ -19,7 +19,7 @@
   import Card from "../components/Card.svelte";
   import Expander from "../components/Expander.svelte";
   import Md from "../components/Md.svelte";
-  import PlayerRow from "../components/PlayerRow.svelte";
+  import TeamLineupRow from "../components/team/TeamLineupRow.svelte";
   import StatTile from "../components/StatTile.svelte";
   import TeamBadge from "../components/TeamBadge.svelte"; // ---- IC-4: a team unit's badge
   import { recordTeamPath, type RecordAnswer } from "../lib/api"; // ---- V-2: "Your calls this season"
@@ -85,12 +85,30 @@
   let lineupView = $state<"submitted" | "recommended" | null>(null);
   const sub = $derived(data?.submitted ?? null);
   const showSubmitted = $derived(!!sub?.known && (lineupView ?? sub.default_view) === "submitted");
+  // ---- ISAF Week & Team (2026-12-20): "Recommended" is My Week's recommendation, read from the API (`recommendation`,
+  // the same one, the same as-of time) — never rebuilt here from projections. Without it the roster's own projected
+  // best lineup (role starter) is shown and called what it is: "Highest projection".
+  const shared = $derived(data?.recommendation?.available ? data.recommendation : null);
+  const ourLabel = $derived(shared ? "Recommended" : "Highest projection");
+  const recOrder = $derived(new Map((shared?.rows ?? []).map((x, i) => [String(x.key), i])));
+  const isOurs = (r: TeamRosterRow) => (shared ? !!r.recommended : r.role === "starter");
   const starters = $derived(
     showSubmitted
       ? (data?.roster ?? []).filter((r) => r.submitted).sort((a, b) => (a.submitted_index ?? 99) - (b.submitted_index ?? 99))
-      : (data?.roster ?? []).filter((r) => r.role === "starter" || r.role === "empty"),
+      : shared
+        ? (data?.roster ?? []).filter((r) => r.recommended).sort((a, b) => (recOrder.get(String(a.sleeper_id)) ?? 99) - (recOrder.get(String(b.sleeper_id)) ?? 99))
+        : (data?.roster ?? []).filter((r) => r.role === "starter" || r.role === "empty"),
   );
-  const startsHere = (r: TeamRosterRow) => (showSubmitted ? !!r.submitted : r.role === "starter");
+  // the highest-projected lineup where it differs from the recommendation (kept in a disclosure)
+  const highestDiff = $derived(
+    shared ? { in: (data?.roster ?? []).filter((r) => r.highest && !r.recommended), out: (data?.roster ?? []).filter((r) => r.recommended && !r.highest) } : null,
+  );
+  function asOf(iso: string | null | undefined): string {
+    if (!iso) return "";
+    const t = new Date(iso);
+    if (Number.isNaN(t.getTime())) return "";
+    return `${t.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })} ET`;
+  }
   function subRead(s: typeof sub): string {
     if (!s?.known) return s?.words ?? "";
     if (!s.fetched_at) return s.words;
@@ -105,11 +123,15 @@
   const slotOf = (r: TeamRosterRow) => (r.reason === "IR slot" ? "ir" : r.reason === "taxi squad" ? "taxi" : null);
   const bench = $derived(
     (data?.roster ?? []).filter((r) =>
-      showSubmitted ? !r.submitted && r.role !== "empty" && !(r.role === "unplayable" && slotOf(r)) : r.role === "bench" || (r.role === "unplayable" && !slotOf(r)),
+      showSubmitted
+        ? !r.submitted && r.role !== "empty" && !(r.role === "unplayable" && slotOf(r))
+        : shared
+          ? !r.recommended && r.role !== "empty" && !(r.role === "unplayable" && slotOf(r))
+          : r.role === "bench" || (r.role === "unplayable" && !slotOf(r)),
     ),
   );
-  const ir = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "ir" && !(showSubmitted && r.submitted)));
-  const taxi = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "taxi" && !(showSubmitted && r.submitted)));
+  const ir = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "ir" && !(showSubmitted ? r.submitted : isOurs(r))));
+  const taxi = $derived((data?.roster ?? []).filter((r) => r.role === "unplayable" && slotOf(r) === "taxi" && !(showSubmitted ? r.submitted : isOurs(r))));
   const sections = $derived(
     [
       { key: "starters", title: "Starters", rows: starters },
@@ -163,30 +185,22 @@
     "- **Depth (bench lineup)** is the best legal lineup your bench alone could field this week if every starter sat: usable depth, not raw bench points — a surplus at one position counts only as far as it fits a slot. Low depth means one injury hurts: a trade or a claim for a starter matters more to you than to most.\n" + // ---- II-4
     "- **By slot**: each starting slot apart (RB1 and RB2, each FLEX): the player you start there, his projected points, against the player every other team starts at the same slot — the league's average (the tick) and its best (the end of the scale). An orange bar is below the average: that is where a claim or a trade helps most. Under the bars: each position's starters added up, and usable depth — the best lineup your bench alone could field, not the bench's raw points."; // ---- II-0
 
-  function rowContext(r: TeamRosterRow): string {
-    // ---- ISAF §1: in the submitted view the slot is the provider's; ours is said beside it when it differs
-    const where = showSubmitted
-      ? r.submitted
-        ? (r.submitted_slot ? slotLabel(r.submitted_slot) : "Starting") + (r.is_locked ? " · locked" : "")
-        : r.role === "unplayable"
-          ? (REASON[r.reason ?? ""] ?? r.reason ?? "Out")
-          : "Bench"
-      : r.role === "starter"
-        ? slotLabel(r.slot) + (r.is_locked ? " · locked" : "")
-        : r.role === "bench"
-          ? "Bench"
-          : (REASON[r.reason ?? ""] ?? r.reason ?? "Out");
-    const bits = [where];
-    if (showSubmitted && r.submitted && r.role !== "starter") bits.push(r.role === "unplayable" ? "can't play" : "we'd bench him");
-    if (showSubmitted && !r.submitted && r.role === "starter") bits.push(`we'd start him at ${slotLabel(r.slot)}`);
-    if (!showSubmitted && r.role === "starter" && r.margin != null) bits.push(`margin ${f1(r.margin)}`);
-    if (r.no_projection) bits.push("no projection"); // ---- IG-1: the dash in the number says it too
-    // ---- IS-2: the one definition's status with its source and date ("IR (knee - acl) · Sleeper, Sep 28") beside his number
+  // ---- ISAF Week & Team: the row's slot column and its ONE status line (no "we'd start / bench him": the views say
+  // which lineup this is; acquisition and margin are on the player card)
+  function rowSlot(r: TeamRosterRow, section: string): string {
+    if (section !== "starters") return section === "ir" ? "IR" : section === "taxi" ? "Taxi" : "BN";
+    if (showSubmitted) return r.submitted_slot ? slotLabel(r.submitted_slot) : "Start";
+    return shared ? (r.recommended_slot ?? slotLabel(r.slot)) : slotLabel(r.slot);
+  }
+  function rowStatus(r: TeamRosterRow): { words: string | null; warn: boolean } {
     const gate = (r as TeamRosterRow & { availability?: { why: string; sits: boolean } | null }).availability ?? null;
-    if (gate) bits.push(gate.why);
-    else if (r.report_status === "Questionable") bits.push("Questionable");
-    if (r.acquired) bits.push(r.acquired);
-    return bits.join(" · ");
+    if (gate) return { words: gate.why, warn: true }; // ---- IS-2: the one definition's status, source and date
+    if (r.report_status && r.report_status !== "Active") return { words: r.report_status, warn: true }; // an unresolved status survives every view
+    if (r.role === "unplayable") return { words: REASON[r.reason ?? ""] ?? r.reason ?? "Can't play", warn: true };
+    if (r.is_locked) return { words: "Locked · game started", warn: false };
+    if (r.no_projection) return { words: "No projection", warn: false }; // ---- IG-1
+    const opp = (r as TeamRosterRow & { opponent?: string | null }).opponent;
+    return { words: opp ? `vs ${opp}` : null, warn: false };
   }
   // ---- IH-2: an MFL league's roster freshness ("MFL rosters updated 4:05 AM ET ›", the exact day and time on tap) — My
   // Week's IG-3 line, on the page that shows the roster
@@ -215,7 +229,7 @@
     <!-- ---- PR 1: a compact head that names the team on screen — My Team, or clearly another manager's roster -->
     <header class="space-y-1" data-testid="team-head">
       <p class="ll-context" data-testid="team-label">
-        {#if other}<span class="font-bold text-warn">Another manager's roster</span>{:else}My Team{/if} · week {data.value.week}
+        {#if other}<span class="font-bold text-warn">Another manager's roster</span> · {/if}Week {data.value.week}
       </p>
       <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5">
         <div class="min-w-0">
@@ -250,25 +264,30 @@
           <!-- ---- ISAF §1: which lineup this is — the submitted one (and when it was read) or our recommended one -->
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-sm" data-testid="roster-lineup-source">
             <p class="text-ink-2" data-testid="roster-lineup-words">
-              {#if showSubmitted}{subRead(sub)}{:else}<span class="font-semibold text-ink">Recommended</span> — our projected best lineup{sub?.known
-                  ? ", not necessarily what you submitted."
-                  : "; we could not read the lineup you submitted."}{/if}
+              {#if showSubmitted}<span class="font-semibold text-ink">Submitted</span> · {subRead(sub)}{:else if shared}<span class="font-semibold text-ink">Recommended</span> — the
+                same lineup My Week suggests{sub?.known ? "" : "; we could not read the lineup you submitted"}.{:else}<span class="font-semibold text-ink">Highest projection</span> — the
+                most projected points on paper{sub?.known ? "" : "; we could not read the lineup you submitted"}. The recommended lineup is not available right now.{/if}
             </p>
             {#if sub?.known}
               <div class="flex gap-1" role="group" aria-label="Which lineup">
                 <button type="button" class="ll-control px-3 text-sm" aria-pressed={showSubmitted} onclick={() => (lineupView = "submitted")} data-testid="roster-view-submitted"
-                  >{sub.platform_name} lineup</button
+                  >Submitted</button
                 >
                 <button type="button" class="ll-control px-3 text-sm" aria-pressed={!showSubmitted} onclick={() => (lineupView = "recommended")} data-testid="roster-view-recommended"
-                  >Recommended</button
+                  >{ourLabel}</button
                 >
               </div>
             {/if}
           </div>
+          {#if shared?.as_of || data.value?.week}
+            <p class="border-b border-line px-3 py-1.5 text-xs text-ink-3" data-testid="roster-as-of">
+              {#if shared?.as_of}Recommendation as of {asOf(shared.as_of)}{:else}Projections for week {data.value.week}{/if}
+            </p>
+          {/if}
           {#each sections as sec (sec.key)}
             <section class="border-t border-line first:border-t-0" aria-labelledby={`roster-h-${sec.key}`} data-testid={`roster-section-${sec.key}`}>
               <h2 id={`roster-h-${sec.key}`} class="ll-label flex items-baseline justify-between px-3 pt-2.5 pb-1">
-                <span>{sec.title}</span><span class="tabnum font-normal text-ink-3">{sec.rows.filter((r) => r.role !== "empty").length}</span>
+                <span>{sec.title} <span class="tabnum font-normal text-ink-3">{sec.rows.filter((r) => r.role !== "empty").length}</span></span><span class="w-12 text-right" data-testid="roster-proj-head">Proj</span>
               </h2>
               {#if !sec.rows.length}
                 <p class="px-3 pb-2.5 text-sm text-ink-3">Nobody here this week.</p>
@@ -285,12 +304,16 @@
                             >{/if}
                         </div>
                       {:else}
-                        <PlayerRow
-                          player={{ ...r, player_name: r.player_name ?? "" }}
+                        {@const st = rowStatus(r)}
+                        <TeamLineupRow
+                          slot={rowSlot(r, sec.key)}
+                          name={r.player_name ?? ""}
                           href={r.gsis_id ? withContext(`/player/${r.gsis_id}`, ctx) : r.unit && r.sleeper_id ? withContext(`/player/${encodeURIComponent(r.sleeper_id)}`, ctx) : null}
-                          context={rowContext(r)}
+                          headshot={r.headshot_url ?? null}
+                          team={r.team ?? null}
+                          status={st.words}
+                          warn={st.warn}
                           value={r.role === "unplayable" ? "—" : f1(r.value)}
-                          valueLabel={startsHere(r) ? (showSubmitted ? "starts" : "recommended") : r.role === "unplayable" ? "out" : "bench"}
                           testid={`roster-${r.role}`}
                         />
                       {/if}
@@ -300,6 +323,18 @@
               {/if}
             </section>
           {/each}
+          {#if highestDiff && (highestDiff.in.length || highestDiff.out.length || shared?.totals)}
+            <details class="border-t border-line px-3 py-1 text-sm text-ink-2" data-testid="roster-highest">
+              <summary class="inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold text-accent"><span class="chev" aria-hidden="true">›</span>Highest projection</summary>
+              <div class="space-y-1 pb-2">
+                {#if highestDiff.in.length}
+                  <p data-testid="roster-highest-diff">On paper the most points start {highestDiff.in.map((r) => r.player_name).join(", ")}{highestDiff.out.length ? ` over ${highestDiff.out.map((r) => r.player_name).join(", ")}` : ""}.
+                    The recommendation differs where a call (an injury, a lock) says so.</p>
+                {:else}<p data-testid="roster-highest-same">The recommended lineup is also the highest-projected one.</p>{/if}
+                {#if shared?.totals}<p class="tabnum" data-testid="roster-highest-totals">Recommended {f1(shared.totals.recommended)} · Highest projection {f1(shared.totals.highest)}{shared.totals.submitted !== null ? ` · Submitted ${f1(shared.totals.submitted)}` : ""}</p>{/if}
+              </div>
+            </details>
+          {/if}
         </Card>
         <!-- ---- IH-2: an MFL league's own roster freshness, under the roster it qualifies (My Week's IG-3 words) -->
         {#if data.roster_updated_at}

@@ -8,7 +8,9 @@
   import SeasonStoryCard from "./SeasonStoryCard.svelte";
   import { storyHref } from "./format";
 
-  let { c, league, team, place }: { c: WeekContext | null; league: string; team: number; place: "high" | "low" } = $props();
+  // ISAF Week & Team (2026-12-20): mounted ONCE by My Week (it places the card: after an active game's decision, first
+  // when nothing is left to decide); `place` stays accepted for other callers but no longer filters
+  let { c, league, team }: { c: WeekContext | null; league: string; team: number; place?: "high" | "low" } = $props();
   const over = $derived(!!c && (c.season_over || c.phase === "playoffs" || c.phase === "offseason"));
   let d = $state<MySeasonReady | null>(null);
   let mounted = $state(false);
@@ -28,8 +30,7 @@
       })
       .catch(() => {});
   });
-  const high = $derived(d ? d.team.postseason === "eliminated" || d.team.postseason === "out" : false);
-  const show = $derived(!!d?.lead && (place === "high" ? high : !high));
+  const show = $derived(!!d?.lead);
 </script>
 
 {#if show && d?.lead}

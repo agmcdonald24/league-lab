@@ -11,9 +11,9 @@
   import type { MyWeek, WeekAction, ReviewLine } from "../../lib/api";
   import type { ChangeRow, Decision } from "../../lib/weekView";
   import { withContext, type LinkContext } from "../../lib/md";
-  import { shortName } from "../../lib/names.svelte";
-  import { ACTION_WORD, cardCall, cardSlots, cardStatus, compareHref, slotShort, whyBlocks } from "../../lib/week";
+  import { ACTION_WORD, cardCall, cardSlots, cardStatus, compareHref, whyBlocks } from "../../lib/week";
   import DecisionNews from "../news/DecisionNews.svelte";
+  import Headshot from "../Headshot.svelte";
   import Md from "../Md.svelte";
 
   let {
@@ -34,8 +34,6 @@
     dim?: boolean;
   } = $props();
 
-  const names = $derived((data.lineup_full ?? []).map((r) => r.player_name));
-  const short = (n: string) => shortName(n, null, names);
   const pid = (g: string | null) => (g ? withContext(`/player/${g}`, ctx) : null);
   const reviewN = $derived(dec.focus.size); // the lineup's focused view: the changed rows and the close calls
   // the cards (the analysis) behind the shown actions and toss-ups, once each
@@ -47,46 +45,50 @@
   function reviewHref(r: ReviewLine): string | null {
     return r.compare ? withContext(`/compare?a=${encodeURIComponent(r.compare.a)}&b=${encodeURIComponent(r.compare.b)}`, ctx) : null;
   }
+  const initialsOf = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   const KIND: Record<string, string> = { change: `⚠︎ ${ACTION_WORD.change}`, close: `≈ ${ACTION_WORD.close}`, move: `+ ${ACTION_WORD.move}` };
 </script>
 
 {#snippet person(p: { name: string; gsis_id: string | null }, cls: string, tid: string)}
   {@const href = pid(p.gsis_id)}
-  {#if href}<a class="ll-link {cls}" {href} data-testid={tid}><span class="sm:hidden">{short(p.name)}</span><span class="hidden sm:inline">{p.name}</span></a
-    >{:else}<span class={cls} data-testid={tid}><span class="sm:hidden">{short(p.name)}</span><span class="hidden sm:inline">{p.name}</span></span>{/if}
+  <!-- ISAF Week & Team: the full name (the slot has its own line now, so the name has the row's width) -->
+  {#if href}<a class="ll-link {cls}" {href} data-testid={tid}>{p.name}</a>{:else}<span class={cls} data-testid={tid}>{p.name}</span>{/if}
 {/snippet}
 
 {#snippet changeRow(r: ChangeRow)}
-  <li class="border-b border-line py-1.5 last:border-0" data-testid="decision-row" data-kind={r.kind} data-slot={r.slot} data-locked={String(r.locked)}>
-    <div class="grid items-baseline gap-x-1.5 {dec.known ? 'grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]' : 'grid-cols-[2.75rem_minmax(0,1fr)]'}">
-      <!-- the column header is visual only (aria-hidden): each cell names its column for a screen reader -->
-      <span class="ll-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-ink-2" data-testid="decision-slot" title={r.slot}
-        ><span class="sr-only">Slot {r.slot}</span><span aria-hidden="true">{slotShort(r.slot)}</span></span
-      >
-      {#if dec.known}
-        <span class="min-w-0 text-sm break-words text-ink-2" data-testid="decision-submitted"><span class="sr-only">In {dec.platform} now: </span>{#if r.submitted}{@render person(r.submitted, "text-ink-2", "decision-submitted-name")}{:else}<em class="text-ink-3">Open</em>{/if}</span>
-        <span class="text-center text-ink-3" aria-hidden="true">{r.kind === "tossup" ? "≈" : "→"}</span>
+  <!-- ---- ISAF Week & Team: the full slot on its own line ABOVE the incoming player (the 2.75rem slot track let
+       SUPERFLEX run into Willis's name), the face, "For <submitted player>", the projection right-aligned under PROJ. -->
+  <li class="border-b border-line py-2.5 last:border-0" data-testid="decision-row" data-kind={r.kind} data-change={r.change} data-slot={r.slot} data-locked={String(r.locked || r.change === "locked")}>
+    <p class="ll-label text-ink-2" data-testid="decision-slot"><span class="sr-only">Slot </span>{r.slot}</p>
+    <div class="mt-1 flex min-w-0 items-center gap-2.5">
+      {#if r.headshot}<Headshot url={r.headshot} team={r.team} size={40} />{:else}<span class="grid h-10 w-10 flex-none place-items-center rounded-md bg-accent-soft text-sm font-extrabold text-accent italic" aria-hidden="true">{initialsOf(r.suggested.name)}</span>{/if}
+      <div class="min-w-0 flex-1">
+        <p class="text-base leading-tight font-bold break-words text-ink" data-testid="decision-suggested"><span class="sr-only">Suggested: </span>{@render person(r.suggested, "font-bold", "decision-suggested-name")}</p>
+        {#if dec.known}
+          <p class="text-sm leading-snug break-words text-ink-2" data-testid="decision-submitted">{#if r.change === "reseat"}<span class="sr-only">In {dec.platform} now: </span>{r.changeWords ?? "Changes slot"}{:else if r.submitted}<span class="sr-only">In {dec.platform} now: </span>For {@render person(r.submitted, "text-ink-2", "decision-submitted-name")}{:else}<span class="sr-only">In {dec.platform} now: </span>Fills an open slot{/if}</p>
+        {/if}
+      </div>
+      {#if r.suggested.value !== null}
+        <p class="tabnum text-right text-lg leading-none font-extrabold text-ink" data-testid="decision-proj">{r.suggested.value.toFixed(1)}<span class="ll-label mt-0.5 block text-[0.6rem] text-ink-3">Proj.</span></p>
       {/if}
-      <span class="min-w-0 text-sm font-bold break-words text-ink" data-testid="decision-suggested">
-        <span class="sr-only">Suggested: </span>{@render person(r.suggested, "font-bold", "decision-suggested-name")}{#if r.suggested.value !== null}<span class="tabnum ml-1 hidden font-normal text-ink-3 sm:inline">{r.suggested.value.toFixed(1)}</span>{/if}
-      </span>
     </div>
-    <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-snug pl-[3.1rem] sm:pl-[3.9rem]">
-      <span class="rounded-sm px-1.5 py-0.5 font-bold {r.kind === 'tossup' ? 'bg-raised text-ink-2' : 'bg-warn-soft text-warn'}" data-testid="decision-kind"
-        >{r.kind === "tossup" ? `≈ Toss-up${r.margin !== null ? ` · ${r.margin.toFixed(1)} pts apart` : ""}` : "→ Swap"}</span
-      >
-      {#if r.locked}<span class="rounded-sm bg-raised px-1.5 py-0.5 font-bold text-ink-2" data-testid="decision-locked">🔒 Locked</span>{/if}
-      {#if r.flag}<span class="rounded-sm bg-warn-soft px-1.5 py-0.5 font-semibold text-warn" data-testid="decision-flag">⚠︎ {r.flag}</span>{/if}
-      {#if r.alt}
-        <span class="text-ink-2" data-testid="decision-alt"
-          >≈ Toss-up with {r.alt.name}{#if r.injury && r.injury.name === r.alt.name}{r.injury.status ? ` (${r.injury.status})` : ""}: the healthy player starts{:else if r.alt.margin !== null}, {r.alt.margin.toFixed(1)} pts apart{/if}</span
-        >
-      {:else if r.injury}
-        <span class="text-ink-2" data-testid="decision-alt">In for {r.injury.name}{r.injury.status ? ` (${r.injury.status})` : ""}</span>
-      {/if}
-      {#if r.check}<span class="text-ink-2" data-testid="decision-check">{r.check}</span>{/if}
-      {#if r.compare && r.kind === "tossup"}<a class="ll-link inline-flex min-h-11 items-center px-1 font-semibold" href={withContext(r.compare, ctx)} data-testid="decision-compare">Compare ›</a>{/if}
-    </p>
+    {#if r.kind === "tossup" || r.locked || r.change === "locked" || r.flag || r.alt || r.injury || r.check}
+      <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs leading-snug">
+        {#if r.kind === "tossup"}<span class="rounded-sm bg-raised px-1.5 py-0.5 font-bold text-ink-2" data-testid="decision-kind">≈ Toss-up{r.margin !== null ? ` · ${r.margin.toFixed(1)} pts apart` : ""}</span>{/if}
+        {#if r.change === "locked"}<span class="rounded-sm bg-raised px-1.5 py-0.5 font-bold text-ink-2" data-testid="decision-locked">🔒 {r.changeWords ?? "Locked"}</span>
+        {:else if r.locked}<span class="rounded-sm bg-raised px-1.5 py-0.5 font-bold text-ink-2" data-testid="decision-locked">🔒 Locked</span>{/if}
+        {#if r.flag}<span class="rounded-sm bg-warn-soft px-1.5 py-0.5 font-semibold text-warn" data-testid="decision-flag">⚠︎ {r.flag}</span>{/if}
+        {#if r.alt}
+          <span class="text-ink-2" data-testid="decision-alt"
+            >≈ Toss-up with {r.alt.name}{#if r.injury && r.injury.name === r.alt.name}{r.injury.status ? ` (${r.injury.status})` : ""}: the healthy player starts{:else if r.alt.margin !== null}, {r.alt.margin.toFixed(1)} pts apart{/if}</span
+          >
+        {:else if r.injury}
+          <span class="text-ink-2" data-testid="decision-alt">In for {r.injury.name}{r.injury.status ? ` (${r.injury.status}, unresolved at this check)` : ""}</span>
+        {/if}
+        {#if r.check}<span class="text-ink-2" data-testid="decision-check">{r.check}</span>{/if}
+        {#if r.compare && r.kind === "tossup"}<a class="ll-link inline-flex min-h-11 items-center px-1 font-semibold" href={withContext(r.compare, ctx)} data-testid="decision-compare">Compare ›</a>{/if}
+      </p>
+    {/if}
   </li>
 {/snippet}
 
@@ -101,13 +103,16 @@
   data-swaps={dec.swaps}
   data-tossups={dec.tossups}
 >
+  {#if !closed && (dec.state === "moves" || dec.state === "tossups") && (dec.lock || (dec.state === "moves" && dec.gain !== null))}
+    <div class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs font-bold">
+      {#if dec.lock}<span class="ll-label text-warn" data-testid="decision-lock" data-kickoff={dec.lockAt ?? ""}>Locks {dec.lock}</span>{:else}<span></span>{/if}
+      {#if dec.state === "moves" && dec.gain !== null}<span class="text-good" data-testid="decision-gain">{dec.gain >= 0 ? "+" : "−"}{Math.abs(dec.gain).toFixed(1)} proj. pts{dec.swaps > 1 ? " total" : ""} vs submitted</span>{/if}
+    </div>
+  {/if}
   <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
     <h2 class="text-lg leading-tight font-bold wide:text-xl" data-testid="review-title">
       {#if !closed && dec.state === "set"}<span class="text-good" aria-hidden="true">✓ </span>{/if}{closed ? "This week" : dec.title}
     </h2>
-    {#if !closed && dec.lock && (dec.state === "moves" || dec.state === "tossups")}
-      <span class="rounded-sm bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn sm:text-sm" data-testid="decision-lock" data-kickoff={dec.lockAt ?? ""}>Locks {dec.lock}</span>
-    {/if}
   </div>
   {#if closed}
     <p class="text-base leading-snug text-ink-2" data-testid="decision-closed">{closed}</p>
@@ -119,20 +124,18 @@
     {#if empty}<p class="text-sm leading-snug text-ink-3" data-testid="decision-empty">No change to suggest from our projections.</p>{/if}
 
     {#if dec.groups.length}
-      <div>
-        {#if dec.known}
-          <div class="ll-label grid grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] gap-x-1.5 border-b border-line pb-1 text-[0.65rem] text-ink-3 sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]" aria-hidden="true">
-            <span>Slot</span><span>In {dec.platform}</span><span></span><span>Suggested</span>
+      <div class="space-y-1" data-testid="decision-groups">
+        {#each dec.groups as g (g.id)}
+          {@const main = g.rows.filter((r) => r.change !== "reseat")}
+          {@const seats = g.rows.filter((r) => r.change === "reseat")}
+          <div class={g.linked ? "rounded-md border border-line-strong/60 px-2.5" : ""} data-testid="decision-group" data-linked={String(g.linked)}>
+            {#if g.linked}<p class="ll-label pt-2 text-ink-3" data-testid="decision-linked">Linked · make these {main.length} together{seats.length ? `, ${seats.length} starter${seats.length === 1 ? "" : "s"} change slot` : ""}</p>{/if}
+            <ul>{#each main as r (r.slot)}{@render changeRow(r)}{/each}</ul>
+            {#if seats.length}
+              <ul class="border-t border-dashed border-line" data-testid="decision-reseats">{#each seats as r (r.slot)}{@render changeRow(r)}{/each}</ul>
+            {/if}
           </div>
-        {/if}
-        <div class="space-y-1">
-          {#each dec.groups as g (g.id)}
-            <div class={g.linked ? "mt-1 rounded-md border border-line-strong/60 px-2" : ""} data-testid="decision-group" data-linked={String(g.linked)}>
-              {#if g.linked}<p class="ll-label pt-1.5 text-ink-3" data-testid="decision-linked">Linked · make these {g.rows.length} together</p>{/if}
-              <ul>{#each g.rows as r (r.slot)}{@render changeRow(r)}{/each}</ul>
-            </div>
-          {/each}
-        </div>
+        {/each}
       </div>
     {/if}
 
@@ -152,6 +155,19 @@
         {#if a.href}<a class="ll-link inline-flex min-h-11 items-center text-sm font-semibold" href={withContext(a.href, ctx)} data-testid="action-open">{a.href_label ?? "See it on Moves"} ›</a>{/if}
       </div>
     {/each}
+    <!-- ISAF Week & Team: ONE primary action right after the changes (into the lineup review); the provider link beside -->
+    {#if reviewN || data.edit_link}
+      <div class="flex flex-wrap items-center gap-2 pt-1" data-testid="where-to-change">
+        {#if reviewN && onreview}
+          <button type="button" class="ll-control {dec.state === 'moves' ? 'primary' : ''} min-h-11 flex-1 justify-between" onclick={onreview} data-testid="decision-review"
+            >{dec.state === "moves" ? (dec.swaps === 1 ? "Review the change" : "Review changes") : "Review the calls"} <span aria-hidden="true">→</span></button
+          >
+        {/if}
+        {#if data.edit_link}
+          <a class="ll-control min-h-11 {dec.state === 'moves' && !(reviewN && onreview) ? 'primary' : ''}" href={data.edit_link.url} target="_blank" rel="noopener noreferrer" data-testid="edit-link">{data.edit_link.label} ↗</a>
+        {/if}
+      </div>
+    {/if}
     {#if data.set_line && dec.state !== "none"}
       <p class="text-sm leading-snug text-ink-2" data-testid="set-line"><span class="text-good" aria-hidden="true">✓ </span>{data.set_line}</p>
     {/if}
@@ -207,16 +223,6 @@
       </details>
     {/if}
 
-    {#if reviewN || data.edit_link}
-      <div class="flex flex-wrap items-center gap-2 pt-1" data-testid="where-to-change">
-        {#if reviewN && onreview}
-          <button type="button" class="ll-control" onclick={onreview} data-testid="decision-review">Review {reviewN === 1 ? "the call" : `${reviewN} calls`} in the lineup ↓</button>
-        {/if}
-        {#if data.edit_link}
-          <a class="ll-control {dec.state === 'moves' ? 'primary' : ''}" href={data.edit_link.url} target="_blank" rel="noopener noreferrer" data-testid="edit-link">{data.edit_link.label} ↗</a>
-        {/if}
-      </div>
-    {/if}
     {#if data.nothing_submitted}<p class="text-xs leading-snug text-ink-3" data-testid="nothing-submitted">{data.nothing_submitted}</p>{/if}
   {/if}
 </section>

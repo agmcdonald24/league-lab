@@ -32,8 +32,9 @@
   // desktop: the scoreboard across, the decision and the league shortcuts left, the full lineup right; a phone: one
   // column, the scoreboard and the decision first. The view models are lib/weekView.ts (read-only over the answer).
   import { boardOf, callNewsKeys, decisionOf, identityOf, weekStateOf, type WeekRow } from "../lib/weekView";
-  import WeekIdentity from "../components/week/WeekIdentity.svelte";
-  import WeekScoreboard from "../components/week/WeekScoreboard.svelte";
+  // ---- ISAF Week & Team (2026-12-20): identity + scoreboard are one region (WeekHero)
+  import RunMatchupWatch from "../components/week/RunMatchupWatch.svelte";
+  import WeekHero from "../components/week/WeekHero.svelte";
   import WeekDecision from "../components/week/WeekDecision.svelte";
   import WeekLineup from "../components/week/WeekLineup.svelte";
   import WeekNews from "../components/week/WeekNews.svelte";
@@ -126,6 +127,8 @@
   // the next useful task leads after the decision when the week holds nothing to decide (a final, a bye) or the bracket
   // has eliminated a redraft team (the season wrap-up); otherwise it follows the lineup
   const promote = $derived(wrapFirst || wstate === "final" || wstate === "bye");
+  // ISAF Week & Team: the season story leads only when nothing this week is left to decide
+  const storyFirst = $derived((wstate === "final" || wstate === "bye" || wstate === "nomatch") && !(dec && (dec.state === "moves" || dec.state === "tossups")));
   const redraftWrap = $derived(!dynasty && !!wctx && (wrapFirst || wctx.season_over || wstate === "final"));
   const wrapNote = $derived(wctx && !wrapFirst && !wctx.season_over && wstate === "final" ? "This week's games are final. Catch up on the season so far." : null);
   const stamps = $derived.by(() => {
@@ -243,9 +246,12 @@
       {#each [0, 1, 2] as i (i)}<div class="ll-skel h-24"></div>{/each}
     </div>
   {:else}
-    <!-- ---- WK-A § A.1: identity (the week and the bracket, the team, record · standing · format) -->
-    {#if ident}<WeekIdentity id={ident} team={data.team_name} c={wctx} dim={loading} />{/if}
-    {#if team !== null}<WeekSeasonStory c={wctx} {league} {team} place="high" />{/if}<!-- ---- MS-1: an eliminated team's season story -->
+    <!-- ---- ISAF Week & Team: ONE scoreboard region (identity + the two totals + the ring); a bye / no opponent / the
+         offseason: the identity alone (the line below says why there is no score) -->
+    {#if ident}
+      <WeekHero id={ident} team={data.team_name} c={wctx} board={data.week !== null && wstate !== "bye" ? board : null} rankSentence={rank} {stamps} {ctx} {dynasty} dim={loading}
+        totals={rec?.totals ?? null} basis={mu?.lineup_basis ?? null} platform={rec?.platform_name ?? data.platform_name ?? "Sleeper"} />
+    {/if}
 
     <!-- ---- IH-1: the stale banner (kept off by the PO call of 2026-10-04: `staleWords` is null) -->
     {#if staleWords}
@@ -255,10 +261,7 @@
     {/if}
 
     {#if data.week !== null}
-      <!-- ---- WK-A § A.2: the scoreboard (a bye / no opponent: no odds, no countdown) -->
-      {#if board && wstate !== "bye"}
-        <WeekScoreboard {board} rankSentence={rank} {stamps} {ctx} {dynasty} dim={loading} />
-      {:else}
+      {#if !(board && wstate !== "bye")}
         <p class="rounded-lg border border-line bg-surface px-inset py-3 text-base text-ink-2" data-testid="week-nomatch">
           <!-- a bye is the only positive "no opponent" (context.bye from the bracket). Otherwise a null matchup can mean the
                provider did not answer (opponent_note "busy" / "sleeper_unavailable"), no matchup row in the nightly yet, or
@@ -334,7 +337,6 @@
           {#snippet shortcuts()}
             {#if team !== null}
               {#if dynasty}<LongTermRow {league} {team} />{:else if redraftWrap && wctx}<SeasonWrap c={wctx} {league} {team} compact note={wrapNote} />{/if}
-              <WeekSeasonStory c={wctx} {league} {team} place="low" /><!-- ---- MS-1: a team still alive: below the decision -->
             {/if}
             {#if tdl}
               <a class="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-surface px-inset py-2 text-sm hover:bg-raised" href={withContext("/waivers", ctx)} data-testid="week-moves">
@@ -343,6 +345,12 @@
               </a>
             {/if}
           {/snippet}
+          <!-- ---- ISAF Week & Team: ONE supporting story (MS-1's), once: right after an active game's decision (a
+               consolation game with unlocked moves is a game too); first when the week holds nothing to decide -->
+          {#if team !== null}<div class="min-w-0 space-y-3 wide:order-none {storyFirst ? 'order-0' : 'order-2'}" data-testid="week-story-slot"><WeekSeasonStory c={wctx} {league} {team} />
+              <!-- rm1.0 (Build B): at most one "Matchup to watch", research only, while games are still to play; fetched on
+                   its own and silent when there is no clear call (never Mixed), so it never blocks Week -->
+              {#if wstate !== "final" && wstate !== "bye" && wstate !== "offseason"}<RunMatchupWatch {league} {team} {ctx} {onauth} />{/if}</div>{/if}
           <div class="min-w-0 space-y-3 wide:order-none {promote ? 'order-2' : 'order-4'}" data-testid="week-shortcuts">{@render shortcuts()}</div>
           <div class="order-5 min-w-0 wide:order-none">
             {#if changed}

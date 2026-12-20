@@ -60,7 +60,7 @@
       <button type="button" class="min-h-11 flex-1 rounded-sm text-sm font-bold {view === 'full' ? 'bg-surface text-ink shadow-sm' : 'text-ink-3'}" aria-pressed={view === "full"}
         onclick={() => (view = "full")} data-testid="lineup-view-full">Full lineup</button>
       <button type="button" class="min-h-11 flex-1 rounded-sm text-sm font-bold {view === 'focus' ? 'bg-surface text-ink shadow-sm' : 'text-ink-3'}" aria-pressed={view === "focus"}
-        onclick={() => (view = "focus")} data-testid="lineup-view-focus">Review {n} {n === 1 ? "call" : "calls"}</button>
+        onclick={() => (view = "focus")} data-testid="lineup-view-focus">Changes &amp; close calls ({n})</button>
     </div>
   {/if}
   {#if rows.length}

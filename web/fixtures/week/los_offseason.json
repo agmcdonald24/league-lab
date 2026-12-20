@@ -1,11 +1,11 @@
 {
  "league_id": "1389709692405551104",
- "league_name": "League of Scrubs",
+ "league_name": "Redraft League",
  "season": 2026,
  "scoring_label": "10-team redraft · half PPR · 4‑pt pass TD",
  "roster_id": 2,
- "team_name": "Mike Tomlins Fantasy Team",
- "manager_name": "amcdonald24",
+ "team_name": "Waiver Wire Wonders",
+ "manager_name": "manager_me",
  "week": null,
  "record": {
   "wins": 7,
@@ -14,7 +14,7 @@
  },
  "opponent": null,
  "source": "database",
- "summary": "**Mike Tomlins Fantasy Team** · 7-7, #5 in the league · week 15 vs **Negrodamus**",
+ "summary": "**Waiver Wire Wonders** · 7-7, #5 in the league · week 15 vs **Garbage Time Heroes**",
  "league_line": "Your best lineup ranks 6th of 10 in the league in week 15.",
  "cards": [],
  "notice": "The 2026 season is over. The 2027 season's lineups open in September.",

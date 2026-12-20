@@ -18,6 +18,20 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   and the web e2e asserts their recorded numbers, so regenerating them means updating `e2e/ms1/my-season.spec.ts`;
   `/api/recap` stays team-free (a test pins it); Releases 2–3 (policies, schedule swap, trades, grades, dynasty
   outlook) are not started.
+* **ISAF Build A — Week and Team (2026-12-20)**: one shared recommendation (`api/league_lab_api/lineup_share.py`) read
+  by `/api/my-week` and `/api/team`; `recommended.totals/counts/as_of`, per-row `change_kind`, `matchup.lineup_basis`;
+  Week's `WeekHero` (replaces WeekIdentity + WeekScoreboard) and the rebuilt `WeekDecision`; Team's compact
+  `TeamLineupRow` with Submitted / Recommended (Highest projection in a disclosure). STATUS § "ISAF Build A". Traps: the
+  week fixtures are anonymised (`make_week_fixtures.py`), and specs assert those names; the change count is player
+  changes only — reseats, toss-ups and locked slots are shown at their rows, never counted.
+* **Build B — Run matchup for RBs (rm1.0, 2026-12-20; merged with ISAF Build A)**: dbt
+  marts `mart_rb_run_*` (eligible RB carries, PFR yards before contact joined once per player-game), the pure rule
+  `src/league_lab/run_matchup.py`, routes `/api/matchups/run`, `/api/matchups/run-watch` and RB fields on
+  `/api/matchups/board`; the RB board column, the player card row, and `web/src/components/week/RunMatchupWatch.svelte`
+  (props `league`, `team`, `ctx?`, `onauth?`, `testid?`) for My Week's owner to mount. Research only, not in the
+  projection; the experiment is pre-registered, not run. Evidence and what is unverified: STATUS § "Build B".
+  Next: build the marts on Neon (the nightly full build does it), check `/api/matchups/board?position=RB` on real data,
+  then run the pre-registered experiment. The watch card is mounted on Week (clear calls only, never Mixed).
 * **DY-11, the College Film Room and prospect game logs (2026-12-19)**: `docs/COLLEGE_FILM.md` is the contract (with
   "as built" notes per part); STATUS § "DY-11". New nightly step `scripts/college_games_load.py` (after the seed, before
   the film scan). Traps: no source confirms a DNP (shown "No stat line"); game dates are America/New_York; a "2027 NFL

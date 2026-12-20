@@ -47,20 +47,22 @@ test("dynasty playoff: identity, one scoreboard row, linked swaps with the injur
   // identity: week and bracket, team, record · standing · compact format
   await expect(page.getByTestId("week-eyebrow")).toHaveText("Week 15 · Playoff quarterfinal");
   await expect(page.getByTestId("record-line")).toHaveText("7–7 · 5th of 12");
-  await expect(page.getByTestId("identity-line")).toContainText("12-team superflex dynasty · full PPR");
+  await expect(page.getByTestId("identity-line")).not.toContainText("superflex"); // the format once: in the league switcher
   // scoreboard: both totals, the opponent's name, the chance in the centre, the weekly lineup rank labelled apart
   await expect(page.getByTestId("matchup")).toHaveCount(1);
   await expect(page.getByTestId("score-label")).toContainText("Projected finish");
   await expect(page.getByTestId("score-live")).toBeVisible();
   await expect(page.getByTestId("matchup-mine")).toHaveText("124");
   await expect(page.getByTestId("matchup-theirs")).toHaveText("133");
-  await expect(page.getByTestId("matchup-opponent")).toHaveText("Chillen wit Mahomes");
+  await expect(page.getByTestId("matchup-opponent")).toHaveText("Fourth and Forever");
   await expect(page.getByTestId("matchup-chance")).toContainText("43%");
-  await expect(page.getByTestId("matchup-chance")).toContainText("win chance");
-  await expect(page.getByTestId("league-line-label")).toHaveText("Weekly lineup rank");
-  // the API's sentence as-is (no structured lineup_rank / lineup_rank_of yet; the sentence is never parsed)
-  await expect(page.getByTestId("league-line")).toHaveText("Your best lineup ranks 8th of 12 in the league in week 15.");
-  await expect(page.getByTestId("league-line")).toHaveAttribute("data-structured", "false");
+  await expect(page.getByTestId("matchup-chance")).toContainText("WIN");
+  await expect(page.getByTestId("matchup-chance")).toHaveAttribute("aria-label", /43% chance to win/);
+  // ISAF Week & Team: the label says what the totals are while games are on; never "Score now"
+  await expect(page.getByTestId("score-label")).toContainText("Games in progress");
+  await expect(page.getByText("Score now")).toHaveCount(0);
+  // the weekly lineup rank is a short detail under the explanation (the API's sentence as-is, never parsed)
+  await expect(page.getByTestId("league-line")).toBeHidden();
   // screen readers hear each cell's column (the visual header is aria-hidden)
   await expect(page.locator('[data-testid="decision-row"][data-slot="WR2"]').getByTestId("decision-submitted")).toContainText("In Sleeper now:");
   await expect(page.locator('[data-testid="decision-row"][data-slot="WR2"]').getByTestId("decision-suggested")).toContainText("Suggested:");
@@ -70,12 +72,19 @@ test("dynasty playoff: identity, one scoreboard row, linked swaps with the injur
   await expect(page.getByTestId("matchup-basis")).toContainText("Points scored so far plus projections");
   await expect(page.getByTestId("matchup-assumptions")).toContainText("independent except teammates");
   await expect(page.getByTestId("matchup-stamp").first()).toContainText("Projections built");
+  // the forecast names its lineup and keeps the three lineups' numbers apart
+  await expect(page.getByTestId("matchup-lineup-basis")).toContainText("Forecast lineup: Highest projection.");
+  await expect(page.getByTestId("matchup-lineup-basis")).toContainText("not added to this forecast");
+  await expect(page.getByTestId("matchup-totals")).toContainText("Submitted in Sleeper");
+  await expect(page.getByTestId("matchup-totals")).toContainText("Recommended 123.2");
+  await expect(page.getByTestId("matchup-totals")).toContainText("Highest projection 123.5");
+  await expect(page.getByTestId("league-line")).toContainText("Your best lineup ranks 8th of 12 in the league in week 15.");
   // one decision area: two swaps (slots that change, not alert objects), linked, the earliest lock, the gain
   const dec = page.getByTestId("week-decision");
   await expect(dec).toHaveAttribute("data-swaps", "2");
-  await expect(page.getByTestId("review-title")).toHaveText("Two suggested swaps");
+  await expect(page.getByTestId("review-title")).toHaveText("Two lineup changes");
   await expect(page.getByTestId("decision-lock")).toHaveText("Locks Sun 1:00 PM ET");
-  await expect(page.getByTestId("decision-sub")).toContainText("About +2.4 projected pts");
+  await expect(page.getByTestId("decision-gain")).toHaveText("+2.4 proj. pts total vs submitted");
   await expect(page.getByTestId("decision-group")).toHaveCount(1);
   await expect(page.getByTestId("decision-group")).toHaveAttribute("data-linked", "true");
   await expect(page.getByTestId("decision-linked")).toHaveText("Linked · make these 2 together");
@@ -134,8 +143,8 @@ test("redraft consolation: a swap and a toss-up told apart, the compact season r
   await open(page, "los_consolation");
   await expect(page.getByTestId("week-eyebrow")).toHaveText("Week 15 · Consolation");
   await expect(page.getByTestId("week-eyebrow")).toHaveAttribute("data-bracket", "consolation");
-  await expect(page.getByTestId("identity-line")).toContainText("10-team redraft · half PPR");
-  await expect(page.getByTestId("review-title")).toHaveText("One suggested swap");
+  await expect(page.getByTestId("identity-line")).not.toContainText("half PPR"); // the format once: in the league switcher
+  await expect(page.getByTestId("review-title")).toHaveText("One lineup change");
   await expect(page.getByTestId("decision-sub")).toContainText("One toss-up: no clear upgrade.");
   await expect(page.locator('[data-testid="decision-row"][data-slot="FLEX2"]')).toHaveAttribute("data-kind", "swap");
   const qb = page.locator('[data-testid="decision-row"][data-slot="QB"]');
@@ -150,7 +159,7 @@ test("redraft consolation: a swap and a toss-up told apart, the compact season r
     expect(await top(page, "season-wrap")).toBeLessThan(await top(page, "week-lineup"));
   }
   await expect(page.getByTestId("long-term")).toHaveCount(0);
-  await expect(page.getByTestId("decision-review")).toHaveText(/Review \d calls in the lineup/);
+  await expect(page.getByTestId("decision-review")).toHaveText(/Review the change/);
   await page.getByTestId("decision-review").click();
   await expect(page.getByTestId("week-lineup")).toBeInViewport();
   await expect(page.getByTestId("week-lineup")).toHaveAttribute("data-view", "focus");
@@ -165,7 +174,7 @@ test("the earliest affected lock leads when linked moves lock at different kicko
   await expect(page.getByTestId("decision-lock")).toHaveText("Locks Sat 4:30 PM ET");
   await expect(page.getByTestId("decision-group")).toHaveCount(2);
   await expect(page.locator('[data-testid="decision-group"][data-linked="true"]')).toHaveCount(0);
-  await expect(page.getByTestId("decision-sub")).toContainText("+2.4");
+  await expect(page.getByTestId("decision-gain")).toContainText("+2.4");
 });
 
 test("locked game: a locked starter is marked in the lineup; before kickoff nothing is locked and there is no Live chip", async ({ page }) => {
@@ -375,7 +384,7 @@ test("compare links in the decision area are 44 px targets", async ({ page }) =>
 // Fix 2026-12-20 (Andrew: "Superflex, Malik Willis … the text is overlapping"): a suggested swap at Superflex. The slot
 // column is narrow on a phone; the word ran into the name. Now "SF" (the full word for a screen reader and on hover),
 // and no slot label is wider than its column.
-test("a Superflex swap: the slot reads SF and never runs into the name", async ({ page }) => {
+test("a Superflex swap: the full slot sits on its own line above the incoming player", async ({ page }) => {
   const body = variant("dyn_playoff");
   for (const r of body.recommended.rows)
     if (r.slot === "Superflex") Object.assign(r, { player_name: "Malik Willis", now_in: { name: "Rattler", key: "11562" }, now_words: "In Sleeper now: Rattler", by_call: true });
@@ -384,12 +393,113 @@ test("a Superflex swap: the slot reads SF and never runs into the name", async (
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/?league=${DYNASTY}&team=${body.roster_id}`);
     const row = page.locator('[data-testid="decision-row"][data-slot="Superflex"]');
-    await expect(row.getByTestId("decision-slot")).toHaveText(/SF/);
-    await expect(row.getByTestId("decision-slot")).toHaveAttribute("title", "Superflex");
-    const fits = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-testid="decision-slot"]')].every((el) => (el as HTMLElement).scrollWidth <= (el as HTMLElement).clientWidth),
-    );
-    expect(fits, `a slot label overflows at ${width}px`).toBe(true);
+    // ISAF Week & Team: the full slot on its own line above the incoming player — it can never meet the name
+    await expect(row.getByTestId("decision-slot")).toHaveText(/Superflex/);
+    const slot = (await row.getByTestId("decision-slot").boundingBox())!;
+    const name = (await row.getByTestId("decision-suggested").boundingBox())!;
+    expect(slot.y + slot.height, `slot above the name at ${width}px`).toBeLessThanOrEqual(name.y + 0.5);
+    await expect(row.getByTestId("decision-submitted")).toContainText("For Spencer Rattler");
     await noSidewaysScroll(page);
   }
+});
+
+// ---- ISAF Week & Team (2026-12-20): one count of player changes; reseats, locks and toss-ups apart; the review action
+// above the bottom bar before scrolling; widths 320–430 and enlarged text without overlap
+test("a reseat is shown at its row and never counted as a player change", async ({ page }) => {
+  await open(page, "dyn_reseat");
+  const dec = page.getByTestId("week-decision");
+  await expect(dec).toHaveAttribute("data-swaps", "2");
+  await expect(page.getByTestId("review-title")).toHaveText("Two lineup changes");
+  const seat = page.locator('[data-testid="decision-row"][data-change="reseat"]');
+  await expect(seat).toHaveCount(1);
+  await expect(seat).toHaveAttribute("data-slot", "RB2");
+  await expect(seat.getByTestId("decision-submitted")).toContainText("Already starting at FLEX");
+  await expect(page.getByTestId("decision-sub")).toContainText("One starter changes slot");
+});
+
+test("a locked pair: no action on that slot, the count drops", async ({ page }) => {
+  await open(page, "dyn_locked_pair");
+  const wr = page.locator('[data-testid="decision-row"][data-slot="WR2"]');
+  await expect(wr).toHaveAttribute("data-change", "locked");
+  await expect(wr.getByTestId("decision-locked")).toContainText("cannot change");
+  await expect(page.getByTestId("week-decision")).toHaveAttribute("data-swaps", "1");
+  await expect(page.getByTestId("review-title")).toHaveText("One lineup change");
+});
+
+test("a zero projection is shown as 0.0, not as missing", async ({ page }) => {
+  await open(page, "los_zero_proj");
+  await expect(page.locator('[data-testid="decision-row"][data-slot="FLEX2"]').getByTestId("decision-proj")).toContainText("0.0");
+});
+
+test("a doubleheader: one scoreboard row per game", async ({ page }) => {
+  await open(page, "los_doubleheader");
+  await expect(page.getByTestId("matchup")).toHaveCount(2);
+  await expect(page.getByTestId("matchup-opponent").nth(1)).toHaveText("Opponent Two");
+  await expect(page.getByTestId("matchup-chance").nth(1)).toContainText("62%");
+});
+
+test("phone first screen: opponent, what the score is, the next change, its deadline and Review above the bottom bar", async ({ page, isMobile }, info) => {
+  test.skip(!isMobile, "phone layout");
+  for (const width of [320, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
+    for (const name of ["dyn_playoff", "los_consolation"]) {
+      await open(page, name);
+      const bar = await page.evaluate(() => {
+        const n = [...document.querySelectorAll("nav")].find((e) => getComputedStyle(e).position === "fixed");
+        return n ? n.getBoundingClientRect().top : window.innerHeight;
+      });
+      await shot(page, `${name}_first_${width}`, info.project.name);
+      const ids = width === 320 ? ["matchup-opponent", "score-label", "decision-lock"] : ["matchup-opponent", "score-label", "decision-lock", "decision-row", "decision-review"];
+      for (const id of ids) {
+        const b = (await page.getByTestId(id).first().boundingBox())!;
+        expect(b.y + b.height, `${name} @${width}: ${id} above the bottom bar`).toBeLessThanOrEqual(bar);
+      }
+      await noSidewaysScroll(page);
+    }
+  }
+  // enlarged text (the browser's 150% text size): nothing overlaps, nothing scrolls sideways
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "dyn_playoff");
+  await page.addStyleTag({ content: "html{font-size:150% !important}" });
+  await noSidewaysScroll(page);
+  const overlaps = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('[data-testid="decision-row"]')];
+    return rows.some((r) => {
+      const s = r.querySelector('[data-testid="decision-slot"]')!.getBoundingClientRect();
+      const n = r.querySelector('[data-testid="decision-suggested"]')!.getBoundingClientRect();
+      return s.bottom > n.top + 0.5;
+    });
+  });
+  expect(overlaps).toBe(false);
+  await shot(page, "dyn_playoff_text150", info.project.name);
+});
+
+// rm1.0 (Build B) on Week: at most one research-only "Matchup to watch", after the decision, never on the first screen's
+// way and never on a final week; the synthetic rm1 fixture (made-up teams T00–T31), never the design's sample figures.
+test("matchup to watch: one research-only card after the decision; none when the week is final or the read fails", async ({ page }, info) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const RM: any = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", "rm1", "api_rm1.json"), "utf8"));
+  let watch: unknown = RM.watch;
+  await page.route(/\/api\/matchups\/run-watch\?/, (route: Route) =>
+    watch === null
+      ? route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"x"}' })
+      : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(watch) }),
+  );
+  await open(page, "dyn_playoff");
+  const card = page.getByTestId("run-watch");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Matchup to watch");
+  await expect(card).toContainText("Research only");
+  await expect(card).toHaveAttribute("data-call", RM.watch.card.call);
+  expect(await top(page, "run-watch")).toBeGreaterThan(await top(page, "decision-review"));
+  await expect(page.getByTestId("decision-review")).toBeInViewport(); // the first screen still ends on Review
+  await shot(page, "dyn_playoff_watch", info.project.name, true);
+  await page.unroute(/\/api\/my-week\?/);
+  await open(page, "dyn_final");
+  await expect(page.getByTestId("run-watch")).toHaveCount(0);
+  watch = null;
+  await page.unroute(/\/api\/my-week\?/);
+  await open(page, "dyn_playoff");
+  await expect(page.getByTestId("decision-review")).toBeVisible();
+  await expect(page.getByTestId("run-watch")).toHaveCount(0);
 });

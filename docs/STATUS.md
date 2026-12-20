@@ -24862,6 +24862,110 @@ Merged as #22 (`38e1ba3`); image green; the nightly dispatched by hand on `main`
   1,697.12, 5th — 0.09–0.22 s each.
 * **Not checked**: the screens in a signed-in browser on the live site (the API answers above are what they draw).
 
+## ISAF Build A — "Make My Week feel like my team": Week and Team refresh (2026-12-20; cloud sandbox)
+
+Andrew's brief "ISAF · Week and Team" plus the design study "ISAF My Week Design" (neither in the repository).
+Branch `claude/quirky-ride-h5gsmb`. **Implemented and tested against recorded fixtures only; not merged, not deployed,
+not checked on the live site or against live Sleeper data.**
+
+* **Trust first — one recommendation.** `api/league_lab_api/lineup_share.py` (new) holds the whole `/api/my-week`
+  answer, memoised per (league, team, house/on-demand) for `LEAGUE_LAB_WEEK_SHARE_TTL_S` (default 90 s). `/api/my-week`
+  returns it; `/api/team` reads the same answer (`recommendation`: rows, totals, counts, `as_of`) and marks each
+  roster row `recommended` / `recommended_slot` / `highest`. The client never rebuilds a recommendation.
+  `myweek.recommend()` adds `totals` {submitted, recommended, highest}, `counts` {players, reseats, locked,
+  differences}, `as_of` (latest of the data, injury and availability clocks, UTC) and per-row `change_kind`
+  (swap · reseat · locked) with `change_words`. `matchup_summary()` adds `lineup_basis` while games are not final: the
+  forecast is our highest-projected lineup, and a change's gain is measured against the submitted lineup and is never
+  added to that forecast.
+* **Week (`/`).** `WeekHero.svelte` replaces WeekIdentity + WeekScoreboard (deleted): dark field panel with a route
+  drawing in both themes, initials mark, name on up to two lines, record/seed/round, two totals and a ring ("43% WIN",
+  sr-only "win chance"), "Projected finish · Games in progress" / "Before kickoff" / "Final score" (no "Score now"
+  label: no verified live actual points exist in the payload). Forecast lineup, the three lineup totals, assumptions,
+  and the weekly lineup rank sit in "How it's calculated". Desktop: a constrained scoreboard with both team marks at its
+  ends. `WeekDecision.svelte`: slot on its own line above the incoming player, headshot, "For {submitted}", Proj, one
+  lock time, "+X proj. pts total vs submitted", linked moves grouped with their reseats listed, one primary "Review
+  changes" button and the external edit link. The count is player changes only; reseats, toss-ups and locked slots are
+  shown and explained at their rows. The season story mounts once (first for final/bye/no-matchup with no moves, else
+  below the decisions).
+* **Team (`/team`).** `TeamLineupRow.svelte`: slot | face, name, status or opponent | Proj. Submitted / Recommended
+  toggle (falls back to "Highest projection" when the recommendation is unavailable), "Recommendation as of …", the
+  highest-projection difference in a disclosure. No "we'd start" text; acquisition history and margin left to the player
+  card; no extra "My team" line.
+* **Fixtures** (`web/fixtures/week/`, `make_week_fixtures.py`): team, manager and league names anonymised; new
+  variants `dyn_reseat`, `dyn_locked_pair`, `los_zero_proj`, `los_doubleheader` (24 in all).
+* **Checks** (this sandbox): `api` pytest `tests/test_isaf_week_team.py` 8/8 (shared counts and totals, reseat, locked,
+  lineup basis live vs final, `as_of`, Team ids = Week ids, unavailable, memo) and the Week/Team modules' tests
+  32 passed / 31 skipped (skips need Postgres, none here). Web `npm run lint` + typecheck clean; `npm run build` ok.
+  Playwright fixtures config, full run: 933 passed, 6 failed → the 6 were older specs asserting the old ring text and
+  the removed row-value cell; updated, those two specs 28/28; Week + Team specs 72/72 after the last edits. The first
+  screen fits above the bottom bar at 375/390/430 (asserted), and at 320 the opponent, score label and lock time are
+  visible; 150 % text is checked at 390.
+* **Evidence**: `docs/handbacks/isaf-wt/` (after: phone and desktop, both formats, first screen at 320/390, 150 % text,
+  final week, Team recommended). Before shots were taken from 6695d71 but are not committed (they show the old,
+  un-anonymised fixture names).
+* **Not done / limitations**: the full API suite was not run to completion here (it stalls without Postgres and
+  network); dark mode was looked at on screenshots only; "Back restores context" has no dedicated test; the Team roster's
+  `opponent` field depends on the horizon frame carrying an `opponent` column, which was not verified on live data (it
+  shows nothing when absent); the league selector in fixtures still carries an older league name from earlier fixtures.
+  The design's sample run-matchup numbers were not used anywhere.
+* **API regression check** (files that touch My Week/Team, one at a time): every failure — test_ih2 (5), test_ik3 (2),
+  test_il2 (1), test_ja2 (3) — fails identically on 6695d71, the commit before this wave (no Postgres / no Yahoo keys
+  in the sandbox); test_ie_po, test_il4, test_im3, test_io4 and test_parity hang here before running (Build B saw the
+  same on its base). Not a clean full-suite run.
+* **Build B merged** (branch `worktree-agent-a89bd2034c667421c` → this branch; conflicts were two appends in
+  `ratelimit.py`, STATUS and HANDOFF, both sides kept). `RunMatchupWatch` is mounted once in Week's story slot while games
+  are still to play (not final, bye or offseason), fetched on its own and silent on failure. One rule change on
+  integration: `watch_pick` now shows only Room to run / Tough on the ground — a Mixed game is never "the matchup to
+  watch" (`tests/test_run_matchup.py`, `api/tests/test_rm1.py` updated; 35 + 14 pass). Week spec adds the watch card
+  test (shown after the decision with Review still on the first screen; absent on a final week and when the read fails):
+  week + rm1 specs 60/60.
+* **Next**: the nightly full dbt build to create the rm1.0 marts, then a live check of Week, Team and the RB board.
+## Build B — Run matchup for running backs (rm1.0, 2026-12-20; worker agent, cloud sandbox)
+
+Task: "Build B · Running back matchups in the trenches" (ISAF RB Run Matchups design). Definitions and the display rule:
+METRICS § "Run matchup (rm1.0 …)". Branch `worktree-agent-a89bd2034c667421c` (not pushed; no PR; production untouched).
+
+* **dbt** `int_rb_eligible_carry` → `fct_rb_run_team_game` → `mart_rb_run_unit_window` → `mart_rb_run_matchup`,
+  `mart_rb_run_player_window`, `mart_rb_run_coverage`; tests in `run_matchup.yml` (keys, consistency, unknown-is-null,
+  as-of windows, three unit tests: the acceptance plays, PFR joined once per player-game, byes and no future games),
+  `assert_rb_run_sides_pair`, `assert_rb_run_reconciles_to_official` (warn). Built by the nightly full `dbt build`;
+  hosted publication picks up the marts the API reads (`mart_rb_run_coverage` is not read by the API, so it stays local).
+* **Rule** `src/league_lab/run_matchup.py` (pure); **API** `api/league_lab_api/run_matchup.py`: RB rows of
+  `GET /api/matchups/board` carry `context.run_matchup`, `player_role`, `run_receiving_note` (new params `window`,
+  `roster=mine&team=`, sorts `run` / `resistance` / `workload`); `GET /api/matchups/run?league=&gsis_id=&window=`;
+  `GET /api/matchups/run-watch?league=&team=` (research bucket). Memo region `run_matchup` (published).
+* **Web** RB board column and detail (`web/src/components/runmatchup/*`, `matchups/Board.svelte`), the player page
+  and drawer row (`routes/Player.svelte`, `PlayerPane.svelte`), `components/week/RunMatchupWatch.svelte` (built, **not
+  mounted**: My Week's owner inserts it).
+
+**Evidence — real data on a scratch Postgres 16 (nflverse 2025 + 2026 ingested in the sandbox; not Neon):**
+`dbt build --select int_rb_eligible_carry+ metric_registry` PASS=24. Rows: eligible-carry plays 26,668; team-games 990;
+unit windows 4,352; matchups 2,176; player windows 7,886.
+
+| Check | Result |
+|---|---|
+| 2025 REG eligible vs official RB carries | 11,871 = 11,871 (544 team-games, gap 0) |
+| 2025 POST | 558 = 558 |
+| 2026 REG (through wk 15) | 9,379 vs 9,380: the 1 is an RB scramble (2026_12_LV_CLE), excluded by rule; gap after kneels/scrambles 0 |
+| PFR contact coverage | 2025 100%; 2026 99.50% (PFR published through wk 14; 2026_15_SF_LAC has pbp, no PFR) |
+| Unmapped PFR rows | 3 (two players with no gsis mapping); 1 PFR/pbp carry-mismatch player-game (the scramble) |
+| Stale feed | 2026_15_SEA_PHI final in the schedule, no pbp: counted as `games_missing_pbp`, units keep no call |
+| Week 15 2026, last six | 32 + 32 qualified units; Room to run 2 (LA vs DAL; ARI vs NYJ), Tough on the ground 1 (PHI vs SEA), Mixed 29 |
+| Independent audit (raw tables, no dbt) | LA offense wks 8–14 (bye 11): 181 carries, 20 stuffs, YBC 635/181 = 3.508; DAL defense wks 8–13: 143, 16, 488/143 = 3.413 — equal to the mart |
+| Two backs, one game | LA: Corum 101/181 carries (13 targets), K. Williams 65/181 (17 targets): one team object, two roles |
+| Corrected play | 2026_14_LA_SF play 63 changed 4 → −2 yards: target weeks 1–14 unchanged (hash), 15–18 changed (LA stuffs 20 → 21); restored: all identical |
+
+**Checks**: `uv run pytest -q` 1,976 passed, 61 skipped (no database); `tests/test_run_matchup.py` 35;
+`api` `tests/test_rm1.py` 14 (synthetic 32-team week, fixtures `web/fixtures/rm1/api_rm1.json`); ruff clean;
+`npm run lint` 0 errors; Playwright fixtures `e2e/rm1` 8 passed (phone 375 + desktop 1300).
+Other API files that touch the board, run one by one with a timeout (no database in the sandbox): in3, in4, ip2, ip3,
+ir1, ir3, im4, ja4, ja6, jb3, is1, ik4 pass; im3 and io4 stall here at collection on the base commit too (fa9cba1), so
+the full `api` suite was not completed. Fixture e2e (rm1, in3, io3, io4, ix5, ja2, in1, ii2, il2, dy8b): 106 passed, 36 skipped.
+
+**Not verified**: the API end to end on real data (the scratch database had no league/projection marts:
+`dim_league_season`, `mart_player_week_projections`); hosted/Neon; the full `dbt build`; the projection experiment
+(`config/experiments/rm1_run_matchup.json`, pre-registered, not run). Projections, intervals, tone, optimizer and rankings
+are unchanged (no file of theirs touched; nothing under `src/` outside `run_matchup.py` reads the new marts — asserted).
 ## Live checks 2026-12-20 — DY-1, DY-2, DY-4 owned picks, MS-1, DY-7 (cloud sandbox; branch `claude/busy-clarke-s0p2n1`)
 
 Task IDs: DY-1, DY-2, DY-4, DY-7, MS-1 (`docs/PROJECT_PLAN.md` § Iteration 39). This sandbox reaches `api.sleeper.app`

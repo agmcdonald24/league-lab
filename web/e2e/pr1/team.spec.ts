@@ -29,7 +29,7 @@ for (const [league, team, name] of [
 ] as const) {
   test(`Team (${name}): the roster first — starters on the first screen, then bench, IR, taxi; analysis collapsed`, async ({ page }, info) => {
     await page.goto(`/team?league=${league}&team=${team}`);
-    await expect(page.getByTestId("team-label")).toContainText("My Team");
+    await expect(page.getByTestId("team-label")).not.toContainText("My Team"); // the heading names the team: no second line
     await expect(page.getByTestId("team-name")).toBeVisible();
     const starters = page.getByTestId("roster-section-starters");
     await expect(starters).toBeVisible();
@@ -165,7 +165,7 @@ test("Every roster on League; another manager's roster is marked and never chang
   await shot(page, "team-other", info.project.name);
   await page.getByTestId("team-back-mine").click();
   await expect(page.getByTestId("team")).toHaveAttribute("data-viewing", "mine");
-  await expect(page.getByTestId("team-label")).toContainText("My Team");
+  await expect(page.getByTestId("team-label")).not.toContainText("Another manager");
   expect(new URL(page.url()).searchParams.get("roster")).toBeNull();
 });
 
@@ -308,7 +308,7 @@ test("Team: the submitted lineup by default, the projected one as Recommended", 
   ans.submitted = { known: true, source: "provider", fetched_at: "2026-12-20T16:05:00+00:00", platform_name: "Sleeper", n_differ: 2, default_view: "submitted", words: "Your Sleeper lineup as submitted." };
   await page.route(new RegExp(`/api/team\\?league=${DYNASTY}&team=12$`), (route) => route.fulfill({ json: ans }));
   await page.goto(`/team?league=${DYNASTY}&team=12`);
-  await expect(page.getByTestId("roster-lineup-words")).toHaveText("Your Sleeper lineup as submitted, read Sun 11:05 AM ET.");
+  await expect(page.getByTestId("roster-lineup-words")).toHaveText("Submitted · Your Sleeper lineup as submitted, read Sun 11:05 AM ET.");
   await expect(page.getByTestId("roster-view-submitted")).toHaveAttribute("aria-pressed", "true");
   const st = page.getByTestId("roster-section-starters");
   for (const r of started) await expect(st).toContainText(r.player_name!);
@@ -316,8 +316,61 @@ test("Team: the submitted lineup by default, the projected one as Recommended", 
     await expect(st).not.toContainText(r.player_name!);
     await expect(page.getByTestId("roster-section-bench")).toContainText(r.player_name!);
   }
-  await expect(st).toContainText("we'd bench him");
+  // ISAF Week & Team: no contrary "we'd start / bench him" text; this answer has no shared recommendation, so the
+  // projected best lineup is called what it is
+  await expect(page.locator("main")).not.toContainText("we'd bench him");
+  await expect(page.locator("main")).not.toContainText("we'd start him");
+  await expect(page.getByTestId("roster-view-recommended")).toHaveText("Highest projection");
   await page.getByTestId("roster-view-recommended").click();
-  await expect(page.getByTestId("roster-lineup-words")).toContainText("Recommended — our projected best lineup, not necessarily what you submitted.");
+  await expect(page.getByTestId("roster-lineup-words")).toContainText("Highest projection — the most projected points on paper.");
   for (const r of benched) await expect(page.getByTestId("roster-section-starters")).toContainText(r.player_name!);
+});
+
+
+// ---- ISAF Week & Team (2026-12-20): Week and Team show the SAME recommended players (the API's one recommendation;
+// api/tests/test_isaf_week_team.py asserts the server side). The Team answer here carries `recommendation` built the
+// way lineup_share.summary builds it from the Week answer; the highest-projected lineup (Gordon) stays apart.
+test("Week and Team: the same recommended starters; Highest projection kept in a disclosure", async ({ page }, info) => {
+  const week = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", "week", "dyn_playoff.json"), "utf8"));
+  const ans = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", `team_${DYNASTY}_12.json`), "utf8"));
+  type WRow = { key: string | null; player_name: string | null; gsis_id: string | null; position: string | null; value: number | null; slot: string; team?: string };
+  const recRows = (week.recommended.rows as WRow[]).filter((r) => r.key && r.player_name);
+  const recKeys = new Set(recRows.map((r) => r.key));
+  const best = new Set((week.lineup as WRow[]).map((r) => r.key));
+  const full = week.lineup_full as (WRow & { role: string; flag?: string })[];
+  ans.week = week.week;
+  ans.value = { ...ans.value, week: week.week };
+  ans.roster = full.filter((r) => r.key).map((r) => {
+    const rec = recRows.find((x) => x.key === r.key);
+    return {
+      sleeper_id: r.key, gsis_id: r.gsis_id, player_name: r.player_name, position: r.position, team: r.team ?? null, headshot_url: null,
+      role: best.has(r.key) ? "starter" : r.role === "starter" ? "bench" : r.role, slot: r.slot, slot_type: null, bench_rank: null, value: r.value,
+      value_source: "model", margin: null, is_locked: /locked/.test(r.flag ?? ""), report_status: /Gordon/.test(r.player_name ?? "") ? "Questionable" : null,
+      reason: null, acquired: null, acquired_how: null, recommended: recKeys.has(r.key), recommended_slot: rec?.slot ?? null, highest: best.has(r.key),
+      submitted: null, submitted_slot: null, submitted_index: null,
+    };
+  });
+  ans.submitted = { known: false, source: null, fetched_at: null, platform_name: "Sleeper", n_differ: null, default_view: "recommended", words: "" };
+  ans.recommendation = { available: true, as_of: week.recommended.as_of, week: week.week, rows: recRows.map((r) => ({ key: r.key, gsis_id: r.gsis_id, slot: r.slot, check_first: false })),
+    totals: week.recommended.totals, counts: week.recommended.counts };
+  await page.route(new RegExp(`/api/team\\?league=${DYNASTY}&team=12$`), (route) => route.fulfill({ json: ans }));
+  await page.route(/\/api\/my-week\?/, (route) => route.fulfill({ json: week }));
+  await page.goto(`/?league=${DYNASTY}&team=12`);
+  const weekNames = (await page.getByTestId("lineup").locator("tbody tr").allInnerTexts()).join("\n");
+  const surname = (n: string) => n.split(" ").filter((w) => !/^(II|III|IV|Jr\.?|Sr\.?)$/.test(w)).slice(-1)[0];
+  for (const r of recRows) expect(weekNames).toContain(surname(r.player_name!));
+  await page.goto(`/team?league=${DYNASTY}&team=12`);
+  await expect(page.getByTestId("roster-view-recommended")).toHaveCount(0); // the submitted lineup is unknown: no toggle
+  await expect(page.getByTestId("roster-lineup-words")).toContainText("Recommended — the same lineup My Week suggests");
+  await expect(page.getByTestId("roster-as-of")).toContainText("Recommendation as of");
+  const st = page.getByTestId("roster-section-starters");
+  for (const r of recRows) await expect(st).toContainText(r.player_name!);
+  await expect(st).not.toContainText("Ollie Gordon II");
+  await expect(page.getByTestId("roster-section-bench")).toContainText("Ollie Gordon II");
+  await expect(page.getByTestId("roster-section-bench")).toContainText("Questionable"); // the unresolved status survives
+  await expect(page.getByTestId("roster-proj-head").first()).toHaveText("Proj");
+  await page.getByTestId("roster-highest").locator("summary").click();
+  await expect(page.getByTestId("roster-highest-diff")).toContainText("Ollie Gordon II");
+  await expect(page.getByTestId("roster-highest-totals")).toContainText("Recommended 123.2 · Highest projection 123.5");
+  await page.screenshot({ path: join(process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out"), `team-recommended-${info.project.name}.png`) });
 });

@@ -145,6 +145,8 @@ def _fresh_cache(monkeypatch):
     A.clear_priced()
     from league_lab_api import availability
     availability.clear_context()                  # IB-0: the roster contexts are kept in process
+    from league_lab_api import lineup_share  # ISAF Week & Team: the held My Week answers
+    lineup_share.clear()
     yield
     A._default = None
     A.clear_priced()

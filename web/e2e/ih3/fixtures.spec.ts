@@ -61,7 +61,7 @@ const shot = (page: Page, name: string, project: string) =>
 // and the win chance in the centre ("53% win chance"); no sentence repeats the totals (IX-4's summary line
 // "Week 4 vs X: you project 120, they project 117." and its chance sentence are gone); the assumptions under "How it's
 // calculated"; the weekly lineup rank labelled apart.
-const PCT = /^\d{1,2}%\s*win chance$/;
+const PCT = /^\d{1,2}%\s*(WIN\s*)?win chance$/; // ISAF: the ring reads "53% WIN", the sr-only text "win chance"
 
 test("League of Scrubs roster 6: one scoreboard row, the chance in the centre with no second total", async ({ page }, info) => {
   await page.goto(`/?league=${SCRUBS}&team=6`);
