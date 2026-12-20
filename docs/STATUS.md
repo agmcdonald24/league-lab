@@ -24651,6 +24651,9 @@ unit windows 4,352; matchups 2,176; player windows 7,886.
 **Checks**: `uv run pytest -q` 1,976 passed, 61 skipped (no database); `tests/test_run_matchup.py` 35;
 `api` `tests/test_rm1.py` 14 (synthetic 32-team week, fixtures `web/fixtures/rm1/api_rm1.json`); ruff clean;
 `npm run lint` 0 errors; Playwright fixtures `e2e/rm1` 8 passed (phone 375 + desktop 1300).
+Other API files that touch the board, run one by one with a timeout (no database in the sandbox): in3, in4, ip2, ip3,
+ir1, ir3, im4, ja4, ja6, jb3, is1, ik4 pass; im3 and io4 stall here at collection on the base commit too (fa9cba1), so
+the full `api` suite was not completed. Fixture e2e (rm1, in3, io3, io4, ix5, ja2, in1, ii2, il2, dy8b): 106 passed, 36 skipped.
 
 **Not verified**: the API end to end on real data (the scratch database had no league/projection marts:
 `dim_league_season`, `mart_player_week_projections`); hosted/Neon; the full `dbt build`; the projection experiment
