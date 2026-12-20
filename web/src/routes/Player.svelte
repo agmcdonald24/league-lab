@@ -18,6 +18,7 @@
   import SectionBox from "../components/Section.svelte";
   import ScheduleTable from "../components/ScheduleTable.svelte"; // ---- IF-4
   import ProvenanceLine from "../components/provenance/ProvenanceLine.svelte"; // ---- IR-4
+  import RunMatchupRow from "../components/runmatchup/RunMatchupRow.svelte"; // ---- rm1.0 (Build B)
   import { isRef, PANE_FOOT, refLabel, refScoringLabel } from "../lib/refleague"; // ---- IN-2: browsing without a league
 
   let { gsis, league, team, onauth }: { gsis: string; league: string | null; team: number | null; onauth: () => void } = $props();
@@ -223,6 +224,8 @@
           <!-- ---- end N1 -->
         </SectionBox>
       {/each}
+      <!-- ---- rm1.0 (Build B): under this week's matchup, a back's Run matchup (one expandable row; research only) -->
+      {#if league && data.position === "RB"}<RunMatchupRow {league} {team} gsis={data.gsis_id} position={data.position} {onauth} testid="player-run" />{/if}
       {#if league && RATED.includes(data.position)}{#await panels() then P}<P.RoleChart gsis={data.gsis_id} {league} season={data.season} position={data.position} />{/await}{/if}
       {#if data.situations}<Situations s={data.situations} testid="player-situations" />{/if}<!-- ---- IX-2 -->
       {#if data.expected_line?.words}<p class="text-sm leading-snug text-ink-2" data-testid="player-expected-line">{data.expected_line.words}</p>{/if}<!-- ---- JB-4 -->

@@ -1,0 +1,4247 @@
+{
+ "board_last6": {
+  "counts": {
+   "difficult": 1,
+   "favorable": 1,
+   "neutral": 2,
+   "none": 0
+  },
+  "defense_source": "league",
+  "fpa_label": "Fantasy points allowed to RBs",
+  "game": null,
+  "games": [
+   {
+    "away": "T31",
+    "game_id": "2026_10_T31_T30",
+    "home": "T30",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   },
+   {
+    "away": "T00",
+    "game_id": "2026_10_T00_T01",
+    "home": "T01",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   },
+   {
+    "away": "T29",
+    "game_id": "2026_10_T29_T02",
+    "home": "T02",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   },
+   {
+    "away": "T28",
+    "game_id": "2026_10_T28_T03",
+    "home": "T03",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   }
+  ],
+  "league_id": "1389709692405551104",
+  "league_name": "League of Scrubs",
+  "league_season": 2026,
+  "limit": 25,
+  "not_playing": [],
+  "offset": 0,
+  "position": "RB",
+  "position_note": "Running backs get the defense against the position only: no cornerback call.",
+  "projection_words": "What the projection counts: the points each defense has allowed to the position (this season, the last 4 games and its rank) and the betting lines. Who plays cornerback is not in it: the corner call is a lean from where his targets go, shown for context.",
+  "q": null,
+  "rank_note": "#1 = the defense that gives up the most points to the position.",
+  "role_label": "Player role",
+  "roster": "all",
+  "rows": [
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "neutral",
+      "tough_rank": 16,
+      "words": "Team 30 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T30",
+     "run_matchup": {
+      "call": "room_to_run",
+      "call_words": "Room to run",
+      "conflicts": [],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T30",
+      "defense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T30_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 5.0,
+         "value": 0.06666666666666667
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 2.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 7.0,
+         "value": 0.5833333333333334
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 10.0,
+         "pct": 0.967741935483871,
+         "shrunk": 0.09375,
+         "value": 0.06666666666666667
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 420.0,
+         "pct": 0.967741935483871,
+         "shrunk": 2.608474576271186,
+         "value": 2.8
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 32,
+        "receptions_per_game": 5.333333333333333,
+        "targets": 40,
+        "tds": 1,
+        "yards": 260,
+        "yards_per_game": 43.333333333333336
+       },
+       "side": "defense",
+       "team": "T30"
+      },
+      "facts": [
+       "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+       "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+       "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+       "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T31_T30",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T31",
+      "offense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T31_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 5.0,
+         "value": 0.06666666666666667
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 2.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 8.0,
+         "value": 0.6666666666666666
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 9.0,
+         "pct": 1.0,
+         "shrunk": 0.08875,
+         "value": 0.06
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 426.0,
+         "pct": 1.0,
+         "shrunk": 2.6384745762711863,
+         "value": 2.84
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T31"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "last6",
+      "window_words": "Last six games",
+      "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+     },
+     "tone": "neutral",
+     "words": "Team 30 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T31_T30",
+    "game_state": null,
+    "gsis_id": "00-0099001",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T30",
+    "p10": 6.0,
+    "p25": 9.0,
+    "p75": 19.0,
+    "p90": 23.0,
+    "player_name": "Lead Back",
+    "player_role": {
+     "carries": 92,
+     "carry_share": 0.6133333333333333,
+     "games_with_carry": 6,
+     "label": "Player role",
+     "projected_carries": 16.4,
+     "projected_targets": 2.1,
+     "short_yardage_carries": 9,
+     "short_yardage_share": 0.75,
+     "targets": 9,
+     "team_carries": 150,
+     "team_games": 6,
+     "team_short_yardage_att": 12,
+     "thin": false,
+     "window": "last6",
+     "words": "Recent role: 61% of his team's RB carries (92 of 150), 9 targets, 9 of 12 short-yardage carries."
+    },
+    "position": "RB",
+    "proj_points": 15.0,
+    "report_status": null,
+    "rostered_by_roster_id": 2,
+    "rostered_by_team": "Mine",
+    "run_receiving_note": null,
+    "team": "T31"
+   },
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "neutral",
+      "tough_rank": 16,
+      "words": "Team 30 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T30",
+     "run_matchup": {
+      "call": "room_to_run",
+      "call_words": "Room to run",
+      "conflicts": [],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T30",
+      "defense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T30_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 5.0,
+         "value": 0.06666666666666667
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 2.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 7.0,
+         "value": 0.5833333333333334
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 10.0,
+         "pct": 0.967741935483871,
+         "shrunk": 0.09375,
+         "value": 0.06666666666666667
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 420.0,
+         "pct": 0.967741935483871,
+         "shrunk": 2.608474576271186,
+         "value": 2.8
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 32,
+        "receptions_per_game": 5.333333333333333,
+        "targets": 40,
+        "tds": 1,
+        "yards": 260,
+        "yards_per_game": 43.333333333333336
+       },
+       "side": "defense",
+       "team": "T30"
+      },
+      "facts": [
+       "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+       "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+       "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+       "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T31_T30",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T31",
+      "offense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T31_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 5.0,
+         "value": 0.06666666666666667
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 2.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 8.0,
+         "value": 0.6666666666666666
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 9.0,
+         "pct": 1.0,
+         "shrunk": 0.08875,
+         "value": 0.06
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 426.0,
+         "pct": 1.0,
+         "shrunk": 2.6384745762711863,
+         "value": 2.84
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T31"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "last6",
+      "window_words": "Last six games",
+      "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+     },
+     "tone": "neutral",
+     "words": "Team 30 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T31_T30",
+    "game_state": null,
+    "gsis_id": "00-0099002",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T30",
+    "p10": 5.0,
+    "p25": 8.0,
+    "p75": 18.0,
+    "p90": 22.0,
+    "player_name": "Pass Back",
+    "player_role": {
+     "carries": 31,
+     "carry_share": 0.20666666666666667,
+     "games_with_carry": 6,
+     "label": "Player role",
+     "projected_carries": 5.2,
+     "projected_targets": 4.8,
+     "short_yardage_carries": 1,
+     "short_yardage_share": 0.08333333333333333,
+     "targets": 27,
+     "team_carries": 150,
+     "team_games": 6,
+     "team_short_yardage_att": 12,
+     "thin": false,
+     "window": "last6",
+     "words": "Recent role: 21% of his team's RB carries (31 of 150), 27 targets, 1 of 12 short-yardage carries."
+    },
+    "position": "RB",
+    "proj_points": 13.0,
+    "report_status": null,
+    "rostered_by_roster_id": 2,
+    "rostered_by_team": "Mine",
+    "run_receiving_note": null,
+    "team": "T31"
+   },
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "favorable",
+      "tough_rank": 29,
+      "words": "Team 01 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T01",
+     "run_matchup": {
+      "call": "tough_on_the_ground",
+      "call_words": "Tough on the ground",
+      "conflicts": [],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T01",
+      "defense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T01_XX",
+       "last_week": 9,
+       "lean": "tough",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 20.0,
+         "value": 0.26666666666666666
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 12.0,
+         "value": 0.24
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 8.0,
+         "value": 0.6666666666666666
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 39.0,
+         "pct": 0.03225806451612903,
+         "shrunk": 0.23875,
+         "value": 0.26
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 246.0,
+         "pct": 0.03225806451612903,
+         "shrunk": 1.7384745762711864,
+         "value": 1.64
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 31,
+        "receptions_per_game": 5.166666666666667,
+        "targets": 40,
+        "tds": 1,
+        "yards": 231,
+        "yards_per_game": 38.5
+       },
+       "side": "defense",
+       "team": "T01"
+      },
+      "facts": [
+       "Team 00's backs get 1.60 yards before contact per carry (bottom third for runners)",
+       "Team 00's backs are stopped at or behind the line on 27% of RB carries (bottom third for runners)",
+       "Team 01 allows 1.64 yards before contact per carry (bottom third for runners)",
+       "Team 01 stops backs at or behind the line on 26% of RB carries (bottom third for runners)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T00_T01",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T00",
+      "offense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T00_XX",
+       "last_week": 9,
+       "lean": "tough",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 20.0,
+         "value": 0.26666666666666666
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 12.0,
+         "value": 0.24
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 7.0,
+         "value": 0.5833333333333334
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 40.0,
+         "pct": 0.0,
+         "shrunk": 0.24375,
+         "value": 0.26666666666666666
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 240.0,
+         "pct": 0.0,
+         "shrunk": 1.7084745762711864,
+         "value": 1.6
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T00"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "last6",
+      "window_words": "Last six games",
+      "words": "Team 00's backs average 1.60 yards before contact. Team 01 allows 1.64. League average is 2.03."
+     },
+     "tone": "favorable",
+     "words": "Team 01 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T00_T01",
+    "game_state": null,
+    "gsis_id": "00-0099003",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T01",
+    "p10": 4.0,
+    "p25": 7.0,
+    "p75": 17.0,
+    "p90": 21.0,
+    "player_name": "Grinder Back",
+    "player_role": {
+     "carries": 101,
+     "carry_share": 0.6733333333333333,
+     "games_with_carry": 6,
+     "label": "Player role",
+     "projected_carries": 13.0,
+     "projected_targets": 1.0,
+     "short_yardage_carries": 10,
+     "short_yardage_share": 0.8333333333333334,
+     "targets": 6,
+     "team_carries": 150,
+     "team_games": 6,
+     "team_short_yardage_att": 12,
+     "thin": false,
+     "window": "last6",
+     "words": "Recent role: 67% of his team's RB carries (101 of 150), 6 targets, 10 of 12 short-yardage carries."
+    },
+    "position": "RB",
+    "proj_points": 11.0,
+    "report_status": null,
+    "rostered_by_roster_id": 5,
+    "rostered_by_team": "Someone else",
+    "run_receiving_note": "Why the two reads differ: T01 gives up fantasy points to running backs, yet stops their carries. Receiving allowed: 5.2 catches and 38.5 receiving yards per game to backs (league: 4.0 catches).",
+    "team": "T00"
+   },
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "neutral",
+      "tough_rank": 12,
+      "words": "Team 02 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T02",
+     "run_matchup": {
+      "call": "mixed",
+      "call_words": "Mixed",
+      "conflicts": [
+       "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+       "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+       "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+       "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+      ],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T02",
+      "defense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T02_XX",
+       "last_week": 9,
+       "lean": "tough",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 19.0,
+         "value": 0.25333333333333335
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 12.0,
+         "value": 0.24
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 9.0,
+         "value": 0.75
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 38.0,
+         "pct": 0.06451612903225806,
+         "shrunk": 0.23375,
+         "value": 0.25333333333333335
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 252.0,
+         "pct": 0.06451612903225806,
+         "shrunk": 1.7684745762711864,
+         "value": 1.68
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 32,
+        "receptions_per_game": 5.333333333333333,
+        "targets": 40,
+        "tds": 1,
+        "yards": 232,
+        "yards_per_game": 38.666666666666664
+       },
+       "side": "defense",
+       "team": "T02"
+      },
+      "facts": [
+       "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+       "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+       "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+       "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T29_T02",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T29",
+      "offense_unit": {
+       "carries": 150,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 150,
+       "first_week": 4,
+       "games": 6,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T29_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 75.0,
+         "num": 6.0,
+         "value": 0.08
+        },
+        "outside_stuff": {
+         "den": 50.0,
+         "num": 3.0,
+         "value": 0.06
+        },
+        "short_yardage": {
+         "den": 12.0,
+         "num": 11.0,
+         "value": 0.9166666666666666
+        },
+        "stuff": {
+         "den": 150.0,
+         "num": 11.0,
+         "pct": 0.9354838709677419,
+         "shrunk": 0.09875,
+         "value": 0.07333333333333333
+        },
+        "success": {
+         "den": 150.0,
+         "num": 50.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 150.0,
+         "num": 414.0,
+         "pct": 0.9354838709677419,
+         "shrunk": 2.5784745762711863,
+         "value": 2.76
+        }
+       },
+       "pfr_carries": 150,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T29"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "last6",
+      "window_words": "Last six games",
+      "words": "Team 29's backs average 2.76 yards before contact. Team 02 allows 1.68. League average is 2.03."
+     },
+     "tone": "neutral",
+     "words": "Team 02 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T29_T02",
+    "game_state": null,
+    "gsis_id": "00-0099004",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T02",
+    "p10": 3.0,
+    "p25": 6.0,
+    "p75": 16.0,
+    "p90": 20.0,
+    "player_name": "New Back",
+    "player_role": {
+     "carries": 4,
+     "carry_share": 0.02666666666666667,
+     "games_with_carry": 6,
+     "label": "Player role",
+     "projected_carries": 9.0,
+     "projected_targets": 1.0,
+     "short_yardage_carries": 0,
+     "short_yardage_share": 0.0,
+     "targets": 1,
+     "team_carries": 150,
+     "team_games": 6,
+     "team_short_yardage_att": 12,
+     "thin": true,
+     "window": "last6",
+     "words": "Recent usage is too thin to say how much of his role rides on the run game."
+    },
+    "position": "RB",
+    "proj_points": 9.0,
+    "report_status": null,
+    "rostered_by_roster_id": 2,
+    "rostered_by_team": "Mine",
+    "run_receiving_note": null,
+    "team": "T29"
+   }
+  ],
+  "run_available": true,
+  "run_in_projection": false,
+  "run_label": "Run matchup",
+  "run_version": "rm1.0",
+  "run_window": "last6",
+  "run_windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  },
+  "scoring": "League of Scrubs",
+  "season": 2026,
+  "show": "all",
+  "sort": "projection",
+  "source": "database",
+  "started_games": 0,
+  "started_players": 0,
+  "tone": null,
+  "tone_words": "Matchup = the defense against his position (favorable: one of the 10 that give up the most; difficult: one of the 10 that give up the fewest; the rest neutral). The cornerback is shown beside it and does not move it.",
+  "total": 4,
+  "week": 10
+ },
+ "board_season": {
+  "counts": {
+   "difficult": 1,
+   "favorable": 1,
+   "neutral": 2,
+   "none": 0
+  },
+  "defense_source": "league",
+  "fpa_label": "Fantasy points allowed to RBs",
+  "game": null,
+  "games": [
+   {
+    "away": "T31",
+    "game_id": "2026_10_T31_T30",
+    "home": "T30",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   },
+   {
+    "away": "T00",
+    "game_id": "2026_10_T00_T01",
+    "home": "T01",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   },
+   {
+    "away": "T29",
+    "game_id": "2026_10_T29_T02",
+    "home": "T02",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   },
+   {
+    "away": "T28",
+    "game_id": "2026_10_T28_T03",
+    "home": "T03",
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "state": null
+   }
+  ],
+  "league_id": "1389709692405551104",
+  "league_name": "League of Scrubs",
+  "league_season": 2026,
+  "limit": 25,
+  "not_playing": [],
+  "offset": 0,
+  "position": "RB",
+  "position_note": "Running backs get the defense against the position only: no cornerback call.",
+  "projection_words": "What the projection counts: the points each defense has allowed to the position (this season, the last 4 games and its rank) and the betting lines. Who plays cornerback is not in it: the corner call is a lean from where his targets go, shown for context.",
+  "q": null,
+  "rank_note": "#1 = the defense that gives up the most points to the position.",
+  "role_label": "Player role",
+  "roster": "all",
+  "rows": [
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "neutral",
+      "tough_rank": 16,
+      "words": "Team 30 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T30",
+     "run_matchup": {
+      "call": "room_to_run",
+      "call_words": "Room to run",
+      "conflicts": [],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T30",
+      "defense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T30_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 7.0,
+         "value": 0.0625
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 3.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 10.0,
+         "value": 0.5555555555555556
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 15.0,
+         "pct": 0.967741935483871,
+         "shrunk": 0.08636363636363636,
+         "value": 0.06666666666666667
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 630.0,
+         "pct": 0.967741935483871,
+         "shrunk": 2.660708782742681,
+         "value": 2.8
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 32,
+        "receptions_per_game": 3.5555555555555554,
+        "targets": 40,
+        "tds": 1,
+        "yards": 260,
+        "yards_per_game": 28.88888888888889
+       },
+       "side": "defense",
+       "team": "T30"
+      },
+      "facts": [
+       "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+       "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+       "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+       "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T31_T30",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T31",
+      "offense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T31_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 7.0,
+         "value": 0.0625
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 3.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 12.0,
+         "value": 0.6666666666666666
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 13.0,
+         "pct": 1.0,
+         "shrunk": 0.07909090909090909,
+         "value": 0.057777777777777775
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 639.0,
+         "pct": 1.0,
+         "shrunk": 2.6934360554699537,
+         "value": 2.84
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T31"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "season",
+      "window_words": "Season to date",
+      "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+     },
+     "tone": "neutral",
+     "words": "Team 30 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T31_T30",
+    "game_state": null,
+    "gsis_id": "00-0099001",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T30",
+    "p10": 6.0,
+    "p25": 9.0,
+    "p75": 19.0,
+    "p90": 23.0,
+    "player_name": "Lead Back",
+    "player_role": {
+     "carries": 138,
+     "carry_share": 0.6133333333333333,
+     "games_with_carry": 9,
+     "label": "Player role",
+     "projected_carries": 16.4,
+     "projected_targets": 2.1,
+     "short_yardage_carries": 13,
+     "short_yardage_share": 0.7222222222222222,
+     "targets": 13,
+     "team_carries": 225,
+     "team_games": 9,
+     "team_short_yardage_att": 18,
+     "thin": false,
+     "window": "season",
+     "words": "Recent role: 61% of his team's RB carries (138 of 225), 13 targets, 13 of 18 short-yardage carries."
+    },
+    "position": "RB",
+    "proj_points": 15.0,
+    "report_status": null,
+    "rostered_by_roster_id": 2,
+    "rostered_by_team": "Mine",
+    "run_receiving_note": null,
+    "team": "T31"
+   },
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "neutral",
+      "tough_rank": 16,
+      "words": "Team 30 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T30",
+     "run_matchup": {
+      "call": "room_to_run",
+      "call_words": "Room to run",
+      "conflicts": [],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T30",
+      "defense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T30_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 7.0,
+         "value": 0.0625
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 3.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 10.0,
+         "value": 0.5555555555555556
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 15.0,
+         "pct": 0.967741935483871,
+         "shrunk": 0.08636363636363636,
+         "value": 0.06666666666666667
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 630.0,
+         "pct": 0.967741935483871,
+         "shrunk": 2.660708782742681,
+         "value": 2.8
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 32,
+        "receptions_per_game": 3.5555555555555554,
+        "targets": 40,
+        "tds": 1,
+        "yards": 260,
+        "yards_per_game": 28.88888888888889
+       },
+       "side": "defense",
+       "team": "T30"
+      },
+      "facts": [
+       "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+       "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+       "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+       "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T31_T30",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T31",
+      "offense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T31_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 7.0,
+         "value": 0.0625
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 3.0,
+         "value": 0.04
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 12.0,
+         "value": 0.6666666666666666
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 13.0,
+         "pct": 1.0,
+         "shrunk": 0.07909090909090909,
+         "value": 0.057777777777777775
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 639.0,
+         "pct": 1.0,
+         "shrunk": 2.6934360554699537,
+         "value": 2.84
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T31"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "season",
+      "window_words": "Season to date",
+      "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+     },
+     "tone": "neutral",
+     "words": "Team 30 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T31_T30",
+    "game_state": null,
+    "gsis_id": "00-0099002",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T30",
+    "p10": 5.0,
+    "p25": 8.0,
+    "p75": 18.0,
+    "p90": 22.0,
+    "player_name": "Pass Back",
+    "player_role": {
+     "carries": 46,
+     "carry_share": 0.20444444444444446,
+     "games_with_carry": 9,
+     "label": "Player role",
+     "projected_carries": 5.2,
+     "projected_targets": 4.8,
+     "short_yardage_carries": 1,
+     "short_yardage_share": 0.05555555555555555,
+     "targets": 40,
+     "team_carries": 225,
+     "team_games": 9,
+     "team_short_yardage_att": 18,
+     "thin": false,
+     "window": "season",
+     "words": "Recent role: 20% of his team's RB carries (46 of 225), 40 targets, 1 of 18 short-yardage carries."
+    },
+    "position": "RB",
+    "proj_points": 13.0,
+    "report_status": null,
+    "rostered_by_roster_id": 2,
+    "rostered_by_team": "Mine",
+    "run_receiving_note": null,
+    "team": "T31"
+   },
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "favorable",
+      "tough_rank": 29,
+      "words": "Team 01 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T01",
+     "run_matchup": {
+      "call": "tough_on_the_ground",
+      "call_words": "Tough on the ground",
+      "conflicts": [],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T01",
+      "defense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T01_XX",
+       "last_week": 9,
+       "lean": "tough",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 30.0,
+         "value": 0.26785714285714285
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 18.0,
+         "value": 0.24
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 12.0,
+         "value": 0.6666666666666666
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 58.0,
+         "pct": 0.03225806451612903,
+         "shrunk": 0.24272727272727274,
+         "value": 0.2577777777777778
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 369.0,
+         "pct": 0.03225806451612903,
+         "shrunk": 1.711617873651772,
+         "value": 1.64
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 31,
+        "receptions_per_game": 3.4444444444444446,
+        "targets": 40,
+        "tds": 1,
+        "yards": 231,
+        "yards_per_game": 25.666666666666668
+       },
+       "side": "defense",
+       "team": "T01"
+      },
+      "facts": [
+       "Team 00's backs get 1.60 yards before contact per carry (bottom third for runners)",
+       "Team 00's backs are stopped at or behind the line on 27% of RB carries (bottom third for runners)",
+       "Team 01 allows 1.64 yards before contact per carry (bottom third for runners)",
+       "Team 01 stops backs at or behind the line on 26% of RB carries (bottom third for runners)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T00_T01",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T00",
+      "offense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T00_XX",
+       "last_week": 9,
+       "lean": "tough",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 30.0,
+         "value": 0.26785714285714285
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 18.0,
+         "value": 0.24
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 10.0,
+         "value": 0.5555555555555556
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 60.0,
+         "pct": 0.0,
+         "shrunk": 0.25,
+         "value": 0.26666666666666666
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 360.0,
+         "pct": 0.0,
+         "shrunk": 1.6788906009244993,
+         "value": 1.6
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T00"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "season",
+      "window_words": "Season to date",
+      "words": "Team 00's backs average 1.60 yards before contact. Team 01 allows 1.64. League average is 2.03."
+     },
+     "tone": "favorable",
+     "words": "Team 01 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T00_T01",
+    "game_state": null,
+    "gsis_id": "00-0099003",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T01",
+    "p10": 4.0,
+    "p25": 7.0,
+    "p75": 17.0,
+    "p90": 21.0,
+    "player_name": "Grinder Back",
+    "player_role": {
+     "carries": 151,
+     "carry_share": 0.6711111111111111,
+     "games_with_carry": 9,
+     "label": "Player role",
+     "projected_carries": 13.0,
+     "projected_targets": 1.0,
+     "short_yardage_carries": 15,
+     "short_yardage_share": 0.8333333333333334,
+     "targets": 9,
+     "team_carries": 225,
+     "team_games": 9,
+     "team_short_yardage_att": 18,
+     "thin": false,
+     "window": "season",
+     "words": "Recent role: 67% of his team's RB carries (151 of 225), 9 targets, 15 of 18 short-yardage carries."
+    },
+    "position": "RB",
+    "proj_points": 11.0,
+    "report_status": null,
+    "rostered_by_roster_id": 5,
+    "rostered_by_team": "Someone else",
+    "run_receiving_note": "Why the two reads differ: T01 gives up fantasy points to running backs, yet stops their carries. Receiving allowed: 3.4 catches and 25.7 receiving yards per game to backs (league: 4.0 catches).",
+    "team": "T00"
+   },
+   {
+    "cb_detail": null,
+    "context": {
+     "cb": null,
+     "defense": {
+      "n_ranked": 32,
+      "tone": "neutral",
+      "tough_rank": 12,
+      "words": "Team 02 gives up points to backs (made up)"
+     },
+     "home": false,
+     "opponent": "T02",
+     "run_matchup": {
+      "call": "mixed",
+      "call_words": "Mixed",
+      "conflicts": [
+       "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+       "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+       "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+       "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+      ],
+      "cutoff": "2026-11-13T01:15:00+00:00",
+      "defense": "T02",
+      "defense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T02_XX",
+       "last_week": 9,
+       "lean": "tough",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 28.0,
+         "value": 0.25
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 18.0,
+         "value": 0.24
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 13.0,
+         "value": 0.7222222222222222
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 57.0,
+         "pct": 0.06451612903225806,
+         "shrunk": 0.2390909090909091,
+         "value": 0.25333333333333335
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 378.0,
+         "pct": 0.06451612903225806,
+         "shrunk": 1.7443451463790447,
+         "value": 1.68
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "receiving_allowed": {
+        "league_receptions_per_game": 3.9930555555555554,
+        "league_yards_per_game": 29.86111111111111,
+        "receptions": 32,
+        "receptions_per_game": 3.5555555555555554,
+        "targets": 40,
+        "tds": 1,
+        "yards": 232,
+        "yards_per_game": 25.77777777777778
+       },
+       "side": "defense",
+       "team": "T02"
+      },
+      "facts": [
+       "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+       "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+       "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+       "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+      ],
+      "featured": true,
+      "game_id": "2026_10_T29_T02",
+      "in_projection": false,
+      "label": "Run matchup",
+      "league": {
+       "inside_stuff": {
+        "den": 3000.0,
+        "num": 600.0,
+        "value": 0.2
+       },
+       "outside_stuff": {
+        "den": 2000.0,
+        "num": 300.0,
+        "value": 0.15
+       },
+       "short_yardage": {
+        "den": 400.0,
+        "num": 260.0,
+        "value": 0.65
+       },
+       "stuff": {
+        "den": 6000.0,
+        "num": 1050.0,
+        "value": 0.175
+       },
+       "success": {
+        "den": 6000.0,
+        "num": 2000.0,
+        "value": 0.3333333333333333
+       },
+       "ybc": {
+        "den": 5900.0,
+        "num": 12000.0,
+        "value": 2.0338983050847457
+       }
+      },
+      "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+      "offense": "T29",
+      "offense_unit": {
+       "carries": 225,
+       "comparable_teams": 32,
+       "coverage": 1.0,
+       "covered_carries": 225,
+       "first_week": 1,
+       "games": 9,
+       "games_missing_pbp": 0,
+       "games_missing_pfr": 0,
+       "last_game_date": "2026-11-09T00:00:00",
+       "last_game_id": "2026_09_T29_XX",
+       "last_week": 9,
+       "lean": "friendly",
+       "metrics": {
+        "inside_stuff": {
+         "den": 112.0,
+         "num": 9.0,
+         "value": 0.08035714285714286
+        },
+        "outside_stuff": {
+         "den": 75.0,
+         "num": 4.0,
+         "value": 0.05333333333333334
+        },
+        "short_yardage": {
+         "den": 18.0,
+         "num": 16.0,
+         "value": 0.8888888888888888
+        },
+        "stuff": {
+         "den": 225.0,
+         "num": 16.0,
+         "pct": 0.9354838709677419,
+         "shrunk": 0.09,
+         "value": 0.07111111111111111
+        },
+        "success": {
+         "den": 225.0,
+         "num": 75.0,
+         "value": 0.3333333333333333
+        },
+        "ybc": {
+         "den": 225.0,
+         "num": 621.0,
+         "pct": 0.9354838709677419,
+         "shrunk": 2.6279815100154083,
+         "value": 2.76
+        }
+       },
+       "pfr_carries": 225,
+       "pfr_carry_mismatch_player_games": 0,
+       "qualified": true,
+       "reasons": [],
+       "side": "offense",
+       "team": "T29"
+      },
+      "reasons": [],
+      "rules": {
+       "bottom_third": 0.3333333333333333,
+       "min_carries": 50,
+       "min_coverage": 0.8,
+       "min_games": 3,
+       "min_teams": 24,
+       "prior_carries": 50.0,
+       "top_third": 0.6666666666666666,
+       "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+      },
+      "season": 2026,
+      "source_dates": {
+       "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+       "pfr_last_week": 9,
+       "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+      },
+      "status": "qualified",
+      "target_week": 10,
+      "version": "rm1.0",
+      "window": "season",
+      "window_words": "Season to date",
+      "words": "Team 29's backs average 2.76 yards before contact. Team 02 allows 1.68. League average is 2.03."
+     },
+     "tone": "neutral",
+     "words": "Team 02 gives up points to backs (made up)."
+    },
+    "game_id": "2026_10_T29_T02",
+    "game_state": null,
+    "gsis_id": "00-0099004",
+    "headshot_url": null,
+    "is_home": false,
+    "kickoff_at": "2026-11-15T18:00:00+00:00",
+    "matchup_evidence": null,
+    "opponent": "T02",
+    "p10": 3.0,
+    "p25": 6.0,
+    "p75": 16.0,
+    "p90": 20.0,
+    "player_name": "New Back",
+    "player_role": {
+     "carries": 6,
+     "carry_share": 0.02666666666666667,
+     "games_with_carry": 9,
+     "label": "Player role",
+     "projected_carries": 9.0,
+     "projected_targets": 1.0,
+     "short_yardage_carries": 0,
+     "short_yardage_share": 0.0,
+     "targets": 1,
+     "team_carries": 225,
+     "team_games": 9,
+     "team_short_yardage_att": 18,
+     "thin": true,
+     "window": "season",
+     "words": "Recent usage is too thin to say how much of his role rides on the run game."
+    },
+    "position": "RB",
+    "proj_points": 9.0,
+    "report_status": null,
+    "rostered_by_roster_id": 2,
+    "rostered_by_team": "Mine",
+    "run_receiving_note": null,
+    "team": "T29"
+   }
+  ],
+  "run_available": true,
+  "run_in_projection": false,
+  "run_label": "Run matchup",
+  "run_version": "rm1.0",
+  "run_window": "season",
+  "run_windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  },
+  "scoring": "League of Scrubs",
+  "season": 2026,
+  "show": "all",
+  "sort": "projection",
+  "source": "database",
+  "started_games": 0,
+  "started_players": 0,
+  "tone": null,
+  "tone_words": "Matchup = the defense against his position (favorable: one of the 10 that give up the most; difficult: one of the 10 that give up the fewest; the rest neutral). The cornerback is shown beside it and does not move it.",
+  "total": 4,
+  "week": 10
+ },
+ "run:00-0099001:last6": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099001",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 92,
+   "carry_share": 0.6133333333333333,
+   "games_with_carry": 6,
+   "label": "Player role",
+   "projected_carries": 16.4,
+   "projected_targets": 2.1,
+   "short_yardage_carries": 9,
+   "short_yardage_share": 0.75,
+   "targets": 9,
+   "team_carries": 150,
+   "team_games": 6,
+   "team_short_yardage_att": 12,
+   "thin": false,
+   "window": "last6",
+   "words": "Recent role: 61% of his team's RB carries (92 of 150), 9 targets, 9 of 12 short-yardage carries."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "room_to_run",
+   "call_words": "Room to run",
+   "conflicts": [],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T30",
+   "defense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T30_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 5.0,
+      "value": 0.06666666666666667
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 2.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 7.0,
+      "value": 0.5833333333333334
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 10.0,
+      "pct": 0.967741935483871,
+      "shrunk": 0.09375,
+      "value": 0.06666666666666667
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 420.0,
+      "pct": 0.967741935483871,
+      "shrunk": 2.608474576271186,
+      "value": 2.8
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 32,
+     "receptions_per_game": 5.333333333333333,
+     "targets": 40,
+     "tds": 1,
+     "yards": 260,
+     "yards_per_game": 43.333333333333336
+    },
+    "side": "defense",
+    "team": "T30"
+   },
+   "facts": [
+    "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+    "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+    "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+    "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T31_T30",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T31",
+   "offense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T31_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 5.0,
+      "value": 0.06666666666666667
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 2.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 8.0,
+      "value": 0.6666666666666666
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 9.0,
+      "pct": 1.0,
+      "shrunk": 0.08875,
+      "value": 0.06
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 426.0,
+      "pct": 1.0,
+      "shrunk": 2.6384745762711863,
+      "value": 2.84
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T31"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "last6",
+   "window_words": "Last six games",
+   "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T31",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "last6",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "run:00-0099001:season": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099001",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 138,
+   "carry_share": 0.6133333333333333,
+   "games_with_carry": 9,
+   "label": "Player role",
+   "projected_carries": 16.4,
+   "projected_targets": 2.1,
+   "short_yardage_carries": 13,
+   "short_yardage_share": 0.7222222222222222,
+   "targets": 13,
+   "team_carries": 225,
+   "team_games": 9,
+   "team_short_yardage_att": 18,
+   "thin": false,
+   "window": "season",
+   "words": "Recent role: 61% of his team's RB carries (138 of 225), 13 targets, 13 of 18 short-yardage carries."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "room_to_run",
+   "call_words": "Room to run",
+   "conflicts": [],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T30",
+   "defense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T30_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 7.0,
+      "value": 0.0625
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 3.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 10.0,
+      "value": 0.5555555555555556
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 15.0,
+      "pct": 0.967741935483871,
+      "shrunk": 0.08636363636363636,
+      "value": 0.06666666666666667
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 630.0,
+      "pct": 0.967741935483871,
+      "shrunk": 2.660708782742681,
+      "value": 2.8
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 32,
+     "receptions_per_game": 3.5555555555555554,
+     "targets": 40,
+     "tds": 1,
+     "yards": 260,
+     "yards_per_game": 28.88888888888889
+    },
+    "side": "defense",
+    "team": "T30"
+   },
+   "facts": [
+    "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+    "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+    "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+    "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T31_T30",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T31",
+   "offense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T31_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 7.0,
+      "value": 0.0625
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 3.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 12.0,
+      "value": 0.6666666666666666
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 13.0,
+      "pct": 1.0,
+      "shrunk": 0.07909090909090909,
+      "value": 0.057777777777777775
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 639.0,
+      "pct": 1.0,
+      "shrunk": 2.6934360554699537,
+      "value": 2.84
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T31"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "season",
+   "window_words": "Season to date",
+   "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T31",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "season",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "run:00-0099002:last6": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099002",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 31,
+   "carry_share": 0.20666666666666667,
+   "games_with_carry": 6,
+   "label": "Player role",
+   "projected_carries": 5.2,
+   "projected_targets": 4.8,
+   "short_yardage_carries": 1,
+   "short_yardage_share": 0.08333333333333333,
+   "targets": 27,
+   "team_carries": 150,
+   "team_games": 6,
+   "team_short_yardage_att": 12,
+   "thin": false,
+   "window": "last6",
+   "words": "Recent role: 21% of his team's RB carries (31 of 150), 27 targets, 1 of 12 short-yardage carries."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "room_to_run",
+   "call_words": "Room to run",
+   "conflicts": [],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T30",
+   "defense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T30_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 5.0,
+      "value": 0.06666666666666667
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 2.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 7.0,
+      "value": 0.5833333333333334
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 10.0,
+      "pct": 0.967741935483871,
+      "shrunk": 0.09375,
+      "value": 0.06666666666666667
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 420.0,
+      "pct": 0.967741935483871,
+      "shrunk": 2.608474576271186,
+      "value": 2.8
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 32,
+     "receptions_per_game": 5.333333333333333,
+     "targets": 40,
+     "tds": 1,
+     "yards": 260,
+     "yards_per_game": 43.333333333333336
+    },
+    "side": "defense",
+    "team": "T30"
+   },
+   "facts": [
+    "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+    "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+    "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+    "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T31_T30",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T31",
+   "offense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T31_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 5.0,
+      "value": 0.06666666666666667
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 2.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 8.0,
+      "value": 0.6666666666666666
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 9.0,
+      "pct": 1.0,
+      "shrunk": 0.08875,
+      "value": 0.06
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 426.0,
+      "pct": 1.0,
+      "shrunk": 2.6384745762711863,
+      "value": 2.84
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T31"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "last6",
+   "window_words": "Last six games",
+   "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T31",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "last6",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "run:00-0099002:season": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099002",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 46,
+   "carry_share": 0.20444444444444446,
+   "games_with_carry": 9,
+   "label": "Player role",
+   "projected_carries": 5.2,
+   "projected_targets": 4.8,
+   "short_yardage_carries": 1,
+   "short_yardage_share": 0.05555555555555555,
+   "targets": 40,
+   "team_carries": 225,
+   "team_games": 9,
+   "team_short_yardage_att": 18,
+   "thin": false,
+   "window": "season",
+   "words": "Recent role: 20% of his team's RB carries (46 of 225), 40 targets, 1 of 18 short-yardage carries."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "room_to_run",
+   "call_words": "Room to run",
+   "conflicts": [],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T30",
+   "defense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T30_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 7.0,
+      "value": 0.0625
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 3.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 10.0,
+      "value": 0.5555555555555556
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 15.0,
+      "pct": 0.967741935483871,
+      "shrunk": 0.08636363636363636,
+      "value": 0.06666666666666667
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 630.0,
+      "pct": 0.967741935483871,
+      "shrunk": 2.660708782742681,
+      "value": 2.8
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 32,
+     "receptions_per_game": 3.5555555555555554,
+     "targets": 40,
+     "tds": 1,
+     "yards": 260,
+     "yards_per_game": 28.88888888888889
+    },
+    "side": "defense",
+    "team": "T30"
+   },
+   "facts": [
+    "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+    "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+    "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+    "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T31_T30",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T31",
+   "offense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T31_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 7.0,
+      "value": 0.0625
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 3.0,
+      "value": 0.04
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 12.0,
+      "value": 0.6666666666666666
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 13.0,
+      "pct": 1.0,
+      "shrunk": 0.07909090909090909,
+      "value": 0.057777777777777775
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 639.0,
+      "pct": 1.0,
+      "shrunk": 2.6934360554699537,
+      "value": 2.84
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T31"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "season",
+   "window_words": "Season to date",
+   "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T31",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "season",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "run:00-0099003:last6": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099003",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 101,
+   "carry_share": 0.6733333333333333,
+   "games_with_carry": 6,
+   "label": "Player role",
+   "projected_carries": 13.0,
+   "projected_targets": 1.0,
+   "short_yardage_carries": 10,
+   "short_yardage_share": 0.8333333333333334,
+   "targets": 6,
+   "team_carries": 150,
+   "team_games": 6,
+   "team_short_yardage_att": 12,
+   "thin": false,
+   "window": "last6",
+   "words": "Recent role: 67% of his team's RB carries (101 of 150), 6 targets, 10 of 12 short-yardage carries."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "tough_on_the_ground",
+   "call_words": "Tough on the ground",
+   "conflicts": [],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T01",
+   "defense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T01_XX",
+    "last_week": 9,
+    "lean": "tough",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 20.0,
+      "value": 0.26666666666666666
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 12.0,
+      "value": 0.24
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 8.0,
+      "value": 0.6666666666666666
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 39.0,
+      "pct": 0.03225806451612903,
+      "shrunk": 0.23875,
+      "value": 0.26
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 246.0,
+      "pct": 0.03225806451612903,
+      "shrunk": 1.7384745762711864,
+      "value": 1.64
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 31,
+     "receptions_per_game": 5.166666666666667,
+     "targets": 40,
+     "tds": 1,
+     "yards": 231,
+     "yards_per_game": 38.5
+    },
+    "side": "defense",
+    "team": "T01"
+   },
+   "facts": [
+    "Team 00's backs get 1.60 yards before contact per carry (bottom third for runners)",
+    "Team 00's backs are stopped at or behind the line on 27% of RB carries (bottom third for runners)",
+    "Team 01 allows 1.64 yards before contact per carry (bottom third for runners)",
+    "Team 01 stops backs at or behind the line on 26% of RB carries (bottom third for runners)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T00_T01",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T00",
+   "offense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T00_XX",
+    "last_week": 9,
+    "lean": "tough",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 20.0,
+      "value": 0.26666666666666666
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 12.0,
+      "value": 0.24
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 7.0,
+      "value": 0.5833333333333334
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 40.0,
+      "pct": 0.0,
+      "shrunk": 0.24375,
+      "value": 0.26666666666666666
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 240.0,
+      "pct": 0.0,
+      "shrunk": 1.7084745762711864,
+      "value": 1.6
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T00"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "last6",
+   "window_words": "Last six games",
+   "words": "Team 00's backs average 1.60 yards before contact. Team 01 allows 1.64. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T00",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "last6",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "run:00-0099003:season": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099003",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 151,
+   "carry_share": 0.6711111111111111,
+   "games_with_carry": 9,
+   "label": "Player role",
+   "projected_carries": 13.0,
+   "projected_targets": 1.0,
+   "short_yardage_carries": 15,
+   "short_yardage_share": 0.8333333333333334,
+   "targets": 9,
+   "team_carries": 225,
+   "team_games": 9,
+   "team_short_yardage_att": 18,
+   "thin": false,
+   "window": "season",
+   "words": "Recent role: 67% of his team's RB carries (151 of 225), 9 targets, 15 of 18 short-yardage carries."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "tough_on_the_ground",
+   "call_words": "Tough on the ground",
+   "conflicts": [],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T01",
+   "defense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T01_XX",
+    "last_week": 9,
+    "lean": "tough",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 30.0,
+      "value": 0.26785714285714285
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 18.0,
+      "value": 0.24
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 12.0,
+      "value": 0.6666666666666666
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 58.0,
+      "pct": 0.03225806451612903,
+      "shrunk": 0.24272727272727274,
+      "value": 0.2577777777777778
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 369.0,
+      "pct": 0.03225806451612903,
+      "shrunk": 1.711617873651772,
+      "value": 1.64
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 31,
+     "receptions_per_game": 3.4444444444444446,
+     "targets": 40,
+     "tds": 1,
+     "yards": 231,
+     "yards_per_game": 25.666666666666668
+    },
+    "side": "defense",
+    "team": "T01"
+   },
+   "facts": [
+    "Team 00's backs get 1.60 yards before contact per carry (bottom third for runners)",
+    "Team 00's backs are stopped at or behind the line on 27% of RB carries (bottom third for runners)",
+    "Team 01 allows 1.64 yards before contact per carry (bottom third for runners)",
+    "Team 01 stops backs at or behind the line on 26% of RB carries (bottom third for runners)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T00_T01",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T00",
+   "offense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T00_XX",
+    "last_week": 9,
+    "lean": "tough",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 30.0,
+      "value": 0.26785714285714285
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 18.0,
+      "value": 0.24
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 10.0,
+      "value": 0.5555555555555556
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 60.0,
+      "pct": 0.0,
+      "shrunk": 0.25,
+      "value": 0.26666666666666666
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 360.0,
+      "pct": 0.0,
+      "shrunk": 1.6788906009244993,
+      "value": 1.6
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T00"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "season",
+   "window_words": "Season to date",
+   "words": "Team 00's backs average 1.60 yards before contact. Team 01 allows 1.64. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T00",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "season",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "run:00-0099004:last6": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099004",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 4,
+   "carry_share": 0.02666666666666667,
+   "games_with_carry": 6,
+   "label": "Player role",
+   "projected_carries": 9.0,
+   "projected_targets": 1.0,
+   "short_yardage_carries": 0,
+   "short_yardage_share": 0.0,
+   "targets": 1,
+   "team_carries": 150,
+   "team_games": 6,
+   "team_short_yardage_att": 12,
+   "thin": true,
+   "window": "last6",
+   "words": "Recent usage is too thin to say how much of his role rides on the run game."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "mixed",
+   "call_words": "Mixed",
+   "conflicts": [
+    "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+    "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+    "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+    "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+   ],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T02",
+   "defense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T02_XX",
+    "last_week": 9,
+    "lean": "tough",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 19.0,
+      "value": 0.25333333333333335
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 12.0,
+      "value": 0.24
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 9.0,
+      "value": 0.75
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 38.0,
+      "pct": 0.06451612903225806,
+      "shrunk": 0.23375,
+      "value": 0.25333333333333335
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 252.0,
+      "pct": 0.06451612903225806,
+      "shrunk": 1.7684745762711864,
+      "value": 1.68
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 32,
+     "receptions_per_game": 5.333333333333333,
+     "targets": 40,
+     "tds": 1,
+     "yards": 232,
+     "yards_per_game": 38.666666666666664
+    },
+    "side": "defense",
+    "team": "T02"
+   },
+   "facts": [
+    "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+    "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+    "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+    "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T29_T02",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T29",
+   "offense_unit": {
+    "carries": 150,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 150,
+    "first_week": 4,
+    "games": 6,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T29_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 75.0,
+      "num": 6.0,
+      "value": 0.08
+     },
+     "outside_stuff": {
+      "den": 50.0,
+      "num": 3.0,
+      "value": 0.06
+     },
+     "short_yardage": {
+      "den": 12.0,
+      "num": 11.0,
+      "value": 0.9166666666666666
+     },
+     "stuff": {
+      "den": 150.0,
+      "num": 11.0,
+      "pct": 0.9354838709677419,
+      "shrunk": 0.09875,
+      "value": 0.07333333333333333
+     },
+     "success": {
+      "den": 150.0,
+      "num": 50.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 150.0,
+      "num": 414.0,
+      "pct": 0.9354838709677419,
+      "shrunk": 2.5784745762711863,
+      "value": 2.76
+     }
+    },
+    "pfr_carries": 150,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T29"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "last6",
+   "window_words": "Last six games",
+   "words": "Team 29's backs average 2.76 yards before contact. Team 02 allows 1.68. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T29",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "last6",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "run:00-0099004:season": {
+  "fpa": null,
+  "fpa_label": "Fantasy points allowed to RBs",
+  "gsis_id": "00-0099004",
+  "in_projection": false,
+  "label": "Run matchup",
+  "player_role": {
+   "carries": 6,
+   "carry_share": 0.02666666666666667,
+   "games_with_carry": 9,
+   "label": "Player role",
+   "projected_carries": 9.0,
+   "projected_targets": 1.0,
+   "short_yardage_carries": 0,
+   "short_yardage_share": 0.0,
+   "targets": 1,
+   "team_carries": 225,
+   "team_games": 9,
+   "team_short_yardage_att": 18,
+   "thin": true,
+   "window": "season",
+   "words": "Recent usage is too thin to say how much of his role rides on the run game."
+  },
+  "receiving_note": null,
+  "role_label": "Player role",
+  "run_matchup": {
+   "call": "mixed",
+   "call_words": "Mixed",
+   "conflicts": [
+    "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+    "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+    "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+    "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+   ],
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "defense": "T02",
+   "defense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T02_XX",
+    "last_week": 9,
+    "lean": "tough",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 28.0,
+      "value": 0.25
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 18.0,
+      "value": 0.24
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 13.0,
+      "value": 0.7222222222222222
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 57.0,
+      "pct": 0.06451612903225806,
+      "shrunk": 0.2390909090909091,
+      "value": 0.25333333333333335
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 378.0,
+      "pct": 0.06451612903225806,
+      "shrunk": 1.7443451463790447,
+      "value": 1.68
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "receiving_allowed": {
+     "league_receptions_per_game": 3.9930555555555554,
+     "league_yards_per_game": 29.86111111111111,
+     "receptions": 32,
+     "receptions_per_game": 3.5555555555555554,
+     "targets": 40,
+     "tds": 1,
+     "yards": 232,
+     "yards_per_game": 25.77777777777778
+    },
+    "side": "defense",
+    "team": "T02"
+   },
+   "facts": [
+    "Team 29's backs get 2.76 yards before contact per carry (runner-friendly top third)",
+    "Team 29's backs are stopped at or behind the line on 7% of RB carries (runner-friendly top third)",
+    "Team 02 allows 1.68 yards before contact per carry (bottom third for runners)",
+    "Team 02 stops backs at or behind the line on 25% of RB carries (bottom third for runners)"
+   ],
+   "featured": true,
+   "game_id": "2026_10_T29_T02",
+   "in_projection": false,
+   "label": "Run matchup",
+   "league": {
+    "inside_stuff": {
+     "den": 3000.0,
+     "num": 600.0,
+     "value": 0.2
+    },
+    "outside_stuff": {
+     "den": 2000.0,
+     "num": 300.0,
+     "value": 0.15
+    },
+    "short_yardage": {
+     "den": 400.0,
+     "num": 260.0,
+     "value": 0.65
+    },
+    "stuff": {
+     "den": 6000.0,
+     "num": 1050.0,
+     "value": 0.175
+    },
+    "success": {
+     "den": 6000.0,
+     "num": 2000.0,
+     "value": 0.3333333333333333
+    },
+    "ybc": {
+     "den": 5900.0,
+     "num": 12000.0,
+     "value": 2.0338983050847457
+    }
+   },
+   "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+   "offense": "T29",
+   "offense_unit": {
+    "carries": 225,
+    "comparable_teams": 32,
+    "coverage": 1.0,
+    "covered_carries": 225,
+    "first_week": 1,
+    "games": 9,
+    "games_missing_pbp": 0,
+    "games_missing_pfr": 0,
+    "last_game_date": "2026-11-09T00:00:00",
+    "last_game_id": "2026_09_T29_XX",
+    "last_week": 9,
+    "lean": "friendly",
+    "metrics": {
+     "inside_stuff": {
+      "den": 112.0,
+      "num": 9.0,
+      "value": 0.08035714285714286
+     },
+     "outside_stuff": {
+      "den": 75.0,
+      "num": 4.0,
+      "value": 0.05333333333333334
+     },
+     "short_yardage": {
+      "den": 18.0,
+      "num": 16.0,
+      "value": 0.8888888888888888
+     },
+     "stuff": {
+      "den": 225.0,
+      "num": 16.0,
+      "pct": 0.9354838709677419,
+      "shrunk": 0.09,
+      "value": 0.07111111111111111
+     },
+     "success": {
+      "den": 225.0,
+      "num": 75.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 225.0,
+      "num": 621.0,
+      "pct": 0.9354838709677419,
+      "shrunk": 2.6279815100154083,
+      "value": 2.76
+     }
+    },
+    "pfr_carries": 225,
+    "pfr_carry_mismatch_player_games": 0,
+    "qualified": true,
+    "reasons": [],
+    "side": "offense",
+    "team": "T29"
+   },
+   "reasons": [],
+   "rules": {
+    "bottom_third": 0.3333333333333333,
+    "min_carries": 50,
+    "min_coverage": 0.8,
+    "min_games": 3,
+    "min_teams": 24,
+    "prior_carries": 50.0,
+    "top_third": 0.6666666666666666,
+    "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+   },
+   "season": 2026,
+   "source_dates": {
+    "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+    "pfr_last_week": 9,
+    "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+   },
+   "status": "qualified",
+   "target_week": 10,
+   "version": "rm1.0",
+   "window": "season",
+   "window_words": "Season to date",
+   "words": "Team 29's backs average 2.76 yards before contact. Team 02 allows 1.68. League average is 2.03."
+  },
+  "season": 2026,
+  "team": "T29",
+  "version": "rm1.0",
+  "week": 10,
+  "window": "season",
+  "windows": {
+   "last6": "Last six games",
+   "season": "Season to date"
+  }
+ },
+ "watch": {
+  "card": {
+   "call": "room_to_run",
+   "call_words": "Room to run",
+   "cutoff": "2026-11-13T01:15:00+00:00",
+   "game_id": "2026_10_T31_T30",
+   "gsis_id": "00-0099001",
+   "opponent": "T30",
+   "player_name": "Lead Back",
+   "player_role": {
+    "carries": 92,
+    "carry_share": 0.6133333333333333,
+    "games_with_carry": 6,
+    "label": "Player role",
+    "projected_carries": 16.4,
+    "projected_targets": 2.1,
+    "short_yardage_carries": 9,
+    "short_yardage_share": 0.75,
+    "targets": 9,
+    "team_carries": 150,
+    "team_games": 6,
+    "team_short_yardage_att": 12,
+    "thin": false,
+    "window": "last6",
+    "words": "Recent role: 61% of his team's RB carries (92 of 150), 9 targets, 9 of 12 short-yardage carries."
+   },
+   "projected_carries": 16.4,
+   "run_matchup": {
+    "call": "room_to_run",
+    "call_words": "Room to run",
+    "conflicts": [],
+    "cutoff": "2026-11-13T01:15:00+00:00",
+    "defense": "T30",
+    "defense_unit": {
+     "carries": 150,
+     "comparable_teams": 32,
+     "coverage": 1.0,
+     "covered_carries": 150,
+     "first_week": 4,
+     "games": 6,
+     "games_missing_pbp": 0,
+     "games_missing_pfr": 0,
+     "last_game_date": "2026-11-09T00:00:00",
+     "last_game_id": "2026_09_T30_XX",
+     "last_week": 9,
+     "lean": "friendly",
+     "metrics": {
+      "inside_stuff": {
+       "den": 75.0,
+       "num": 5.0,
+       "value": 0.06666666666666667
+      },
+      "outside_stuff": {
+       "den": 50.0,
+       "num": 2.0,
+       "value": 0.04
+      },
+      "short_yardage": {
+       "den": 12.0,
+       "num": 7.0,
+       "value": 0.5833333333333334
+      },
+      "stuff": {
+       "den": 150.0,
+       "num": 10.0,
+       "pct": 0.967741935483871,
+       "shrunk": 0.09375,
+       "value": 0.06666666666666667
+      },
+      "success": {
+       "den": 150.0,
+       "num": 50.0,
+       "value": 0.3333333333333333
+      },
+      "ybc": {
+       "den": 150.0,
+       "num": 420.0,
+       "pct": 0.967741935483871,
+       "shrunk": 2.608474576271186,
+       "value": 2.8
+      }
+     },
+     "pfr_carries": 150,
+     "pfr_carry_mismatch_player_games": 0,
+     "qualified": true,
+     "reasons": [],
+     "receiving_allowed": {
+      "league_receptions_per_game": 3.9930555555555554,
+      "league_yards_per_game": 29.86111111111111,
+      "receptions": 32,
+      "receptions_per_game": 5.333333333333333,
+      "targets": 40,
+      "tds": 1,
+      "yards": 260,
+      "yards_per_game": 43.333333333333336
+     },
+     "side": "defense",
+     "team": "T30"
+    },
+    "facts": [
+     "Team 31's backs get 2.84 yards before contact per carry (runner-friendly top third)",
+     "Team 31's backs are stopped at or behind the line on 6% of RB carries (runner-friendly top third)",
+     "Team 30 allows 2.80 yards before contact per carry (runner-friendly top third)",
+     "Team 30 stops backs at or behind the line on 7% of RB carries (runner-friendly top third)"
+    ],
+    "featured": true,
+    "game_id": "2026_10_T31_T30",
+    "in_projection": false,
+    "label": "Run matchup",
+    "league": {
+     "inside_stuff": {
+      "den": 3000.0,
+      "num": 600.0,
+      "value": 0.2
+     },
+     "outside_stuff": {
+      "den": 2000.0,
+      "num": 300.0,
+      "value": 0.15
+     },
+     "short_yardage": {
+      "den": 400.0,
+      "num": 260.0,
+      "value": 0.65
+     },
+     "stuff": {
+      "den": 6000.0,
+      "num": 1050.0,
+      "value": 0.175
+     },
+     "success": {
+      "den": 6000.0,
+      "num": 2000.0,
+      "value": 0.3333333333333333
+     },
+     "ybc": {
+      "den": 5900.0,
+      "num": 12000.0,
+      "value": 2.0338983050847457
+     }
+    },
+    "not_ol_words": "Yards before contact measure where the back was first hit: blocking, the back, the scheme, the box and the game situation together. They do not grade a lineman.",
+    "offense": "T31",
+    "offense_unit": {
+     "carries": 150,
+     "comparable_teams": 32,
+     "coverage": 1.0,
+     "covered_carries": 150,
+     "first_week": 4,
+     "games": 6,
+     "games_missing_pbp": 0,
+     "games_missing_pfr": 0,
+     "last_game_date": "2026-11-09T00:00:00",
+     "last_game_id": "2026_09_T31_XX",
+     "last_week": 9,
+     "lean": "friendly",
+     "metrics": {
+      "inside_stuff": {
+       "den": 75.0,
+       "num": 5.0,
+       "value": 0.06666666666666667
+      },
+      "outside_stuff": {
+       "den": 50.0,
+       "num": 2.0,
+       "value": 0.04
+      },
+      "short_yardage": {
+       "den": 12.0,
+       "num": 8.0,
+       "value": 0.6666666666666666
+      },
+      "stuff": {
+       "den": 150.0,
+       "num": 9.0,
+       "pct": 1.0,
+       "shrunk": 0.08875,
+       "value": 0.06
+      },
+      "success": {
+       "den": 150.0,
+       "num": 50.0,
+       "value": 0.3333333333333333
+      },
+      "ybc": {
+       "den": 150.0,
+       "num": 426.0,
+       "pct": 1.0,
+       "shrunk": 2.6384745762711863,
+       "value": 2.84
+      }
+     },
+     "pfr_carries": 150,
+     "pfr_carry_mismatch_player_games": 0,
+     "qualified": true,
+     "reasons": [],
+     "side": "offense",
+     "team": "T31"
+    },
+    "reasons": [],
+    "rules": {
+     "bottom_third": 0.3333333333333333,
+     "min_carries": 50,
+     "min_coverage": 0.8,
+     "min_games": 3,
+     "min_teams": 24,
+     "prior_carries": 50.0,
+     "top_third": 0.6666666666666666,
+     "words": "Provisional display rule rm1.0, not a validated prediction weight: each side needs 3 games, 50 eligible RB carries and 80% yards-before-contact coverage; rates shrunk toward the league with 50 carries, ranked among at least 24 comparable teams; both indicators in the runner-friendly top third for both units = Room to run, both in the bottom third for both = Tough on the ground, else Mixed."
+    },
+    "season": 2026,
+    "source_dates": {
+     "pbp_loaded_at": "2026-11-11T07:40:00+00:00",
+     "pfr_last_week": 9,
+     "pfr_loaded_at": "2026-11-11T07:40:00+00:00"
+    },
+    "status": "qualified",
+    "target_week": 10,
+    "version": "rm1.0",
+    "window": "last6",
+    "window_words": "Last six games",
+    "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+   },
+   "starter": false,
+   "team": "T31",
+   "window_words": "Last six games",
+   "words": "Team 31's backs average 2.84 yards before contact. Team 30 allows 2.80. League average is 2.03."
+  },
+  "in_projection": false,
+  "label": "Matchup to watch",
+  "research_only": true,
+  "version": "rm1.0"
+ }
+}
