@@ -3568,7 +3568,8 @@ def team(league_id: str, team_id: int, *, source: str | None = None, as_of: date
                       "value": _num(r["player_value"]), "value_source": _str(r["value_source"]), "margin": _num(r["lineup_margin"]),
                       **_no_projection(r),                                                         # ---- IG-1
                       "is_locked": _bool(r["is_locked"]), "report_status": _str(r["report_status"]), "reason": _str(r["reason"]),
-                      "acquired": _str(r["acquired_label"]), "acquired_how": _str(r["acquired_how_by_manager"])}
+                      "acquired": _str(r["acquired_label"]), "acquired_how": _str(r["acquired_how_by_manager"]),
+                      "opponent": _str(r.get("opponent"))}                       # ISAF Week & Team: the row's opponent
                      for _, r in rows.iterrows()]
     # ---- IS-2: each roster row carries the one definition's status and its reason (league_gate), beside his number
     gate = LG.blocks([x.get("gsis_id") for x in out["roster"]])

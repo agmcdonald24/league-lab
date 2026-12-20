@@ -172,7 +172,7 @@ for (const scheme of SCHEMES) {
         );
         const starters = t.roster.filter((r: { role: string }) => r.role === "starter");
         await expect(page.getByTestId("roster-starter")).toHaveCount(starters.length);
-        await expect(page.getByTestId("roster-starter").first().getByTestId("row-value")).toHaveText(f1(starters[0].value));
+        await expect(page.getByTestId("roster-starter").first().getByTestId("roster-proj")).toHaveText(f1(starters[0].value)); // ISAF: the compact row's Proj column
         await noSidewaysScroll(page);
         await shot(page, `team_${label}`, info, scheme);
         // PR 1: every roster's lineup value moved to League's Rosters view

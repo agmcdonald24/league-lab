@@ -42,15 +42,16 @@
     platform?: string;
   } = $props();
 
-  const initials = $derived(
-    team
+  const marks = (name: string) =>
+    name
       .replace(/[^\p{L}\p{N}\s&]/gu, " ")
       .split(/\s+/)
       .filter((w) => w && w !== "&")
       .slice(0, 2)
       .map((w) => w[0]!.toUpperCase())
-      .join("") || "?",
-  );
+      .join("") || "?";
+  const initials = $derived(marks(team));
+
   function pair(a: number | null, b: number | null): [string, string] {
     if (a === null || b === null) return [a === null ? "—" : String(Math.round(a)), b === null ? "—" : String(Math.round(b))];
     const fine = Math.round(a) === Math.round(b) && Math.abs(a - b) >= 0.05;
@@ -95,7 +96,9 @@
       </p>
       {#each board.games as g, i (i)}
         {@const [a, b] = pair(g.mine, g.theirs)}
-        <div class="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 wide:items-center wide:gap-8" data-testid="matchup" data-state={g.state}>
+        <!-- desktop: the same scoreboard in a constrained width, the two team marks anchoring its ends -->
+        <div class="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 wide:mx-auto wide:max-w-3xl wide:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] wide:items-center wide:gap-6" data-testid="matchup" data-state={g.state}>
+          <span class="mark hidden h-14 w-14 place-items-center rounded-lg text-xl font-extrabold italic wide:grid" aria-hidden="true">{initials}</span>
           <div class="min-w-0">
             <p class="tabnum text-[2.6rem] leading-none font-extrabold wide:text-[3rem]" data-testid="matchup-mine">{a}</p>
             <p class="hero-cap mt-1 text-sm font-semibold">You</p>
@@ -115,9 +118,10 @@
             <p class="tabnum text-[2.6rem] leading-none font-extrabold wide:text-[3rem]" data-testid="matchup-theirs">{b}</p>
             <p class="hero-cap mt-1 text-sm leading-tight font-semibold break-words" data-testid="matchup-opponent">{g.opponent}</p>
           </div>
+          <span class="mark opp hidden h-14 w-14 place-items-center rounded-lg text-xl font-extrabold italic wide:grid" aria-hidden="true">{marks(g.opponent)}</span>
         </div>
       {/each}
-      <details class="hero-sub text-sm leading-snug" data-testid="matchup-how">
+      <details class="hero-sub text-sm leading-snug wide:mx-auto wide:max-w-3xl" data-testid="matchup-how">
         <summary class="inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold"><span class="chev" aria-hidden="true">›</span>How it's calculated</summary>
         <div class="space-y-1 pb-3">
           {#if board.basis}<p data-testid="matchup-basis">{board.basis}</p>{/if}
@@ -125,7 +129,7 @@
           {#if totalsLine}<p data-testid="matchup-totals">{totalsLine}</p>{/if}
           {#if board.assumptions && board.games.some((g) => g.pct !== null)}<p data-testid="matchup-assumptions">The win chance: {board.assumptions}.</p>{/if}
           {#if board.rank || board.rankWords || rankSentence}
-            <p data-testid="league-line"><span data-testid="league-line-label">Weekly lineup rank</span>: {#if board.rank}{board.rank}{:else}<Md text={board.rankWords ?? rankSentence} {ctx} />{/if}{#if dynasty}{" "}Not the dynasty market value rank.{/if}</p>
+            <p data-testid="league-line"><span data-testid="league-line-label">Weekly lineup rank</span>: {#if board.rank}{board.rank}{:else}<Md text={board.rankWords ?? rankSentence} {ctx} />{/if}{#if dynasty}&nbsp;Not the dynasty market value rank.{/if}</p>
           {/if}
           {#each stamps as s (s.label)}<p data-testid="matchup-stamp">{s.label} {s.at}.</p>{/each}
         </div>
@@ -187,6 +191,11 @@
     background: linear-gradient(135deg, #16473c, #14322c);
     border: 1px solid #489b7b;
     color: #acffcb;
+  }
+  .mark.opp {
+    background: linear-gradient(135deg, #24324a, #1a2436);
+    border-color: #4d5f7d;
+    color: #c6d4f0;
   }
   .ring {
     background: conic-gradient(#80ed99 var(--pct), #445065 0);
