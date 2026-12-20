@@ -182,6 +182,96 @@ def collect_round3(conn, r: dict) -> None:
         "rows_before_grouping": row[4], "distinct_videos": row[5], "player_games_after_grouping": row[6]}
 
 
+# DY-11 (docs/COLLEGE_FILM.md § 2): the college film per scope — the consensus top 50 (the scan's search order) and the
+# whole visible board of the newest class. Rows of film.review are the scan's, published ones what the app shows.
+COLLEGE_SCOPE_SQL = """
+with cls as (select max(class_year) as y from prospects.board),
+{scope_cte}
+pub as (select p.* from film.published_prospect p join scope s using (class_year, athlete_id)),
+rev as (select r.*, coalesce(r.game_id, r.hint_game_id) as gid from film.review r join scope s using (class_year, athlete_id)
+         where r.decision <> 'rejected')
+select (select count(*) from scope),
+       (select count(distinct (class_year, athlete_id)) from pub where clip_kind = 'season_reel'),
+       (select count(distinct (class_year, athlete_id)) from pub where clip_kind = 'player_game' and game_id is not null),
+       (select count(distinct (class_year, athlete_id, game_id)) from pub
+         where clip_kind in ('player_game', 'condensed_game') and game_id is not null),
+       (select count(*) from rev where clip_kind = 'unresolved'),
+       (select count(distinct (class_year, athlete_id, gid)) from rev where clip_kind = 'condensed_game' and gid is not null),
+       (select count(distinct video_id) from rev),
+       (select count(distinct r.video_id) from rev r join film.playback pb using (video_id) where pb.status = 'confirmed')
+"""
+TOP50_CTE = """
+snap as (select max(c.snapshot_date) as d from prospects.consensus_rankings c, cls
+          where c.draft_year = cls.y and c.methodology_version = %(m)s),
+top as (select distinct c.player_key from prospects.consensus_rankings c, cls, snap
+         where c.draft_year = cls.y and c.methodology_version = %(m)s and c.snapshot_date = snap.d
+           and c.ranking_format in ('1qb', 'superflex') and c.consensus_rank <= %(top)s),
+scope as (select distinct b.class_year, b.athlete_id from prospects.board b
+            join prospects.ranking_identity i on i.athlete_id = b.athlete_id and i.draft_year = b.class_year
+             and i.status in ('auto', 'confirmed') and i.player_key in (select player_key from top), cls
+           where b.class_year = cls.y and not b.hidden),
+"""
+BOARD_CTE = """
+scope as (select b.class_year, b.athlete_id from prospects.board b, cls where b.class_year = cls.y and not b.hidden),
+"""
+# the board's season totals against the sum of his box lines that season (a stat discrepancy: any counted column off)
+DISCREPANCY_SQL = """
+with cls as (select max(class_year) as y from prospects.board),
+{scope_cte}
+box as (select g.athlete_id, g.season, sum(g.rec) rec, sum(g.rec_yds) rec_yds, sum(g.rec_td) rec_td,
+               sum(g.rush_att) rush_att, sum(g.rush_yds) rush_yds, sum(g.rush_td) rush_td,
+               sum(g.pass_yds) pass_yds, sum(g.pass_td) pass_td
+          from prospects.college_player_game g group by 1, 2)
+select count(*) filter (where x.athlete_id is not null),
+       count(*) filter (where x.athlete_id is not null and (
+         (b.rec, b.rec_yds, b.rec_td, b.rush_att, b.rush_yds, b.rush_td, b.pass_yds, b.pass_td)
+         is distinct from (coalesce(x.rec, 0), coalesce(x.rec_yds, 0), coalesce(x.rec_td, 0), coalesce(x.rush_att, 0),
+                           coalesce(x.rush_yds, 0), coalesce(x.rush_td, 0), coalesce(x.pass_yds, 0),
+                           coalesce(x.pass_td, 0))))
+  from prospects.board b join scope s using (class_year, athlete_id)
+  left join box x on x.athlete_id = b.athlete_id and x.season = b.season
+"""
+COLLEGE_KEYS = ("prospects", "with_season_reel", "with_game_film", "exact_game_matches", "unresolved_clips",
+                "condensed_games", "videos_indexed", "videos_playback_confirmed")
+
+
+def collect_college(conn) -> dict:
+    """DY-11: college coverage for the consensus top 50 and the full board, separately."""
+    cols = {r[0] for r in conn.execute("select column_name from information_schema.columns where table_schema = 'film' "
+                                       "and table_name = 'review'").fetchall()}
+    if "clip_kind" not in cols or not _have(conn, "prospects.board", "film.playback"):
+        return {}
+    scopes = {"board": BOARD_CTE}
+    if _have(conn, "prospects.consensus_rankings", "prospects.ranking_identity"):
+        scopes = {"top50": TOP50_CTE, **scopes}
+    out: dict = {}
+    for name, cte in scopes.items():
+        row = conn.execute(COLLEGE_SCOPE_SQL.format(scope_cte=cte), {"m": METHODOLOGY, "top": TOP}).fetchone()
+        out[name] = dict(zip(COLLEGE_KEYS, row, strict=True))
+        if _have(conn, "prospects.college_player_game"):
+            n, off = conn.execute(DISCREPANCY_SQL.format(scope_cte=cte), {"m": METHODOLOGY, "top": TOP}).fetchone()
+            out[name]["with_box_lines"], out[name]["stat_discrepancies"] = n, off
+    return out
+
+
+def markdown_college(r: dict) -> list[str]:
+    c = r.get("college") or {}
+    if not c:
+        return []
+    labels = {"top50": "Consensus top 50", "board": "Full board"}
+    rows = [("Prospects", "prospects"), ("With a season reel (published)", "with_season_reel"),
+            ("With individual game film (published)", "with_game_film"),
+            ("Exact game matches (published, player + condensed)", "exact_game_matches"),
+            ("Unresolved clips", "unresolved_clips"), ("Condensed games", "condensed_games"),
+            ("Stat discrepancies (board totals vs box lines)", "stat_discrepancies"),
+            ("Videos indexed", "videos_indexed"), ("Videos playback-tested (confirmed)", "videos_playback_confirmed")]
+    head = [labels[k] for k in c]
+    out = ["**College film (DY-11)**", "", "| | " + " | ".join(head) + " |", "| --- |" + " --- |" * len(head)]
+    for label, key in rows:
+        out.append(f"| {label} | " + " | ".join(str(c[k].get(key, "—")) for k in c) + " |")
+    return out + [""]
+
+
 def collect(conn) -> dict:
     """Every count the report shows (SELECTs only)."""
     r: dict = {}
@@ -246,6 +336,7 @@ def collect(conn) -> dict:
         r["units_24h"] = q("select coalesce(sum(units), 0) from film.scan_log where finished_at > now() - interval '24 hours'")
         r["scans_24h"] = q("select count(*) from film.scan_log where finished_at > now() - interval '24 hours'")
     collect_round3(conn, r)
+    r["college"] = collect_college(conn)
     return r
 
 
@@ -294,6 +385,7 @@ def markdown(r: dict, scan: dict | None = None) -> str:
                   f"{w['players_played']} |" for w in r["nfl_weeks"]]
         lines.append("")
     lines += markdown_round3(r)
+    lines += markdown_college(r)
     return "\n".join(lines)
 
 

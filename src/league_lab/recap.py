@@ -25,7 +25,7 @@ value lookup, and returns the sections the Recap screen draws — each one a pla
 * **shame** — the worst week, the heaviest loss, the most points scored in a loss, the fewest in a win, and the
   points left on the bench against the best legal lineup (``lineup.solve``, starters needed).
 * **history** — the chain's seasons: each roster's record and points from Sleeper's roster settings, the champion
-  when the next season's league names him, and the all-time table by franchise (a roster that changed hands is one
+  from the season's own winners bracket (or its league once complete), and the all-time table by franchise (a roster that changed hands is one
   line, every manager named).
 * **superlatives** — one-line awards drawn from the sections above.
 
@@ -734,6 +734,19 @@ def shame(league: Mapping, st: Mapping, weeks: Mapping[int, list], rosters: list
     return out
 
 
+def champion_of(rec: Mapping) -> int | None:
+    """The champion of the season ``rec`` holds: its winners bracket's final (``p == 1``, the winner ``w``) when the
+    record carries the bracket, else the season's own ``latest_league_winner_roster_id`` once the season is complete.
+    A season's league names its own champion; an unfinished season's carries last season's, so it is not read."""
+    for m in rec.get("winners_bracket") or []:
+        if _int(m.get("p")) == 1 and _int(m.get("w")) is not None:
+            return _int(m.get("w"))
+    lg = rec.get("league") or {}
+    if str(lg.get("status") or "") != "complete":
+        return None
+    return _int((lg.get("metadata") or {}).get("latest_league_winner_roster_id"))
+
+
 def history(chain: list[dict]) -> dict:
     """The chain's seasons from Sleeper's roster settings, and the all-time table by franchise (the roster, which
     Sleeper keeps across seasons; named by the team today, with every manager who held it)."""
@@ -741,12 +754,7 @@ def history(chain: list[dict]) -> dict:
         return {**UNAVAILABLE, "reason": "no_chain", "seasons": [], "all_time": []}
     ordered = sorted(chain, key=lambda s: _int(s["league"].get("season")) or 0)
     now_names = team_names(ordered[-1].get("rosters") or [], ordered[-1].get("users") or [])
-    # the champion of season S: the next season's league says `latest_league_winner_roster_id`
-    champ: dict[int, int | None] = {}
-    for i, rec in enumerate(ordered):
-        nxt = ordered[i + 1]["league"] if i + 1 < len(ordered) else None
-        md = (nxt or {}).get("metadata") or {}
-        champ[_int(rec["league"].get("season")) or 0] = _int(md.get("latest_league_winner_roster_id"))
+    champ = {_int(rec["league"].get("season")) or 0: champion_of(rec) for rec in ordered}
     seasons = []
     all_time: dict[int, dict] = defaultdict(lambda: {"wins": 0, "losses": 0, "ties": 0, "points_for": 0.0, "seasons": 0, "titles": 0,
                                                      "best_finish": None, "managers": {}})
@@ -793,7 +801,7 @@ def history(chain: list[dict]) -> dict:
     table.sort(key=lambda r: (-(r["win_pct"] or 0), -(r["points_for"] or 0)))
     out = {"available": True, "seasons": seasons, "all_time": table, "n_seasons": len(seasons),
            "basis_words": "Sleeper's roster records per season (the standings it keeps), by franchise — the roster across every manager who held it; "
-                          "the champion only when the next season's league names him"}
+                          "the champion from the season's own playoff bracket, or its league once the season is complete"}
     if table:
         t = table[0]
         out["words"] = (f"{len(seasons)} season{'s' if len(seasons) != 1 else ''} in this league's history. The best all-time record: "

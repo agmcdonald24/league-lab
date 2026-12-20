@@ -24660,6 +24660,35 @@ providers and carries DY-9's disclosure.
   sandbox cannot reach YouTube or the hosted database). The acceptance counts come from that run's summary.
 
 
+## DY-11 — College Film Room and prospect game logs (2026-12-19; lead + four agents, cloud sandbox)
+
+Contract and as-built notes: `docs/COLLEGE_FILM.md`. Branch `claude/fervent-feynman-mmlwyw`. **Not yet on production when
+this entry was written** — the evidence below is from tests and a full-data integration database, not Neon.
+
+* **Data** (`src/league_lab/college_games.py`, `scripts/college_games_load.py`, `scripts/hosted_prospects.sql`, sync
+  step after the seed, before the film scan; `LEAGUE_LAB_COLLEGE_GAMES=0` turns it off): sportsdataverse
+  cfbfastR-cfb-data (CC BY 4.0) schedules, player box, game rosters → `prospects.college_game`,
+  `college_player_game`, `college_roster_game`, `college_ingest`; app reads only the view `prospects.game_log`.
+  Full real files: 2025 3,831 games / 21,380 player-games; 2026 3,850 games (48 not completed) / 20,732; load 0.7 s.
+* **Smith (2027 / 5079720) from the real files**: 2025 14 dates, 13 with a stat line, 87 / 1,243 / 12 — matches
+  CFBStats; Rutgers `no_stats` (shown "No stat line": the source's `did_not_play` is false on all 214,432 roster rows,
+  so no DNP can be confirmed); Washington 8/81/1, Minnesota 7/67/2; Big Ten Championship Dec 6; Cotton Bowl CFP
+  quarterfinal dated Dec 31 (America/New_York). 2026: 12 games, 94 / 1,572 / 20 (the board seed says 8 TD: the play
+  file misses scoring catches; the profile now shows the box-score totals and keeps the seed only as fallback).
+* **Film** (`film.py`, `film_scan.py`, `hosted_film.sql`, `film_report.py`): `film.review.clip_kind / match_reason /
+  matched_at`; classifier + schedule resolver; every scan re-resolves scan-owned college rows (backfill). Integration DB
+  with Smith's 10 production uploads in their production state (9 without a game): all 10 resolved correctly (6 player
+  games, 3 condensed broadcasts, 1 season reel); rerun changes 0.
+* **API** (`college_log.py`, `film_items.py`, `film_groups.py`, `film_api.py`, `prospects.py`):
+  `GET /api/prospects/{c}/{a}/log`, `GET /api/film/prospects`, board `reel`/`film_games`, condensed groups
+  (`t:` key, kind `condensed`). `/log` ~20 ms warm on the integration DB.
+* **Web**: `CollegeGameLog.svelte`, `CollegeLogView.svelte`, profile actions + Production tabs, college Film Room list.
+* **Tests**: `make pytest` 2014 passed; Postgres suites (film, college, rankings) 199 passed on PG16; API DY-11 + film
+  suites 64 passed (+16 groups on Postgres); web lint clean; dy11 e2e 27 passed (320 / 390 / 1280); full fixtures
+  e2e 766 passed, 68 skipped.
+* **Open**: the coverage report for the top 50 / full board exists only after a production scan
+  (`scripts/film_report.py`); the grouped room's heading count includes condensed groups; the 2026 CFP games are
+  still upcoming in the source (Ohio State's postseason will appear when the file has it).
 ## MW-2 — ISAF mobile navigation, PR 2 · "Give Week the right context" (2026-12-19)
 
 * **Context line above the matchup** (`GET /api/my-week` → `context`, `league_type`; `api/league_lab_api/week_context.py`):
@@ -24832,6 +24861,48 @@ Merged as #22 (`38e1ba3`); image green; the nightly dispatched by hand on `main`
 * `POST /api/recap/replay`: both swaps 9–5, 1,741.72, 4th, in; week 8 only 8–6, 1,718.10, 5th, out; reset 7–7,
   1,697.12, 5th — 0.09–0.22 s each.
 * **Not checked**: the screens in a signed-in browser on the live site (the API answers above are what they draw).
+
+## Live checks 2026-12-20 — DY-1, DY-2, DY-4 owned picks, MS-1, DY-7 (cloud sandbox; branch `claude/busy-clarke-s0p2n1`)
+
+Task IDs: DY-1, DY-2, DY-4, DY-7, MS-1 (`docs/PROJECT_PLAN.md` § Iteration 39). This sandbox reaches `api.sleeper.app`
+and `isuckatfantasy.io`, so the plan's "no Sleeper in the sandbox" no longer holds. Method: an independent recomputation
+from Sleeper's public API (ad-hoc scripts, not committed) compared field by field with production's answers
+(`38e1ba3`/`6695d71`). Leagues: League of Scrubs `1389709692405551104` (chain 2024–2026), Forever Unclean Dynasty
+`1321941740235550720` (chain 2021–2026).
+
+* **DY-1** `GET /api/draft-intel`: every draft's pick and keeper counts, the league's early mix, each manager's early
+  picks by position and first-QB / first-TE round per season — all match on both leagues (10 and 14 managers).
+  **Bug found and fixed**: Forever Unclean's 2021 4-round rookie draft (held beside the 16-round startup) was `startup`,
+  uncounted. `draft_intel.build` now treats only the first season's biggest draft as the startup (the rule
+  `recap.rookie_drafts` already used). On live data after the fix: 2021 rookie counted; early mix 37/46/27/10 →
+  44/55/33/12 (RB/WR/QB/TE).
+* **DY-2** `GET /api/recap`: regular-season W-L, points for, all-play W-L (both leagues, every roster); every season's
+  W-L and points against Sleeper's roster settings (6 + 3 seasons); 288 rookie picks (player, roster, points since) —
+  match. **Bug found and fixed**: every Forever Unclean champion was a season early (2021 shown as 2, Sleeper's final
+  says 1; 2022 5 → 2; 2023 8 → 5; 2024 2 → 8). The code read the *next* season's `latest_league_winner_roster_id`;
+  a league names its own champion, and an unfinished season's still carries last season's. Now `recap.champion_of`: the
+  season's winners-bracket final (`p == 1`), else its own metadata once `complete`; the API attaches each chain season's
+  `winners_bracket`. On live data after the fix: 2021 Pitts ‘n Tits, 2022 AaronsNewDaddy, 2023 The72Repeat, 2024 Taco
+  Corp., 2025 Hakuna Nacua, 2026 not yet known — all equal to Sleeper's brackets. League of Scrubs was right by
+  coincidence (roster 6 won both years).
+* **DY-4 owned picks** `GET /api/team/picks` (PR 3, built 2026-12-19): all 12 Forever Unclean rosters' 2027–2029 picks
+  (144) and traded-away lists equal a grid rebuilt from `traded_picks`; `issues` empty. The 8 rows for the 2026 draft
+  (already held) are correctly outside the grid.
+* **MS-1** `GET /api/recap/mine` and `POST /api/recap/replay` (body keys `out` / `in`): re-verified independently —
+  the swap facts from raw matchups (week 8 130.66 → 151.64 vs 132.50; week 10 133.50 → 157.12 vs 141.48); replays
+  none 7–7 #5 (no row changes), both 9–5 1,741.72 #4 in (opponents 9–5 → 8–6, 6–8 → 5–9), week 8 only 8–6, week 10
+  only 8–6; a player not on the roster → `not_on_roster`; a stale revision → `stale`. Rookie class and Kittle + Likely
+  weeks recomputed from raw lineups: 11 starts, 152.6, Coleman 78.3%, weeks 6, 7, 9–14.
+* **DY-7**: `GET /api/prospects` serves 1,965 prospects, `seeded_at` 2026-12-20, `n_ranked` 0 (Andrew's ranks not yet
+  entered). Nightly runs read via the Actions API: the last six green.
+* **Checks**: root `pytest` 1,992 passed, 61 skipped; api `test_dy1`, `test_dy2`, `test_ii4`, `test_ms1` green;
+  `scripts/gate.sh python` ok; ruff clean. New tests: `test_champion_is_the_seasons_own_never_the_next_seasons`,
+  `test_first_season_short_draft_beside_the_startup_is_a_rookie_draft`. Web: one sentence on Recap changed (no e2e
+  asserts it); web lint/build not run here.
+* **Files**: `src/league_lab/recap.py`, `src/league_lab/draft_intel.py`, `api/league_lab_api/recap.py`,
+  `tests/test_dy1_draft_intel.py`, `tests/test_dy2_recap.py`, `web/src/routes/Recap.svelte`,
+  `web/fixtures/recap_*.json` (the basis words), `docs/DYNASTY.md`, `docs/WORDS.md`, `docs/PROJECT_PLAN.md`, this file.
+* **Not verified**: the fixes on production (they ship with the next merge + deploy); the screens in a browser.
 
 ## DY-12 — rankings provenance and publication permissions (2026-12-20; cloud sandbox)
 

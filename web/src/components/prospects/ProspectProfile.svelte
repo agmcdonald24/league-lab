@@ -3,14 +3,17 @@
   // canonical path; a ranked player with no board row opens on /prospects?player=rk:<key>). Overview, Production,
   // Rankings, Film: only what the board has — nothing estimated. A provider's own rank appears only when its terms were
   // checked (rk.src carries only those); the NFL draft rank only when that source is cleared too.
-  import { prospectFilmPath, type FilmItem, type Prospect, type ProspectFilm, type ProspectRankings, type RankFormat } from "../../lib/api";
+  import { collegeLogPath, prospectFilmPath, type CollegeLog, type FilmItem, type Prospect, type ProspectFilm, type ProspectRankings, type RankFormat } from "../../lib/api";
   import { Remote } from "../../lib/remote.svelte";
   import Headshot from "../Headshot.svelte";
   import PosBadge from "../PosBadge.svelte";
   import FilmCredit from "../film/FilmCredit.svelte"; // ---- DY-8b: the shared film pieces
   import FilmMarkers from "../film/FilmMarkers.svelte";
   import FilmPlayer from "../film/FilmPlayer.svelte";
-  import { scrollBehavior, validId } from "../../lib/film";
+  import { getFilm, isAbort, scrollBehavior, validId } from "../../lib/film";
+  import CollegeLogView from "../film/CollegeLogView.svelte"; // ---- DY-11: the reel, the season's totals and the game log
+  import Tabs from "../Tabs.svelte";
+  import { navigate, route, setParams } from "../../lib/router.svelte";
 
   let {
     x,
@@ -35,38 +38,88 @@
 
   // Production: the season's line, with the efficiency numbers that line implies (no estimate added)
   type Stat = { label: string; value: string; hint?: string };
+  // ---- DY-11: one total per season on this page. When his game log has box-score totals for the board's season, the
+  // season card and Season totals read them ("from box scores"); the board's play-file line (which misses scoring
+  // catches) is only the fallback when there is no log for that season.
+  let seasonLog = $state<CollegeLog | null>(null);
+  const seasonLogPath = $derived(x.athlete_id && onBoard && x.season ? collegeLogPath(classYear, x.athlete_id, x.season) : null);
+  $effect(() => {
+    const p = seasonLogPath;
+    seasonLog = null;
+    if (!p) return;
+    const ctl = new AbortController();
+    getFilm<CollegeLog>(p, ctl.signal)
+      .then((d) => (seasonLog = d && d.available !== false ? d : null))
+      .catch(() => (seasonLog = null));
+    return () => ctl.abort();
+  });
+  const boxTotals = $derived(seasonLog?.totals && seasonLog.totals.season === x.season && seasonLog.athlete_id === x.athlete_id ? seasonLog.totals : null);
+  const L = $derived.by(() => {
+    const t = boxTotals;
+    if (!t) return { box: false, games: x.games, pass_cmp: x.pass_cmp, pass_att: x.pass_att, pass_yds: x.pass_yds, pass_td: x.pass_td, pass_int: x.pass_int, rush_att: x.rush_att, rush_yds: x.rush_yds, rush_td: x.rush_td, rec: x.rec, rec_yds: x.rec_yds, rec_td: x.rec_td };
+    const v = (k: keyof typeof t.stats) => {
+      const z = t.stats[k];
+      return typeof z === "number" && Number.isFinite(z) ? z : 0;
+    };
+    return {
+      box: true,
+      games: t.games_with_stats,
+      pass_cmp: v("pass_cmp"),
+      pass_att: v("pass_att"),
+      pass_yds: v("pass_yds"),
+      pass_td: v("pass_td"),
+      pass_int: v("pass_int"),
+      rush_att: v("rush_att"),
+      rush_yds: v("rush_yds"),
+      rush_td: v("rush_td"),
+      rec: v("rec"),
+      rec_yds: v("rec_yds"),
+      rec_td: v("rec_td"),
+    };
+  });
+  // the card's line: the box scores' when the log has them, else the board's
+  const cardLine = $derived.by(() => {
+    if (!L.box) return x.line;
+    const parts =
+      x.position === "QB"
+        ? [`${n(L.pass_yds)} pass yds`, `${n(L.pass_td)} TD`, `${n(L.pass_int)} INT`]
+        : x.position === "RB"
+          ? [`${n(L.rush_yds)} rush yds`, `${n(L.rush_td)} TD`, L.rec ? `${n(L.rec)} catches` : null]
+          : [`${n(L.rec)} catches`, `${n(L.rec_yds)} yds`, `${n(L.rec_td)} TD`];
+    return `${parts.filter(Boolean).join(", ")} in ${n(L.games)} games · from box scores`;
+  });
   const production = $derived.by((): { title: string; stats: Stat[] }[] => {
     const out: { title: string; stats: Stat[] }[] = [];
-    if (x.pass_att > 0)
+    if (L.pass_att > 0)
       out.push({
         title: "Passing",
         stats: [
-          { label: "Comp / Att", value: `${n(x.pass_cmp)} / ${n(x.pass_att)}` },
-          { label: "Comp %", value: x.pass_att ? n((100 * x.pass_cmp) / x.pass_att, 1) : "—" },
-          { label: "Yards", value: n(x.pass_yds) },
-          { label: "Yards / att", value: ratio(x.pass_yds, x.pass_att) },
-          { label: "TD", value: n(x.pass_td), hint: "from play-by-play; may be incomplete" },
-          { label: "INT", value: n(x.pass_int) },
+          { label: "Comp / Att", value: `${n(L.pass_cmp)} / ${n(L.pass_att)}` },
+          { label: "Comp %", value: L.pass_att ? n((100 * L.pass_cmp) / L.pass_att, 1) : "—" },
+          { label: "Yards", value: n(L.pass_yds) },
+          { label: "Yards / att", value: ratio(L.pass_yds, L.pass_att) },
+          { label: "TD", value: n(L.pass_td), hint: L.box ? undefined : "from play-by-play; may be incomplete" },
+          { label: "INT", value: n(L.pass_int) },
         ],
       });
-    if (x.rush_att > 0)
+    if (L.rush_att > 0)
       out.push({
         title: "Rushing",
         stats: [
-          { label: "Carries", value: n(x.rush_att) },
-          { label: "Yards", value: n(x.rush_yds) },
-          { label: "Yards / carry", value: ratio(x.rush_yds, x.rush_att) },
-          { label: "TD", value: n(x.rush_td) },
+          { label: "Carries", value: n(L.rush_att) },
+          { label: "Yards", value: n(L.rush_yds) },
+          { label: "Yards / carry", value: ratio(L.rush_yds, L.rush_att) },
+          { label: "TD", value: n(L.rush_td) },
         ],
       });
-    if (x.rec > 0)
+    if (L.rec > 0)
       out.push({
         title: "Receiving",
         stats: [
-          { label: "Catches", value: n(x.rec) },
-          { label: "Yards", value: n(x.rec_yds), hint: "scoring catches may be missing" },
-          { label: "Yards / catch", value: ratio(x.rec_yds, x.rec) },
-          { label: "Yards / game", value: ratio(x.rec_yds, x.games) },
+          { label: "Catches", value: n(L.rec) },
+          { label: "Yards", value: n(L.rec_yds), hint: L.box ? undefined : "scoring catches may be missing" },
+          { label: "Yards / catch", value: ratio(L.rec_yds, L.rec) },
+          { label: "Yards / game", value: ratio(L.rec_yds, L.games) },
         ],
       });
     return out;
@@ -112,15 +165,117 @@
     start = at;
   };
   // ---- DY-8b round 3: his footage in the Film Room by canonical id (class:athlete), every game and reel of his
-  const roomHref = $derived(x.athlete_id && /^[0-9A-Za-z]{1,20}$/.test(x.athlete_id) ? `/film?level=college&player=${classYear}:${x.athlete_id}` : null);
+  // ---- DY-11: and the Film Room keeps what is on screen here: the resolved season, the game (vs), the upload (v), the filter
+  const roomHref = $derived.by(() => {
+    if (!x.athlete_id || !/^[0-9A-Za-z]{1,20}$/.test(x.athlete_id)) return null;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy for the link, never observed
+    const qs = new URLSearchParams({ level: "college", player: `${classYear}:${x.athlete_id}` });
+    const params = route.current.params;
+    const season = hasLog && clog?.season ? clog.season : seasonAsked;
+    if (season) qs.set("season", String(season));
+    for (const k of ["vs", "v", "log"]) {
+      const val = params.get(k);
+      if (val) qs.set(k, val);
+    }
+    return `/film?${qs.toString()}`;
+  });
   function toFilm(e: MouseEvent) {
     e.preventDefault();
     const h = document.getElementById("pr-film-h");
     h?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     h?.focus({ preventScroll: true });
   }
+  // ---- DY-11 (docs/COLLEGE_FILM.md § 4): his college game log. When the API has one, the first screen offers the
+  // season reel (its year said) and the game log; Production holds Season totals / Game log; the log's view carries
+  // the one player (the older Film section steps aside). No log (an older API, a ranked player off the board): the
+  // page stays as it was.
+  const seasonAsked = $derived.by(() => {
+    const s = route.current.params.get("season");
+    return s && /^\d{4}$/.test(s) ? Number(s) : null;
+  });
+  let clog = $state<CollegeLog | null>(null);
+  let clogFor = $state<string | null>(null);
+  const logPath = $derived(x.athlete_id && onBoard ? collegeLogPath(classYear, x.athlete_id, seasonAsked) : null);
+  $effect(() => {
+    const p = logPath;
+    if (!p) {
+      clog = null;
+      clogFor = null;
+      return;
+    }
+    const ctl = new AbortController();
+    getFilm<CollegeLog>(p, ctl.signal)
+      .then((d) => {
+        clog = d && d.available !== false ? d : null;
+        clogFor = x.athlete_id;
+      })
+      .catch((e) => {
+        if (isAbort(e)) return;
+        clog = null;
+        clogFor = x.athlete_id;
+      });
+    return () => ctl.abort();
+  });
+  const hasLog = $derived(!!clog && clogFor === x.athlete_id);
+  const prodTab = $derived(hasLog && route.current.params.get("prod") !== "totals" ? "log" : "totals");
+  const reelItem = $derived(clog?.featured?.item && validId(clog.featured.item.video_id) ? clog.featured.item : null);
+  const older = $derived(!reelItem && clog?.older_reel && validId(clog.older_reel.item.video_id) ? clog.older_reel : null);
+  let innerW = $state(1300);
+  function hrefWith(updates: Record<string, string | null>): string {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy for a link, never observed
+    const qs = new URLSearchParams(location.search);
+    for (const [k, val] of Object.entries(updates)) {
+      if (val === null) qs.delete(k);
+      else qs.set(k, val);
+    }
+    const q = qs.toString();
+    return `${location.pathname}${q ? `?${q}` : ""}`;
+  }
+  function toLog(focus: "log" | "player") {
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(focus === "player" ? '[data-testid="cl-panel"]' : "#cl-log-h") ?? document.getElementById("pr-prod");
+      el?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+      (focus === "log" ? document.getElementById("cl-log-h") : el?.querySelector<HTMLElement>('[data-testid="cl-sel-head"]'))?.focus({ preventScroll: true });
+    });
+  }
+  function watchReel(e: MouseEvent) {
+    if (!reelItem || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (innerW < 1024) {
+      // a phone: the sheet opens on the reel (a new entry: Back closes it)
+      navigate(hrefWith({ season: clog?.season ? String(clog.season) : null, prod: null, vs: null, v: reelItem.video_id }), { keepScroll: true, state: { collegePick: true } });
+      return;
+    }
+    setParams({ prod: null, vs: null, v: null });
+    toLog("player");
+  }
+  function openLog(e: MouseEvent) {
+    e.preventDefault();
+    setParams({ prod: null });
+    toLog("log");
+  }
+  function openSeason(e: MouseEvent, season: number) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    navigate(hrefWith({ season: String(season), prod: null, vs: null, v: null }), { keepScroll: true });
+    toLog("log");
+  }
+  // "13 games with stats · 2 with film · 87 rec · 1,243 yds · 12 TD": a season's line, its totals when the log has them
+  const seasonWords = (s: { season: number; games_with_stats: number; games_with_film: number }) => {
+    const t = clog?.totals && clog.totals.season === s.season ? clog.totals.stats : boxTotals && boxTotals.season === s.season ? boxTotals.stats : null;
+    const line = !t
+      ? null
+      : clog?.line.includes("rec")
+        ? `${n(t.rec)} rec · ${n(t.rec_yds)} yds · ${n(t.rec_td)} TD`
+        : clog?.line.includes("rush_att")
+          ? `${n(t.rush_att)} car · ${n(t.rush_yds)} yds · ${n(t.rush_td)} TD`
+          : `${n(t.pass_yds)} pass yds · ${n(t.pass_td)} TD · ${n(t.pass_int)} INT`;
+    return [`${s.games_with_stats} games with stats`, `${s.games_with_film} with film`, line].filter(Boolean).join(" · ");
+  };
   const espn = $derived(x.athlete_id ? `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id)}` : null);
 </script>
+
+<svelte:window bind:innerWidth={innerW} />
 
 <article class="space-y-5" data-testid="pr-profile" aria-labelledby="pr-profile-name">
   <button type="button" class="text-sm font-semibold text-accent hover:underline" data-testid="pr-profile-back" onclick={onback}>← {classYear} Rookie Big Board</button>
@@ -146,7 +301,27 @@
         </p>
       {/if}
       <!-- ---- DY-8b round 3: the way to his film from the first screen: the section below, and all of it in the Film Room -->
-      {#if playing || roomHref}
+      {#if hasLog && clog}
+        <!-- ---- DY-11: the season reel (its year said) and the game log, right under who he is -->
+        <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="pr-log-entry">
+          {#if reelItem}
+            <a class="ll-control primary text-sm" href={hrefWith({ season: clog.season ? String(clog.season) : null, prod: null, vs: null, v: reelItem.video_id })} onclick={watchReel} data-testid="pr-watch-reel"
+              ><span aria-hidden="true">▶</span> Watch {clog.featured?.season} season highlights</a
+            >
+          {:else if older}
+            <a class="ll-control text-sm" href={hrefWith({ season: String(older.season), prod: null, vs: null, v: null })} onclick={(e) => openSeason(e, older.season)} data-testid="pr-older-reel"
+              >{older.season} season highlights (an older season) ›</a
+            >
+          {/if}
+          <a class="ll-control text-sm" href={hrefWith({ prod: null })} onclick={openLog} data-testid="pr-game-log">{clog.season} game log</a>
+          {#if clog.newer_game_log && clog.newer_game_log.season !== clog.season}
+            <a class="ll-control text-sm" href={hrefWith({ season: String(clog.newer_game_log.season), prod: null, vs: null, v: null })} onclick={(e) => openSeason(e, clog!.newer_game_log!.season)} data-testid="pr-newer-log"
+              >{clog.newer_game_log.season} game log</a
+            >
+          {/if}
+          {#if roomHref}<a class="ll-link text-sm" href={roomHref} data-testid="pr-film-room-top">All his film in the Film Room ›</a>{/if}
+        </div>
+      {:else if playing || roomHref}
         <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="pr-film-entry">
           {#if playing}<a class="ll-link font-semibold" href="#pr-film-h" onclick={toFilm} data-testid="pr-film-jump">▶ Watch film</a>{/if}
           {#if roomHref && (playing || (x.film ?? 0) > 0)}<a class="ll-link" href={roomHref} data-testid="pr-film-room-top">All his film in the Film Room ›</a>{/if}
@@ -174,8 +349,8 @@
     {#if onBoard && x.points !== null}
       <div class="rounded-lg border border-line bg-surface p-3">
         <dt class="ll-label">{x.season} season</dt>
-        <dd class="tabnum mt-0.5 text-2xl font-bold text-ink">{n(x.games)} <span class="text-sm font-semibold text-ink-3">games</span></dd>
-        <dd class="text-xs text-ink-3">{x.line}</dd>
+        <dd class="tabnum mt-0.5 text-2xl font-bold text-ink">{n(L.games)} <span class="text-sm font-semibold text-ink-3">{L.box ? "games with stats" : "games"}</span></dd>
+        <dd class="text-xs text-ink-3" data-testid="pr-season-line">{cardLine}</dd>
       </div>
     {/if}
   </dl>
@@ -183,7 +358,21 @@
   <!-- Production -->
   <section aria-labelledby="pr-prod" data-testid="pr-production">
     <h2 id="pr-prod" class="mb-2 text-lg font-bold text-ink">Production</h2>
-    {#if !onBoard}
+    {#if hasLog}
+      <div class="mb-3">
+        <Tabs
+          items={[{ key: "totals", label: "Season totals" }, { key: "log", label: "Game log" }]}
+          current={prodTab}
+          size="sm"
+          label="Production view"
+          testid="pr-prod-tabs"
+          onpick={(k) => setParams({ prod: k === "totals" ? "totals" : null, ...(k === "totals" ? { vs: null, v: null } : {}) })}
+        />
+      </div>
+    {/if}
+    {#if hasLog && prodTab === "log" && x.athlete_id}
+      <CollegeLogView classYear={classYear} athleteId={x.athlete_id} name={x.name} {onauth} showNewer={false} />
+    {:else if !onBoard}
       <p class="text-sm text-ink-2" data-testid="pr-sheet-offboard">
         No college line in our files for {x.name}: he is ranked by outside sources but not on the season's roster as listed (a transfer, a
         name the roster spells differently, or a player we have not linked yet).
@@ -191,7 +380,11 @@
     {:else if !production.length}
       <p class="text-sm text-ink-2">No passing, rushing or receiving in the {x.season} season's files.</p>
     {:else}
-      <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({n(x.games)} games). One season only: earlier seasons are not in our files yet.</p>
+      {#if hasLog && clog}
+        <p class="mb-2 text-sm text-ink-2"><span class="ll-label mr-1" data-testid="pr-totals-year">{x.season} season</span>{L.box ? `${n(L.games)} games with stats · from box scores` : `${n(x.games)} games on the board's line`}</p>
+      {:else}
+        <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({n(x.games)} games). One season only: earlier seasons are not in our files yet.</p>
+      {/if}
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="pr-sheet-stats">
         {#each production as g (g.title)}
           <div class="rounded-lg border border-line bg-surface p-3">
@@ -207,7 +400,18 @@
           </div>
         {/each}
       </div>
-      {#if x.points !== null}
+      {#if hasLog && clog}
+        <!-- ---- DY-11: every season of his log, each with its own year -->
+        <ul class="mt-3 divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="pr-seasons">
+          {#each clog.seasons as s (s.season)}
+            <li class="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2">
+              <span><span class="font-semibold text-ink">{s.season}</span> <span class="text-ink-3">{s.schools.join(" / ")}</span></span>
+              <span class="tabnum text-ink-2">{seasonWords(s)}</span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if x.points !== null && !L.box}
         <p class="mt-2 text-xs text-ink-3">College half-PPR points: {n(x.points, 1)} ({n(x.ppg, 1)} per game) — a summary of volume, not a measure of NFL talent.</p>
       {/if}
     {/if}
@@ -253,7 +457,13 @@
   <!-- Film -->
   <section aria-labelledby="pr-film-h" data-testid="pr-film-section">
     <h2 id="pr-film-h" tabindex="-1" class="mb-2 outline-none text-lg font-bold text-ink">Film</h2>
-    {#if playing}
+    {#if hasLog}
+      <!-- ---- DY-11: his film plays in the game log above (one player on the page) -->
+      <p class="text-sm text-ink-2" data-testid="pr-film-in-log">
+        His season reel and game film play in the game log above.
+        {#if roomHref}<a class="ll-link" href={roomHref} data-testid="pr-film-room">All film of {x.name} in the Film Room ›</a>{/if}
+      </p>
+    {:else if playing}
       <div data-testid="pr-film" class="max-w-3xl">
         <!-- ---- DY-8b: the shared player (one keyed frame: a new frame per pick, so Back steps the page, not the video),
              the credit under it and the chapters -->

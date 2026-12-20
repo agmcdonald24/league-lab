@@ -79,7 +79,7 @@ function filmList(q: URLSearchParams): string | null {
 // ---- DY-8b round 3 · Film Room groups (the Film Room worker): GET /api/film/groups on fixtures — the level's raw catalog
 // (web/fixtures/film/film_<level>.json) filtered, then grouped (docs/FILM_ROOM.md § "Round 3 contract" keys), then
 // counted, then paged: never the first page of raw uploads collapsed. Scopes answer from fixed fixture memberships.
-interface RawFilm {
+export interface RawFilm {
   video_id: string;
   level: string;
   section: string;
@@ -100,6 +100,7 @@ interface RawFilm {
   source_priority?: number;
   playback?: string;
   player: { gsis_id: string | null; class_year: number | null; athlete_id: string | null; name: string; position: string; team: string | null; school: string | null };
+  [field: string]: unknown; // the rest of the API's item fields (markers, embed_url, length, …) pass through untouched
 }
 const SCOPE_MEMBERS: Record<string, string[]> = {
   my_team: ["00-0034857", "00-0037248"], // Allen, Cook
@@ -114,6 +115,9 @@ const STAT_LINES: Record<string, string> = {
 const filmKey = (p: RawFilm["player"]) => p.gsis_id ?? `${p.class_year}:${p.athlete_id}`;
 function groupKey(f: RawFilm): { key: string; kind: string } {
   const who = filmKey(f.player);
+  // ---- DY-11: a college team broadcast of one game is its own group (t:class:athlete:season:game), never his game
+  if (f.level === "college" && f.section === "condensed" && f.game_id)
+    return { key: `t:${f.player.class_year}:${f.player.athlete_id}:${f.season}:${f.game_id}`, kind: "condensed" };
   if (f.scope === "game" && f.game_id)
     return f.level === "nfl"
       ? { key: `n:${who}:${f.season}:${f.phase}:${f.game_id}`, kind: "game" }
@@ -121,11 +125,12 @@ function groupKey(f: RawFilm): { key: string; kind: string } {
   if (f.scope === "season" || f.scope === "multi_game") return { key: `s:${who}:${f.level}:${f.season}:${f.scope}`, kind: f.scope };
   return { key: `v:${who}:${f.video_id}`, kind: "video" };
 }
-function filmGroups(q: URLSearchParams): string | null {
+export function filmGroups(q: URLSearchParams, extra: RawFilm[] = []): string | null {
   const level = q.get("level") === "college" ? "college" : "nfl";
   const raw = file(`film/film_${level}.json`);
   if (raw === null) return null;
   const d = JSON.parse(raw) as { items: RawFilm[]; facets: Record<string, unknown>; latest: unknown };
+  d.items = [...d.items, ...extra.filter((f) => f.level === level)]; // ---- DY-11: a test's extra uploads
   const num = (k: string) => (q.get(k) ? Number(q.get(k)) : null);
   const str = (k: string) => q.get(k) || null;
   const text = (str("q") ?? "").trim().toLowerCase();
@@ -227,6 +232,45 @@ function filmGroups(q: URLSearchParams): string | null {
   });
 }
 // ---- end DY-8b round 3 · Film Room groups
+
+// ---- DY-11: the college game log and the College Film Room's list (docs/COLLEGE_FILM.md § 3), recorded by
+// api/tests/test_dy11_college_log.py::test_record_e2e_answers. The log: `?season=` reads
+// college_log_<class>_<athlete>_<season>.json, else the default file when it is that season (then season_explicit);
+// another season → 404. The list: filtered by class_year, position, school, season, q (the name), then paged.
+function collegeLog(classYear: string, athlete: string, q: URLSearchParams): { status: number; body: string } | null {
+  const raw = file(`college_log_${classYear}_${athlete}.json`);
+  if (raw === null) return null;
+  const season = q.get("season");
+  if (!season) return { status: 200, body: raw };
+  const own = file(`college_log_${classYear}_${athlete}_${season}.json`);
+  if (own !== null) return { status: 200, body: own };
+  const d = JSON.parse(raw) as { season: number | null };
+  if (String(d.season) === season) return { status: 200, body: JSON.stringify({ ...d, season_explicit: true }) };
+  return { status: 404, body: "No games in that season." };
+}
+interface FixtureProspectSeason {
+  player: { name: string; position: string | null; class_year: number | null };
+  school: string | null;
+  season: number;
+}
+function filmProspects(q: URLSearchParams): string | null {
+  const raw = file("film_prospects.json");
+  if (raw === null) return null;
+  const d = JSON.parse(raw) as { items: FixtureProspectSeason[] };
+  const text = (q.get("q") ?? "").trim().toLowerCase();
+  const items = d.items.filter(
+    (x) =>
+      (!q.get("class_year") || String(x.player.class_year) === q.get("class_year")) &&
+      (!q.get("position") || x.player.position === q.get("position")) &&
+      (!q.get("school") || x.school === q.get("school")) &&
+      (!q.get("season") || String(x.season) === q.get("season")) &&
+      (!text || x.player.name.toLowerCase().includes(text) || (x.school ?? "").toLowerCase().includes(text)),
+  );
+  const page = Number(q.get("page")) || 1;
+  const per = Math.min(Number(q.get("per_page")) || 20, 50);
+  return JSON.stringify({ ...d, items: items.slice((page - 1) * per, page * per), total: items.length, page, per_page: per });
+}
+// ---- end DY-11
 
 const json = (route: Route, status: number, body: string) =>
   route.fulfill({
@@ -505,6 +549,12 @@ export async function serveFixtures(
       body = file("prospects.json"); // ---- DY-7: our prospect board (one class recorded)
     else if (p === "/api/prospects/2027/5220473/film")
       body = file("prospect_film.json"); // ---- DY-8: one prospect's film recorded
+    // ---- DY-11: a prospect's college game log and the College Film Room's list
+    else if ((m = p.match(/^\/api\/prospects\/(\d{4})\/([^/]+)\/log$/))) {
+      const r = collegeLog(m[1], decodeURIComponent(m[2]), q);
+      if (r && r.status !== 200) return err(route, r.status, r.body);
+      body = r?.body ?? null;
+    } else if (p === "/api/film/prospects") body = filmProspects(q);
     // ---- DY-8b: the Film Room's catalog (filtered here like the API) and a player's own film (web/fixtures/film)
     else if (p === "/api/film/groups") body = filmGroups(q); // ---- DY-8b round 3 · Film Room groups
     else if (p === "/api/film") body = filmList(q);
