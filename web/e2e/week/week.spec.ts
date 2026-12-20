@@ -371,3 +371,25 @@ test("compare links in the decision area are 44 px targets", async ({ page }) =>
   const r = (await page.getByTestId("review-compare").first().boundingBox())!;
   expect(r.height).toBeGreaterThanOrEqual(43.5);
 });
+
+// Fix 2026-12-20 (Andrew: "Superflex, Malik Willis … the text is overlapping"): a suggested swap at Superflex. The slot
+// column is narrow on a phone; the word ran into the name. Now "SF" (the full word for a screen reader and on hover),
+// and no slot label is wider than its column.
+test("a Superflex swap: the slot reads SF and never runs into the name", async ({ page }) => {
+  const body = variant("dyn_playoff");
+  for (const r of body.recommended.rows)
+    if (r.slot === "Superflex") Object.assign(r, { player_name: "Malik Willis", now_in: { name: "Rattler", key: "11562" }, now_words: "In Sleeper now: Rattler", by_call: true });
+  await page.route(/\/api\/my-week\?/, (route: Route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }));
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/?league=${DYNASTY}&team=${body.roster_id}`);
+    const row = page.locator('[data-testid="decision-row"][data-slot="Superflex"]');
+    await expect(row.getByTestId("decision-slot")).toHaveText(/SF/);
+    await expect(row.getByTestId("decision-slot")).toHaveAttribute("title", "Superflex");
+    const fits = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="decision-slot"]')].every((el) => (el as HTMLElement).scrollWidth <= (el as HTMLElement).clientWidth),
+    );
+    expect(fits, `a slot label overflows at ${width}px`).toBe(true);
+    await noSidewaysScroll(page);
+  }
+});
