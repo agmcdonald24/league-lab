@@ -62,6 +62,19 @@ def _prior_weeks(client, chain: list[dict]) -> dict[str, dict[int, list]]:
     return out
 
 
+def _attach_brackets(client, chain: list[dict]) -> None:
+    """Each season's winners bracket on its record (history's champion is that season's final). A season Sleeper
+    no longer serves, or one with no bracket yet, keeps none; history then reads the league's own metadata."""
+    for rec in chain:
+        lid = str((rec.get("league") or {}).get("league_id") or "")
+        if not lid:
+            continue
+        try:
+            rec["winners_bracket"] = D._od(client.winners_bracket, lid)
+        except Exception:  # noqa: BLE001 - no bracket is not an error: the champion is then read from the league
+            rec["winners_bracket"] = []
+
+
 def _value_of(league: dict):
     """A Sleeper id → today's dynasty value in the league's flavour, or None without the value file."""
     t = DV.table()
@@ -92,6 +105,7 @@ def _build(league: str) -> dict:
         transactions.extend(D._od(client.transactions, lid, rnd))
     players = D._od(client.players)
     chain = D._od(DI.fetch_chain, client, lid)
+    _attach_brackets(client, chain)
     prior = _prior_weeks(client, chain)
     value_of, values_source = _value_of(lg)
     out = RC.build(lg, rosters, users, weeks, transactions, players, chain, {**prior, lid: weeks}, value_of)

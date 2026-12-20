@@ -68,7 +68,8 @@ def _chain():
     picks25 = [pick("D25r", 1, 1, 1, "u1", "r1", "RB"), pick("D25r", 2, 1, 3, "u3", "q1", "QB")]
     return [
         {"league": cur, "users": users, "rosters": ROSTERS, "drafts": drafts26, "picks": {"D26": picks26}},
-        {"league": prior, "users": users, "rosters": rosters25, "drafts": drafts25, "picks": {"D25s": [], "D25r": picks25}},
+        {"league": prior, "users": users, "rosters": rosters25, "drafts": drafts25, "picks": {"D25s": [], "D25r": picks25},
+         "winners_bracket": [{"r": 2, "m": 3, "t1": 3, "t2": 1, "w": 3, "l": 1, "p": 1}, {"r": 2, "m": 4, "t1": 2, "t2": 4, "w": 4, "l": 2, "p": 3}]},
     ]
 
 
@@ -241,7 +242,7 @@ def test_trades_sides_points_since_and_values():
     assert sides[3]["picks"][0]["season"] == "2027"
 
 
-def test_history_across_the_chain_with_champion_from_next_season():
+def test_history_across_the_chain_with_champion_from_the_seasons_own_final():
     hi = R.history(_chain())
     assert hi["available"] and hi["n_seasons"] == 2 and [s["season"] for s in hi["seasons"]] == [2025, 2026]
     s25 = hi["seasons"][0]
@@ -260,3 +261,18 @@ def test_build_marks_the_viewer_and_carries_every_section():
         assert out[k]["available"], k
     titles = [s["title"] for s in out["superlatives"]]
     assert "Draft Guru" in titles and "Robbed" in titles and "Waiver Shark" in titles
+
+
+def test_champion_is_the_seasons_own_never_the_next_seasons():
+    """Regression (2026-12-20, Forever Unclean Dynasty): every title was credited a season early, because the code read
+    the *next* season's ``latest_league_winner_roster_id``. Sleeper's league names its own champion once complete; an
+    unfinished season's league still carries last season's, so it is not read."""
+    done = {"league": {"season": "2024", "status": "complete", "metadata": {"latest_league_winner_roster_id": "8"}}}
+    assert R.champion_of(done) == 8
+    live = {"league": {"season": "2026", "status": "post_season", "metadata": {"latest_league_winner_roster_id": "2"}}}
+    assert R.champion_of(live) is None                                     # 2 is last season's champion
+    br = {"league": {"season": "2021", "status": "complete", "metadata": None},
+          "winners_bracket": [{"p": 3, "w": 4}, {"p": 1, "w": 1}, {"p": 5, "w": 6}]}
+    assert R.champion_of(br) == 1                                          # the bracket wins when there is no metadata
+    unplayed = {"league": {"season": "2026", "status": "post_season", "metadata": None}, "winners_bracket": [{"p": 1, "w": None}]}
+    assert R.champion_of(unplayed) is None
