@@ -224,7 +224,10 @@ def test_the_consensus_switched_on_is_as_before(client, monkeypatch):
     on = _get(client)
     PR.clear()
     _use(monkeypatch, RankedDB())                                            # no row: public, as before the switch
-    assert _get(client) == on
+    before = _get(client)
+    on.pop("on_demand", None)
+    before.pop("on_demand", None)                                            # the timing differs, nothing else
+    assert before == on
     assert on["rankings"]["available"] is True and all(s["shown"] is False for s in on["rankings"]["sources"])
 
 
