@@ -6594,3 +6594,34 @@ shrunk line) — and the record from week 5 is the test that does not favour Sle
 the code before the candidates, one with the candidates' code and the switch unset — gave the same hashes on all seven
 tables (`ops.projections` 19,364 rows `89937d40…`, `projection_lines` 9,234 `08e5cae5…`, `projection_ranges` 46,170
 `7144af5a…`, `kd_lines` 1,088 `58fe5f8a…`; the three live overlays empty).
+
+## Running back matchups to watch (rbw-1, RB-W, 2026-12-20; `mart_rb_team_game`, `mart_rb_player_game`, `api/league_lab_api/rb_matchups.py`) — research only
+
+The contract and the story rules are `docs/RB_MATCHUPS.md`. Nothing here is a projection input: the board's RB stories
+read the projection's carries, targets and points and never write one (`api/tests/test_rbw.py`).
+
+* **Window.** The last six completed regular-season team games **before the target week**, byes skipped, counted
+  separately for the offense and the defense; the league baseline sums every team's own window. Counts are summed
+  before division; a zero denominator is NULL ("Unavailable"), never 0.
+* **Eligible carry**: a rush attempt that is not a scramble, kneel, nullified play or two-point try, by a player whose
+  `fct_player_game.position` is RB that game. **Eligible dropback**: `is_dropback`, not a spike / nullified play /
+  two-point try (sacks and scrambles count). **Success** = EPA > 0. **Stuffed** = gained ≤ 0.
+* **Points split** (`rb_points_split`): every opponent RB game priced by `scoring.compute_points` in the league's own
+  scoring — rushing = rushing stats + rushing yardage bonuses; receiving = receiving stats + the RB catch premium +
+  receiving bonuses; the rest (fumbles, return TDs) apart. Averaged per defense-game (a game no back scored in counts
+  as zero). Ranked (1 = gives up the most) among defenses with ≥ 4 games. Long-TD bonus keys (`rush_td_40p` …) are not
+  in the mart: an RB long-TD bonus lands in neither part (a small under-count, said here).
+* **Script** (`rb_script_run_rate`): Q3–Q4, no overtime, by the offense's **pre-snap** margin (≤ −9 / −8..+8 / ≥ +9);
+  team RB rushes ÷ (RB rushes + dropbacks); his carries ÷ team RB carries and his targets ÷ team dropbacks in the games
+  he played for this team. Words need ≥ 30 plays and 2 games in the state, else counts only. The toggle never moves a
+  projection.
+* **The line**: nflverse `spread_line` (> 0 = home favored, as `int_player_week_universe`); team margin = spread if
+  home else −spread; implied = (total + margin) / 2 (test: the two sides sum to the total). Lean: favored by 4+,
+  within 4, underdog by 4+.
+* **Run table** (`rb_rush_success`, `rb_rush_stuff_rate`): raw, with samples; **no run grade** (the base brief's
+  Room to run / Tough on the ground / Mixed is not built). Trend: last three team games vs the three before, ≥ 30
+  carries per block. **Yards before contact** (`rb_yards_before_contact`): no source — always Unavailable.
+* **Boxes and blitzes** (`rb_stacked_box_rate`, `rb_box_split`, `rb_pass_blitz_rate`; FTN Data via nflverse, CC
+  BY-SA 4.0): a box count is valid 1–11, a blitzer count 0–11 (explicit 0 = known no blitz); an uncharted play is in no
+  numerator and no "known" denominator. Rates need ≥ 80 % charted; his 8+ vs ≤ 7 efficiency needs ≥ 20 carries and 3
+  games in each; the blitz rate ≥ 75 known dropbacks. Kept apart from NGS `stacked_box_rate`.
