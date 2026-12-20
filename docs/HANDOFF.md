@@ -6,6 +6,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **Live checks against Sleeper (2026-12-20)**: this cloud sandbox reaches `api.sleeper.app` and the live site, so
+  "no Sleeper in the sandbox" is out of date. DY-1, DY-2, DY-4's owned picks and MS-1 were checked field by field
+  against raw Sleeper; two bugs fixed on `claude/busy-clarke-s0p2n1` (champions a season early in the recap's history;
+  a first-season rookie draft read as a startup). STATUS § "Live checks 2026-12-20". Trap: a champion is the season's
+  own final, never the next season's metadata.
 * **MS-1, My Season Release 1, built and tested on a branch (2026-12-19)**: Recap's My Season / League switch
   (`view=mine`), the lineup replay (`POST /api/recap/replay`), the rookie class and the depth chain, one story card on
   My Week. `docs/MY_SEASON.md` is the contract; STATUS § "MS-1". The brief's numbers reproduce on the real leagues

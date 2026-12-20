@@ -24832,3 +24832,45 @@ Merged as #22 (`38e1ba3`); image green; the nightly dispatched by hand on `main`
 * `POST /api/recap/replay`: both swaps 9–5, 1,741.72, 4th, in; week 8 only 8–6, 1,718.10, 5th, out; reset 7–7,
   1,697.12, 5th — 0.09–0.22 s each.
 * **Not checked**: the screens in a signed-in browser on the live site (the API answers above are what they draw).
+
+## Live checks 2026-12-20 — DY-1, DY-2, DY-4 owned picks, MS-1, DY-7 (cloud sandbox; branch `claude/busy-clarke-s0p2n1`)
+
+Task IDs: DY-1, DY-2, DY-4, DY-7, MS-1 (`docs/PROJECT_PLAN.md` § Iteration 39). This sandbox reaches `api.sleeper.app`
+and `isuckatfantasy.io`, so the plan's "no Sleeper in the sandbox" no longer holds. Method: an independent recomputation
+from Sleeper's public API (ad-hoc scripts, not committed) compared field by field with production's answers
+(`38e1ba3`/`6695d71`). Leagues: League of Scrubs `1389709692405551104` (chain 2024–2026), Forever Unclean Dynasty
+`1321941740235550720` (chain 2021–2026).
+
+* **DY-1** `GET /api/draft-intel`: every draft's pick and keeper counts, the league's early mix, each manager's early
+  picks by position and first-QB / first-TE round per season — all match on both leagues (10 and 14 managers).
+  **Bug found and fixed**: Forever Unclean's 2021 4-round rookie draft (held beside the 16-round startup) was `startup`,
+  uncounted. `draft_intel.build` now treats only the first season's biggest draft as the startup (the rule
+  `recap.rookie_drafts` already used). On live data after the fix: 2021 rookie counted; early mix 37/46/27/10 →
+  44/55/33/12 (RB/WR/QB/TE).
+* **DY-2** `GET /api/recap`: regular-season W-L, points for, all-play W-L (both leagues, every roster); every season's
+  W-L and points against Sleeper's roster settings (6 + 3 seasons); 288 rookie picks (player, roster, points since) —
+  match. **Bug found and fixed**: every Forever Unclean champion was a season early (2021 shown as 2, Sleeper's final
+  says 1; 2022 5 → 2; 2023 8 → 5; 2024 2 → 8). The code read the *next* season's `latest_league_winner_roster_id`;
+  a league names its own champion, and an unfinished season's still carries last season's. Now `recap.champion_of`: the
+  season's winners-bracket final (`p == 1`), else its own metadata once `complete`; the API attaches each chain season's
+  `winners_bracket`. On live data after the fix: 2021 Pitts ‘n Tits, 2022 AaronsNewDaddy, 2023 The72Repeat, 2024 Taco
+  Corp., 2025 Hakuna Nacua, 2026 not yet known — all equal to Sleeper's brackets. League of Scrubs was right by
+  coincidence (roster 6 won both years).
+* **DY-4 owned picks** `GET /api/team/picks` (PR 3, built 2026-12-19): all 12 Forever Unclean rosters' 2027–2029 picks
+  (144) and traded-away lists equal a grid rebuilt from `traded_picks`; `issues` empty. The 8 rows for the 2026 draft
+  (already held) are correctly outside the grid.
+* **MS-1** `GET /api/recap/mine` and `POST /api/recap/replay` (body keys `out` / `in`): re-verified independently —
+  the swap facts from raw matchups (week 8 130.66 → 151.64 vs 132.50; week 10 133.50 → 157.12 vs 141.48); replays
+  none 7–7 #5 (no row changes), both 9–5 1,741.72 #4 in (opponents 9–5 → 8–6, 6–8 → 5–9), week 8 only 8–6, week 10
+  only 8–6; a player not on the roster → `not_on_roster`; a stale revision → `stale`. Rookie class and Kittle + Likely
+  weeks recomputed from raw lineups: 11 starts, 152.6, Coleman 78.3%, weeks 6, 7, 9–14.
+* **DY-7**: `GET /api/prospects` serves 1,965 prospects, `seeded_at` 2026-12-20, `n_ranked` 0 (Andrew's ranks not yet
+  entered). Nightly runs read via the Actions API: the last six green.
+* **Checks**: root `pytest` 1,992 passed, 61 skipped; api `test_dy1`, `test_dy2`, `test_ii4`, `test_ms1` green;
+  `scripts/gate.sh python` ok; ruff clean. New tests: `test_champion_is_the_seasons_own_never_the_next_seasons`,
+  `test_first_season_short_draft_beside_the_startup_is_a_rookie_draft`. Web: one sentence on Recap changed (no e2e
+  asserts it); web lint/build not run here.
+* **Files**: `src/league_lab/recap.py`, `src/league_lab/draft_intel.py`, `api/league_lab_api/recap.py`,
+  `tests/test_dy1_draft_intel.py`, `tests/test_dy2_recap.py`, `web/src/routes/Recap.svelte`,
+  `web/fixtures/recap_*.json` (the basis words), `docs/DYNASTY.md`, `docs/WORDS.md`, `docs/PROJECT_PLAN.md`, this file.
+* **Not verified**: the fixes on production (they ship with the next merge + deploy); the screens in a browser.
