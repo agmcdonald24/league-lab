@@ -24832,3 +24832,51 @@ Merged as #22 (`38e1ba3`); image green; the nightly dispatched by hand on `main`
 * `POST /api/recap/replay`: both swaps 9–5, 1,741.72, 4th, in; week 8 only 8–6, 1,718.10, 5th, out; reset 7–7,
   1,697.12, 5th — 0.09–0.22 s each.
 * **Not checked**: the screens in a signed-in browser on the live site (the API answers above are what they draw).
+
+## ISAF Build A — "Make My Week feel like my team": Week and Team refresh (2026-12-20; cloud sandbox)
+
+Andrew's brief "ISAF · Week and Team" plus the design study "ISAF My Week Design" (neither in the repository).
+Branch `claude/quirky-ride-h5gsmb`. **Implemented and tested against recorded fixtures only; not merged, not deployed,
+not checked on the live site or against live Sleeper data.**
+
+* **Trust first — one recommendation.** `api/league_lab_api/lineup_share.py` (new) holds the whole `/api/my-week`
+  answer, memoised per (league, team, house/on-demand) for `LEAGUE_LAB_WEEK_SHARE_TTL_S` (default 90 s). `/api/my-week`
+  returns it; `/api/team` reads the same answer (`recommendation`: rows, totals, counts, `as_of`) and marks each
+  roster row `recommended` / `recommended_slot` / `highest`. The client never rebuilds a recommendation.
+  `myweek.recommend()` adds `totals` {submitted, recommended, highest}, `counts` {players, reseats, locked,
+  differences}, `as_of` (latest of the data, injury and availability clocks, UTC) and per-row `change_kind`
+  (swap · reseat · locked) with `change_words`. `matchup_summary()` adds `lineup_basis` while games are not final: the
+  forecast is our highest-projected lineup, and a change's gain is measured against the submitted lineup and is never
+  added to that forecast.
+* **Week (`/`).** `WeekHero.svelte` replaces WeekIdentity + WeekScoreboard (deleted): dark field panel with a route
+  drawing in both themes, initials mark, name on up to two lines, record/seed/round, two totals and a ring ("43% WIN",
+  sr-only "win chance"), "Projected finish · Games in progress" / "Before kickoff" / "Final score" (no "Score now"
+  label: no verified live actual points exist in the payload). Forecast lineup, the three lineup totals, assumptions,
+  and the weekly lineup rank sit in "How it's calculated". Desktop: a constrained scoreboard with both team marks at its
+  ends. `WeekDecision.svelte`: slot on its own line above the incoming player, headshot, "For {submitted}", Proj, one
+  lock time, "+X proj. pts total vs submitted", linked moves grouped with their reseats listed, one primary "Review
+  changes" button and the external edit link. The count is player changes only; reseats, toss-ups and locked slots are
+  shown and explained at their rows. The season story mounts once (first for final/bye/no-matchup with no moves, else
+  below the decisions).
+* **Team (`/team`).** `TeamLineupRow.svelte`: slot | face, name, status or opponent | Proj. Submitted / Recommended
+  toggle (falls back to "Highest projection" when the recommendation is unavailable), "Recommendation as of …", the
+  highest-projection difference in a disclosure. No "we'd start" text; acquisition history and margin left to the player
+  card; no extra "My team" line.
+* **Fixtures** (`web/fixtures/week/`, `make_week_fixtures.py`): team, manager and league names anonymised; new
+  variants `dyn_reseat`, `dyn_locked_pair`, `los_zero_proj`, `los_doubleheader` (24 in all).
+* **Checks** (this sandbox): `api` pytest `tests/test_isaf_week_team.py` 8/8 (shared counts and totals, reseat, locked,
+  lineup basis live vs final, `as_of`, Team ids = Week ids, unavailable, memo) and the Week/Team modules' tests
+  32 passed / 31 skipped (skips need Postgres, none here). Web `npm run lint` + typecheck clean; `npm run build` ok.
+  Playwright fixtures config, full run: 933 passed, 6 failed → the 6 were older specs asserting the old ring text and
+  the removed row-value cell; updated, those two specs 28/28; Week + Team specs 72/72 after the last edits. The first
+  screen fits above the bottom bar at 375/390/430 (asserted), and at 320 the opponent, score label and lock time are
+  visible; 150 % text is checked at 390.
+* **Evidence**: `docs/handbacks/isaf-wt/` (after: phone and desktop, both formats, first screen at 320/390, 150 % text,
+  final week, Team recommended). Before shots were taken from 6695d71 but are not committed (they show the old,
+  un-anonymised fixture names).
+* **Not done / limitations**: the full API suite was not run to completion here (it stalls without Postgres and
+  network); dark mode was looked at on screenshots only; "Back restores context" has no dedicated test; the Team roster's
+  `opponent` field depends on the horizon frame carrying an `opponent` column, which was not verified on live data (it
+  shows nothing when absent); the league selector in fixtures still carries an older league name from earlier fixtures.
+  The design's sample run-matchup numbers were not used anywhere.
+* **Next**: Build B (RB run matchups) integration; a live check of Week and Team after deploy.
