@@ -370,7 +370,7 @@
               </tbody>
             </table>
             <p class="mt-2 text-xs text-ink-3">
-              Champions: {d.history.seasons.map((s) => `${s.season}: ${s.champion_known ? s.champion_team_name : "not known"}`).join(" · ")}. Sleeper only records a champion once the next season's league exists.
+              Champions: {d.history.seasons.map((s) => `${s.season}: ${s.champion_known ? s.champion_team_name : "not known"}`).join(" · ")}. A season's champion is known once its final is played.
             </p>
           {:else}
             <p class="text-sm text-ink-2">No history.</p>
