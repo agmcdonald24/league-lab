@@ -51,7 +51,7 @@ test("the card draws the player's picture, asked at the size its circle needs", 
   await expect(head).toBeVisible({ timeout: 30_000 });
   const img = head.getByTestId("headshot").locator("img");
   await expect(img).toBeVisible();
-  await expect(img).toHaveAttribute("src", /\/image\/upload\/f_auto,q_auto,w_(256|320)\/league\/yvscmqq1qki8zfsemmcd$/);
+  await expect(img).toHaveAttribute("src", /\/image\/upload\/f_auto,q_auto,w_(192|256|320)\/league\/yvscmqq1qki8zfsemmcd$/);
   await expect(head.getByTestId("silhouette")).toHaveCount(0);
   expect(pictures.every((u) => /,w_\d+\//.test(u)), "never the 3400-pixel original").toBe(true);
 });

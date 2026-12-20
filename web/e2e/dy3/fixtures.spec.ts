@@ -27,14 +27,25 @@ async function cardWith(context: BrowserContext, extra: Record<string, unknown>)
   );
 }
 
-test("the drawer's Overview and the full page say the dynasty sentence", async ({ page, context }) => {
-  await cardWith(context, { dynasty: DYN });
+test("the drawer's Overview and the full page say the dynasty sentence (in a dynasty league, under “Dynasty · WR3”)", async ({ page, context }) => {
+  // ISAF player profiles r2: dynasty value is a follow-up, and only in a dynasty league (no market words in redraft)
+  await cardWith(context, { dynasty: DYN, league_type: "dynasty" });
   await page.goto(`/players?league=${SCRUBS}&team=2&pane=${JJ}`);
   const pane = page.getByTestId("pane");
   await expect(pane.getByTestId("pane-card")).toBeVisible();
+  await pane.getByTestId("pane-followups-dynasty").getByText("Dynasty · WR3").click();
   await expect(pane.getByTestId("pane-dynasty-line")).toHaveText(DYN.words);
   await page.goto(`/player/${JJ}?league=${SCRUBS}&team=2`);
+  await page.getByTestId("player-followups-dynasty").getByText("Dynasty · WR3").click();
   await expect(page.getByTestId("player-dynasty-line")).toHaveText(DYN.words);
+});
+
+test("a redraft league: no dynasty value on the card", async ({ page, context }) => {
+  await cardWith(context, { dynasty: DYN, league_type: "redraft" });
+  await page.goto(`/players?league=${SCRUBS}&team=2&pane=${JJ}`);
+  await expect(page.getByTestId("pane").getByTestId("pane-card")).toBeVisible();
+  await expect(page.getByTestId("pane-followups-dynasty")).toHaveCount(0);
+  await expect(page.getByTestId("pane-dynasty-line")).toHaveCount(0);
 });
 
 test("no value in the answer: nothing drawn, never a 0", async ({ page, context }) => {

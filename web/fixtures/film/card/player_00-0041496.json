@@ -1,0 +1,59 @@
+{
+ "available": true,
+ "gsis_id": "00-0041496",
+ "season": 2026,
+ "seasons": [
+  2026
+ ],
+ "items": [
+  {
+   "video_id": "fixtureJC14",
+   "kind": "film",
+   "section": "game",
+   "title": "Jonah Coleman Week 14 vs NYJ \u00b7 every run (fixture title)",
+   "channel": "Curtain Call Replays",
+   "channel_id": "UCfixtureCurtainCall0000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureCurtainCall0000",
+   "published": "2026-12-13",
+   "length": "6:42",
+   "duration_s": 402,
+   "level": "nfl",
+   "player": {
+    "gsis_id": "00-0041496",
+    "class_year": null,
+    "athlete_id": null,
+    "name": "Jonah Coleman",
+    "position": "RB",
+    "team": "DEN",
+    "school": null
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": 14,
+   "game_id": "2026_14_NYJ_DEN",
+   "game_date": "2026-12-13",
+   "opponent": "NYJ",
+   "team": "DEN",
+   "scope": "game",
+   "coverage": "every_touch",
+   "coverage_words": "Every run, as the uploader describes it",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/fixtureJC14",
+   "watch_url": "https://www.youtube.com/watch?v=fixtureJC14",
+   "markers": [],
+   "source_priority": 10,
+   "playback": "restricted",
+   "angle": null,
+   "tags": [],
+   "group_key": "n:00-0041496:2026:regular:2026_14_NYJ_DEN"
+  }
+ ],
+ "games": {
+  "2026_14_NYJ_DEN": [
+   "fixtureJC14"
+  ]
+ },
+ "college": null,
+ "words": null
+}

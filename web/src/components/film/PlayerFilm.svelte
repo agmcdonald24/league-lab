@@ -42,6 +42,8 @@
     onauth,
     scoring = null,
     team = null,
+    player = true,
+    onplayer,
     testid = "player-film",
   }: {
     gsis: string;
@@ -51,6 +53,10 @@
     onauth: () => void;
     scoring?: string | null;
     team?: number | null;
+    /** ISAF r2: false on the full page, whose film plays in the Overview's lead at the top (one frame): this section is
+     * then the catalogue — the games, the sources, the chapters and the box score — and it drives that player */
+    player?: boolean;
+    onplayer?: () => void;
     testid?: string;
   } = $props();
 
@@ -131,7 +137,7 @@
       </div>
     {/if}
     {#if !mine || filmState.loading}
-      <div class="ll-skel mt-2 aspect-video min-h-[200px] w-full @2xl:w-3/5" aria-label="Loading film" data-testid={`${testid}-loading`}></div>
+      <div class="ll-skel mt-2 {player ? 'aspect-video min-h-[200px]' : 'h-11'} w-full @2xl:w-3/5" aria-label="Loading film" data-testid={`${testid}-loading`}></div>
       {@render seasonsRow()}
     {:else if !playing}
       <p class="mt-2 text-sm text-ink-3" data-testid={`${testid}-none`}>
@@ -142,15 +148,24 @@
     {:else}
       <div class="mt-2 grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @2xl:items-start">
         <div class="min-w-0">
-          <FilmPlayer
-            item={playing}
-            start={now.start}
-            title={`${name}: ${playing.title ?? label(playing)} (YouTube)`}
-            testid={`${testid}-frame`}
-            linkTestid={`${testid}-linkonly`}
-            {next}
-            onnext={(f) => selectVideo(f.video_id)}
-          />
+          {#if player}
+            <FilmPlayer
+              item={playing}
+              start={now.start}
+              title={`${name}: ${playing.title ?? label(playing)} (YouTube)`}
+              testid={`${testid}-frame`}
+              linkTestid={`${testid}-linkonly`}
+              {next}
+              onnext={(f) => selectVideo(f.video_id)}
+            />
+          {:else}
+            <p class="text-sm text-ink-2" data-testid={`${testid}-plays-above`}>
+              It plays in the player at the top of the page.
+              {#if onplayer}<button type="button" class="ll-link ml-1 inline-flex min-h-11 items-center font-semibold" onclick={onplayer} data-testid={`${testid}-to-player`}
+                  >Go to the player&nbsp;<span aria-hidden="true">↑</span></button
+                >{/if}
+            </p>
+          {/if}
           <FilmCredit item={playing} start={now.start} prefix={testid} />
           <FilmMarkers item={playing} start={now.start} onpick={setStart} testid={`${testid}-markers`} />
           {@render seasonsRow()}

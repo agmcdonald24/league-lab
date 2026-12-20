@@ -488,6 +488,18 @@ def player_card(gsis: str, league: str, response: Response, team: int | None = N
         out["roster_line"] = None
     out["reasons"] = player.reasons(out)
     # ---- end IZ-3
+    # ---- player card Pass A (docs/PLAYER_CARD.md): the roster decision, typed — My Week's suggestion, never the
+    # projection-only order; no league (the reference league): null. Never costs the card.
+    try:
+        out["decision"] = (None if refleague.is_reference(league) else
+                           player.decision_block(league, gsis, team, out,
+                                                 house=not (source == "sleeper" or not myweek.known_league(league))))
+    except Exception:  # noqa: BLE001 - a block never costs the card
+        logging.getLogger(__name__).exception("player card: decision block failed for %s", gsis)
+        out["decision"] = None
+    for k in ("forecast", "game", "matchup_line", "evidence"):
+        out.setdefault(k, None)
+    # ---- end Pass A
     # ---- JB-4: points over expected in one sentence (Usage), season to date in this league's scoring; none: no line
     try:
         from . import poe

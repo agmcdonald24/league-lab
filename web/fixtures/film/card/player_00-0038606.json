@@ -1,0 +1,59 @@
+{
+ "available": true,
+ "gsis_id": "00-0038606",
+ "season": 2026,
+ "seasons": [
+  2026
+ ],
+ "items": [
+  {
+   "video_id": "fixturePW11",
+   "kind": "film",
+   "section": "game",
+   "title": "Parker Washington Week 11 vs NYG \u00b7 every target and catch (fixture title)",
+   "channel": "Curtain Call Replays",
+   "channel_id": "UCfixtureCurtainCall0000",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureCurtainCall0000",
+   "published": "2026-11-16",
+   "length": "6:42",
+   "duration_s": 402,
+   "level": "nfl",
+   "player": {
+    "gsis_id": "00-0038606",
+    "class_year": null,
+    "athlete_id": null,
+    "name": "Parker Washington",
+    "position": "WR",
+    "team": "JAX",
+    "school": null
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": 11,
+   "game_id": "2026_11_NYG_JAX",
+   "game_date": "2026-11-16",
+   "opponent": "NYG",
+   "team": "JAX",
+   "scope": "game",
+   "coverage": "every_target",
+   "coverage_words": "Every target and catch, as the uploader describes it",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/fixturePW11",
+   "watch_url": "https://www.youtube.com/watch?v=fixturePW11",
+   "markers": [],
+   "source_priority": 10,
+   "playback": "untested",
+   "angle": null,
+   "tags": [],
+   "group_key": "n:00-0038606:2026:regular:2026_11_NYG_JAX"
+  }
+ ],
+ "games": {
+  "2026_11_NYG_JAX": [
+   "fixturePW11"
+  ]
+ },
+ "college": null,
+ "words": null
+}

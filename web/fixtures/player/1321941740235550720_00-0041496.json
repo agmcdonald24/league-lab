@@ -1,18 +1,119 @@
 {
+ "why": {
+  "per": "week",
+  "points": 15.22,
+  "pieces": [
+   {
+    "stat": "carries",
+    "label": "carries",
+    "value": 13.5,
+    "each": 0.0,
+    "points": 0.0,
+    "words": "13.5 carries (no points on their own)"
+   },
+   {
+    "stat": "rushing_yards",
+    "label": "rushing yards",
+    "value": 60.9,
+    "each": 0.1,
+    "points": 6.09,
+    "words": "61 rushing yards × 0.1 = +6.1"
+   },
+   {
+    "stat": "rushing_tds",
+    "label": "rushing TDs",
+    "value": 0.62,
+    "each": 6.1426,
+    "points": 3.81,
+    "words": "0.62 rushing TDs × 6.14258 = +3.8"
+   },
+   {
+    "stat": "targets",
+    "label": "targets",
+    "value": 3.2,
+    "each": 0.0,
+    "points": 0.0,
+    "words": "3.2 targets (no points on their own)"
+   },
+   {
+    "stat": "receptions",
+    "label": "catches",
+    "value": 2.6,
+    "each": 1.0,
+    "points": 2.6,
+    "words": "2.6 catches × 1 = +2.6"
+   },
+   {
+    "stat": "receiving_yards",
+    "label": "receiving yards",
+    "value": 18.8,
+    "each": 0.1,
+    "points": 1.88,
+    "words": "18.8 receiving yards × 0.1 = +1.9"
+   },
+   {
+    "stat": "receiving_tds",
+    "label": "receiving TDs",
+    "value": 0.09,
+    "each": 6.14,
+    "points": 0.55,
+    "words": "0.09 receiving TDs × 6.14002 = +0.6"
+   },
+   {
+    "stat": "fumbles_lost_total",
+    "label": "fumbles lost",
+    "value": 0.07,
+    "each": -2.0,
+    "points": -0.14,
+    "words": "0.07 fumbles lost × -2 = -0.1"
+   },
+   {
+    "stat": "rest",
+    "label": "yardage bonuses (a big game pays extra in this league)",
+    "value": null,
+    "each": null,
+    "points": 0.43,
+    "words": "yardage bonuses (a big game pays extra in this league): +0.4"
+   }
+  ],
+  "sentence": "13.5 carries → 61 rush yards → 3.2 targets → 2.6 catches → 18.8 yards → 0.71 TDs → 15.2 points this week",
+  "games": null,
+  "total": null
+ },
+ "market": {
+  "market_points": 16.02,
+  "ours": 15.22,
+  "ratio": 0.95,
+  "week": 15,
+  "words": "Sleeper has him at 16.0.",
+  "why": null,
+  "far": false
+ },
+ "leans_on": {
+  "features": [
+   "share of his team's carries, last 3 games",
+   "rushing yards per game, season",
+   "share of his team's targets, season"
+  ],
+  "words": "For RBs the model leans most on **share of his team's carries, last 3 games**. Next: rushing yards per game, season · share of his team's targets, season.",
+  "scored_in": "League of Scrubs"
+ },
  "gsis_id": "00-0041496",
  "player_name": "Jonah Coleman",
  "position": "RB",
  "team": "DEN",
- "header": "RB · DEN · KR/RB2 on the depth chart · on **Shake & Bake** (amcdonald24)",
+ "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/qbauucaxakkhtxihuvmr",
+ "header": "RB · DEN · RB1 on the depth chart · on **Shake & Bake** (amcdonald24)",
  "league_id": "1321941740235550720",
  "league_name": "Forever Unclean Dynasty",
  "season": 2026,
- "week": 4,
+ "week": 15,
  "rostered_by_roster_id": 12,
  "is_free_agent": false,
- "injury_status": "Out",
+ "injury_status": null,
  "locked": false,
- "proj_points": 7.93,
+ "availability": null,
+ "proj_points": 15.22,
  "sections": {
   "usage": {
    "title": "**Usage** — his share of the team's opportunities",
@@ -22,28 +123,28 @@
      "metrics": [
       {
        "label": "Carry share",
-       "value": "23.3%",
-       "delta": null,
-       "trend": null,
+       "value": "49.2%",
+       "delta": "54.0% last 3",
+       "trend": "up",
        "help": null
       },
       {
        "label": "Target share",
-       "value": "5.4%",
-       "delta": null,
-       "trend": null,
+       "value": "11.2%",
+       "delta": "12.0% last 3",
+       "trend": "up",
        "help": null
       },
       {
        "label": "Snap share",
-       "value": "23.0%",
-       "delta": null,
-       "trend": null,
+       "value": "54.4%",
+       "delta": "55.7% last 3",
+       "trend": "up",
        "help": null
       },
       {
        "label": "Red-zone share",
-       "value": "30.0%",
+       "value": "55.0%",
        "delta": null,
        "trend": null,
        "help": null
@@ -52,40 +153,40 @@
     },
     {
      "kind": "caption",
-     "text": "Season to date, 2 games. Trend: not enough games yet. Trends are called from a player's fourth game."
+     "text": "Season to date, 9 games; the arrow is the last 3 games. Trend: steady."
     }
    ]
   },
   "projection": {
-   "title": "**Projection** — week 4, Forever Unclean Dynasty scoring",
+   "title": "**Projection** — week 15, Forever Unclean Dynasty scoring",
    "blocks": [
     {
      "kind": "metrics",
      "metrics": [
       {
        "label": "Projected",
-       "value": "7.9",
+       "value": "15.2",
        "delta": null,
        "trend": null,
        "help": null
       },
       {
        "label": "Most weeks",
-       "value": "3–10",
+       "value": "9–21",
        "delta": null,
        "trend": null,
        "help": "Half his weeks land in this range: a quarter below it, a quarter above"
       },
       {
        "label": "Floor",
-       "value": "0.9",
+       "value": "5.6",
        "delta": null,
        "trend": null,
        "help": "One week in ten he scores less"
       },
       {
        "label": "Ceiling",
-       "value": "16.0",
+       "value": "27.2",
        "delta": null,
        "trend": null,
        "help": "One week in ten he scores more"
@@ -94,23 +195,23 @@
     },
     {
      "kind": "markdown",
-     "text": "Stat line: 9.1 carries for 37 yds, 0.21 TD · 2.1 targets, 1.7 catches for 11 yds, 0.04 TD"
+     "text": "Stat line: 13.5 carries for 61 yds, 0.62 TD · 3.2 targets, 2.6 catches for 19 yds, 0.09 TD"
     },
     {
      "kind": "markdown",
-     "text": "Rest of season: **101 points** over 13 games (likely 74–128), **RB47** in this league · playoffs (weeks 15–17): 23"
+     "text": "Rest of season: **43 points** over 3 games (likely 24–62), **RB16** in this league · playoffs (weeks 15–17): 43"
     },
     {
      "kind": "caption",
-     "text": "Week by week (weeks 4–17, through this league's final): wk 4 7.9 · 5 8.0 · 6 7.8 · 7 7.7 · 8 7.7 · 9 7.8 · 10 bye · 11 7.7 · 12 7.8 · 13 7.8 · 14 7.7 · 15 7.6 · 16 7.8 · 17 7.6. Only week 4 has betting lines yet: the later weeks lean on his usage and the schedule."
+     "text": "Week by week (weeks 15–17, through this league's final): wk 15 15.2 · 16 13.8 · 17 13.9. 2 of these weeks have betting lines: the later weeks lean on his usage and the schedule."
     },
     {
      "kind": "markdown",
-     "text": "Next: week 4 @ SF — SF ranks **#14** of 32 vs RB (1 = gives up the most)"
+     "text": "Next: week 15 @ LV — LV ranks **#7** of 32 vs RB (1 = gives up the most)"
     },
     {
      "kind": "caption",
-     "text": "Next 4: wk 4 @ SF (#14) · wk 5 @ LAC (#22) · wk 6 vs SEA (#26) · wk 7 @ ARI (#27)"
+     "text": "Next 4: wk 15 @ LV (#7) · wk 16 vs BUF (#16) · wk 17 @ NE (#13) · wk 18 vs LAC (#6)"
     }
    ]
   },
@@ -119,7 +220,7 @@
    "blocks": [
     {
      "kind": "markdown",
-     "text": "Rostered by **Shake & Bake** (amcdonald24), on the bench in Sleeper.  \n⚠️ **Out** (Ankle); practice: Did Not Participate In Practice.  \nBye: week 10.  \nWeek 4 kickoff Sun Oct 4, 4:25 PM ET — not locked yet."
+     "text": "Rostered by **Shake & Bake** (amcdonald24), starting in his Sleeper lineup.  \nNo injury designation.  \nBye: week 10 (done).  \nWeek 15 kickoff Sun Dec 20, 4:25 PM ET — not locked yet."
     }
    ]
   },
@@ -131,21 +232,21 @@
      "metrics": [
       {
        "label": "Points / game",
-       "value": "7.4",
+       "value": "15.9",
        "delta": null,
        "trend": null,
-       "help": "This season, 2 games, Forever Unclean Dynasty scoring"
+       "help": "This season, 9 games, Forever Unclean Dynasty scoring"
       },
       {
        "label": "Expected",
-       "value": "10.2",
-       "delta": "+4.6",
+       "value": "14.6",
+       "delta": "+3.3",
        "trend": "up",
        "help": "Expected points per game: what his targets and carries were worth on average (depth, field position). The arrow is points per game above or below that: above = he beat his opportunity"
       },
       {
        "label": "Rank",
-       "value": "RB36",
+       "value": "RB13",
        "delta": null,
        "trend": null,
        "help": "By points per game among all players at the position"
@@ -154,7 +255,7 @@
     },
     {
      "kind": "markdown",
-     "text": "Week 4: **on Shake & Bake's bench** (7 of 12), 7.93. To start at RB2 he would have to beat [Emanuel Wilson](/player/00-0038797) (8.68), 0.75 more."
+     "text": "Week 15: **starts at RB1** for Shake & Bake, 15.22 — without him the lineup loses **5.16**: [Ollie Gordon II](/player/00-0040198) (RB) moves from FLEX to RB; [Harrison Wallace III](/player/00-0041368) (WR) fills the open FLEX (worth 10.06): clear."
     }
    ]
   },
@@ -163,129 +264,447 @@
    "blocks": [
     {
      "kind": "markdown",
-     "text": "Role: **Filling in: Jonah Coleman — carry share 0% → 36% since week 2 (one game so far)**. Why: RJ Harvey out injured. RJ Harvey is off the injury report now: the bigger role may end this week."
-    },
-    {
-     "kind": "markdown",
-     "text": "Upside: no what-if for the coming weeks (no game to project, or the reason has ended)."
+     "text": "Role: **no role change detected** in his last three games: his share of the snaps, targets and carries is where it has been.  \nUpside: no additional modeled upside scenario available."
     },
     {
      "kind": "caption",
      "text": "A role alert needs his share of the snaps, targets or carries to jump (or fall) well past his usual swing, in every one of his last one to three games. The what-if re-runs the same projection with his last three games at the new level, in Forever Unclean Dynasty scoring."
     }
    ]
+  },
+  "role": {
+   "title": "**Role** — his recent role, his share of the work, games without a teammate",
+   "blocks": [
+    {
+     "kind": "markdown",
+     "text": "**Targets down: 1.0 per game in his last 2, 4.1 in the 7 before.**"
+    },
+    {
+     "kind": "caption",
+     "text": "Carries steady: 16.0 per game in his last 2, 12.3 in the 7 before (inside his usual swing of ±7.5). Targets down: 1.0 per game in his last 2, 4.1 in the 7 before. Red-zone touches steady: 2.5 per game in his last 2, 2.6 in the 7 before (inside his usual swing of ±2.8). Snap share steady: 50% in his last 2, 56% in the 7 before (inside his usual swing of ±27 points)."
+    },
+    {
+     "kind": "markdown",
+     "text": "Opportunity vs production: **in line** — 63% of the targets and carries of his team's RBs, 62% of their fantasy points in Forever Unclean Dynasty scoring (weeks 1–14, 9 games). Of the whole team: 29% of its targets + carries, 55% of its red-zone carries."
+    },
+    {
+     "kind": "markdown",
+     "text": "Contingent upside: no games without J.K. Dobbins to go on — only 1 game without him (2026); a scenario needs 2."
+    },
+    {
+     "kind": "caption",
+     "text": "Recent role = his last 2 games with a snap; earlier = his games before them this season (3 or more). A change is named only when it is larger than his usual game-to-game swing (one standard deviation of the earlier games). What happened, not a forecast: this block does not move the projection."
+    }
+   ]
   }
  },
- "howto": "- **Usage** is the work he gets: his share of his team's targets or carries, of its plays, of the quarterback's first looks and of the red-zone chances. The arrow is the last 3 games: up means a growing role.\n- **Projection** is this week's projected points in Forever Unclean Dynasty scoring. **Most weeks** is the range half his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the defense that gives up the most to his position.\n- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage and the schedule.\n- **Availability** says whose team he is on (or that he is a free agent), his injury status, and whether his game has started.\n- **Value** compares what he scores with what his work is usually worth (above = running hot, below = due), and says where he sits in his team's best lineup this week and how much that lineup would lose without him.",
- "viewer_roster_id": null,
+ "howto": "- **Usage** is the work he gets: his share of his team's targets or carries, of its plays, of the quarterback's first looks and of the red-zone chances. The arrow is the last 3 games: up means a growing role.\n- **Projection** is this week's projected points in Forever Unclean Dynasty scoring. **Most weeks** is the range half his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the defense that gives up the most to his position.\n- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage and the schedule.\n- **Availability** says whose team he is on (or that he is a free agent), his injury status, and whether his game has started.\n- **Value** compares what he scores with what his work is usually worth (above or below it is what happened: his projection already counts it, and graded on past weeks it was no reason to buy or sell on its own), and says where he sits in his team's best lineup this week and how much that lineup would lose without him.",
  "ros": {
-  "points": 100.81,
-  "games": 13,
-  "p10": 73.9,
-  "p90": 127.7,
-  "pos_rank": 47,
-  "playoff_points": 23.04,
-  "from_week": 4,
+  "points": 42.87,
+  "games": 3,
+  "p10": 23.7,
+  "p90": 62.0,
+  "pos_rank": 16,
+  "playoff_points": 42.87,
+  "from_week": 15,
   "last_week": 17
  },
  "missing": [],
- "why": {
-  "per": "week",
-  "points": 7.93,
-  "pieces": [
+ "missing_keys": [],
+ "source": "database",
+ "platform": "sleeper",
+ "news": [
+  {
+   "headline": "Coleman rushed 14 times for 39 yards and a touchdown while catching his only target for no gain in Sunday's 24-22 win over the Jets.",
+   "date": "2026-12-13T22:47:05Z",
+   "source": "RotoWire via ESPN",
+   "url": "https://www.espn.com/nfl/player/_/id/4702555",
+   "about": "player",
+   "kind": "espn"
+  },
+  {
+   "headline": "How youngsters Pat Bryant, Jonah Coleman, RJ Harvey could boost Broncos' offense",
+   "date": "2026-12-09T11:00:01Z",
+   "source": "ESPN",
+   "url": "https://www.espn.com/nfl/story/_/id/50724796/broncos-young-players-bryant-coleman-harvey-playoff-run",
+   "about": "player",
+   "kind": "espn"
+  },
+  {
+   "headline": "Fantasy football buzz: Counting on 49ers stars? Maybe they need to start losing.",
+   "date": "2026-12-18T16:40:06Z",
+   "source": "ESPN",
+   "url": "https://www.espn.com/fantasy/football/story/_/id/40699880/fantasy-football-injuries-position-battles-nfl-news-analysis",
+   "about": "league",
+   "kind": "espn"
+  }
+ ],
+ "matchup_evidence": {
+  "gsis_id": "00-0041496",
+  "player_name": "Jonah Coleman",
+  "position": "RB",
+  "season": 2026,
+  "week": 15,
+  "opponent": "LV",
+  "opponent_name": "Las Vegas",
+  "is_home": false,
+  "history": {
+   "defense": "LV",
+   "position": "RB",
+   "rank_most": 7,
+   "tough_rank": 26,
+   "n": 32,
+   "words": "gives up the 7th-most points to running backs",
+   "games": 13,
+   "through_week": 14,
+   "period": "2026, weeks 1–14",
+   "points_allowed_pg": 22.72,
+   "scoring": "League of Scrubs scoring",
+   "adjusted": false,
+   "adjusted_words": "not adjusted for the offenses it faced",
+   "adjusted_rank": {
+    "rank_most": 6,
+    "n": 32,
+    "words": "gives up the 6th-most",
+    "scoring": "League of Scrubs scoring"
+   }
+  },
+  "changed": {
+   "kind": "not_checked",
+   "depth_chart_at": null,
+   "regulars": [],
+   "listed": [],
+   "missing": [],
+   "expected": [],
+   "words": null,
+   "events": []
+  },
+  "implication": {
+   "kind": "unchecked",
+   "words": "the historical rank, without a personnel check: corners are checked for receivers only"
+  },
+  "forecast_treatment": {
+   "kind": "contextual",
+   "words": "contextual only; not in the forecast",
+   "detail": "The projection's opponent inputs are the points this defense has allowed to the position (the season, the last 4 games, its rank) and the betting lines; none of them says who plays corner.",
+   "features": [
+    "opp_allowed_std",
+    "opp_allowed_l4",
+    "opp_rank_std",
+    "f_opp_allowed_diff",
+    "league_allowed_avg",
+    "implied_team_total",
+    "spread_line",
+    "total_line"
+   ]
+  },
+  "matchup_uncertain": false,
+  "caveat": null,
+  "sentences": [
+   "Las Vegas gives up the 7th-most points to running backs (weeks 1–14, 13 games, League of Scrubs scoring, not adjusted for the offenses it faced).",
+   "Who plays for Las Vegas's defense is checked for receivers (the corners) only; the projection counts the points it has allowed."
+  ]
+ },
+ "schedule": [
+  {
+   "week": 15,
+   "opponent": "LV",
+   "is_home": false,
+   "opp_rank": 7,
+   "proj": 15.22
+  },
+  {
+   "week": 16,
+   "opponent": "BUF",
+   "is_home": true,
+   "opp_rank": 16,
+   "proj": 13.77
+  },
+  {
+   "week": 17,
+   "opponent": "NE",
+   "is_home": false,
+   "opp_rank": 13,
+   "proj": 13.88
+  }
+ ],
+ "games_played": 9,
+ "projected_target_share": {
+  "share": 0.0948,
+  "targets": 3.2,
+  "team_attempts": 34.1,
+  "week": 15,
+  "quarterback": "Bo Nix",
+  "words": "3.2 of the 34.1 passes we project Bo Nix to throw in week 15 (9%): the model's own forecast of his share of the team's targets this week."
+ },
+ "viewer_roster_id": 12,
+ "bio": {
+  "height": "5'8\"",
+  "weight": "220 lb",
+  "age": "23 years old",
+  "experience": "Rookie",
+  "college": "Washington / Arizona",
+  "draft": "2026 · round 4, pick 108",
+  "words": "5'8\" · 220 lb · 23 years old · Rookie · Washington / Arizona · 2026 · round 4, pick 108"
+ },
+ "situations": {
+  "season": 2026,
+  "groups": [
    {
-    "stat": "carries",
-    "label": "carries",
-    "value": 9.1,
-    "each": 0.0,
-    "points": 0.0,
-    "words": "9.1 carries (no points on their own)"
+    "key": "trailing",
+    "label": "When trailing",
+    "means": "his team behind by 9 or more",
+    "plays": 103,
+    "too_few": false,
+    "targets": 10,
+    "carries": 15,
+    "target_share": 0.1852,
+    "carry_share": 0.3846,
+    "words": "103 plays of his team's"
    },
    {
-    "stat": "rushing_yards",
-    "label": "rushing yards",
-    "value": 37.4,
-    "each": 0.1,
-    "points": 3.74,
-    "words": "37 rushing yards × 0.1 = +3.7"
+    "key": "close",
+    "label": "Within a score",
+    "means": "8 points or fewer either way, tied included",
+    "plays": 368,
+    "too_few": false,
+    "targets": 19,
+    "carries": 80,
+    "target_share": 0.0995,
+    "carry_share": 0.5369,
+    "words": "368 plays of his team's"
    },
    {
-    "stat": "rushing_tds",
-    "label": "rushing TDs",
-    "value": 0.21,
-    "each": 6.0,
-    "points": 1.26,
-    "words": "0.21 rushing TDs × 6 = +1.3"
-   },
-   {
-    "stat": "targets",
-    "label": "targets",
-    "value": 2.1,
-    "each": 0.0,
-    "points": 0.0,
-    "words": "2.1 targets (no points on their own)"
-   },
-   {
-    "stat": "receptions",
-    "label": "catches",
-    "value": 1.7,
-    "each": 1.0,
-    "points": 1.7,
-    "words": "1.7 catches × 1 = +1.7"
-   },
-   {
-    "stat": "receiving_yards",
-    "label": "receiving yards",
-    "value": 11.4,
-    "each": 0.1,
-    "points": 1.14,
-    "words": "11.4 receiving yards × 0.1 = +1.1"
-   },
-   {
-    "stat": "receiving_tds",
-    "label": "receiving TDs",
-    "value": 0.04,
-    "each": 6.0,
-    "points": 0.24,
-    "words": "0.04 receiving TDs × 6 = +0.2"
-   },
-   {
-    "stat": "fumbles_lost_total",
-    "label": "fumbles lost",
-    "value": 0.04,
-    "each": -2.0,
-    "points": -0.08,
-    "words": "0.04 fumbles lost × -2 = -0.1"
-   },
-   {
-    "stat": "rest",
-    "label": "the small pieces and rounding",
-    "value": null,
-    "each": null,
-    "points": -0.07,
-    "words": "the small pieces and rounding: -0.1"
+    "key": "leading",
+    "label": "When leading",
+    "means": "his team ahead by 9 or more",
+    "plays": 89,
+    "too_few": false,
+    "targets": 2,
+    "carries": 23,
+    "target_share": 0.0645,
+    "carry_share": 0.4423,
+    "words": "89 plays of his team's"
    }
   ],
-  "sentence": "9.1 carries → 37 rush yards → 2.1 targets → 1.7 catches → 11.4 yards → 0.25 TDs → 7.9 points this week",
-  "games": null,
-  "total": null
+  "how": "His team's score when the play began: trailing by 9 or more, within 8 points either way (tied included), leading by 9 or more. Shares are his targets ÷ his team's targets (and carries ÷ carries) in those plays, this regular season."
  },
- "market": {
-  "market_points": null,
-  "ours": 7.93,
-  "ratio": null,
-  "week": 4,
-  "words": null,
-  "why": "Sleeper's number for this week is not in yet.",
-  "far": false
+ "roster_line": {
+  "kind": "starter",
+  "slot": "RB1",
+  "margin": 5.2,
+  "vs": "Wallace",
+  "words": "Starts for you at RB1 this week, 5.2 points ahead of Wallace."
  },
- "leans_on": {
-  "features": [
-   "share of his team's carries, last 3 games",
-   "rushing yards per game, season",
-   "share of his team's targets, season"
+ "reasons": [
+  {
+   "key": "role",
+   "words": "Role: targets down: 1.0 per game in his last 2, 4.1 in the 7 before. More under Usage."
+  },
+  {
+   "key": "matchup",
+   "words": "Matchup: week 15 @ LV — LV ranks #7 of 32 vs RB (1 = gives up the most). More in the schedule below."
+  },
+  {
+   "key": "form",
+   "words": "Form: 15.9 points per game this season on work worth 14.6. More under Game log."
+  }
+ ],
+ "expected_line": {
+  "kind": "back",
+  "words": "His 118 carries and 31 targets usually bring about 117 points; he has 143. Depth of target and field position are already allowed for.",
+  "targets": 31,
+  "carries": 118,
+  "expected": 117.0,
+  "actual": 143.2,
+  "games": 8
+ },
+ "dynasty": {
+  "fp_id": "27320",
+  "name": "Jonah Coleman",
+  "position": "RB",
+  "team": "DEN",
+  "age": 23.3,
+  "draft_year": 2026,
+  "ecr_1qb": 57.8,
+  "ecr_sf": 71.5,
+  "ecr_pos": 17.0,
+  "value_1qb": 2700,
+  "value_sf": 1956,
+  "scrape_date": "2026-12-18",
+  "sleeper_id": "13345",
+  "gsis_id": "00-0041496",
+  "mfl_id": "17477",
+  "espn_id": "4702555",
+  "yahoo_id": null,
+  "value": 1956,
+  "ecr": 71.5,
+  "flavour": "sf",
+  "league_flavour": "sf",
+  "words": "Dynasty value 1,956 in superflex (RB17 by the experts' consensus; 2,700 in one quarterback). DynastyProcess, from FantasyPros, 18 Dec 2026.",
+  "source": {
+   "name": "DynastyProcess",
+   "url": "https://github.com/DynastyProcess/data",
+   "derived_from": "FantasyPros dynasty expert consensus ranks",
+   "licence": "GPL-3.0 (the repository's LICENSE)",
+   "scrape_date": "2026-12-18",
+   "date_words": "18 Dec 2026"
+  }
+ },
+ "provenance": {
+  "model_version": "v3.8",
+  "kd_model_version": null,
+  "published_at": "2026-12-20T01:30:11.582901+00:00",
+  "horizon": {
+   "first": 15,
+   "last": 17,
+   "market_week": 15,
+   "words": "weeks 15–17"
+  },
+  "checks": [
+   {
+    "span": "next",
+    "position": "RB",
+    "status": "graded",
+    "mae": 4.52,
+    "order": 0.686,
+    "ref": "docs/METRICS.md § v3.5 (IQ-1) and § v3.6 (IQ-3): the horizon study",
+    "words": "Running backs next week: graded (order 0.69)"
+   },
+   {
+    "span": "later",
+    "position": "RB",
+    "status": "graded",
+    "mae": 4.73,
+    "order": 0.636,
+    "ref": "docs/METRICS.md § v3.5 (IQ-1) and § v3.6 (IQ-3): the horizon study",
+    "words": "Running backs two to eight weeks ahead: graded (order 0.64)"
+   },
+   {
+    "span": "season_range",
+    "position": null,
+    "status": "not_graded",
+    "mae": null,
+    "order": null,
+    "ref": "docs/METRICS.md § What each number has been checked against (IR-4)",
+    "words": "The season total's range: not graded"
+   }
   ],
-  "words": "For RBs the model leans most on **share of his team's carries, last 3 games**. Next: rushing yards per game, season · share of his team's targets, season.",
-  "scored_in": "League of Scrubs"
+  "status": "not_graded",
+  "beta": false,
+  "words": "Model v3.8, data published 19 Dec, 8:30 pm ET · weeks 15–17 · checked on 2021–2025: next week graded; two to eight weeks ahead graded; the season total's range not graded."
+ },
+ "league_type": "dynasty",
+ "decision": {
+  "state": "open",
+  "ownership": "mine",
+  "owner_team": null,
+  "sleeper": {
+   "known": true,
+   "slot": "RB1",
+   "platform": "Sleeper",
+   "words": "Sleeper · RB1"
+  },
+  "call": {
+   "kind": "keep",
+   "slot": "RB1",
+   "headline": "Keep Coleman at RB1",
+   "reason": "Your highest projected lineup loses about 5.2 points without him. It takes two moves to replace him."
+  },
+  "changes": [],
+  "gain": null,
+  "comparison": null,
+  "chain": {
+   "hypothetical": true,
+   "loss": 5.16,
+   "moves": [
+    {
+     "gsis_id": "00-0040198",
+     "name": "Ollie Gordon II",
+     "from": "FLEX",
+     "to": "RB"
+    },
+    {
+     "gsis_id": "00-0041368",
+     "name": "Harrison Wallace III",
+     "from": "BN",
+     "to": "FLEX"
+    }
+   ],
+   "differs_from_suggestion": true
+  },
+  "action": null,
+  "lock": {
+   "kickoff": "2026-12-20T21:25:00+00:00",
+   "words": "before Sun 4:25 PM ET"
+  },
+  "source": {
+   "at": "2026-12-20T01:35:45Z",
+   "revision": null
+  }
+ },
+ "forecast": {
+  "proj": 15.22,
+  "p25": 9.0,
+  "p75": 21.0,
+  "pregame": false,
+  "season_ppg": 15.9,
+  "season_games": 9,
+  "scoring": "PPR"
+ },
+ "evidence": {
+  "through_week": 14,
+  "games_earlier": 7,
+  "games_recent": 2,
+  "weeks_recent": [
+   13,
+   14
+  ],
+  "rows": [
+   {
+    "metric": "carries",
+    "label": "Carries",
+    "unit": "per_game",
+    "earlier": 12.3,
+    "recent": 16.0,
+    "flag": false
+   },
+   {
+    "metric": "targets",
+    "label": "Targets",
+    "unit": "per_game",
+    "earlier": 4.1,
+    "recent": 1.0,
+    "flag": true
+   },
+   {
+    "metric": "red_zone_touches",
+    "label": "Red-zone touches",
+    "unit": "per_game",
+    "earlier": 2.6,
+    "recent": 2.5,
+    "flag": false
+   }
+  ],
+  "headline": "Fewer chances as a receiver",
+  "takeaway": "Fewer targets leave him more reliant on rushing yards and touchdowns.",
+  "stale": false,
+  "link": {
+   "tab": "usage",
+   "label": "See targets by game"
+  }
+ },
+ "game": {
+  "week": 15,
+  "opponent": "LV",
+  "opponent_name": "Las Vegas",
+  "home": false,
+  "kickoff": "2026-12-20T21:25:00Z",
+  "kickoff_words": "Sun 4:25 PM ET",
+  "state": "pre"
+ },
+ "matchup_line": {
+  "words": "Las Vegas allows the 7th-most fantasy points to RBs.",
+  "basis": "Half-PPR reference"
  }
 }

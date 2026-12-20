@@ -8,7 +8,7 @@
   // league and its scoring stay in the head. × / Escape / Back close it; focus returns to the control that opened it.
   import { onMount, tick, untrack } from "svelte";
   import { ApiError, Unauthorized, type NewsItem, type PlayerCard } from "../lib/api";
-  import { ago, cardHeadLine, cardSections, paneSplit } from "../lib/card"; // IG-1: projLabel (IP-4: in the head)
+  import { ago, cardSections, paneSplit } from "../lib/card"; // IG-1: projLabel (IP-4: in the head)
   import { learnLeagueName } from "../lib/names.svelte";
   import { paneActions } from "../lib/pane.svelte";
   import {
@@ -30,13 +30,12 @@
   } from "../lib/player-drawer.svelte";
   import { navigate, route, setParams } from "../lib/router.svelte";
   import { filmState, requestSelection, selectGame, selectionParams } from "../lib/film-selection.svelte"; // ---- DY-8b round 3
-  import FilmLead from "./film/FilmLead.svelte"; // ---- owner request: the Overview leads with his film (Watch film under it)
+  import OverviewTop from "./card/OverviewTop.svelte"; // ---- ISAF player profiles r2: the shared top (film first)
   import { canWatch, isWatched, unwatch, watch } from "../lib/watchlist.svelte"; // ---- IL-5: Watch / Watching
   import GameLog from "./GameLog.svelte";
   import PlayerFilm from "./film/PlayerFilm.svelte"; // ---- DY-8b: his film (round 3: the Film tab), the game's line beside it
   import Situations from "./card/Situations.svelte"; // ---- IX-2
   import NewsLine from "./NewsLine.svelte"; // ---- N1
-  import CardHead from "./card/CardHead.svelte"; // ---- IP-4
   import { panels } from "./card/lazy"; // ---- IP-4: the ratings and the first chart (a chunk of their own)
   import SectionBox from "./Section.svelte";
   import Expander from "./Expander.svelte"; // ---- IF-4
@@ -83,9 +82,11 @@
     return { ...x, main: { ...x.main, blocks: x.main.blocks.filter((b) => !isStat(b)) }, more: [...x.main.blocks.filter(isStat), ...x.more] };
   }
   const usage = $derived(sections.find((x) => x.key === "usage")?.sec ?? null);
+  // ---- ISAF r2: with the usage comparison on the Overview, the Role section (its long form: every metric, the
+  // contingent upside) is Usage's
+  const roleInUsage = $derived(data?.evidence?.rows?.length ? (sections.find((x) => x.key === "role")?.sec ?? null) : null);
   const moreBlocks = $derived(focused.flatMap((x) => x.more));
   // ---- end IF-4
-  const headLine = $derived(data ? cardHeadLine(data) : "");
   const title = $derived(data?.player_name ?? context.name ?? "Player");
   const tray = $derived(compareTray(league));
   const waiting = $derived(tray.find((x) => x.key !== gsis) ?? null);
@@ -231,11 +232,12 @@
     const p = route.current.params;
     if (Object.entries(want).some(([k, val]) => (p.get(k) ?? null) !== val)) untrack(() => setParams(want));
   });
-  function openFilm() {
-    setSection("film");
+  function toSection(k: DrawerSection) {
+    setSection(k);
     box?.scrollTo?.(0, 0);
-    tick().then(() => document.getElementById("drawer-tab-film")?.focus({ preventScroll: true }));
+    tick().then(() => document.getElementById(`drawer-tab-${k}`)?.focus({ preventScroll: true }));
   }
+  const openFilm = () => toSection("film");
   function watchGame(game: string) {
     selectGame(game);
     openFilm();
@@ -295,40 +297,19 @@
   {/if}
 {/snippet}
 
-{#snippet rosterSay(d: PlayerCard, id: string)}
-  <!-- ---- IZ-3: one line of what he means for this roster (My Week's numbers), then the reasons, each saying where to read more -->
-  {#if d.roster_line?.words}<p class="text-base leading-snug font-semibold text-ink" data-testid={`${id}-roster-line`} data-kind={d.roster_line.kind}>{d.roster_line.words}</p>{/if}
-  <!-- ---- DY-3 (Iteration 39): his dynasty value, the source's number with its name and date; none: nothing drawn -->
-  {#if d.dynasty?.words}<p class="text-sm leading-snug text-ink-2" data-testid={`${id}-dynasty-line`}>{d.dynasty.words}</p>{/if}
-  {#if d.reasons?.length}
-    <ul class="list-disc space-y-1 pl-5 text-sm leading-snug text-ink-2" data-testid={`${id}-reasons`}>
-      {#each d.reasons as r (r.key)}<li data-testid={`${id}-reason`} data-key={r.key}>{r.words}</li>{/each}
-    </ul>
-  {/if}
-{/snippet}
-
 {#snippet overview(d: PlayerCard, lead = true)}
   <div class="space-y-3" data-testid="drawer-overview">
-    <!-- ---- owner request (film first on the card): his film is the first thing under his name — the clip, its credit
-         and "Watch film · Week N vs OPP ›" (one tap to the Film tab). Its place is kept while it loads (no jump); none
-         for a team defense or a player without film. The larger view has the Film section itself (one frame). -->
-    {#if lead && d.position !== "DEF"}<FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} onmore={openFilm} testid="pane-lead" watchTestid="pane-watch-film" />{/if}
-    <!-- ---- IP-4 (Wave I-P): the card's head (compact), then the ratings and the first chart, then the sections -->
-    <CardHead d={d} line={headLine} scoring={isRef(league) ? refScoringLabel(league) : d.league_name} compact testid="pane-card" />
-    {#if d.why}
-      <p class="text-sm leading-snug font-semibold text-ink-2" data-testid="pane-why">{d.why.sentence}</p>
-    {/if}
-    <!-- ---- IZ-3: forecast → what he means for this roster → at most three reasons → his status → the actions -->
-    {@render rosterSay(d, "pane")}
+    <!-- ---- ISAF player profiles, revision 2 (docs/PLAYER_CARD.md): the shared top — identity, his film (the full embed,
+         one credit line), the roster decision and its forecast, one usage comparison, follow-ups. It replaces the card's
+         head, the why sentence, the roster line, the reasons and "Watch film". The larger view has the Film section
+         itself (one frame), so its top has no film. -->
+    <OverviewTop {d} {league} {team} {onauth} onlink={toSection} withFilm={lead} />
+    <!-- the research below it, trimmed of what the top already says: his status and news, the actions, then the sections -->
     {#each focused.filter((x) => x.key === "availability") as x (x.key)}
       <SectionBox section={x.main} {ctx} testid={`pane-section-${x.key}`}><NewsLine card={d} testid="pane-news" /></SectionBox>
     {/each}
     {@render actionsRow()}
-    <!-- ---- end IP-4 -->
-    <!-- ---- IX-2 (the review's § 3): the Overview is one forecast (the head), what it means here, the evidence, his
-         status and the next action; the ratings move to Usage (without their plain average: not a graded player score)
-         and the points chart to the game log -->
-    {#each focused.filter((x) => x.key !== "availability") as x (x.key)}<!-- IZ-3: availability is the status above -->
+    {#each focused.filter((x) => x.key !== "availability" && !(x.key === "role" && d.evidence?.rows?.length)).map((x) => (x.key === "value" && d.decision ? { ...x, main: { ...x.main, blocks: x.main.blocks.filter((b) => !b.text) } } : x)).filter((x) => x.main.blocks.length) as x (x.key)}<!-- IZ-3: availability is the status above; ISAF r2: the role goes to Usage when the evidence leads, the value's lineup sentence to the decision -->
       <SectionBox section={x.main} {ctx} testid={`pane-section-${x.key}`}>
         <!-- ---- N1 (Wave I-D): the news line under the availability lines -->
         {#if x.key === "availability"}<NewsLine card={d} testid="pane-news" />{/if}
@@ -380,6 +361,7 @@
     {#if data?.expected_line?.words}
       <p class="text-sm leading-snug text-ink-2" data-testid="pane-expected-line">{data.expected_line.words}</p>
     {/if}
+    {#if roleInUsage}<SectionBox section={roleInUsage} {ctx} testid="pane-section-role" />{/if}
     {#if usage}
       <SectionBox section={usage} {ctx} testid="pane-section-usage" />
     {:else}

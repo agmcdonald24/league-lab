@@ -5466,6 +5466,87 @@ export function replayErrorOf(e: unknown): { kind: "stale" } | { kind: "invalid"
 }
 // ---- end MS-1
 
+// ---- ISAF player profiles, revision 2 (docs/PLAYER_CARD.md): the Overview's typed facts — the roster decision, the
+// forecast, one usage comparison, this week's game and the matchup line. All optional: the web keeps a fallback (an
+// older deploy, no league). Business logic never parses the display copy; the words are built upstream from the facts.
+export interface CardPlayerRef {
+  gsis_id: string | null;
+  name: string;
+}
+export type CardCallKind = "start" | "keep" | "bench" | "locked" | "add" | "compare" | "none";
+export interface CardDecision {
+  state: "open" | "locked" | "no_week";
+  ownership: "mine" | "other_team" | "free_agent" | "none";
+  owner_team?: string | null;
+  sleeper?: { known: boolean; slot: string | null; platform?: string | null; words: string } | null;
+  call?: { kind: CardCallKind; slot: string | null; headline: string; reason: string | null } | null;
+  changes?: { slot: string; in: CardPlayerRef; out: CardPlayerRef | null }[] | null;
+  gain?: number | null;
+  comparison?: {
+    kind: "same_slot" | "flex" | "superflex";
+    slot: string | null;
+    me: CardPlayerRef & { proj: number | null };
+    other: CardPlayerRef & { proj: number | null };
+    margin: number | null;
+  } | null;
+  chain?: {
+    hypothetical: boolean;
+    loss: number | null;
+    moves: (CardPlayerRef & { from: string; to: string })[];
+    differs_from_suggestion?: boolean;
+  } | null;
+  action?: { kind: "review_changes" | "compare" | "my_week" | null; label: string | null; href: string | null } | null;
+  lock?: { kickoff: string | null; words: string | null } | null;
+  source?: { at: string | null; revision?: string | null } | null;
+}
+export interface CardForecast {
+  proj: number | null;
+  p25: number | null;
+  p75: number | null;
+  pregame: boolean;
+  season_ppg: number | null;
+  season_games?: number | null;
+  scoring?: string | null;
+}
+export interface CardEvidenceRow {
+  metric: string;
+  label: string;
+  unit: "per_game" | "pct";
+  earlier: number | null;
+  recent: number | null;
+  flag: boolean;
+}
+export interface CardEvidence {
+  through_week: number;
+  games_earlier: number;
+  games_recent: number;
+  weeks_recent?: number[] | null;
+  rows: CardEvidenceRow[];
+  headline?: string | null;
+  takeaway?: string | null;
+  stale?: boolean;
+  link?: { tab: "usage" | "gamelog"; label: string } | null;
+}
+export interface CardGame {
+  week: number;
+  opponent: string | null;
+  opponent_name?: string | null;
+  home: boolean | null;
+  kickoff?: string | null;
+  kickoff_words?: string | null;
+  state: "pre" | "live" | "final" | "bye";
+}
+export interface PlayerCard {
+  decision?: CardDecision | null;
+  forecast?: CardForecast | null;
+  evidence?: CardEvidence | null;
+  game?: CardGame | null;
+  /** "Houston allows the 19th-most fantasy points to WRs." with its scoring basis ("Half-PPR reference") */
+  matchup_line?: string | { words: string; basis?: string | null } | null;
+  /** the league's kind, when the API sends it (dynasty value is said only in a dynasty league) */
+  league_type?: "redraft" | "keeper" | "dynasty" | null;
+}
+// ---- end ISAF player profiles
 // ---- RB-W (docs/RB_MATCHUPS.md): RB matchups to watch — the weekly feature in the board's envelope (`rb_feature`, only
 // for position=RB) and the story's evidence (GET /api/matchups/rb/story, fetched when a story is opened)
 export interface BoardQuery {

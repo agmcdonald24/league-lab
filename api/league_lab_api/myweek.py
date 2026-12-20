@@ -1142,6 +1142,13 @@ def build_actions(rows: pd.DataFrame, cards_out: list[dict], current: dict[str, 
         a["slots"] = sorted({_slot_name(slot_at[k]) for k in (named or members) if k in suggested     # ---- ISAF §1: the
                              and isinstance(slot_at.get(k), str)}, key=str)                             # final lineup's slots
         a["slot_label"] = " · ".join(cards.slot_label(s) for s in a["slots"])
+        # ---- player card Pass A (docs/PLAYER_CARD.md `decision.changes`): the action's slot changes as data — one
+        # {in, out, slot} per pair its sentence names (keys; slot = where the incoming player starts in the final
+        # lineup, else the outgoing player's submitted slot). Typed, so the card never parses the sentence.
+        a["pairs"] = [{"in": i, "out": o,
+                       "slot": (cards.slot_label(_slot_name(slot_at[i])) if i and isinstance(slot_at.get(i), str) else
+                                cards.slot_label(str((current or {}).get(o) or "").upper()) or None if o else None)}
+                      for i, o in g_pairs] if kind == "change" else []
         a["cards"] = g_cards
         # ---- IX-4: a starter who cannot play first, then a change for points, then a call to re-check before a kickoff
         a["_order"] = (a["urgency"] if cant or kind != "change" else 1.5,

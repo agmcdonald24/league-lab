@@ -2,6 +2,25 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## ISAF player card, revision 2 (film first, one roster decision) — 2026-12-20, on branch
+
+Contract: `docs/PLAYER_CARD.md` (with "As built (API)"). The drawer and the full page share one top: identity header →
+the full film embed (one credit line) → the ISAF call with the Sleeper slot and one action → projected · middle 50% ·
+season PPG → a three-row usage comparison and one takeaway → follow-ups (changes, replacement chain, compare, matchup,
+dynasty, player details). The old why sentence, roster line, reasons list, CardHead block, "#N of 32" line and the
+Watch film button are gone (CardHead.svelte, WatchFilm.svelte deleted).
+
+* API: `player_decision.py` (pure) + glue in `player.py` / `main.py`; the call is My Week's `build_actions`
+  (availability-aware), `pairs` added to My Week's change actions. New card fields: `decision`, `forecast`,
+  `evidence`, `game`, `matchup_line` (each null on failure; old fields kept).
+* Evidence: `api/tests/test_player_decision.py` 25 passed (the brief's four cases + edge cases on synthetic frames);
+  My Week regressions 34 passed / 9 skipped; ruff clean. Web: lint 0/0, build ok, fixtures suite 953 passed /
+  0 failed / 83 skipped; `e2e/isaf-card` + `e2e/dy8b` 54 passed.
+* NOT verified: the database glue end to end (no database in the sandbox: covered with stubs only), live data, the
+  card's added latency (it now runs My Week's cards). Fixtures are hand-built from live week-15 responses and the
+  brief's frozen numbers; the Washington dynasty replacement chain in its fixture is invented. No live/final points
+  field yet for a locked card. `league_type` is not on the card (the web reads it from /api/leagues).
+
 ## Current state
 
 | Item | Value |

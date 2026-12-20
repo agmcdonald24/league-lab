@@ -1,0 +1,59 @@
+{
+ "available": true,
+ "gsis_id": "00-0039165",
+ "season": 2026,
+ "seasons": [
+  2026
+ ],
+ "items": [
+  {
+   "video_id": "fixtureZC14",
+   "kind": "film",
+   "section": "game",
+   "title": "Zach Charbonnet Week 14 vs NYG \u00b7 highlights (fixture title)",
+   "channel": "Hall Highlights",
+   "channel_id": "UCfixtureHallHighlight00",
+   "channel_url": "https://www.youtube.com/channel/UCfixtureHallHighlight00",
+   "published": "2026-12-14",
+   "length": "6:42",
+   "duration_s": 402,
+   "level": "nfl",
+   "player": {
+    "gsis_id": "00-0039165",
+    "class_year": null,
+    "athlete_id": null,
+    "name": "Zach Charbonnet",
+    "position": "RB",
+    "team": "SEA",
+    "school": null
+   },
+   "season": 2026,
+   "phase": "regular",
+   "week": 14,
+   "game_id": "2026_14_NYG_SEA",
+   "game_date": "2026-12-14",
+   "opponent": "NYG",
+   "team": "SEA",
+   "scope": "game",
+   "coverage": "highlights",
+   "coverage_words": "Highlights, as the uploader describes it",
+   "verified": false,
+   "embed": true,
+   "embed_url": "https://www.youtube-nocookie.com/embed/fixtureZC14",
+   "watch_url": "https://www.youtube.com/watch?v=fixtureZC14",
+   "markers": [],
+   "source_priority": 10,
+   "playback": "untested",
+   "angle": null,
+   "tags": [],
+   "group_key": "n:00-0039165:2026:regular:2026_14_NYG_SEA"
+  }
+ ],
+ "games": {
+  "2026_14_NYG_SEA": [
+   "fixtureZC14"
+  ]
+ },
+ "college": null,
+ "words": null
+}

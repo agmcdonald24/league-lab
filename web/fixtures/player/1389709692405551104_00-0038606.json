@@ -1,18 +1,95 @@
 {
+ "why": {
+  "per": "week",
+  "points": 8.62,
+  "pieces": [
+   {
+    "stat": "targets",
+    "label": "targets",
+    "value": 6.9,
+    "each": 0.0,
+    "points": 0.0,
+    "words": "6.9 targets (no points on their own)"
+   },
+   {
+    "stat": "receptions",
+    "label": "catches",
+    "value": 4.1,
+    "each": 0.5,
+    "points": 2.05,
+    "words": "4.1 catches × 0.5 = +2.0"
+   },
+   {
+    "stat": "receiving_yards",
+    "label": "receiving yards",
+    "value": 50.9,
+    "each": 0.1,
+    "points": 5.09,
+    "words": "51 receiving yards × 0.1 = +5.1"
+   },
+   {
+    "stat": "receiving_tds",
+    "label": "receiving TDs",
+    "value": 0.22,
+    "each": 6.0,
+    "points": 1.32,
+    "words": "0.22 receiving TDs × 6 = +1.3"
+   },
+   {
+    "stat": "rushing_yards",
+    "label": "rushing yards",
+    "value": 1.2,
+    "each": 0.1,
+    "points": 0.12,
+    "words": "1.2 rushing yards × 0.1 = +0.1"
+   },
+   {
+    "stat": "rushing_tds",
+    "label": "rushing TDs",
+    "value": 0.01,
+    "each": 6.0,
+    "points": 0.06,
+    "words": "0.01 rushing TDs × 6 = +0.1"
+   }
+  ],
+  "sentence": "6.9 targets → 4.1 catches → 51 yards → 0.23 TDs → 8.6 points this week",
+  "games": null,
+  "total": null
+ },
+ "market": {
+  "market_points": 10.66,
+  "ours": 8.62,
+  "ratio": 0.81,
+  "week": 15,
+  "words": "Sleeper has him at 10.7.",
+  "why": null,
+  "far": false
+ },
+ "leans_on": {
+  "features": [
+   "snap share, last 3 games",
+   "receiving yards per game, last season",
+   "expected points per game (what his touches are worth), season"
+  ],
+  "words": "For WRs the model leans most on **snap share, last 3 games**. Next: receiving yards per game, last season · expected points per game (what his touches are worth), season.",
+  "scored_in": "League of Scrubs"
+ },
  "gsis_id": "00-0038606",
  "player_name": "Parker Washington",
  "position": "WR",
  "team": "JAX",
- "header": "WR · JAX · PR/WR1 on the depth chart · on **MacZaddy** (amcdonald24)",
+ "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/yn0hc5xrz5nqeccg8two",
+ "header": "WR · JAX · PR/WR1 on the depth chart · on **Mike Tomlins Fantasy Team** (amcdonald24)",
  "league_id": "1389709692405551104",
  "league_name": "League of Scrubs",
  "season": 2026,
- "week": 4,
+ "week": 15,
  "rostered_by_roster_id": 2,
  "is_free_agent": false,
  "injury_status": null,
  "locked": false,
- "proj_points": 12.16,
+ "availability": null,
+ "proj_points": 8.62,
  "sections": {
   "usage": {
    "title": "**Usage** — his share of the team's opportunities",
@@ -22,28 +99,28 @@
      "metrics": [
       {
        "label": "Target share",
-       "value": "36.7%",
-       "delta": null,
-       "trend": null,
+       "value": "26.9%",
+       "delta": "31.1% last 3",
+       "trend": "up",
        "help": null
       },
       {
        "label": "First-read share",
-       "value": "46.4%",
-       "delta": null,
-       "trend": null,
+       "value": "33.1%",
+       "delta": "35.9% last 3",
+       "trend": "up",
        "help": null
       },
       {
        "label": "Snap share",
-       "value": "71.0%",
-       "delta": null,
-       "trend": null,
+       "value": "75.2%",
+       "delta": "75.7% last 3",
+       "trend": "up",
        "help": null
       },
       {
        "label": "Red-zone share",
-       "value": "0.0%",
+       "value": "27.3%",
        "delta": null,
        "trend": null,
        "help": null
@@ -52,40 +129,40 @@
     },
     {
      "kind": "caption",
-     "text": "Season to date, 2 games. Trend: not enough games yet. Trends are called from a player's fourth game."
+     "text": "Season to date, 10 games; the arrow is the last 3 games. Trend: ↑ expected points, ↑ targets."
     }
    ]
   },
   "projection": {
-   "title": "**Projection** — week 4, League of Scrubs scoring",
+   "title": "**Projection** — week 15, League of Scrubs scoring",
    "blocks": [
     {
      "kind": "metrics",
      "metrics": [
       {
        "label": "Projected",
-       "value": "12.2",
+       "value": "8.6",
        "delta": null,
        "trend": null,
        "help": null
       },
       {
        "label": "Most weeks",
-       "value": "7–17",
+       "value": "4–12",
        "delta": null,
        "trend": null,
        "help": "Half his weeks land in this range: a quarter below it, a quarter above"
       },
       {
        "label": "Floor",
-       "value": "4.2",
+       "value": "1.6",
        "delta": null,
        "trend": null,
        "help": "One week in ten he scores less"
       },
       {
        "label": "Ceiling",
-       "value": "23.5",
+       "value": "16.7",
        "delta": null,
        "trend": null,
        "help": "One week in ten he scores more"
@@ -94,23 +171,23 @@
     },
     {
      "kind": "markdown",
-     "text": "Stat line: 7.6 targets, 4.9 catches for 72 yds, 0.41 TD"
+     "text": "Stat line: 6.9 targets, 4.1 catches for 51 yds, 0.22 TD"
     },
     {
      "kind": "markdown",
-     "text": "Rest of season: **149 points** over 12 games (likely 115–183), **WR11** in this league · playoffs (weeks 15–16): 25"
+     "text": "Rest of season: **21 points** over 2 games (likely 9–33), **WR20** in this league · playoffs (weeks 15–16): 21"
     },
     {
      "kind": "caption",
-     "text": "Week by week (weeks 4–16, through this league's final): wk 4 12.2 · 5 12.3 · 6 12.4 · 7 bye · 8 12.4 · 9 12.2 · 10 12.9 · 11 12.8 · 12 12.9 · 13 12.2 · 14 12.2 · 15 12.4 · 16 12.2. Only week 4 has betting lines yet: the later weeks lean on his usage and the schedule."
+     "text": "Week by week (weeks 15–16, through this league's final): wk 15 8.6 · 16 12.3. 2 of these weeks have betting lines: the later weeks lean on his usage and the schedule."
     },
     {
      "kind": "markdown",
-     "text": "Next: week 4 @ CIN — CIN ranks **#25** of 32 vs WR (1 = gives up the most)"
+     "text": "Next: week 15 @ HOU — HOU ranks **#19** of 32 vs WR (1 = gives up the most)"
     },
     {
      "kind": "caption",
-     "text": "Next 4: wk 4 @ CIN (#25) · wk 5 vs PHI (#16) · wk 6 vs HOU (#1) · wk 7 BYE"
+     "text": "Next 4: wk 15 @ HOU (#19) · wk 16 @ DAL (#3) · wk 17 vs WAS (#12) · wk 18 @ IND (#18)"
     }
    ]
   },
@@ -119,7 +196,7 @@
    "blocks": [
     {
      "kind": "markdown",
-     "text": "Rostered by **MacZaddy** (amcdonald24), starting in his Sleeper lineup.  \nNo injury designation.  \nBye: week 7.  \nWeek 4 kickoff Sun Oct 4, 1:00 PM ET — not locked yet."
+     "text": "Rostered by **Mike Tomlins Fantasy Team** (amcdonald24), on the bench in Sleeper.  \nNo injury designation.  \nBye: week 7 (done).  \nWeek 15 kickoff Sun Dec 20, 1:00 PM ET — not locked yet."
     }
    ]
   },
@@ -131,15 +208,15 @@
      "metrics": [
       {
        "label": "Points / game",
-       "value": "15.1",
+       "value": "13.4",
        "delta": null,
        "trend": null,
-       "help": "This season, 2 games, League of Scrubs scoring"
+       "help": "This season, 10 games, League of Scrubs scoring"
       },
       {
        "label": "Expected",
-       "value": "13.0",
-       "delta": "+2.1",
+       "value": "12.8",
+       "delta": "+0.6",
        "trend": "up",
        "help": "Expected points per game: what his targets and carries were worth on average (depth, field position). The arrow is points per game above or below that: above = he beat his opportunity"
       },
@@ -161,7 +238,7 @@
     },
     {
      "kind": "markdown",
-     "text": "Week 4: **starts at FLEX1** for MacZaddy, 12.16 — without him the lineup loses **2.96** ([Michael Wilson](/player/00-0038559), 9.20, would come in): a lean."
+     "text": "Week 15: **on Mike Tomlins Fantasy Team's bench** (2 of 4), 8.62. To start at FLEX2 he would have to beat [Raheim Sanders](/player/00-0040466) (9.39), 0.77 more."
     }
    ]
   },
@@ -170,101 +247,506 @@
    "blocks": [
     {
      "kind": "markdown",
-     "text": "Role: **no role change detected** in his last three games: his share of the snaps, targets and carries is where it has been.  \nUpside: nothing beyond the projection above."
+     "text": "Role: **no role change detected** in his last three games: his share of the snaps, targets and carries is where it has been.  \nUpside: no additional modeled upside scenario available."
     },
     {
      "kind": "caption",
      "text": "A role alert needs his share of the snaps, targets or carries to jump (or fall) well past his usual swing, in every one of his last one to three games. The what-if re-runs the same projection with his last three games at the new level, in League of Scrubs scoring."
     }
    ]
+  },
+  "role": {
+   "title": "**Role** — his recent role, his share of the work, games without a teammate",
+   "blocks": [
+    {
+     "kind": "markdown",
+     "text": "**Targets up: 13.0 per game in his last 2, 6.9 in the 8 before; red-zone touches up too.**"
+    },
+    {
+     "kind": "caption",
+     "text": "Carries steady: 0.0 per game in his last 2, 0.2 in the 8 before (inside his usual swing of ±0.5). Targets up: 13.0 per game in his last 2, 6.9 in the 8 before. Red-zone touches up: 2.5 per game in his last 2, 1.2 in the 8 before. Snap share steady: 80% in his last 2, 74% in the 8 before (inside his usual swing of ±8 points)."
+    },
+    {
+     "kind": "markdown",
+     "text": "Opportunity vs production: **in line** — 33% of the targets and carries of his team's WRs and TEs, 33% of their fantasy points in League of Scrubs scoring (weeks 1–11, 10 games). Of the whole team: 14% of its targets + carries, 27% of its red-zone targets."
+    },
+    {
+     "kind": "markdown",
+     "text": "Contingent upside: no games without Jakobi Meyers to go on — no game (2024 on) that Jakobi Meyers missed while on the roster; a scenario needs 2."
+    },
+    {
+     "kind": "caption",
+     "text": "Recent role = his last 2 games with a snap; earlier = his games before them this season (3 or more). A change is named only when it is larger than his usual game-to-game swing (one standard deviation of the earlier games). What happened, not a forecast: this block does not move the projection."
+    }
+   ]
   }
  },
- "howto": "- **Usage** is the work he gets: his share of his team's targets or carries, of its plays, of the quarterback's first looks and of the red-zone chances. The arrow is the last 3 games: up means a growing role.\n- **Projection** is this week's projected points in League of Scrubs scoring. **Most weeks** is the range half his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the defense that gives up the most to his position.\n- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage and the schedule.\n- **Availability** says whose team he is on (or that he is a free agent), his injury status, and whether his game has started.\n- **Value** compares what he scores with what his work is usually worth (above = running hot, below = due), and says where he sits in his team's best lineup this week and how much that lineup would lose without him.",
- "viewer_roster_id": null,
+ "howto": "- **Usage** is the work he gets: his share of his team's targets or carries, of its plays, of the quarterback's first looks and of the red-zone chances. The arrow is the last 3 games: up means a growing role.\n- **Projection** is this week's projected points in League of Scrubs scoring. **Most weeks** is the range half his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the defense that gives up the most to his position.\n- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage and the schedule.\n- **Availability** says whose team he is on (or that he is a free agent), his injury status, and whether his game has started.\n- **Value** compares what he scores with what his work is usually worth (above or below it is what happened: his projection already counts it, and graded on past weeks it was no reason to buy or sell on its own), and says where he sits in his team's best lineup this week and how much that lineup would lose without him.",
  "ros": {
-  "points": 149.15,
-  "games": 12,
-  "p10": 115.0,
-  "p90": 183.3,
-  "pos_rank": 11,
-  "playoff_points": 24.67,
-  "from_week": 4,
+  "points": 20.97,
+  "games": 2,
+  "p10": 8.5,
+  "p90": 33.4,
+  "pos_rank": 20,
+  "playoff_points": 20.97,
+  "from_week": 15,
   "last_week": 16
  },
  "missing": [],
- "why": {
-  "per": "week",
-  "points": 12.16,
-  "pieces": [
+ "missing_keys": [],
+ "source": "database",
+ "platform": "sleeper",
+ "news": [
+  {
+   "headline": "Washington (shoulder) was a full participant on Friday's injury report and doesn't have an injury designation for Sunday's game against the Texans.",
+   "date": "2026-12-18T21:14:39Z",
+   "source": "RotoWire via ESPN",
+   "url": "https://www.espn.com/nfl/player/_/id/4432620",
+   "about": "player",
+   "kind": "espn"
+  },
+  {
+   "headline": "Washington (shoulder) was a full participant in Thursday's practice.",
+   "date": "2026-12-17T21:48:45Z",
+   "source": "RotoWire via ESPN",
+   "url": "https://www.espn.com/nfl/player/_/id/4432620",
+   "about": "player",
+   "kind": "espn"
+  },
+  {
+   "headline": "Fantasy football Week 15 inactives: Who's in and who's out?",
+   "date": "2026-12-19T00:56:17Z",
+   "source": "ESPN",
+   "url": "https://www.espn.com/fantasy/football/story/_/page/FFSundayInactives-50809116/fantasy-football-injuries-nfl-week-15-inactive-active",
+   "about": "league",
+   "kind": "espn"
+  }
+ ],
+ "matchup_evidence": {
+  "gsis_id": "00-0038606",
+  "player_name": "Parker Washington",
+  "position": "WR",
+  "season": 2026,
+  "week": 15,
+  "opponent": "HOU",
+  "opponent_name": "Houston",
+  "is_home": false,
+  "history": {
+   "defense": "HOU",
+   "position": "WR",
+   "rank_most": 19,
+   "tough_rank": 14,
+   "n": 32,
+   "words": "gives up the 19th-most points to receivers",
+   "games": 13,
+   "through_week": 14,
+   "period": "2026, weeks 1–14",
+   "points_allowed_pg": 26.09,
+   "scoring": "League of Scrubs scoring",
+   "adjusted": false,
+   "adjusted_words": "not adjusted for the offenses it faced",
+   "adjusted_rank": {
+    "rank_most": 15,
+    "n": 32,
+    "words": "gives up the 15th-most",
+    "scoring": "League of Scrubs scoring"
+   }
+  },
+  "changed": {
+   "kind": "same",
+   "depth_chart_at": "2026-12-19T17:01:18+00:00",
+   "regulars": [
+    {
+     "gsis_id": "00-0039343",
+     "name": "Kamari Lassiter",
+     "share": 1.0,
+     "coverage_snaps": 471.0,
+     "games": 13
+    },
+    {
+     "gsis_id": "00-0037237",
+     "name": "Derek Stingley Jr.",
+     "share": 0.99,
+     "coverage_snaps": 466.0,
+     "games": 13
+    }
+   ],
+   "listed": [
+    {
+     "gsis_id": "00-0037237",
+     "name": "Derek Stingley Jr.",
+     "slot": "LCB"
+    },
+    {
+     "gsis_id": "00-0039343",
+     "name": "Kamari Lassiter",
+     "slot": "RCB"
+    },
+    {
+     "gsis_id": "00-0037246",
+     "name": "Jalen Pitre",
+     "slot": "NB"
+    }
+   ],
+   "missing": [],
+   "expected": [
+    {
+     "gsis_id": "00-0037237",
+     "name": "Derek Stingley Jr.",
+     "slot": "LCB",
+     "replaces": null,
+     "is_new": false,
+     "rank": 20,
+     "label": "solid",
+     "n_ranked": 68,
+     "rank_words": "the 20th-hardest of 68 starting corners to throw on"
+    },
+    {
+     "gsis_id": "00-0039343",
+     "name": "Kamari Lassiter",
+     "slot": "RCB",
+     "replaces": null,
+     "is_new": false,
+     "rank": 36,
+     "label": "solid",
+     "n_ranked": 68,
+     "rank_words": "the 33rd-easiest of 68 starting corners to throw on"
+    },
+    {
+     "gsis_id": "00-0037246",
+     "name": "Jalen Pitre",
+     "slot": "NB",
+     "replaces": null,
+     "is_new": true,
+     "rank": null,
+     "label": null,
+     "n_ranked": null,
+     "rank_words": "unranked (insufficient snaps)"
+    }
+   ],
+   "words": "its regular corners (Lassiter and Stingley) are expected to start",
+   "events": []
+  },
+  "implication": {
+   "kind": "stands",
+   "words": "the historical rank stands: the same corners"
+  },
+  "forecast_treatment": {
+   "kind": "contextual",
+   "words": "contextual only; not in the forecast",
+   "detail": "The projection's opponent inputs are the points this defense has allowed to the position (the season, the last 4 games, its rank) and the betting lines; none of them says who plays corner.",
+   "features": [
+    "opp_allowed_std",
+    "opp_allowed_l4",
+    "opp_rank_std",
+    "f_opp_allowed_diff",
+    "league_allowed_avg",
+    "implied_team_total",
+    "spread_line",
+    "total_line"
+   ]
+  },
+  "matchup_uncertain": false,
+  "caveat": null,
+  "sentences": [
+   "Houston gives up the 19th-most points to receivers (weeks 1–14, 13 games, League of Scrubs scoring, not adjusted for the offenses it faced); its regular corners (Lassiter and Stingley) are expected to start.",
+   "The rank stands: the same corners. Who plays corner is contextual only; not in the forecast (the projection counts the points allowed)."
+  ]
+ },
+ "schedule": [
+  {
+   "week": 15,
+   "opponent": "HOU",
+   "is_home": false,
+   "opp_rank": 19,
+   "proj": 8.62
+  },
+  {
+   "week": 16,
+   "opponent": "DAL",
+   "is_home": false,
+   "opp_rank": 3,
+   "proj": 12.35
+  }
+ ],
+ "games_played": 10,
+ "projected_target_share": {
+  "share": 0.2607,
+  "targets": 6.9,
+  "team_attempts": 26.6,
+  "week": 15,
+  "quarterback": "Quinn Ewers",
+  "words": "6.9 of the 26.6 passes we project Quinn Ewers to throw in week 15 (26%): the model's own forecast of his share of the team's targets this week."
+ },
+ "viewer_roster_id": 2,
+ "bio": {
+  "height": "5'10\"",
+  "weight": "204 lb",
+  "age": "24 years old",
+  "experience": "4th season",
+  "college": "Penn State",
+  "draft": "2023 · round 6, pick 185",
+  "words": "5'10\" · 204 lb · 24 years old · 4th season · Penn State · 2023 · round 6, pick 185"
+ },
+ "situations": {
+  "season": 2026,
+  "groups": [
    {
-    "stat": "targets",
-    "label": "targets",
-    "value": 7.6,
-    "each": 0.0,
-    "points": 0.0,
-    "words": "7.6 targets (no points on their own)"
+    "key": "trailing",
+    "label": "When trailing",
+    "means": "his team behind by 9 or more",
+    "plays": 52,
+    "too_few": false,
+    "targets": 10,
+    "carries": 0,
+    "target_share": 0.2778,
+    "carry_share": 0.0,
+    "words": "52 plays of his team's"
    },
    {
-    "stat": "receptions",
-    "label": "catches",
-    "value": 4.9,
-    "each": 0.5,
-    "points": 2.45,
-    "words": "4.9 catches × 0.5 = +2.5"
+    "key": "close",
+    "label": "Within a score",
+    "means": "8 points or fewer either way, tied included",
+    "plays": 428,
+    "too_few": false,
+    "targets": 62,
+    "carries": 2,
+    "target_share": 0.2831,
+    "carry_share": 0.0108,
+    "words": "428 plays of his team's"
    },
    {
-    "stat": "receiving_yards",
-    "label": "receiving yards",
-    "value": 72.0,
-    "each": 0.1,
-    "points": 7.2,
-    "words": "72 receiving yards × 0.1 = +7.2"
-   },
-   {
-    "stat": "receiving_tds",
-    "label": "receiving TDs",
-    "value": 0.41,
-    "each": 6.0,
-    "points": 2.46,
-    "words": "0.41 receiving TDs × 6 = +2.5"
-   },
-   {
-    "stat": "rushing_yards",
-    "label": "rushing yards",
-    "value": 1.1,
-    "each": 0.1,
-    "points": 0.11,
-    "words": "1.1 rushing yards × 0.1 = +0.1"
-   },
-   {
-    "stat": "rest",
-    "label": "the small pieces and rounding",
-    "value": null,
-    "each": null,
-    "points": -0.06,
-    "words": "the small pieces and rounding: -0.1"
+    "key": "leading",
+    "label": "When leading",
+    "means": "his team ahead by 9 or more",
+    "plays": 139,
+    "too_few": false,
+    "targets": 9,
+    "carries": 0,
+    "target_share": 0.1957,
+    "carry_share": 0.0,
+    "words": "139 plays of his team's"
    }
   ],
-  "sentence": "7.6 targets → 4.9 catches → 72 yards → 0.41 TDs → 12.2 points this week",
-  "games": null,
-  "total": null
+  "how": "His team's score when the play began: trailing by 9 or more, within 8 points either way (tied included), leading by 9 or more. Shares are his targets ÷ his team's targets (and carries ÷ carries) in those plays, this regular season."
  },
- "market": {
-  "market_points": null,
-  "ours": 12.16,
-  "ratio": null,
-  "week": 4,
-  "words": null,
-  "why": "Sleeper's number for this week is not in yet.",
-  "far": false
- },
- "leans_on": {
-  "features": [
-   "snap share, last 3 games",
-   "expected points per game (what his touches are worth), season",
-   "receiving yards per game, last season"
+ "roster_line": {
+  "kind": "bench",
+  "behind": [
+   "Jameson Williams",
+   "KC Concepcion"
   ],
-  "words": "For WRs the model leans most on **snap share, last 3 games**. Next: expected points per game (what his touches are worth), season · receiving yards per game, last season.",
-  "scored_in": "League of Scrubs"
+  "words": "On your bench this week, behind Jameson Williams and KC Concepcion."
+ },
+ "reasons": [
+  {
+   "key": "role",
+   "words": "Role: targets up: 13.0 per game in his last 2, 6.9 in the 8 before; red-zone touches up too. More under Usage."
+  },
+  {
+   "key": "matchup",
+   "words": "Matchup: week 15 @ HOU — HOU ranks #19 of 32 vs WR (1 = gives up the most). More in the schedule below."
+  },
+  {
+   "key": "form",
+   "words": "Form: 13.4 points per game this season on work worth 12.8. More under Game log."
+  }
+ ],
+ "expected_line": {
+  "kind": "receiver",
+  "words": "His 81 targets usually bring about 128 points; he has 134. Depth of target is already allowed for.",
+  "targets": 81,
+  "carries": 2,
+  "expected": 127.7,
+  "actual": 134.1,
+  "games": 10
+ },
+ "dynasty": {
+  "fp_id": "23106",
+  "name": "Parker Washington",
+  "position": "WR",
+  "team": "JAC",
+  "age": 24.7,
+  "draft_year": 2023,
+  "ecr_1qb": 29.0,
+  "ecr_sf": 41.0,
+  "ecr_pos": 18.0,
+  "value_1qb": 5312,
+  "value_sf": 4006,
+  "scrape_date": "2026-12-18",
+  "sleeper_id": "9487",
+  "gsis_id": "00-0038606",
+  "mfl_id": "16192",
+  "espn_id": "4432620",
+  "yahoo_id": "40234",
+  "value": 5312,
+  "ecr": 29.0,
+  "flavour": "1qb",
+  "league_flavour": "1qb",
+  "words": "Dynasty value 5,312 in one quarterback (WR18 by the experts' consensus; 4,006 in superflex). DynastyProcess, from FantasyPros, 18 Dec 2026.",
+  "source": {
+   "name": "DynastyProcess",
+   "url": "https://github.com/DynastyProcess/data",
+   "derived_from": "FantasyPros dynasty expert consensus ranks",
+   "licence": "GPL-3.0 (the repository's LICENSE)",
+   "scrape_date": "2026-12-18",
+   "date_words": "18 Dec 2026"
+  }
+ },
+ "provenance": {
+  "model_version": "v3.8",
+  "kd_model_version": null,
+  "published_at": "2026-12-20T01:30:11.582901+00:00",
+  "horizon": {
+   "first": 15,
+   "last": 16,
+   "market_week": 15,
+   "words": "weeks 15–16"
+  },
+  "checks": [
+   {
+    "span": "next",
+    "position": "WR",
+    "status": "graded",
+    "mae": 4.44,
+    "order": 0.618,
+    "ref": "docs/METRICS.md § v3.5 (IQ-1) and § v3.6 (IQ-3): the horizon study",
+    "words": "Receivers next week: graded (order 0.62)"
+   },
+   {
+    "span": "later",
+    "position": "WR",
+    "status": "graded",
+    "mae": 4.62,
+    "order": 0.569,
+    "ref": "docs/METRICS.md § v3.5 (IQ-1) and § v3.6 (IQ-3): the horizon study",
+    "words": "Receivers two to eight weeks ahead: graded (order 0.57)"
+   },
+   {
+    "span": "season_range",
+    "position": null,
+    "status": "not_graded",
+    "mae": null,
+    "order": null,
+    "ref": "docs/METRICS.md § What each number has been checked against (IR-4)",
+    "words": "The season total's range: not graded"
+   }
+  ],
+  "status": "not_graded",
+  "beta": false,
+  "words": "Model v3.8, data published 19 Dec, 8:30 pm ET · weeks 15–16 · checked on 2021–2025: next week graded; two to eight weeks ahead graded; the season total's range not graded."
+ },
+ "league_type": "redraft",
+ "decision": {
+  "state": "open",
+  "ownership": "mine",
+  "owner_team": null,
+  "sleeper": {
+   "known": true,
+   "slot": "BN",
+   "platform": "Sleeper",
+   "words": "Sleeper · Bench"
+  },
+  "call": {
+   "kind": "bench",
+   "slot": null,
+   "headline": "Keep Washington on the bench",
+   "reason": "Jameson Williams and KC Concepcion fill your WR spots. Jonah Coleman projects higher at FLEX."
+  },
+  "changes": [],
+  "gain": null,
+  "comparison": {
+   "kind": "flex",
+   "slot": "FLEX",
+   "me": {
+    "gsis_id": "00-0038606",
+    "name": "Parker Washington",
+    "proj": 8.62
+   },
+   "other": {
+    "gsis_id": "00-0041496",
+    "name": "Jonah Coleman",
+    "proj": 13.36
+   },
+   "margin": 4.74
+  },
+  "chain": null,
+  "action": {
+   "kind": "compare",
+   "label": "Compare with Coleman",
+   "href": null
+  },
+  "lock": {
+   "kickoff": "2026-12-20T18:00:00+00:00",
+   "words": "before Sun 1:00 PM ET"
+  },
+  "source": {
+   "at": "2026-12-20T01:35:45Z",
+   "revision": null
+  }
+ },
+ "forecast": {
+  "proj": 8.62,
+  "p25": 4.0,
+  "p75": 12.0,
+  "pregame": false,
+  "season_ppg": 13.4,
+  "season_games": 10,
+  "scoring": "Half PPR"
+ },
+ "evidence": {
+  "through_week": 11,
+  "games_earlier": 8,
+  "games_recent": 2,
+  "weeks_recent": [
+   10,
+   11
+  ],
+  "rows": [
+   {
+    "metric": "targets",
+    "label": "Targets",
+    "unit": "per_game",
+    "earlier": 6.9,
+    "recent": 13.0,
+    "flag": true
+   },
+   {
+    "metric": "red_zone_touches",
+    "label": "Red-zone touches",
+    "unit": "per_game",
+    "earlier": 1.2,
+    "recent": 2.5,
+    "flag": false
+   },
+   {
+    "metric": "snap_share",
+    "label": "Snap share",
+    "unit": "pct",
+    "earlier": 74.0,
+    "recent": 80.0,
+    "flag": false
+   }
+  ],
+  "headline": null,
+  "takeaway": "ISAF projects 6.9 targets at Houston, well below his two-game average.",
+  "stale": false,
+  "link": {
+   "tab": "usage",
+   "label": "See targets by game"
+  }
+ },
+ "game": {
+  "week": 15,
+  "opponent": "HOU",
+  "opponent_name": "Houston",
+  "home": false,
+  "kickoff": "2026-12-20T18:00:00Z",
+  "kickoff_words": "Sun 1:00 PM ET",
+  "state": "pre"
+ },
+ "matchup_line": {
+  "words": "Houston allows the 19th-most fantasy points to WRs.",
+  "basis": "Half-PPR reference"
  }
 }

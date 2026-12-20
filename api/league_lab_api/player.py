@@ -544,7 +544,12 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
     if sits_now:          # ---- IS-2: no "why this number" (the mart's 11.4) under a 0 he gets because he sits
         extra = {**extra, "why": None, "market": None, "leans_on": None}
     role_sec = role_section(league_id, gsis, pos, team, season, week, league_name)        # ---- IL-1
+    mev = card_matchup_evidence(league_id, p, pos, team, league_name, season, week)          # ---- IF-3
+    # ---- player card Pass A (docs/PLAYER_CARD.md): forecast, game, matchup_line, evidence — typed, never fatal
+    overview = overview_blocks(league_id, gsis, p, pos, season, week, proj, game, sched, mev, od=od, od_ppg=od_ppg,
+                               sits=bool(sits_now), locked=locked)
     return {
+        **overview,
         **extra,                                                                           # ---- IA-3
         "gsis_id": p["gsis_id"], "player_name": p["player_name"], "position": pos, "team": team if isinstance(team, str) else None,
         # ---- hotfix 2026-10-07: the card's own picture (dim_player; the contract since Wave G, never sent: the page
@@ -563,7 +568,7 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
         "platform": provider_of_league(league_id),           # ---- IE-0; IK-3: espn / yahoo too (was mfl | sleeper)
         **({} if od is None else {"on_demand": od.meta()}),
         "news": news_block(p["gsis_id"]),                                                  # ---- N1
-        "matchup_evidence": card_matchup_evidence(league_id, p, pos, team, league_name, season, week),   # ---- IF-3
+        "matchup_evidence": mev,                                                           # ---- IF-3
         # ---- IF-4: the schedule table behind "Schedule" (week · opponent · projected, the card's own numbers) and the
         # games he has played this season (the role words: "not enough games to say" / "role steady over N games")
         "schedule": schedule_rows(sched, ros_weeks, week),
@@ -572,6 +577,104 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
         # ---- IX-1: the model's own forecast of his share of the team's targets this week (live week; RB / WR / TE)
         "projected_target_share": onfield.projected_target_share(gsis, pos, season, week, sits=bool(sits_now)),
     }
+
+
+# ---- player card Pass A (docs/PLAYER_CARD.md; the brief § 1 rows 1, 4, 5): the typed facts under the decision. The logic
+# is in player_decision (pure); here the reads. Each block alone falls back to None: the card never fails for them.
+GAME_STATE_SQL = """select is_final from analytics.dim_game
+                    where season = %s and season_type = 'REG' and week = %s and %s in (home_team, away_team)"""
+
+
+def overview_blocks(league_id: str, gsis: str, p, pos, season: int, week: int | None, proj: pd.DataFrame,
+                    game: pd.DataFrame, sched: pd.DataFrame, mev: dict | None, *, od, od_ppg: dict | None, sits: bool,
+                    locked: bool) -> dict:
+    import logging
+
+    from league_lab import roles
+
+    from . import player_decision as PD
+    log = logging.getLogger(__name__)
+    out: dict = {"forecast": None, "game": None, "matchup_line": None, "evidence": None}
+    prow = proj.iloc[0].to_dict() if proj is not None and not proj.empty else None
+    try:
+        if od is not None:
+            ppg, games_n = (od_ppg or {}).get("ppg"), (od_ppg or {}).get("games")
+            scoring = (od.meta() or {}).get("scoring_label")
+        else:
+            ppg = p["ppg"] if is_num(p["ppg"]) and is_num(p["league_games"]) and int(p["league_games"]) > 0 else None
+            games_n = int(p["league_games"]) if ppg is not None else None
+            scoring = league_row(league_id).get("scoring_label")
+        out["forecast"] = PD.forecast(prow, sits=sits, locked=locked, season_ppg=ppg, season_games=games_n,
+                                      scoring=scoring if isinstance(scoring, str) else None)
+    except Exception:  # noqa: BLE001
+        log.exception("player card: forecast block failed for %s", gsis)
+    try:
+        g = game.iloc[0].to_dict() if game is not None and not game.empty else None
+        final = None
+        if g is not None and locked and isinstance(p["team"], str):
+            try:
+                st = query(GAME_STATE_SQL, (int(season), int(week), p["team"]))
+                final = bool(st.iloc[0]["is_final"]) if not st.empty and pd.notna(st.iloc[0]["is_final"]) else None
+            except Exception:  # noqa: BLE001 - unknown: "live" until the schedule says final
+                final = None
+        out["game"] = PD.game_block(g, week, has_schedule=sched is not None and not sched.empty, now=clock.now(),
+                                    is_final=final, opponent_name=(mev or {}).get("opponent_name"), started=locked)
+    except Exception:  # noqa: BLE001
+        log.exception("player card: game block failed for %s", gsis)
+    try:
+        out["matchup_line"] = PD.matchup_line(mev, pos)
+    except Exception:  # noqa: BLE001
+        log.exception("player card: matchup line failed for %s", gsis)
+    try:
+        if pos in PD.ROWS_BY_POS and week is not None:
+            games = query(roles.PLAYER_SEASON_SQL, (gsis, int(season), int(week)))
+            gm = out.get("game") or {}
+            out["evidence"] = PD.evidence(games, pos, week, proj_row=prow, opponent_name=gm.get("opponent_name"),
+                                          home=gm.get("home"))
+    except Exception:  # noqa: BLE001
+        log.exception("player card: evidence block failed for %s", gsis)
+    return out
+
+
+def decision_block(league_id: str, gsis: str, team: int | None, card: dict, *, house: bool) -> dict | None:
+    """The card's ``decision`` for the viewer's team: My Week's own suggestion on the same roster context
+    (``availability.roster_context`` → ``myweek.cards_from_rows`` → ``myweek.build_actions``) and the submitted lineup
+    (``myweek.submitted_lineup``), handed to ``player_decision.decide``."""
+    from urllib.parse import quote
+
+    from . import availability as AVL
+    from . import myweek as MW
+    from . import player_decision as PD
+    week, season = card.get("week"), card.get("season")
+    if week is None:
+        return None
+    owner = card.get("rostered_by_roster_id")
+    rl = card.get("roster_line") or {}
+    gm = card.get("game") or {}
+    plat = platform_word(league_id)
+    ctx_q = f"league={quote(str(league_id))}" + (f"&team={int(team)}" if team is not None else "")
+    common = {"gsis": gsis, "name": card.get("player_name"), "position": card.get("position"), "week": week,
+              "locked": bool(card.get("locked")), "proj": card.get("proj_points"), "kickoff": gm.get("kickoff"),
+              "platform": plat, "my_week_href": f"/?{ctx_q}",
+              "compare_href": lambda a, b: f"/compare?a={quote(str(a))}&b={quote(str(b))}&{ctx_q}" if a and b else None,
+              "sits": bool((card.get("availability") or {}).get("sits"))}
+    if owner is not None and (team is None or int(owner) != int(team)):
+        return PD.decide(**common, ownership="other_team", owner_team=rl.get("team"))
+    ownership = "mine" if owner is not None else ("free_agent" if card.get("is_free_agent") else "none")
+    if team is None:
+        return PD.decide(**common, ownership=ownership, roster_line=rl or None)
+    ctx = AVL.roster_context(league_id, int(team), int(week), house=house)
+    if ctx is None:
+        return None
+    rows = ctx.rows
+    sub = MW.submitted_lineup(league_id, int(team), house=house)
+    current = None if sub is None else sub["starters"]
+    _notice, cards_out = MW.cards_from_rows(league_id, int(team), int(week), int(season), rows, current=current)
+    acts = MW.build_actions(rows, cards_out, current, league_id)
+    source = {"at": (sub or {}).get("fetched_at") or ctx.checked_at, "revision": ctx.as_of_build}
+    return PD.decide(**common, ownership=ownership, rows=rows, current=current, acts=acts, roster_line=rl or None,
+                     source=source, cards_out=cards_out)
+# ---- end player card Pass A
 
 
 # ---- IF-3 (Wave I-F): the card's matchup section carries the matchup evidence (research.matchup_evidence): the history
