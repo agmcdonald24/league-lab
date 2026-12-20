@@ -19,9 +19,18 @@
 -- link to the board is ranking_identity.athlete_id. Nothing here writes prospects.board; the seed keeps every matched
 -- athlete on the board whatever his production (scripts/prospects_seed.py, ranked_ids).
 --
--- The app role reads every table here (SELECT only). Whether a provider's individual ranks are shown publicly is the
--- API's setting LEAGUE_LAB_PROSPECT_SOURCES_PUBLIC, off until each provider's terms are checked
--- (docs/PROSPECT_RANKINGS_TERMS.md).
+-- The app role reads every table here (SELECT only). Two switches, both Andrew's and independent of each other
+-- (docs/PROSPECT_RANKINGS_TERMS.md):
+--   ranking_sources.public_ok              a provider's own ranks on the public page. Off by default, and it can be
+--                                          set only where permission_individual = 'granted' (a constraint).
+--   ranking_publication.consensus_public   the ISAF consensus on the public page for a class. A class with no row
+--                                          keeps the consensus public (the behaviour before this switch existed).
+--
+-- Provenance and permission are separate statuses on each provider: provenance_status says the ranks were really
+-- read from the provider (unverified → located → spot_checked → reconciled; disputed); permission_individual and
+-- permission_consensus say what its terms allow (unknown, requested, granted, restricted, denied). A confirmed
+-- provenance is not a permission. The load fills the URL, analyst and status columns from the snapshot's manifest
+-- only where they are still empty or at their default: a hand edit is never overwritten.
 
 set client_min_messages = warning;
 create schema if not exists prospects;
@@ -41,6 +50,66 @@ create table if not exists prospects.ranking_sources (
   constraint ranking_sources_type check (ranking_type in ('fantasy_rookie', 'nfl_draft')),
   constraint ranking_sources_url  check (source_url is null or source_url ~ '^https://')
 );
+
+-- DY-12: where each provider's ranks were read, and what is established about them (added in place; idempotent)
+alter table prospects.ranking_sources
+  add column if not exists url_1qb                text,      -- the 1QB page, where the provider has one of its own
+  add column if not exists url_superflex          text,      -- the Superflex page, where the provider has one of its own
+  add column if not exists methodology_url        text,
+  add column if not exists terms_url              text,
+  add column if not exists analyst                text,      -- the named author, where the page names one
+  add column if not exists provenance_status      text not null default 'unverified',
+  add column if not exists provenance_note        text,
+  add column if not exists provenance_checked_on  date,
+  add column if not exists permission_individual  text not null default 'unknown',
+  add column if not exists permission_consensus   text not null default 'unknown',
+  add column if not exists permission_checked_on  date;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'ranking_sources_urls') then
+    alter table prospects.ranking_sources add constraint ranking_sources_urls check (
+      (url_1qb is null or url_1qb ~ '^https://') and (url_superflex is null or url_superflex ~ '^https://')
+      and (methodology_url is null or methodology_url ~ '^https://') and (terms_url is null or terms_url ~ '^https://'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'ranking_sources_provenance') then
+    alter table prospects.ranking_sources add constraint ranking_sources_provenance check (
+      provenance_status in ('unverified', 'located', 'spot_checked', 'reconciled', 'disputed'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'ranking_sources_permission') then
+    alter table prospects.ranking_sources add constraint ranking_sources_permission check (
+      permission_individual in ('unknown', 'requested', 'granted', 'restricted', 'denied')
+      and permission_consensus in ('unknown', 'requested', 'granted', 'restricted', 'denied'));
+  end if;
+  -- a provider's own ranks go public only with its permission on record
+  if not exists (select 1 from pg_constraint where conname = 'ranking_sources_public_needs_permission') then
+    alter table prospects.ranking_sources add constraint ranking_sources_public_needs_permission check (
+      not public_ok or permission_individual = 'granted');
+  end if;
+end $$;
+comment on column prospects.ranking_sources.public_ok is
+  'Andrew''s switch: this provider''s own ranks on the public page. Needs permission_individual = granted.';
+comment on column prospects.ranking_sources.provenance_status is
+  'Were the ranks really read from this provider? A confirmed provenance is not a permission to publish.';
+
+-- DY-12: the public switch for the ISAF consensus, per class, independent of each provider's public_ok
+create table if not exists prospects.ranking_publication (
+  draft_year        int primary key,
+  consensus_public  boolean not null default true,
+  note              text,
+  updated_by        text,
+  updated_at        timestamptz not null default now()
+);
+comment on table prospects.ranking_publication is
+  'Whether the ISAF consensus for a class is on the public page. No row: public (as before the switch). '
+  'Independent of ranking_sources.public_ok, which governs each provider''s own ranks.';
+create or replace function prospects.ranking_publication_touch() returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  new.updated_by := coalesce(new.updated_by, current_user);
+  return new;
+end $$;
+drop trigger if exists ranking_publication_touch on prospects.ranking_publication;
+create trigger ranking_publication_touch before insert or update on prospects.ranking_publication
+  for each row execute function prospects.ranking_publication_touch();
 
 create table if not exists prospects.source_rankings (
   draft_year          int not null,
@@ -127,6 +196,10 @@ create table if not exists prospects.ranking_imports (
   report        text,                                  -- the reconciliation report (Markdown)
   loaded_at     timestamptz not null default now()
 );
+-- DY-12: the file's checksum and its manifest (sources, collection, methodology, permitted use, validation)
+alter table prospects.ranking_imports
+  add column if not exists sha256    text,
+  add column if not exists manifest  jsonb;
 
 -- what is left to decide, best ranked first
 create or replace view prospects.ranking_identity_todo as
@@ -144,6 +217,7 @@ select i.draft_year, i.player_key, i.player_name, i.position, i.school, i.status
 
 grant usage on schema prospects to league_lab_app;
 grant select on prospects.ranking_sources, prospects.source_rankings, prospects.consensus_rankings,
-                prospects.ranking_identity to league_lab_app;
+                prospects.ranking_identity, prospects.ranking_publication to league_lab_app;
 revoke insert, update, delete, truncate, references, trigger on prospects.ranking_sources, prospects.source_rankings,
-       prospects.consensus_rankings, prospects.ranking_identity, prospects.ranking_imports from league_lab_app;
+       prospects.consensus_rankings, prospects.ranking_identity, prospects.ranking_imports,
+       prospects.ranking_publication from league_lab_app;

@@ -118,24 +118,43 @@ def test_the_load_against_postgres():
         c.execute((ROOT / "scripts" / "hosted_prospects.sql").read_text())
         c.execute((ROOT / "scripts" / "hosted_prospect_rankings.sql").read_text())
         c.execute((ROOT / "scripts" / "hosted_prospect_rankings.sql").read_text())
+    manifest = R.read_manifest(SNAP, rows)
     with psycopg.connect(DSN) as conn:
         with conn.transaction():
-            w1 = L.write(conn, SNAP, rows, res, matches, "r")
+            w1 = L.write(conn, SNAP, rows, res, matches, "r", manifest)
+        q = lambda s: conn.execute(s).fetchall()  # noqa: E731
+        # DY-12: the manifest fills the provider's pages and statuses; public_ok stays off
+        assert q("select url_superflex, analyst, provenance_status, permission_individual, public_ok "
+                 "from prospects.ranking_sources where source_id = 'draftsharks'") == \
+            [("https://www.draftsharks.com/article/2027-superflex-rookie-rankings", "Shane Hallam", "reconciled",
+              "unknown", False)]
+        assert q("select permission_individual, permission_consensus from prospects.ranking_sources "
+                 "where source_id = 'fantasytrade'") == [("restricted", "restricted")]
+        assert conn.execute("select sha256 = %s, manifest->>'snapshot' from prospects.ranking_imports",
+                            (manifest["sha256"],)).fetchall() == [(True, SNAP.name)]
+        # a provider's ranks cannot go public without its permission on record
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute("update prospects.ranking_sources set public_ok = true where source_id = 'bigboard'")
+        conn.rollback()
         # Andrew decides Sorsby by hand; a second load inserts nothing and keeps his decision
         conn.execute("update prospects.ranking_identity set athlete_id = '999', status = 'confirmed' "
                      "where player_name = 'Brendan Sorsby'")
-        conn.execute("update prospects.ranking_sources set source_url = 'https://example.org/r', public_ok = true "
-                     "where source_id = 'draftsharks'")
+        conn.execute("update prospects.ranking_sources set source_url = 'https://example.org/r', public_ok = true, "
+                     "permission_individual = 'granted', analyst = 'By hand' where source_id = 'draftsharks'")
+        conn.execute("update prospects.ranking_sources set permission_consensus = 'denied' where source_id = 'freegm'")
         conn.commit()
         with conn.transaction():
-            w2 = L.write(conn, SNAP, rows, res, matches, "r")
-        q = lambda s: conn.execute(s).fetchall()  # noqa: E731
+            w2 = L.write(conn, SNAP, rows, res, matches, "r", manifest)
         assert (w1["observations"], w1["consensus"]) == (483, 254) and (w2["observations"], w2["consensus"]) == (0, 0)
         assert w2["manual_kept"] == 1
         assert q("select athlete_id, status, decided_by is not null from prospects.ranking_identity "
                  "where player_name = 'Brendan Sorsby'") == [("999", "confirmed", True)]
-        assert q("select source_url, public_ok from prospects.ranking_sources where source_id = 'draftsharks'") == \
-            [("https://example.org/r", True)]                                    # the load never writes Andrew's columns
+        assert q("select source_url, public_ok, analyst, permission_individual from prospects.ranking_sources "
+                 "where source_id = 'draftsharks'") == [("https://example.org/r", True, "By hand", "granted")]
+        assert q("select permission_consensus from prospects.ranking_sources where source_id = 'freegm'") == \
+            [("denied",)]                                                        # the load never overwrites a hand edit
+        conn.execute("insert into prospects.ranking_publication (draft_year, consensus_public) values (2027, false)")
+        assert q("select consensus_public, updated_by is not null from prospects.ranking_publication") == [(False, True)]
         assert q("select count(*) from prospects.ranking_imports") == [(1,)]
         assert q("select player_name, status from prospects.ranking_identity_todo") == [("Easton Messer", "unmatched")]
         assert q("select overall_rank from prospects.source_rankings where player_key = 'ahmadhardy|RB' "

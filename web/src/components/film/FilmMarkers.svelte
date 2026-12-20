@@ -6,7 +6,7 @@
 
   let { item, start = 0, onpick, testid = "film-markers" }: { item: FilmItem; start?: number; onpick: (s: number) => void; testid?: string } = $props();
 
-  const marks = $derived(item.markers.filter((m) => Number.isFinite(m.start_s) && m.start_s >= 0));
+  const marks = $derived((item.markers ?? []).filter((m) => Number.isFinite(m.start_s) && m.start_s >= 0));
 </script>
 
 {#if marks.length}

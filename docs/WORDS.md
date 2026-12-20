@@ -1234,7 +1234,7 @@ cells; their labels:
 | the franchise (code: `franchise`, `managers`) | "Shake & Bake · Chazk92 2021–2023, amcdonald24 2024–2026" (the team today, then everyone who held the roster) | two lines for one roster because the Sleeper user changed |
 | steals and busts (code: `steals`, `busts`) | "Steals: Amon-Ra St. Brown (pick 21, now 2nd of the class, Shake & Bake)" · "Busts: Trey Lance (pick 4, now 23rd, Shake & Bake)" (first-round picks below their slot only) | "bust" for a late pick that merely missed; a signed slot count in the line |
 | a trade's hindsight (code: `points_since`, `hindsight_winner_team_name`) | "Anvils ahead by points since" · "points since: not known" · "value 5,237" (today's DynastyProcess price, the flavour named) | the price on the day of the trade (we do not have it) |
-| the champion (code: `champion_known`) | "Champions: 2024: not known · 2025: Cyclones" · "Sleeper names a season's champion only once the next season's league exists." | a champion inferred from the standings |
+| the champion (code: `champion_known`) | "Champions: 2024: not known · 2025: Cyclones" · "A season's champion is known once its final is played." | a champion inferred from the standings |
 | luck (code: `luck_wins`) | "+0.9 wins over what the points deserved" · "−0.7 wins against what the points deserved" | "lucky" on a luck inside ±0.5 |
 
 ## Our board for the next class (DY-7, Iteration 39, 2026-12-16; `src/league_lab/prospects.py`, `api/league_lab_api/prospects.py`, `routes/Prospects.svelte`; docs/DYNASTY.md § 4b)

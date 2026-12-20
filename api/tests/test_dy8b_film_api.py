@@ -24,7 +24,8 @@ CH = "UC" + "b" * 22
 ITEM_KEYS = {"video_id", "kind", "section", "title", "channel", "channel_id", "channel_url", "published", "length",
              "duration_s", "level", "player", "season", "phase", "week", "game_id", "game_date", "opponent", "team",
              "scope", "coverage", "coverage_words", "verified", "embed", "embed_url", "watch_url", "markers", "checked",
-             "source_priority", "playback", "angle", "tags", "group_key"}                     # + round 3
+             "source_priority", "playback", "angle", "tags", "group_key",                      # + round 3
+             "clip_kind", "match_reason"}                                                         # + DY-11
 PLAYER_KEYS = {"gsis_id", "class_year", "athlete_id", "name", "position", "team", "school"}
 MARKER_KEYS = {"start_s", "label", "at", "game_id", "watch_url"}
 LIST_KEYS = {"available", "level", "items", "total", "page", "per_page", "facets", "latest", "words", "filters",

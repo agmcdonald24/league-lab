@@ -131,6 +131,16 @@ def draft_kind(league: Mapping, draft: Mapping, *, first_season: bool) -> str:
     return "startup" if first_season or rounds >= 10 else "rookie"
 
 
+def _is_startup_slot(rec: Mapping, draft: Mapping, oldest_season: int) -> bool:
+    """The first season's startup is its biggest draft: a shorter second draft that season is the rookie draft
+    (a dynasty league that held a 4-round rookie draft beside its 16-round startup). Same rule as recap.rookie_drafts."""
+    if (_int(rec["league"].get("season")) or 0) != oldest_season:
+        return False
+    drafts = rec.get("drafts") or []
+    most = max((_int((d.get("settings") or {}).get("rounds")) or 0 for d in drafts), default=0)
+    return len(drafts) == 1 or (_int((draft.get("settings") or {}).get("rounds")) or 0) == most
+
+
 def _owner_by_roster(rosters: Iterable[Mapping]) -> dict[int, str]:
     return {int(r["roster_id"]): str(r.get("owner_id") or "") for r in rosters if r.get("roster_id") is not None}
 
@@ -286,7 +296,7 @@ def build(seasons: list[dict], *, team: int | None = None, scoring_label: Callab
     oldest_season = min(_int(s["league"].get("season")) or 0 for s in seasons)
     ordered = sorted(seasons, key=lambda s: _int(s["league"].get("season")) or 0)              # oldest first
     # ---- DY-4: the basis — a chain with a rookie draft counts the rookie drafts only
-    kinds = {str(d.get("draft_id") or ""): draft_kind(rec["league"], d, first_season=(_int(rec["league"].get("season")) or 0) == oldest_season)
+    kinds = {str(d.get("draft_id") or ""): draft_kind(rec["league"], d, first_season=_is_startup_slot(rec, d, oldest_season))
              for rec in ordered for d in rec.get("drafts") or []}
     basis = "rookie" if "rookie" in kinds.values() else "all"
     early_rounds_used: list[int] = []

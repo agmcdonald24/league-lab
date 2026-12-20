@@ -6,6 +6,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **Live checks against Sleeper (2026-12-20)**: this cloud sandbox reaches `api.sleeper.app` and the live site, so
+  "no Sleeper in the sandbox" is out of date. DY-1, DY-2, DY-4's owned picks and MS-1 were checked field by field
+  against raw Sleeper; two bugs fixed on `claude/busy-clarke-s0p2n1` (champions a season early in the recap's history;
+  a first-season rookie draft read as a startup). STATUS § "Live checks 2026-12-20". Trap: a champion is the season's
+  own final, never the next season's metadata.
 * **MS-1, My Season Release 1, built and tested on a branch (2026-12-19)**: Recap's My Season / League switch
   (`view=mine`), the lineup replay (`POST /api/recap/replay`), the rookie class and the depth chain, one story card on
   My Week. `docs/MY_SEASON.md` is the contract; STATUS § "MS-1". The brief's numbers reproduce on the real leagues
@@ -13,6 +18,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   and the web e2e asserts their recorded numbers, so regenerating them means updating `e2e/ms1/my-season.spec.ts`;
   `/api/recap` stays team-free (a test pins it); Releases 2–3 (policies, schedule swap, trades, grades, dynasty
   outlook) are not started.
+* **DY-11, the College Film Room and prospect game logs (2026-12-19)**: `docs/COLLEGE_FILM.md` is the contract (with
+  "as built" notes per part); STATUS § "DY-11". New nightly step `scripts/college_games_load.py` (after the seed, before
+  the film scan). Traps: no source confirms a DNP (shown "No stat line"); game dates are America/New_York; a "2027 NFL
+  Draft" title year is a class, never a season; team broadcasts are `condensed_game` and never count as his games
+  (`t:` group key); the board seed's receiving TD are low (play file) — show box-score totals.
 * **DY-8b verified on production (2026-12-19)**: backfill complete (16 sources), college draft-year seasons fixed, counts and
   screenshots in STATUS § "DY-8b round 3 — verified on production". Open: `?tab=film` on the /player page.
 * **DY-8b round 3 (2026-12-18)**: film on the player card (Film tab, Watch film on Overview, Game log actions), the Film
@@ -24,6 +34,12 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   source or review exists on Neon. Traps: `film_api` must be imported after `league_lab_api.main` (circular import);
   the api tests re-record `web/fixtures/prospect*.json`; the inbox lists every review (filter on `state`); no film view
   may read `analytics` (the sync drops it with CASCADE).
+* **DY-12, rankings provenance and permissions, is in** (2026-12-20): every snapshot needs a manifest beside it (checksum,
+  collection, methodology, permitted use, validation, per-provider pages and statuses); the 2027 CSV is immutable
+  (checksum pinned). Two switches, independent: `ranking_sources.public_ok` (needs `permission_individual = granted`)
+  and `ranking_publication.consensus_public`. Traps: provenance is not permission; a provider host the sandbox cannot
+  reach is an access limitation, never evidence the provider is not real; the repository is public, so committing a
+  provider's ranks publishes them. `docs/PROSPECT_RANKINGS_TERMS.md`.
 * **DY-10, the Rookie Big Board, is in** (2026-12-18): /prospects has three modes (Big Board, Prospect Explorer, ISAF
   Scouting Board when `our_rank` exists), and a prospect opens on his own page (`/prospects/<class>/<id>-<slug>`). Traps:
   the processing order (source over the whole class, then filters, then scope) is the point of the change, so keep it;
