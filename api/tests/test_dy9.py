@@ -50,7 +50,8 @@ def _ranked_rows() -> list[dict]:
 class RankedDB(FakeDB):
     """The board with the ranked players' rows, and the ranking tables as the load writes them."""
 
-    def __init__(self, public: frozenset[str] = frozenset(), hide: str | None = None, fail: bool = False):
+    def __init__(self, public: frozenset[str] = frozenset(), hide: str | None = None, fail: bool = False,
+                 consensus_public: bool | None = None):
         rows = _rows() + _ranked_rows()
         rows.sort(key=lambda r: r["seed_rank"])
         if hide:
@@ -60,15 +61,21 @@ class RankedDB(FakeDB):
         super().__init__(rows=rows, film=[])
         self.public = public
         self.rk_fail = fail
+        self.consensus_public = consensus_public     # DY-12: None = no switch row for the class
         cands = [PRK.Candidate(r["athlete_id"], r["name"], r["position"], r["school"], r["year"]) for r in rows]
         self.matches = PRK.reconcile(SNAP, cands)
         self.results = {f: PRK.consensus(SNAP, f) for f in PRK.FORMATS}
 
     def query(self, sql, params=(), *, ttl=None):
-        if sql in (PR.RK_CONSENSUS_SQL, PR.RK_SOURCES_SQL, PR.RK_SOURCE_RANKS_SQL, PR.RK_IDENTITY_SQL, PR.RK_HIDDEN_SQL):
+        if sql in (PR.RK_PUBLICATION_SQL, PR.RK_CONSENSUS_SQL, PR.RK_SOURCES_SQL, PR.RK_SOURCE_RANKS_SQL,
+                   PR.RK_IDENTITY_SQL, PR.RK_HIDDEN_SQL):
             self.calls.append(sql)
             if self.rk_fail:
                 raise psycopg.errors.UndefinedTable('relation "prospects.consensus_rankings" does not exist')
+        if sql == PR.RK_PUBLICATION_SQL:
+            if self.consensus_public is None:
+                return pd.DataFrame(columns=["consensus_public"])
+            return pd.DataFrame({"consensus_public": [self.consensus_public]})
         if sql == PR.RK_CONSENSUS_SQL:
             return pd.DataFrame([{"player_key": c.key, "ranking_format": c.fmt, "consensus_rank": c.rank,
                                   "consensus_score": round(c.score, 4), "source_count": c.source_count,
@@ -195,6 +202,42 @@ def test_no_rankings_tables_leave_the_board(client, monkeypatch):
     d = _get(client)
     assert d["available"] is True and d["rankings"]["available"] is False
     assert all(x["rk"] is None and x["on_board"] for x in d["rows"])
+
+
+# ---- DY-12: the consensus has its own public switch, independent of each provider's
+
+def test_the_consensus_switched_off_shows_nothing_ranked(client, monkeypatch):
+    every = frozenset(s.source_id for s in PRK.SOURCES)
+    f = _use(monkeypatch, RankedDB(public=every, consensus_public=False))   # even with every provider public
+    d = _get(client)
+    assert d["available"] is True
+    assert d["rankings"] == {"available": False, "reason": "not_public",
+                             "words": "The ISAF consensus for this class is not published."}
+    assert all(x["rk"] is None and x["on_board"] for x in d["rows"])        # no consensus, no provider rank, no spread
+    assert not any(x["id"].startswith("rk:") for x in d["rows"])            # and no off-board ranked rows
+    rk_sql = {PR.RK_CONSENSUS_SQL, PR.RK_SOURCES_SQL, PR.RK_SOURCE_RANKS_SQL, PR.RK_IDENTITY_SQL, PR.RK_HIDDEN_SQL}
+    assert PR.RK_PUBLICATION_SQL in f.calls and not rk_sql & set(f.calls)    # nothing else of the rankings was read
+
+
+def test_the_consensus_switched_on_is_as_before(client, monkeypatch):
+    _use(monkeypatch, RankedDB(consensus_public=True))
+    on = _get(client)
+    PR.clear()
+    _use(monkeypatch, RankedDB())                                            # no row: public, as before the switch
+    assert _get(client) == on
+    assert on["rankings"]["available"] is True and all(s["shown"] is False for s in on["rankings"]["sources"])
+
+
+def test_the_consensus_switch_does_not_publish_a_provider(client, monkeypatch):
+    _use(monkeypatch, RankedDB(consensus_public=True))
+    d = _get(client)
+    assert all(x["rk"]["src"] == {} and x["rk"]["nfl"] is None for x in d["rows"] if x["rk"])
+
+
+def test_an_unreadable_switch_hides_the_rankings(client, monkeypatch):
+    _use(monkeypatch, RankedDB(fail=True, consensus_public=True))
+    d = _get(client)
+    assert d["rankings"]["available"] is False and all(x["rk"] is None for x in d["rows"])
 
 
 def test_record_e2e_answer(client, monkeypatch):

@@ -124,9 +124,12 @@ RK_IDENTITY_SQL = """
 select player_key, player_name, position, school, athlete_id, status from prospects.ranking_identity where draft_year = %s
 """
 RK_HIDDEN_SQL = "select athlete_id from prospects.board where class_year = %s and hidden"
+# DY-12: Andrew's public switch for the consensus of a class (no row: public, as before the switch existed). Separate
+# from each provider's public_ok, which governs that provider's own ranks.
+RK_PUBLICATION_SQL = "select consensus_public from prospects.ranking_publication where draft_year = %s"
 RK_LINKED = ("auto", "confirmed")
 # ---- end DY-9
-db.not_kept(RK_SOURCES_SQL, RK_CONSENSUS_SQL, RK_SOURCE_RANKS_SQL, RK_IDENTITY_SQL, RK_HIDDEN_SQL,
+db.not_kept(RK_PUBLICATION_SQL, RK_SOURCES_SQL, RK_CONSENSUS_SQL, RK_SOURCE_RANKS_SQL, RK_IDENTITY_SQL, RK_HIDDEN_SQL,
             ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, CLASSES_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL,
             FILM_SQL_BEFORE_NFL, PIN_COUNT_SQL, PIN_FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
@@ -253,18 +256,25 @@ def build(class_year: int | None) -> dict:
 
 
 RANKINGS_OFF = {"available": False, "words": "The outside rookie rankings are not loaded for this class."}
+RANKINGS_NOT_PUBLIC = {"available": False, "reason": "not_public",
+                       "words": "The ISAF consensus for this class is not published."}
 
 
 def _rankings(class_year: int, rows: list[dict]) -> dict:
     """DY-9: attach ``rk`` to each board row (in place) and append the ranked players with no visible board row
     (``on_board: false``: not on the season's roster, a transfer to confirm, a freshman by the roster). The answer's
     ``rankings`` block: the snapshot, the providers (each with ``shown``: its own ranks are on the page only once its
-    terms were checked, public_ok), the methodology and the disclosure. Every failure leaves the board as it was."""
+    terms were checked, public_ok), the methodology and the disclosure. Every failure leaves the board as it was.
+    DY-12: when Andrew has switched the class's consensus off (prospects.ranking_publication), the block is
+    ``RANKINGS_NOT_PUBLIC`` and nothing ranked is attached; a failure to read the switch hides the rankings too."""
     for r in rows:
         r.setdefault("id", r["athlete_id"])
         r.setdefault("on_board", True)
         r.setdefault("rk", None)
     try:
+        pub = db.query(RK_PUBLICATION_SQL, (class_year,))
+        if not pub.empty and not bool(pub["consensus_public"].iloc[0]):
+            return RANKINGS_NOT_PUBLIC                 # Andrew's switch: no consensus, no provider rank, no spread
         cons = db.query(RK_CONSENSUS_SQL, (class_year, PRK.METHODOLOGY, class_year, PRK.METHODOLOGY))
         if cons.empty:
             return RANKINGS_OFF

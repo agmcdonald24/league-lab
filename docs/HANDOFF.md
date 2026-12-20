@@ -24,6 +24,12 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   source or review exists on Neon. Traps: `film_api` must be imported after `league_lab_api.main` (circular import);
   the api tests re-record `web/fixtures/prospect*.json`; the inbox lists every review (filter on `state`); no film view
   may read `analytics` (the sync drops it with CASCADE).
+* **DY-12, rankings provenance and permissions, is in** (2026-12-20): every snapshot needs a manifest beside it (checksum,
+  collection, methodology, permitted use, validation, per-provider pages and statuses); the 2027 CSV is immutable
+  (checksum pinned). Two switches, independent: `ranking_sources.public_ok` (needs `permission_individual = granted`)
+  and `ranking_publication.consensus_public`. Traps: provenance is not permission; a provider host the sandbox cannot
+  reach is an access limitation, never evidence the provider is not real; the repository is public, so committing a
+  provider's ranks publishes them. `docs/PROSPECT_RANKINGS_TERMS.md`.
 * **DY-10, the Rookie Big Board, is in** (2026-12-18): /prospects has three modes (Big Board, Prospect Explorer, ISAF
   Scouting Board when `our_rank` exists), and a prospect opens on his own page (`/prospects/<class>/<id>-<slug>`). Traps:
   the processing order (source over the whole class, then filters, then scope) is the point of the change, so keep it;

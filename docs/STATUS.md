@@ -24832,3 +24832,97 @@ Merged as #22 (`38e1ba3`); image green; the nightly dispatched by hand on `main`
 * `POST /api/recap/replay`: both swaps 9–5, 1,741.72, 4th, in; week 8 only 8–6, 1,718.10, 5th, out; reset 7–7,
   1,697.12, 5th — 0.09–0.22 s each.
 * **Not checked**: the screens in a signed-in browser on the live site (the API answers above are what they draw).
+
+## DY-12 — rankings provenance and publication permissions (2026-12-20; cloud sandbox)
+
+**Task** DY-12 (`docs/PROJECT_PLAN.md`), from Andrew's note of 2026-12-20. He confirmed:
+
+* the 2026-12-17 CSV came from ChatGPT web research;
+* all five providers were located again;
+* individual ranks were spot-checked against the CSV;
+* the exact pages.
+
+**Plan sections**: DY-9 / DY-10 rows; DY-12 and DY-13 added. **Branch** `claude/quirky-knuth-hyccxi`.
+
+**Files**
+
+* `scripts/hosted_prospect_rankings.sql`
+  * `ranking_sources`: + `url_1qb`, `url_superflex`, `methodology_url`, `terms_url`, `analyst`;
+    `provenance_status` / `_note` / `_checked_on`; `permission_individual`, `permission_consensus`,
+    `permission_checked_on`.
+  * New constraints: URLs are https; the status vocabularies; **`public_ok` needs `permission_individual = 'granted'`**.
+  * + `ranking_publication` (draft_year PK, `consensus_public` default true, note, updated_by/at with a trigger).
+  * `ranking_imports` + `sha256`, `manifest jsonb`.
+  * Additive and idempotent: it ran twice on a scratch database.
+  * The stale `LEAGUE_LAB_PROSPECT_SOURCES_PUBLIC` comment is gone.
+* `config/prospect_rankings/2027_2026-12-17.manifest.json` (new): the snapshot's manifest. It holds counts and
+  statuses only, never a provider rank.
+* `src/league_lab/prospect_rankings.py`
+  * `read_manifest` / `manifest_problems` / `sha256` / `manifest_path`; the status vocabularies.
+  * `Source.url` removed (it was always None, and the manifest is now the one place for pages).
+* `scripts/prospect_rankings_load.py`
+  * Refuses a snapshot without a valid manifest, or whose checksum differs (exit 3, nothing written).
+  * Fills a provider's pages and statuses only where empty or at the default. It never writes `public_ok` and
+    never overwrites a hand edit.
+  * Records the checksum and manifest on the import. A snapshot loaded before manifests existed gets them on its
+    existing import row.
+* `api/league_lab_api/prospects.py`: `RK_PUBLICATION_SQL`, `RANKINGS_NOT_PUBLIC`. With the consensus switched off,
+  `rankings = {available: false, reason: "not_public"}`. Then:
+  * no `rk` on any row;
+  * no off-board ranked rows;
+  * no source query runs;
+  * the public prospect pages, which read the same answer, lose their ranks too.
+  * An unreadable switch hides the rankings (fails closed).
+* Tests:
+  * `tests/test_dy12_provenance.py` (new, 16 tests);
+  * `tests/test_dy9_rankings.py` (the Postgres load test: manifest columns, the CheckViolation, hand edits kept,
+    the switch's trigger);
+  * `api/tests/test_dy9.py` (4 new tests);
+  * `api/tests/test_dy7.py` (the fake answers the new SQL).
+* Docs:
+  * `docs/PROSPECT_RANKINGS_TERMS.md` (rewritten);
+  * `docs/HANDBACK_DY10_ROOKIE_BIG_BOARD.md` §§ 1–4: the "no public site / may be invented" claims are withdrawn as
+    an environmental access limitation;
+  * `docs/PROJECT_PLAN.md`, `docs/HANDOFF.md`, this entry.
+
+**Evidence**
+
+* **Network**: the environment's allowlist gained the five provider hosts (Andrew approved).
+* **Robots and terms**: all five robots.txt allow crawling. Terms were read for The Big Board, FantasyTrade Pro and
+  FreeGM. No terms page was found for Draft Sharks or Ultimate Big Board; UBB's data guide asserts no licence.
+* **Row-level reconciliation** (2026-12-20): live pages fetched once each, ranks compared in memory by normalised
+  name (a validation only, never an identity join).
+
+  | Provider | Formats | Result |
+  |---|---|---|
+  | Draft Sharks | 1QB, Superflex | 75 / 75 in each |
+  | The Big Board | 1QB, Superflex | 48 / 48 in each |
+  | FantasyTrade Pro | 1QB, Superflex | 60 / 60 in each |
+  | Ultimate Big Board | NFL draft rank | 37 / 37 (its own CSV, snapshot 150) |
+  | FreeGM | Superflex | not reproducible: the live board is Dec 20 and the archive keeps the week of Dec 15. Against Dec 20: 77 / 80 present, median difference 1, largest 11 |
+
+  Three name variants were found: Connor / Conner Weigman, Ryan Williams = Ryan Coleman-Williams, Tre = Quintrevion
+  Wisner.
+* **Tests**
+  * `make pytest` with `LEAGUE_LAB_FILM_TEST_DSN` on a scratch Postgres 16: **2034 passed, 33 skipped**. `make lint`
+    clean.
+  * `api` `tests/test_dy9.py` + `tests/test_dy7.py`: **21 passed**.
+  * The api tests re-record `web/fixtures/prospects*.json`. Only `on_demand.seconds` changed, so they were reverted.
+* **Loader on the scratch database**:
+  * `--apply-sql`: 483 ranks and 254 consensus rows; the statuses filled from the manifest; `public_ok` false
+    everywhere.
+  * A rerun with the import's checksum cleared: 0 inserted, checksum and manifest recorded on the existing import.
+  * `--dry-run` against the real roster file: 127 players, consensus reproduced in both formats.
+
+**Partitions touched**: hosted `prospects` schema (additive columns, one new table); no data rewritten. The
+consensus stays public (no `ranking_publication` row).
+
+**Unresolved (Andrew)** (`docs/PROSPECT_RANKINGS_TERMS.md`):
+
+* Whether the consensus stays public, with FantasyTrade Pro and FreeGM `restricted`.
+* The public repository: the snapshot CSV and `web/fixtures/prospects_ranked.json` hold provider ranks.
+* FreeGM is itself an aggregate, so an analyst may be counted twice (methodology v2).
+* Draft Sharks' terms are unfound.
+* The 4 identity decisions.
+
+**Next**: DY-13 (the college touchdown totals); provider permission requests.
