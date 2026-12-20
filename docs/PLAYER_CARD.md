@@ -119,3 +119,51 @@ QB: attempts, rushing attempts, red-zone opportunities where supported. A metric
   News, Dynasty value) behind expanders. Every existing research section stays reachable (Usage, Game log, Film,
   News tabs; the full page below the top).
 * No `decision` from the API (an older deploy, no league): fall back to `roster_line` words, never to "Starts for you".
+
+## As built (API)
+
+Pass A, 2026-12-20. Logic: `api/league_lab_api/player_decision.py` (pure functions); reads: `player.overview_blocks`
+(inside `player.player_card`, both the house and the on-demand path) and `player.decision_block` (the route, after
+`roster_line`); tests: `api/tests/test_player_decision.py`. Every block is wrapped: a failure logs and sends `null`.
+All old fields (`roster_line`, `reasons`, `why`, …) are unchanged.
+
+Deviations and precisions against the contract above:
+
+* **My Week's actions carry their pairs as data** (additive on `GET /api/my-week` too): each `actions[]` /
+  `more_actions[]` item of kind `change` gains `pairs: [{in, out, slot}]` (roster keys; `slot` = where the incoming
+  player starts in the final lineup, else the outgoing player's submitted slot; `[]` for `close`). `decision.changes` is
+  built from it — never from the sentence. Open-spot and left-the-roster actions have no `pairs`.
+* `decision` is `null` for the reference league (no league), when `week` is null, and when the roster context is
+  unavailable. `state` is `open` | `locked` (`no_week` is never sent: the block is `null` instead).
+* `sleeper` is always an object. Not his team: `{known: false, words: "On Shake & Bake"}`; a free agent: `"Free agent"`;
+  not in the pool: `"Not in this league"`. On his team: the slot is the provider's code numbered in the provider's own
+  order when the lineup has more than one ("RB2", "FLEX2", "Superflex"); `"BN"` on the bench (`"IR"` / `"Taxi"` for those
+  roster spots); a nightly-only copy (who starts, not where): `slot: null`, words `"Sleeper · In your lineup"`.
+* `call.kind` usage: `bench` also for a player who cannot play (bye / out / IR: the headline leads with the replacement
+  when he is in the submitted lineup — "Start Rattler in his Superflex spot"); `compare` also for a difference My Week
+  does not act on (under half a point: "Close call at WR"); `none` for another team's player ("Rostered by X") and a
+  player missing from the lineup data. `call.reason` may be `null`.
+* `comparison.margin` = other − me (negative: he projects higher). For `start`/`bench` it is the paired player; for a
+  bench player the lowest-projected unlocked starter of the suggested lineup in a slot he may fill (`kind` from that
+  slot's type). `comparison.slot` is the label without its number ("FLEX", not "FLEX2").
+* `chain.moves[].from` / `to` are slot labels without numbers ("FLEX" → "RB"); `"BN"` = the bench. `chain.loss` is the
+  stored margin unless a lock since the solve moved it (`cards.chain_cost`, the card's own rule).
+  `differs_from_suggestion` = a chain player is in one of My Week's injury-tiebreak swaps. `chain` is sent only on a
+  `keep` / unknown-lineup `start` call.
+* `action.href`: `review_changes` / `my_week` → `/?league=…&team=…`; `compare` → `/compare?a=<other>&b=<him>&league=…&team=…`.
+* `lock` is `null` once locked; for a player in an action it is the action's own lock (its first unlocked kickoff).
+* `source.at` = when the submitted lineup was read (else the availability overlay's check time); `source.revision` =
+  the roster context's build time (`as_of_build`).
+* `forecast.scoring` = the league's `scoring_label`; `proj` is `0.0` with `p25`/`p75` `null` when the availability gate
+  says he sits (the card's own `proj_points` rule).
+* `evidence` is `null` when `role_change` says too early (thin sample), for K / DEF, and when no row is supported.
+  `rows[].recent` / `earlier` are unrounded floats; snap share is a fraction (0–1, `unit: "pct"`). QB rows are rushing
+  attempts (`metric: "carries"`), red-zone touches and snap share — pass attempts are not in `role_change` (omitted).
+  `stale` (through_week < decision week − 2): `headline: null`, takeaway "Through Week N: no later games of his in the
+  feed." Steady: takeaway "His role has held steady over his last two games.", `headline: null`.
+* `game.state`: `pre` until the card's lock; then `final` when `dim_game.is_final`, else `live`; `bye` when his team has no
+  game that week. `kickoff` is ISO UTC; `kickoff_words` "Sun 1:00 PM ET".
+* `matchup_line` = `{words, rank, of, opponent, position, through_week, basis}` from `matchup_evidence.history`
+  (`rank_most`); `basis` is the reference league's scoring label + " (reference)", e.g. "League of Scrubs scoring
+  (reference)" — not "Half-PPR reference" (the reference league's name is what the data carries). `null` for K / DEF
+  or no history.

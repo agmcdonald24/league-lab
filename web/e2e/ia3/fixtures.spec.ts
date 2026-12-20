@@ -115,7 +115,7 @@ test("player card: why this number, the market line, what the model leans on (Sc
   const why = page.getByTestId("player-why");
   await expect(why).toBeVisible();
   await expect(page.getByTestId("section-projection").getByTestId("player-why")).toHaveCount(1); // inside the Projection section
-  await expect(page.getByTestId("player-why-sentence")).toHaveText(CARD.why.sentence);
+  await expect(page.getByTestId("player-why-sentence")).toHaveCount(0); // ISAF r2: the decision's forecast says the number; the arithmetic stays
   await expect(page.getByTestId("player-why-pieces").locator("li")).toHaveCount(CARD.why.pieces.length);
   await expect(page.getByTestId("player-why-pieces")).toContainText("catches × 0.5");
   await expect(page.getByTestId("player-market-none")).toHaveText("Sleeper's number for this week is not in yet.");

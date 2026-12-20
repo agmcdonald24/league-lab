@@ -27,6 +27,9 @@ function projection(d: PlayerCard): Section | undefined {
   const ev = matchupBlocks(d);
   if (ev.length) blocks.splice(next >= 0 ? next + 1 : blocks.length, 0, ...ev);
   // ---- end IF-3
+  // ---- ISAF player profiles r2: the opponent's rank ("Next: week 15 @ HOU — HOU ranks #19 of 32 vs WR (1 = gives up
+  // the most)") is the Overview's "Matchup" follow-up now, in words; the matchup evidence under it stays
+  if (next >= 0) blocks.splice(next, 1);
   if ((has || d.ros) && RANKED.includes(d.position))
     blocks.push({ kind: "caption", text: `[Every ${d.position} for the rest of the season](/ros?position=${d.position})` });
   return { ...sec, blocks };
@@ -264,14 +267,6 @@ export function headRange(d: Pick<PlayerCard, "sections">): HeadRange {
   return { p10: num(by("Floor")), p25: mid.length === 2 ? num(mid[0]) : null, p75: mid.length === 2 ? num(mid[1]) : null, p90: num(by("Ceiling")) };
 }
 
-/** The head's number as the Projection tile prints it (the API's rounding: 8.25 → "8.2", where JS's toFixed says
- * "8.3"), so the head and the tile under it never disagree; the card's own number otherwise; "—" for none. */
-export function headNumber(d: Pick<PlayerCard, "sections" | "proj_points">): string {
-  if (d.proj_points === null || d.proj_points === undefined) return "—";
-  const tile = (d.sections.projection?.blocks ?? []).flatMap((b) => b.metrics ?? []).find((m) => m.label === "Projected")?.value;
-  return tile && /^-?\d+(\.\d)?$/.test(tile.trim()) ? tile.trim() : pts1(d.proj_points);
-}
-
 /** One decimal the way the API's sentences and tiles print it (Python: a tie goes to the even digit, 8.25 → "8.2";
  * JS's toFixed says "8.3"), so the card's charts agree with its tiles; "—" for unknown. */
 export function pts1(v: number | null | undefined): string {
@@ -299,37 +294,6 @@ export function nextGame(d: Pick<PlayerCard, "week" | "schedule" | "sections" | 
   const k = text.match(/kickoff ([A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M) ET/) ?? text.match(/kicked off ([A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M) ET/);
   if (!row && !k) return null;
   return { week: d.week, opponent: row?.opponent ?? null, home: row?.is_home ?? null, rank: row?.opp_rank ?? null, kickoff: k ? `${k[1]} ET` : null, locked: !!d.locked };
-}
-
-export interface HeadValue {
-  label: string; // "Value · Half PPR, rest of season"
-  big: string; // "WR1"
-  small: string; // "+140 over a free WR"
-  help: string;
-}
-
-/** His value in the chosen scoring: browsing, the reference key's value (IN-2 `ref_value`); with a league, the Value
- * section's own tiles (his rank by points per game and his points per game, in the league's scoring). */
-export function headValue(d: Pick<PlayerCard, "ref_value" | "sections" | "position" | "league_name">): HeadValue | null {
-  const rv = d.ref_value;
-  if (rv && rv.value !== null && rv.value !== undefined) {
-    return {
-      label: "Value, rest of season",
-      big: `${rv.position}${rv.value_rank_pos}`,
-      small: `${rv.value >= 0 ? "+" : "−"}${Math.abs(Math.round(rv.value))} over a free ${rv.position}`,
-      help: rv.words ?? rv.assumes,
-    };
-  }
-  const ms = (d.sections.value?.blocks ?? []).flatMap((b) => b.metrics ?? []);
-  const rank = ms.find((m) => m.label === "Rank")?.value ?? null;
-  const ppg = ms.find((m) => m.label === "Points / game")?.value ?? null;
-  if (!rank && !ppg) return null;
-  return {
-    label: `${d.league_name}, this season`,
-    big: rank ?? ppg ?? "—",
-    small: rank && ppg ? `${ppg} points per game` : "points per game",
-    help: "His rank by points per game among every player at his position, and his points per game, in this league's scoring.",
-  };
 }
 
 /** The status chip's tone: out-type designations read bad, questionable reads warn. */

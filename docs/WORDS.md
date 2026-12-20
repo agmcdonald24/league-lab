@@ -1254,3 +1254,15 @@ cells; their labels:
 | unavailable (code: `reason` no_table / empty) | "Our prospect board is not available right now." · "Our board for the 2027 class has no rows yet: the seed has not been written." | an empty list, 0 prospects in a tile |
 | the attribution | "College rosters and play data from cfbfastR-data (sportsdataverse), CC BY 4.0" | the data shown without the source |
 <!-- ---- end DY-7 -->
+
+## The player card's Overview, revision 2 (ISAF player profiles, 2026-12-20; `components/card/*`, docs/PLAYER_CARD.md)
+
+| Where | Words | Never |
+|---|---|---|
+| Decision box, label · right | "ISAF pick" · "Sleeper · Bench" / "Sleeper · RB2 · Locked" / "Lineup unavailable"; locked: "Game status"; no league: "Half PPR · reference" | "Starts for you" |
+| Headline / reason | the API's `decision.call` ("Start Washington at WR2" / "On your Sleeper bench. Start him over Pat Bryant and review the FLEX change."); fallback "Week 15 outlook" + "ISAF's projected lineup has him at WR2 this week, …" | a margin over nobody, a probability from two projections |
+| Forecast | "11.0 Proj. points" · "5–16 Middle 50% ⓘ" (tap: "Half his weeks land in this range: in a quarter he scores under 5, in a quarter over 16. …") · "16.9 Season PPG"; locked: "Pregame proj." | |
+| Evidence | "Usage per game" · "Through Week 11" · Metric / "Earlier 8" / "Wks 10–11" (or "Latest two") · shares as "74%" · "See targets by game ›" | the table repeated as prose |
+| Film credit | "Curtain Call Replays" · "W11 · NYG · YouTube ↗" | "Uploaded by …", the clip title, "Not yet confirmed…", "Watch film · Week N" |
+| Follow-ups | "Review both lineup changes" ("WR2 · Washington for Pat Bryant"; "Together these changes add 2.0 projected points.") · "See the replacement chain" ("Hypothetical · projections only"; "Ollie Gordon II moves from FLEX to RB.") · "Compare the FLEX option" / "Compare with Coleman" ("Coleman leads by 4.74, computed before rounding.") · "Matchup · Houston" · "Dynasty · WR18" (dynasty leagues only) · "Player details" | dynasty market words in a redraft league; the opponent's "#19 of 32 (1 = gives up the most)" |
+| Locked | "Locked in your RB2 slot" · "Latest game update" (the newest sourced item, its source and age) | a swap action |

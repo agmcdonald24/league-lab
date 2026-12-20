@@ -37,9 +37,11 @@ test("the NFL drawer and the full page: his latest game with film, a week picker
   // DY-8b round 3: the Overview's first screen says the film ("Watch film · Week 14 vs CIN"); one tap opens the Film tab.
   // Owner request: the Overview leads with the clip itself (one frame on screen)
   await expect(page.getByTestId("drawer-overview")).toBeVisible();
-  await expect(page.getByTestId("pane-watch-film")).toContainText("Watch film · Week 14 vs CIN");
+  // ISAF r2: the clip and ONE credit line ("<creator> · W14 · CIN · YouTube ↗"); no Watch button — the Film tab is beside it
+  await expect(page.getByTestId("pane-watch-film")).toHaveCount(0);
+  await expect(page.getByTestId("pane-lead-watch")).toContainText("W14 · CIN · YouTube");
   await oneFrame(page, "o0asGzaUTO8");
-  await page.getByTestId("pane-watch-film").click();
+  await page.getByTestId("drawer-tab-film").click();
   await expect(page.getByTestId("drawer-tab-film")).toHaveAttribute("aria-selected", "true");
   const film = page.getByTestId("drawer-film").getByTestId("pane-film");
   await expect(film).toBeVisible();
@@ -62,7 +64,8 @@ test("the NFL drawer and the full page: his latest game with film, a week picker
   await page.goto(`/player/00-0034857?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("player-film")).toBeVisible();
   await oneFrame(page, "o0asGzaUTO8");
-  await expect(page.getByTestId("player-film-now")).toBeVisible();
+  await expect(page.getByTestId("player-lead-now")).toBeVisible(); // ISAF r2: it plays in the shared top
+  await expect(page.getByTestId("player-film-now")).toBeVisible(); // the catalogue's credit
   await page.getByTestId("player-film").scrollIntoViewIfNeeded();
   await shot(page, "player-page", info.project.name);
 });

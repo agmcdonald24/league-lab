@@ -23,7 +23,10 @@
     linkTestid = "film-linkonly",
     next = null,
     onnext,
-  }: { item: Item; start?: number; title: string; testid?: string; linkTestid?: string; next?: Item | null; onnext?: (f: Item) => void } = $props();
+    quiet = false,
+  }: { item: Item; start?: number; title: string; testid?: string; linkTestid?: string; next?: Item | null; onnext?: (f: Item) => void; quiet?: boolean } = $props();
+  // ISAF player profiles (revision 2): `quiet` — the Overview's lead drops the routine "not yet confirmed" playback line
+  // (an actual failure is still said in place, with the link card and the next source)
 
   const YT = "https://www.youtube-nocookie.com";
   const DURABLE = [100, 101, 150];
@@ -111,7 +114,7 @@
       ></iframe>
     {/key}
   </div>
-  {#if STATUS_WORDS[status]}<p class="mt-1 text-xs text-ink-3" data-testid={`${testid}-status`} data-status={status}>{STATUS_WORDS[status]}</p>{/if}
+  {#if STATUS_WORDS[status] && !quiet}<p class="mt-1 text-xs text-ink-3" data-testid={`${testid}-status`} data-status={status}>{STATUS_WORDS[status]}</p>{/if}
 {:else if src}
   <p class="rounded-lg border border-line bg-sunken p-3 text-sm text-ink-2" data-testid={`${testid}-elsewhere`}>This video is open in the other film panel.</p>
 {:else}

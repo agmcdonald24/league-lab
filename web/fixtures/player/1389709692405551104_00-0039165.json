@@ -1,0 +1,648 @@
+{
+ "why": {
+  "per": "week",
+  "points": 12.71,
+  "pieces": [
+   {
+    "stat": "carries",
+    "label": "carries",
+    "value": 15.2,
+    "each": 0.0,
+    "points": 0.0,
+    "words": "15.2 carries (no points on their own)"
+   },
+   {
+    "stat": "rushing_yards",
+    "label": "rushing yards",
+    "value": 62.5,
+    "each": 0.1,
+    "points": 6.25,
+    "words": "62 rushing yards × 0.1 = +6.2"
+   },
+   {
+    "stat": "rushing_tds",
+    "label": "rushing TDs",
+    "value": 0.62,
+    "each": 6.0,
+    "points": 3.72,
+    "words": "0.62 rushing TDs × 6 = +3.7"
+   },
+   {
+    "stat": "targets",
+    "label": "targets",
+    "value": 2.5,
+    "each": 0.0,
+    "points": 0.0,
+    "words": "2.5 targets (no points on their own)"
+   },
+   {
+    "stat": "receptions",
+    "label": "catches",
+    "value": 1.9,
+    "each": 0.5,
+    "points": 0.95,
+    "words": "1.9 catches × 0.5 = +0.9"
+   },
+   {
+    "stat": "receiving_yards",
+    "label": "receiving yards",
+    "value": 13.2,
+    "each": 0.1,
+    "points": 1.32,
+    "words": "13.2 receiving yards × 0.1 = +1.3"
+   },
+   {
+    "stat": "receiving_tds",
+    "label": "receiving TDs",
+    "value": 0.1,
+    "each": 6.0,
+    "points": 0.6,
+    "words": "0.10 receiving TDs × 6 = +0.6"
+   },
+   {
+    "stat": "fumbles_lost_total",
+    "label": "fumbles lost",
+    "value": 0.06,
+    "each": -2.0,
+    "points": -0.12,
+    "words": "0.06 fumbles lost × -2 = -0.1"
+   }
+  ],
+  "sentence": "15.2 carries → 62 rush yards → 2.5 targets → 1.9 catches → 13.2 yards → 0.72 TDs → 12.7 points this week",
+  "games": null,
+  "total": null
+ },
+ "market": {
+  "market_points": 12.73,
+  "ours": 12.71,
+  "ratio": 1.0,
+  "week": 15,
+  "words": "Sleeper has him at 12.7.",
+  "why": null,
+  "far": false
+ },
+ "leans_on": {
+  "features": [
+   "share of his team's carries, last 3 games",
+   "rushing yards per game, season",
+   "share of his team's targets, season"
+  ],
+  "words": "For RBs the model leans most on **share of his team's carries, last 3 games**. Next: rushing yards per game, season · share of his team's targets, season.",
+  "scored_in": "League of Scrubs"
+ },
+ "gsis_id": "00-0039165",
+ "player_name": "Zach Charbonnet",
+ "position": "RB",
+ "team": "SEA",
+ "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/cuuyog0lpxfaj0y0huvp",
+ "header": "RB · SEA · RB1 on the depth chart · on **Mike Tomlins Fantasy Team** (amcdonald24)",
+ "league_id": "1389709692405551104",
+ "league_name": "League of Scrubs",
+ "season": 2026,
+ "week": 15,
+ "rostered_by_roster_id": 2,
+ "is_free_agent": false,
+ "injury_status": "Questionable",
+ "locked": true,
+ "availability": {
+  "status": "Questionable",
+  "why": "Questionable (concussion) · ESPN, Dec 19",
+  "sits": false,
+  "out_indefinitely": false,
+  "words": null,
+  "rate_words": "Questionable: about 2 in 3 play"
+ },
+ "proj_points": 12.71,
+ "sections": {
+  "usage": {
+   "title": "**Usage** — his share of the team's opportunities",
+   "blocks": [
+    {
+     "kind": "metrics",
+     "metrics": [
+      {
+       "label": "Carry share",
+       "value": "53.5%",
+       "delta": "58.3% last 3",
+       "trend": "up",
+       "help": null
+      },
+      {
+       "label": "Target share",
+       "value": "9.6%",
+       "delta": "12.5% last 3",
+       "trend": "up",
+       "help": null
+      },
+      {
+       "label": "Snap share",
+       "value": "59.2%",
+       "delta": "63.0% last 3",
+       "trend": "up",
+       "help": null
+      },
+      {
+       "label": "Red-zone share",
+       "value": "63.2%",
+       "delta": null,
+       "trend": null,
+       "help": null
+      }
+     ]
+    },
+    {
+     "kind": "caption",
+     "text": "Season to date, 6 games; the arrow is the last 3 games. Trend: ↑ target share, ↑ points, ↑ first-read share, ↑ carry share, ↑ expected points."
+    }
+   ]
+  },
+  "projection": {
+   "title": "**Projection** — week 15, League of Scrubs scoring",
+   "blocks": [
+    {
+     "kind": "metrics",
+     "metrics": [
+      {
+       "label": "Projected",
+       "value": "12.7",
+       "delta": null,
+       "trend": null,
+       "help": null
+      },
+      {
+       "label": "Most weeks",
+       "value": "7–17",
+       "delta": null,
+       "trend": null,
+       "help": "Half his weeks land in this range: a quarter below it, a quarter above"
+      },
+      {
+       "label": "Floor",
+       "value": "3.5",
+       "delta": null,
+       "trend": null,
+       "help": "One week in ten he scores less"
+      },
+      {
+       "label": "Ceiling",
+       "value": "23.2",
+       "delta": null,
+       "trend": null,
+       "help": "One week in ten he scores more"
+      }
+     ]
+    },
+    {
+     "kind": "markdown",
+     "text": "Stat line: 15.2 carries for 62 yds, 0.62 TD · 2.5 targets, 1.9 catches for 13 yds, 0.10 TD"
+    },
+    {
+     "kind": "markdown",
+     "text": "Rest of season: **25 points** over 2 games (likely 11–39), **RB16** in this league · playoffs (weeks 15–16): 25"
+    },
+    {
+     "kind": "caption",
+     "text": "Week by week (weeks 15–16, through this league's final): wk 15 12.7 · 16 12.4. Only week 15 has betting lines yet: the later weeks lean on his usage and the schedule."
+    },
+    {
+     "kind": "markdown",
+     "text": "Next: week 15 @ PHI — PHI ranks **#15** of 32 vs RB (1 = gives up the most)"
+    },
+    {
+     "kind": "caption",
+     "text": "Next 4: wk 15 @ PHI (#15) · wk 16 vs LA (#30) · wk 17 @ CAR (#1) · wk 18 @ LA (#30)"
+    }
+   ]
+  },
+  "availability": {
+   "title": "**Availability**",
+   "blocks": [
+    {
+     "kind": "markdown",
+     "text": "Rostered by **Mike Tomlins Fantasy Team** (amcdonald24), starting in his Sleeper lineup.  \n⚠️ **Questionable (concussion) · ESPN, Dec 19**. Questionable: about 2 in 3 play.  \nBye: week 11 (done).  \n🔒 **Locked** for week 15: his game kicked off Sat Dec 19, 5:00 PM ET."
+    }
+   ]
+  },
+  "value": {
+   "title": "**Value** — League of Scrubs scoring",
+   "blocks": [
+    {
+     "kind": "metrics",
+     "metrics": [
+      {
+       "label": "Points / game",
+       "value": "12.1",
+       "delta": null,
+       "trend": null,
+       "help": "This season, 6 games, League of Scrubs scoring"
+      },
+      {
+       "label": "Expected",
+       "value": "13.6",
+       "delta": "-1.5",
+       "trend": "down",
+       "help": "Expected points per game: what his targets and carries were worth on average (depth, field position). The arrow is points per game above or below that: above = he beat his opportunity"
+      },
+      {
+       "label": "Rank",
+       "value": "RB21",
+       "delta": null,
+       "trend": null,
+       "help": "By points per game among all players at the position"
+      },
+      {
+       "label": "Last season",
+       "value": "10.7",
+       "delta": null,
+       "trend": null,
+       "help": "Points per game in 2025, 16 games, this league's scoring; RB28"
+      }
+     ]
+    },
+    {
+     "kind": "markdown",
+     "text": "Week 15: **locked in at RB2** for Mike Tomlins Fantasy Team (his game has started)."
+    }
+   ]
+  },
+  "signals": {
+   "title": "**Signals** — has his role changed lately?",
+   "blocks": [
+    {
+     "kind": "markdown",
+     "text": "Role: **no role change detected** in his last three games: his share of the snaps, targets and carries is where it has been.  \nUpside: no additional modeled upside scenario available."
+    },
+    {
+     "kind": "caption",
+     "text": "A role alert needs his share of the snaps, targets or carries to jump (or fall) well past his usual swing, in every one of his last one to three games. The what-if re-runs the same projection with his last three games at the new level, in League of Scrubs scoring."
+    }
+   ]
+  },
+  "role": {
+   "title": "**Role** — his recent role, his share of the work, games without a teammate",
+   "blocks": [
+    {
+     "kind": "markdown",
+     "text": "**Carries up: 20.5 per game in his last 2, 14.2 in the 4 before; red-zone touches up too.**"
+    },
+    {
+     "kind": "caption",
+     "text": "Carries up: 20.5 per game in his last 2, 14.2 in the 4 before. Targets steady: 2.0 per game in his last 2, 2.2 in the 4 before (inside his usual swing of ±1.7). Red-zone touches up: 11.0 per game in his last 2, 1.2 in the 4 before. Snap share steady: 63% in his last 2, 57% in the 4 before (inside his usual swing of ±15 points)."
+    },
+    {
+     "kind": "markdown",
+     "text": "Opportunity vs production: **in line** — 59% of the targets and carries of his team's RBs, 60% of their fantasy points in League of Scrubs scoring (weeks 8–14, 6 games). Of the whole team: 35% of its targets + carries, 63% of its red-zone carries."
+    },
+    {
+     "kind": "markdown",
+     "text": "Contingent upside: in the 4 games without Emanuel Wilson (2026), 16.5 carries + targets and 7.8 points per game, against 22.5 and 20.7 in the 2 games with him (2026). Same team only, 2024 on, League of Scrubs scoring; games Emanuel Wilson missed while on the roster. What happened, not a forecast: the rest of the lineup and the opponents were not the same."
+    },
+    {
+     "kind": "caption",
+     "text": "Recent role = his last 2 games with a snap; earlier = his games before them this season (3 or more). A change is named only when it is larger than his usual game-to-game swing (one standard deviation of the earlier games). What happened, not a forecast: this block does not move the projection."
+    }
+   ]
+  }
+ },
+ "howto": "- **Usage** is the work he gets: his share of his team's targets or carries, of its plays, of the quarterback's first looks and of the red-zone chances. The arrow is the last 3 games: up means a growing role.\n- **Projection** is this week's projected points in League of Scrubs scoring. **Most weeks** is the range half his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the defense that gives up the most to his position.\n- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage and the schedule.\n- **Availability** says whose team he is on (or that he is a free agent), his injury status, and whether his game has started.\n- **Value** compares what he scores with what his work is usually worth (above or below it is what happened: his projection already counts it, and graded on past weeks it was no reason to buy or sell on its own), and says where he sits in his team's best lineup this week and how much that lineup would lose without him.",
+ "ros": {
+  "points": 25.11,
+  "games": 2,
+  "p10": 11.2,
+  "p90": 39.0,
+  "pos_rank": 16,
+  "playoff_points": 25.11,
+  "from_week": 15,
+  "last_week": 16
+ },
+ "missing": [],
+ "missing_keys": [],
+ "source": "database",
+ "platform": "sleeper",
+ "news": [
+  {
+   "headline": "Charbonnet suffered a concussion during Saturday's game at Philadelphia.",
+   "date": "2026-12-20T00:38:23Z",
+   "source": "RotoWire via ESPN",
+   "url": "https://www.espn.com/nfl/player/_/id/4426385",
+   "about": "player",
+   "kind": "espn"
+  },
+  {
+   "headline": "Charbonnet (knee) is listed as active Saturday at Philadelphia.",
+   "date": "2026-12-19T20:35:24Z",
+   "source": "RotoWire via ESPN",
+   "url": "https://www.espn.com/nfl/player/_/id/4426385",
+   "about": "player",
+   "kind": "espn"
+  },
+  {
+   "headline": "Fantasy football Week 15 inactives: Who's in and who's out?",
+   "date": "2026-12-19T00:56:17Z",
+   "source": "ESPN",
+   "url": "https://www.espn.com/fantasy/football/story/_/page/FFSundayInactives-50809116/fantasy-football-injuries-nfl-week-15-inactive-active",
+   "about": "league",
+   "kind": "espn"
+  }
+ ],
+ "matchup_evidence": {
+  "gsis_id": "00-0039165",
+  "player_name": "Zach Charbonnet",
+  "position": "RB",
+  "season": 2026,
+  "week": 15,
+  "opponent": "PHI",
+  "opponent_name": "Philadelphia",
+  "is_home": false,
+  "history": {
+   "defense": "PHI",
+   "position": "RB",
+   "rank_most": 15,
+   "tough_rank": 18,
+   "n": 32,
+   "words": "gives up the 15th-most points to running backs",
+   "games": 13,
+   "through_week": 14,
+   "period": "2026, weeks 1–14",
+   "points_allowed_pg": 19.7,
+   "scoring": "League of Scrubs scoring",
+   "adjusted": false,
+   "adjusted_words": "not adjusted for the offenses it faced",
+   "adjusted_rank": {
+    "rank_most": 17,
+    "n": 32,
+    "words": "gives up the 17th-most",
+    "scoring": "League of Scrubs scoring"
+   }
+  },
+  "changed": {
+   "kind": "not_checked",
+   "depth_chart_at": null,
+   "regulars": [],
+   "listed": [],
+   "missing": [],
+   "expected": [],
+   "words": null,
+   "events": []
+  },
+  "implication": {
+   "kind": "unchecked",
+   "words": "the historical rank, without a personnel check: corners are checked for receivers only"
+  },
+  "forecast_treatment": {
+   "kind": "contextual",
+   "words": "contextual only; not in the forecast",
+   "detail": "The projection's opponent inputs are the points this defense has allowed to the position (the season, the last 4 games, its rank) and the betting lines; none of them says who plays corner.",
+   "features": [
+    "opp_allowed_std",
+    "opp_allowed_l4",
+    "opp_rank_std",
+    "f_opp_allowed_diff",
+    "league_allowed_avg",
+    "implied_team_total",
+    "spread_line",
+    "total_line"
+   ]
+  },
+  "matchup_uncertain": false,
+  "caveat": null,
+  "sentences": [
+   "Philadelphia gives up the 15th-most points to running backs (weeks 1–14, 13 games, League of Scrubs scoring, not adjusted for the offenses it faced).",
+   "Who plays for Philadelphia's defense is checked for receivers (the corners) only; the projection counts the points it has allowed."
+  ]
+ },
+ "schedule": [
+  {
+   "week": 15,
+   "opponent": "PHI",
+   "is_home": false,
+   "opp_rank": 15,
+   "proj": 12.71
+  },
+  {
+   "week": 16,
+   "opponent": "LA",
+   "is_home": true,
+   "opp_rank": 30,
+   "proj": 12.4
+  }
+ ],
+ "games_played": 6,
+ "projected_target_share": {
+  "share": 0.0838,
+  "targets": 2.5,
+  "team_attempts": 29.4,
+  "week": 15,
+  "quarterback": "Sam Darnold",
+  "words": "2.5 of the 29.4 passes we project Sam Darnold to throw in week 15 (8%): the model's own forecast of his share of the team's targets this week."
+ },
+ "viewer_roster_id": 2,
+ "bio": {
+  "height": "6'1\"",
+  "weight": "220 lb",
+  "age": "25 years old",
+  "experience": "4th season",
+  "college": "UCLA / Michigan",
+  "draft": "2023 · round 2, pick 52",
+  "words": "6'1\" · 220 lb · 25 years old · 4th season · UCLA / Michigan · 2023 · round 2, pick 52"
+ },
+ "situations": {
+  "season": 2026,
+  "groups": [
+   {
+    "key": "trailing",
+    "label": "When trailing",
+    "means": "his team behind by 9 or more",
+    "plays": 35,
+    "too_few": false,
+    "targets": 1,
+    "carries": 3,
+    "target_share": 0.0435,
+    "carry_share": 0.3,
+    "words": "35 plays of his team's"
+   },
+   {
+    "key": "close",
+    "label": "Within a score",
+    "means": "8 points or fewer either way, tied included",
+    "plays": 183,
+    "too_few": false,
+    "targets": 10,
+    "carries": 57,
+    "target_share": 0.1282,
+    "carry_share": 0.6333,
+    "words": "183 plays of his team's"
+   },
+   {
+    "key": "leading",
+    "label": "When leading",
+    "means": "his team ahead by 9 or more",
+    "plays": 130,
+    "too_few": false,
+    "targets": 2,
+    "carries": 38,
+    "target_share": 0.0588,
+    "carry_share": 0.4578,
+    "words": "130 plays of his team's"
+   }
+  ],
+  "how": "His team's score when the play began: trailing by 9 or more, within 8 points either way (tied included), leading by 9 or more. Shares are his targets ÷ his team's targets (and carries ÷ carries) in those plays, this regular season."
+ },
+ "roster_line": {
+  "kind": "starter",
+  "slot": "RB2",
+  "words": "Starts for you at RB2 this week; nobody on your bench can take his place."
+ },
+ "reasons": [
+  {
+   "key": "role",
+   "words": "Role: carries up: 20.5 per game in his last 2, 14.2 in the 4 before; red-zone touches up too. More under Usage."
+  },
+  {
+   "key": "matchup",
+   "words": "Matchup: week 15 @ PHI — PHI ranks #15 of 32 vs RB (1 = gives up the most). More in the schedule below."
+  },
+  {
+   "key": "form",
+   "words": "Form: 12.1 points per game this season on work worth 13.6. More under Game log."
+  }
+ ],
+ "expected_line": {
+  "kind": "back",
+  "words": "His 98 carries and 13 targets usually bring about 82 points; he has 73. Depth of target and field position are already allowed for.",
+  "targets": 13,
+  "carries": 98,
+  "expected": 81.6,
+  "actual": 72.8,
+  "games": 6
+ },
+ "dynasty": {
+  "fp_id": "23152",
+  "name": "Zach Charbonnet",
+  "position": "RB",
+  "team": "SEA",
+  "age": 25.9,
+  "draft_year": 2023,
+  "ecr_1qb": 96.7,
+  "ecr_sf": 107.3,
+  "ecr_pos": 27.3,
+  "value_1qb": 1082,
+  "value_sf": 844,
+  "scrape_date": "2026-12-18",
+  "sleeper_id": "9753",
+  "gsis_id": "00-0039165",
+  "mfl_id": "16169",
+  "espn_id": "4426385",
+  "yahoo_id": "40075",
+  "value": 1082,
+  "ecr": 96.7,
+  "flavour": "1qb",
+  "league_flavour": "1qb",
+  "words": "Dynasty value 1,082 in one quarterback (RB27 by the experts' consensus; 844 in superflex). DynastyProcess, from FantasyPros, 18 Dec 2026.",
+  "source": {
+   "name": "DynastyProcess",
+   "url": "https://github.com/DynastyProcess/data",
+   "derived_from": "FantasyPros dynasty expert consensus ranks",
+   "licence": "GPL-3.0 (the repository's LICENSE)",
+   "scrape_date": "2026-12-18",
+   "date_words": "18 Dec 2026"
+  }
+ },
+ "provenance": {
+  "model_version": "v3.8",
+  "kd_model_version": null,
+  "published_at": "2026-12-20T01:30:11.582901+00:00",
+  "horizon": {
+   "first": 15,
+   "last": 16,
+   "market_week": 15,
+   "words": "weeks 15–16"
+  },
+  "checks": [
+   {
+    "span": "next",
+    "position": "RB",
+    "status": "graded",
+    "mae": 4.52,
+    "order": 0.686,
+    "ref": "docs/METRICS.md § v3.5 (IQ-1) and § v3.6 (IQ-3): the horizon study",
+    "words": "Running backs next week: graded (order 0.69)"
+   },
+   {
+    "span": "later",
+    "position": "RB",
+    "status": "graded",
+    "mae": 4.73,
+    "order": 0.636,
+    "ref": "docs/METRICS.md § v3.5 (IQ-1) and § v3.6 (IQ-3): the horizon study",
+    "words": "Running backs two to eight weeks ahead: graded (order 0.64)"
+   },
+   {
+    "span": "season_range",
+    "position": null,
+    "status": "not_graded",
+    "mae": null,
+    "order": null,
+    "ref": "docs/METRICS.md § What each number has been checked against (IR-4)",
+    "words": "The season total's range: not graded"
+   }
+  ],
+  "status": "not_graded",
+  "beta": false,
+  "words": "Model v3.8, data published 19 Dec, 8:30 pm ET · weeks 15–16 · checked on 2021–2025: next week graded; two to eight weeks ahead graded; the season total's range not graded."
+ },
+ "league_type": "redraft",
+ "decision": {
+  "state": "locked",
+  "ownership": "mine",
+  "owner_team": null,
+  "sleeper": {
+   "known": true,
+   "slot": "RB2",
+   "platform": "Sleeper",
+   "words": "Sleeper · RB2 · Locked"
+  },
+  "call": {
+   "kind": "locked",
+   "slot": "RB2",
+   "headline": "Locked in your RB2 slot",
+   "reason": "His game has started. Swaps are closed."
+  },
+  "changes": [],
+  "gain": null,
+  "comparison": null,
+  "chain": null,
+  "action": null,
+  "lock": {
+   "kickoff": "2026-12-19T22:00:00+00:00",
+   "words": "kicked off Sat 5:00 PM ET"
+  },
+  "source": {
+   "at": "2026-12-20T01:35:45Z",
+   "revision": null
+  }
+ },
+ "forecast": {
+  "proj": 12.71,
+  "p25": 8.0,
+  "p75": 17.0,
+  "pregame": true,
+  "season_ppg": 12.1,
+  "season_games": 12,
+  "scoring": "Half PPR"
+ },
+ "evidence": null,
+ "game": {
+  "week": 15,
+  "opponent": "PHI",
+  "opponent_name": "Philadelphia",
+  "home": false,
+  "kickoff": "2026-12-19T22:00:00Z",
+  "kickoff_words": "Sat 5:00 PM ET",
+  "state": "live"
+ },
+ "matchup_line": {
+  "words": "Philadelphia allows the 15th-most fantasy points to RBs.",
+  "basis": "Half-PPR reference"
+ }
+}

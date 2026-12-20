@@ -596,3 +596,36 @@ the projections stand on their own beside it. Nothing about the file, its valida
 **Every research screen's context line** uses the slash form of the mockups ("Research / Rankings", "Research /
 Compare", "Research / Draft intelligence"). Compare keeps its layout: the brief's kickoff beside the edge waits on
 `/api/compare` carrying a kickoff time, which it does not today.
+
+## The player card's Overview, revision 2 (ISAF player profiles, 2026-12-20; docs/PLAYER_CARD.md)
+
+Supersedes the IP-4 head (`CardHead.svelte`, deleted) and DY-8b's "Watch film" under the lead (`WatchFilm.svelte`,
+deleted). **One shared top** (`components/card/OverviewTop.svelte`) in the drawer's Overview and on the full page, in
+this order: **identity** (`PlayerTop`: headshot on the team colour, the name wrapping, "WR · JAX · at HOU · Sun 1:00 PM
+ET" or the game's state, the injury chip by the name; league · scoring · week once on the full page — the drawer's
+sticky head already says it) → **film** (`FilmLead`: the paused youtube-nocookie embed, 16:9, ≥ 200 px, its place kept
+while it loads, nothing at all without film; ONE credit line under it — the creator linked to the channel · "W11 · NYG ·
+YouTube ↗"; no routine "not yet confirmed" line, `FilmPlayer quiet`) → **the decision** (`Decision`: "ISAF pick" with the
+submitted slot apart on the right, "Sleeper · Bench"; the headline; one reason; projected · middle 50 % (a tap explains
+it, p25–p75) · season PPG, or "Pregame proj." and season PPG once locked; ONE solid-green action; locked: the latest
+sourced game update instead) → **the evidence** (`UsageEvidence`: "Usage per game" · "Through Week N", an aligned table
+Earlier N / Wks a–b, right-aligned tabular numbers, the one flagged value in the accent, one takeaway, "See targets by
+game ›" to Usage) → **follow-ups** (`FollowUps`, `<details>` rows with a green +: the action's lineup changes, the
+replacement chain labelled "Hypothetical · projections only", the same-slot comparison (one more decimal when rounding
+would hide the margin), "Matchup · Houston", "Dynasty · WR18" in dynasty leagues only, "Player details" (bio, depth
+chart)). Helpers in `lib/player-top.ts` format only.
+
+- **Fallbacks**: no `decision` → the roster words reworded ("ISAF's projected lineup has him at WR2 this week …"),
+  a neutral "Week 15 outlook" headline, "Lineup unavailable", no action — never "Starts for you"; no `forecast` → the
+  card's projection, Projection tiles' range and Value tile's points per game; no `evidence` → no block; no league
+  (reference scoring) → "<scoring> · reference", the Role headline, no ownership.
+- **Drawer**: the top, then Availability with the news line, the actions (compare / watch / full page), then the
+  remaining sections (Role moves to the Usage tab when the evidence leads; the Value section's lineup sentence leaves
+  when a decision is present; the projection's "Next: … ranks #N of 32" line leaves everywhere — it is the Matchup
+  follow-up). Tabs Overview · Film · Usage · Game log · News unchanged; the expanded view's top has no film (its Film
+  section has the one frame).
+- **Full page**: identity across; from 1024 px the film (7/12) beside the decision, evidence and follow-ups (5/12);
+  then ratings + points, **Usage** full width (role chart, the Usage and Role sections, splits), the **game log** full
+  width, the **Film** catalogue (`PlayerFilm player={false}`: games, sources, chapters, box score — it drives the one
+  frame at the top; "Go to the player ↑"), then the remaining sections as columns. The why sentence is gone ("How we
+  calculated this" stays).

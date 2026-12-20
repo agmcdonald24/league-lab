@@ -48,10 +48,14 @@ async function frameIs(page: Page, id: string, start = 0) {
 }
 const atMostOneFrame = async (page: Page) => expect(await page.locator("iframe").count()).toBeLessThanOrEqual(1);
 
+// ISAF player profiles r2 (the build brief § 1): the Overview's first screen is his film itself — the full embed and
+// ONE credit line ("<creator> · W12 · KC · YouTube ↗"); the "Watch film · Week N" button under it is gone (the Film tab
+// is beside the Overview)
 async function watchOnFirstScreen(page: Page) {
-  const w = page.getByTestId("pane").getByTestId("pane-watch-film");
-  await expect(w).toContainText("Watch film · Week 12 vs KC");
-  await expect(w).toBeInViewport({ ratio: 1 });
+  const lead = page.getByTestId("pane").getByTestId("pane-lead");
+  await expect(lead).toBeVisible();
+  await expect(page.getByTestId("pane-lead-now")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("pane-watch-film")).toHaveCount(0);
   await expect(page.getByTestId("pane")).toHaveAttribute("data-section", "overview");
 }
 
@@ -62,7 +66,8 @@ test("Cook from his roster, research, waivers and search: Watch film on the card
   await expect(page.getByTestId("pane")).toHaveAttribute("data-gsis", COOK);
   await watchOnFirstScreen(page);
   await frameIs(page, "fixtureCC12"); // owner request: the Overview leads with his film (Curtain Call's Week 12)
-  await expect(page.getByTestId("pane-lead-now")).toContainText("Uploaded by");
+  await expect(page.getByTestId("pane-lead-uploader")).toBeVisible(); // the creator, linked
+  await expect(page.getByTestId("pane-lead-watch")).toContainText("W12 · KC · YouTube");
   if (isMobile) await shot(page, "overview", info);
 
   // research (rest of season, running backs)
@@ -80,16 +85,15 @@ test("Cook from his roster, research, waivers and search: Watch film on the card
   await page.getByTestId("search").fill("james cook");
   await page.getByTestId("search-hit").filter({ hasText: "James Cook" }).first().click();
   await watchOnFirstScreen(page);
-  await page.getByTestId("pane-watch-film").click();
+  await page.getByTestId("drawer-tab-film").click();
   await expect(page.getByTestId("drawer-tab-film")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("drawer-tab-film")).toBeFocused();
   await frameIs(page, "fixtureCC12"); // Curtain Call (priority 10) leads Week 12 by default
   await expect(page).toHaveURL(/tab=film/);
 });
 
 test("Week 12 + SUT1M56jxsc + a chapter survive Usage → Game log → Film; All film carries it; Back restores it", async ({ page }, info) => {
   await page.goto(tst(RB, `&pane=${COOK}`));
-  await page.getByTestId("pane-watch-film").click();
+  await page.getByTestId("drawer-tab-film").click();
   const film = page.getByTestId("pane-film");
   await expect(film.getByTestId("pane-film-week")).toHaveValue(W12);
   const sources = film.getByTestId("pane-film-source");
@@ -200,22 +204,22 @@ test("a card link opens the Film tab on that upload; a gone upload is said with 
 test("Purdy's full page → search Cook: the name, numbers, URL and film change together", async ({ page, isMobile }, info) => {
   await page.goto(`/player/${PURDY}?league=${TEST_LEAGUE}&team=3`);
   await expect(page.getByTestId("player-name")).toHaveText("Brock Purdy");
-  // owner request: the film section right under the head (before the ratings and the points chart), on the first screen
+  // ISAF r2: the film plays in the shared top (under his name, beside the decision from 1024 px), on the first screen;
+  // the Film section further down is the catalogue (games, sources, box score) that drives that one frame
   await expect(page.getByTestId("player-film")).toHaveAttribute("data-gsis", PURDY);
   await expect(page.getByTestId("player-film-label")).toContainText("Week 15 vs LAC");
-  await expect(page.locator("#player-film-h")).toBeInViewport();
-  await expect(page.getByTestId("player-watch-film")).toHaveCount(0); // the section itself is the first screen's film
+  await expect(page.getByTestId("player-lead")).toBeInViewport();
+  await expect(page.getByTestId("player-watch-film")).toHaveCount(0);
   await frameIs(page, "fixturePu1a");
-  await expect(page.getByTestId("player-film")).toBeInViewport();
-  // the clip leads the section (heading, then the clip; the pickers, box score and sources after it): on a phone it is
-  // whole on the first screen
+  await expect(page.getByTestId("player-film-plays-above")).toBeAttached();
+  // on a phone the clip is whole on the first screen, above the catalogue's pickers and sources
   if (isMobile) {
-    const fb = (await page.getByTestId("player-film-frame").boundingBox())!;
+    const fb = (await page.getByTestId("player-lead-frame").boundingBox())!;
     expect(fb.y + fb.height).toBeLessThanOrEqual(844);
     expect(fb.y).toBeLessThan((await page.getByTestId("player-film-week").boundingBox())!.y);
     expect(fb.y).toBeLessThan((await page.getByTestId("player-film-sources").boundingBox())!.y);
   }
-  const filmTop = (await page.getByTestId("player-film").boundingBox())!.y;
+  const filmTop = (await page.getByTestId("player-lead").boundingBox())!.y;
   await expect(page.getByTestId("card-points").first()).toBeAttached();
   const pointsTop = (await page.getByTestId("card-points").first().boundingBox())!.y;
   expect(filmTop).toBeLessThan(pointsTop);
@@ -279,8 +283,9 @@ test("playback: an onError 150 from the frame turns it into a link card and offe
 test("the full page with ?tab=film and no chosen video opens at his film", async ({ page }) => {
   await page.goto(`/player/${COOK}?league=${TEST_LEAGUE}&team=3&tab=film`);
   await expect(page.getByTestId("player-film")).toHaveAttribute("data-gsis", COOK);
-  await expect(page.getByTestId("player-film")).toBeInViewport();
-  await expect(page.locator("#player-film-h")).toBeFocused();
+  // ISAF r2: his film plays in the shared top: the page opens (and focuses) there
+  await expect(page.getByTestId("player-lead")).toBeInViewport();
+  await expect(page.locator("#player-lead-top")).toBeFocused();
 });
 
 test("phone: the Film tab is visible without scrolling the tab bar; keyboard and focus through the tabs", async ({ page, isMobile }, info) => {
@@ -326,7 +331,7 @@ test("desktop: the card's Film tab beside the screen, one frame", async ({ page,
   await page.goto(tst(RB, `&pane=${COOK}`));
   await watchOnFirstScreen(page);
   await shot(page, "desktop-card", info);
-  await page.getByTestId("pane-watch-film").click();
+  await page.getByTestId("drawer-tab-film").click();
   await frameIs(page, "fixtureCC12");
   await atMostOneFrame(page);
   await shot(page, "desktop-film-tab", info);
@@ -352,9 +357,9 @@ test("owner request: on open the film is the first thing on the card — within 
   // the first thing under his name: above the card's head and the projection
   const frameBox = (await frame.boundingBox())!;
   expect(frameBox.y + frameBox.height).toBeLessThanOrEqual(844);
-  expect(frameBox.y).toBeLessThan((await pane.getByTestId("pane-card").boundingBox())!.y);
+  expect(frameBox.y).toBeLessThan((await pane.getByTestId("card-decision").boundingBox())!.y); // ISAF r2: under the identity, above the decision
   await expect(pane.getByTestId("pane-lead-uploader")).toBeVisible(); // the uploader's credit
-  await expect(pane.getByTestId("pane-watch-film")).toBeInViewport({ ratio: 1 });
+  await expect(pane.getByTestId("pane-watch-film")).toHaveCount(0); // ISAF r2: no Watch button under the film
   await shot(page, "lead-film", info);
 
   // a clip that cannot play here is still the player-sized tile, in the same place

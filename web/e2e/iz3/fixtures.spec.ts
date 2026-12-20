@@ -96,16 +96,12 @@ async function shot(page: Page, name: string, info: TestInfo) {
   });
 }
 
-const OVERVIEW = [
-  "pane-card",
-  "pane-why",
-  "pane-roster-line",
-  "pane-reasons",
-  "pane-section-availability",
-  "pane-actions",
-];
+// ISAF player profiles r2: the roster line and the reasons are replaced by the shared top's decision box (its fallback
+// says the roster words without "Starts for you") and evidence; the why sentence and the reasons list are gone
+const NEUTRAL_WORDS = "Not in ISAF's projected lineup this week; his game has started.";
+const OVERVIEW = ["pane-card", "card-decision", "pane-section-availability", "pane-actions"];
 
-test("the Overview: forecast → roster line → reasons → status → actions; the full page: head → roster line → reasons", async ({
+test("the Overview: the shared top (decision with the roster words) → status → actions; the full page: the same decision", async ({
   page,
   context,
 }, info) => {
@@ -114,30 +110,18 @@ test("the Overview: forecast → roster line → reasons → status → actions;
   await narrow(page, info);
   await page.goto(`/players?league=${SCRUBS}&team=2&pane=${JJ}`);
   const pane = page.getByTestId("pane");
-  await expect(pane.getByTestId("pane-roster-line")).toHaveText(
-    ROSTER_LINE.words,
-  );
-  await expect(pane.getByTestId("pane-roster-line")).toHaveAttribute(
-    "data-kind",
-    "bench",
-  );
-  const items = pane.getByTestId("pane-reason");
-  await expect(items).toHaveCount(3);
-  await expect(items).toHaveText(REASONS.map((r) => r.words));
-  for (const r of REASONS) expect(r.words).toMatch(/ More (under|in) /); // each names where to read more
+  // no `decision` in this answer: the roster words in the decision box, said as ISAF's projected lineup (never read as
+  // his Sleeper slot)
+  await expect(pane.getByTestId("card-reason")).toHaveText(NEUTRAL_WORDS);
+  await expect(pane.getByTestId("pane-roster-line")).toHaveCount(0);
+  await expect(pane.getByTestId("pane-reason")).toHaveCount(0);
   await inOrder(pane, OVERVIEW);
   await expect(pane.getByTestId("pane-section-availability")).toHaveCount(1); // status once, not again below
   // the full page
   await page.goto(`/player/${JJ}?league=${SCRUBS}&team=2`);
-  await expect(page.getByTestId("player-roster-line")).toHaveText(
-    ROSTER_LINE.words,
-  );
-  await expect(page.getByTestId("player-reason")).toHaveCount(3);
-  await inOrder(page.locator("body"), [
-    "player-header",
-    "player-roster-line",
-    "player-reasons",
-  ]);
+  await expect(page.getByTestId("player-header").getByTestId("card-reason")).toHaveText(NEUTRAL_WORDS);
+  await expect(page.getByTestId("player-roster-line")).toHaveCount(0);
+  await expect(page.getByTestId("player-reason")).toHaveCount(0);
 });
 
 test("no roster line and no reasons in the answer: nothing drawn (a reference league, an older API)", async ({
@@ -154,6 +138,7 @@ test("no roster line and no reasons in the answer: nothing drawn (a reference le
   await expect(pane.getByTestId("pane-reasons")).toHaveCount(0);
   await inOrder(pane, [
     "pane-card",
+    "card-decision",
     "pane-section-availability",
     "pane-actions",
   ]);

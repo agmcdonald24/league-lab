@@ -120,7 +120,7 @@ for (const [kind, p] of Object.entries(P).filter(([k]) => k !== "k")) {
     const head = page.getByTestId("player-header");
     await expect(head.getByTestId("card-name")).toContainText(p.name.toUpperCase(), { ignoreCase: true });
     await expect(head.getByTestId("card-number")).toHaveText(/^\d+\.\d$|^—$/);
-    await expect(head).toContainText("Half PPR points");
+    await expect(head).toContainText("Half PPR"); // ISAF r2: "Half PPR · reference" on the decision, the scoring in the identity
     await expect(head.getByTestId("headshot")).toBeVisible(); // the silhouette here: no outside host in a test
 
     // the ratings: 6–8 rows; a number 0–99 or a dash with the reason. IX-2 (the review's § 3): their plain average is not

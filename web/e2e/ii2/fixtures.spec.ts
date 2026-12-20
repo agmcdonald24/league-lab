@@ -64,7 +64,7 @@ async function expectDrawer(page: Page, p: { gsis: string; name: string }, isMob
   await expect(pane(page)).toBeVisible();
   await expect(pane(page)).toHaveAttribute("data-gsis", p.gsis);
   await expect(pane(page).getByTestId("pane-card")).toContainText(p.name.split(" ").at(-1)!);
-  await expect(pane(page).getByTestId("drawer-league")).toHaveText(/^League of Scrubs scoring · week 4$/); // the league and its scoring stay visible
+  await expect(pane(page).getByTestId("drawer-league")).toHaveText(/^League of Scrubs scoring · week (4|15)$/); // the league and its scoring stay visible (Washington's card is the week-15 review fixture)
   const box = (await pane(page).boundingBox())!;
   const vp = page.viewportSize()!;
   if (isMobile) {
@@ -194,7 +194,8 @@ test("the sections: Overview · Usage · Game log · News (tabs, arrow keys); Ex
   await expect(d.getByTestId("pane-card").getByTestId("card-number")).toHaveText(/^\d+\.\d$|^—$/);
   await expect(d.getByTestId("pane-section-projection")).not.toContainText("Typical range");
   await expect(d.getByTestId("pane-section-availability")).toBeVisible();
-  await expect(d.getByTestId("pane-why")).toContainText("points this week");
+  await expect(d.getByTestId("pane-why")).toHaveCount(0); // ISAF r2: the decision's forecast replaces the one-line why
+  await expect(d.getByTestId("card-decision")).toBeVisible();
   await expect(d.getByTestId("drawer-compare")).toHaveText("Add to compare");
   await expect(d.getByTestId("pane-full")).toHaveText(/Full player page/);
   await expect(d.getByTestId("pane-section-usage")).toHaveCount(0); // Usage is its own section
@@ -222,7 +223,8 @@ test("the sections: Overview · Usage · Game log · News (tabs, arrow keys); Ex
     await page.getByTestId("players-table").getByRole("link", { name: PW.name, exact: true }).click();
     await expect(d).toHaveAttribute("data-gsis", PW.gsis);
     await expect(d).toHaveAttribute("data-section", "news");
-    await expect(d.getByTestId("drawer-news-empty")).toHaveText("No news about him in the last 14 days.");
+    // Washington's card is the week-15 review fixture now (ISAF r2), with his news: the list, or the empty line
+    await expect(d.getByTestId("drawer-news-list").or(d.getByTestId("drawer-news-empty"))).toBeVisible();
     await page.getByTestId("players-table").getByRole("link", { name: JJ.name, exact: true }).click();
     await expect(d).toHaveAttribute("data-gsis", JJ.gsis);
   }
