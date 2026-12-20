@@ -13,6 +13,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   and the web e2e asserts their recorded numbers, so regenerating them means updating `e2e/ms1/my-season.spec.ts`;
   `/api/recap` stays team-free (a test pins it); Releases 2–3 (policies, schedule swap, trades, grades, dynasty
   outlook) are not started.
+* **DY-11, the College Film Room and prospect game logs (2026-12-19)**: `docs/COLLEGE_FILM.md` is the contract (with
+  "as built" notes per part); STATUS § "DY-11". New nightly step `scripts/college_games_load.py` (after the seed, before
+  the film scan). Traps: no source confirms a DNP (shown "No stat line"); game dates are America/New_York; a "2027 NFL
+  Draft" title year is a class, never a season; team broadcasts are `condensed_game` and never count as his games
+  (`t:` group key); the board seed's receiving TD are low (play file) — show box-score totals.
 * **DY-8b verified on production (2026-12-19)**: backfill complete (16 sources), college draft-year seasons fixed, counts and
   screenshots in STATUS § "DY-8b round 3 — verified on production". Open: `?tab=film` on the /player page.
 * **DY-8b round 3 (2026-12-18)**: film on the player card (Film tab, Watch film on Overview, Game log actions), the Film

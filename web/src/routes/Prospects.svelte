@@ -124,7 +124,10 @@
     }
     return true;
   };
-  const hasFilm = (x: Prospect) => !!x.youtube_id || (x.film ?? 0) > 0;
+  // ---- DY-11: the featured reel and the games with film count too (the API's one rule: board, profile and Film Room agree)
+  const hasFilm = (x: Prospect) => !!x.youtube_id || (x.film ?? 0) > 0 || !!x.reel || (x.film_games ?? 0) > 0;
+  const filmTitle = (x: Prospect) =>
+    [`Film of ${x.name}`, x.reel ? `${x.reel.season} season reel` : null, x.film_games ? `${x.film_games} game${x.film_games === 1 ? "" : "s"} with film` : null].filter(Boolean).join(" · ");
   /** nulls last whatever the direction; ties by the format's consensus, then the name */
   const cmp = (va: number | null, vb: number | null, sign: number, a: Prospect, b: Prospect) => {
     if (va !== vb) {
@@ -301,7 +304,7 @@
   {#if hasFilm(x)}
     {@const fh = filmHref(x)}
     {#if fh}
-      <a href={fh} class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent" title={`Film of ${x.name}`} data-testid={testid}
+      <a href={fh} class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent" title={filmTitle(x)} data-testid={testid}
         >▶<span class="sr-only"> Film of {x.name}</span></a
       >
     {:else}

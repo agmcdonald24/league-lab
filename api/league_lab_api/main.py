@@ -1041,6 +1041,9 @@ from . import film_line as film_line_mod  # noqa: E402 - round 3: the box score 
 
 app.include_router(film_groups_mod.router, dependencies=[Depends(require_auth)])
 app.include_router(film_line_mod.router, dependencies=[Depends(require_auth)])
+from . import college_log as college_log_mod  # noqa: E402 - DY-11: the prospect game log and the College Film Room
+
+app.include_router(college_log_mod.router, dependencies=[Depends(require_auth)])
 from . import recap as recap_mod  # noqa: E402 - DY-2 (Iteration 39): the season recap, on demand from Sleeper
 
 app.include_router(recap_mod.router, dependencies=[Depends(require_auth), Depends(needs_league)])

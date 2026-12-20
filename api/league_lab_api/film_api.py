@@ -90,8 +90,11 @@ COLLEGE_ORDER = ("f.season desc nulls last, f.featured_priority nulls last, f.pu
 VIEW = {"nfl": "published_nfl", "college": "published_prospect"}
 # round 3's columns (the pipeline appends them to both views): read only when the view has them, else these defaults
 EXTRA = {"source_priority": "null::int", "playback": "null::text", "angle": "null::text", "tags": "null::text[]"}
+# DY-11 (docs/COLLEGE_FILM.md § 2): film.published_prospect appends the scan's classification and game match; read
+# only when the view has them (before the migration: null, and every item keeps its DY-8b section)
+COLLEGE_EXTRA = {"clip_kind": "null::text", "match_reason": "null::text"}
 COLS_SQL = ("select table_name, column_name from information_schema.columns "
-            "where table_schema = 'film' and table_name in ('published_nfl', 'published_prospect')")
+            "where table_schema = 'film' and table_name in ('published_nfl', 'published_prospect', 'published_pin')")
 LEVEL = {
     "nfl": {"from": NFL_FROM, "base": NFL_BASE, "order": NFL_ORDER, "name": "f.name", "team": "f.team",
             "position": "f.position", "player": "f.gsis_id", "school": None, "class_year": None},
@@ -124,8 +127,27 @@ def view_columns() -> dict[str, set[str]]:
 def cols(level: str) -> str:
     """The level's select list: the base columns plus round 3's, each the view's own when it has it."""
     have = view_columns().get(VIEW[level], set())
-    extra = ", ".join(f"f.{c}" if c in have else f"{d} as {c}" for c, d in EXTRA.items())
-    return f"{LEVEL[level]['base']}, {extra}"
+    more = {**EXTRA, **COLLEGE_EXTRA} if level == "college" else EXTRA
+    extra = ", ".join(f"f.{c}" if c in have else f"{d} as {c}" for c, d in more.items())
+    base = LEVEL[level]["base"]
+    if level == "college" and "game_date" in have:
+        base = base.replace("null::date as game_date", "f.game_date")
+    return f"{base}, {extra}"
+
+
+def college_cols(prefix: str = "") -> str:
+    """DY-11's columns of film.published_prospect as a select list (``clip_kind, match_reason, game_date``), each the
+    view's own when it has it, else null: one place for every reader of the college view."""
+    have = view_columns().get("published_prospect", set())
+    out = [f"{prefix}{c}" if c in have else f"{d} as {c}" for c, d in COLLEGE_EXTRA.items()]
+    out.append(f"{prefix}game_date" if "game_date" in have else "null::date as game_date")
+    return ", ".join(out)
+
+
+def round3_cols(prefix: str = "") -> str:
+    """Round 3's columns of film.published_prospect (``source_priority, playback, angle, tags``), defaults when absent."""
+    have = view_columns().get("published_prospect", set())
+    return ", ".join(f"{prefix}{c}" if c in have else f"{d} as {c}" for c, d in EXTRA.items())
 
 
 def _sql_page(level: str, where: str) -> str:

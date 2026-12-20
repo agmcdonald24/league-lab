@@ -611,7 +611,18 @@ if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transactio
       echo "WARNING: scripts/prospects_seed.py failed: the prospect board keeps its last seed (the publish itself is fine)" >&2
     fi
   fi
-  echo "prospects: $(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select count(*) || ' rows (' || count(our_rank) || ' ranked by hand, ' || count(*) filter (where hidden) || ' hidden) on the ' || coalesce(max(class_year)::text, '?') || ' board, ' || pg_size_pretty(pg_total_relation_size('prospects.board')) from prospects.board" 2>/dev/null || echo '?')"
+  # ---- DY-11: the college game log (docs/COLLEGE_FILM.md § 1). cfbfastR-cfb-data's schedules, box lines and game-time
+  # rosters for the board's seasons and the one before each (cached, reused under 24 h in season), upserted into
+  # prospects.college_game / college_player_game / college_roster_game (tables and the read-only prospects.game_log
+  # view are in scripts/hosted_prospects.sql above). Before the film scan, which resolves clips against them. A failed
+  # file keeps the last valid rows; a failure here never fails the publish.
+  if [ "${LEAGUE_LAB_COLLEGE_GAMES:-1}" = 1 ]; then
+    if ! LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" timeout 600 uv run python scripts/college_games_load.py; then
+      echo "WARNING: scripts/college_games_load.py failed: the college game log keeps its last rows (the publish itself is fine)" >&2
+    fi
+  fi
+  # ---- end DY-11
+  echo "prospects:$(psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -At -c "select count(*) || ' rows (' || count(our_rank) || ' ranked by hand, ' || count(*) filter (where hidden) || ' hidden) on the ' || coalesce(max(class_year)::text, '?') || ' board, ' || pg_size_pretty(pg_total_relation_size('prospects.board')) from prospects.board" 2>/dev/null || echo '?')"
 else
   echo "WARNING: scripts/hosted_prospects.sql failed: the prospect board stays off until a sync applies it (the publish itself is fine)" >&2
 fi

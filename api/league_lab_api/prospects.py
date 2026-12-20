@@ -98,6 +98,52 @@ select video_id, title, channel_title, channel_id, published_at, duration_s, emb
   from film.published_pin
  where class_year = %s and athlete_id = %s
 """
+# ---- DY-11 (docs/COLLEGE_FILM.md): the same reads with the scan's classification (clip_kind, match_reason,
+# game_date) and round 3's columns, each the view's own when it has it (film_api.view_columns); before the migration
+# the statements above are read unchanged
+CLASS_FILM_SQL = """
+select athlete_id, video_id, season, phase, week, game_id, opponent, scope, coverage, coverage_verified,
+       featured_priority, title, channel_title, channel_id, published_at, duration_s, embed, markers
+  from film.published_prospect
+ where class_year = %s
+ order by athlete_id, featured_priority nulls last, published_at desc nulls last, video_id
+"""
+DY11_PROSPECT_COLS = frozenset({"source_priority", "playback", "angle", "tags", "clip_kind", "match_reason", "game_date"})
+
+
+def _with_dy11(sql: str) -> str:
+    from . import film_api as FA
+    have = FA.view_columns().get("published_prospect", set())
+    if not have & DY11_PROSPECT_COLS:
+        return sql
+    return sql.replace("embed, markers\n", f"embed, markers, {FA.round3_cols()}, {FA.college_cols()}\n", 1)
+
+
+def film_sql() -> str:
+    """One athlete's published film (``FILM_SQL``) with DY-11's columns when the view has them."""
+    return _with_dy11(FILM_SQL)
+
+
+def class_film_sql() -> str:
+    """The class's published film rows (the board's reels and filmed games) with DY-11's columns when present."""
+    return _with_dy11(CLASS_FILM_SQL)
+
+
+def pin_film_sql() -> str:
+    """``PIN_FILM_SQL`` with the hydrated pin's ``clip_kind`` once film.published_pin carries it."""
+    from . import film_api as FA
+    if "clip_kind" in FA.view_columns().get("published_pin", set()):
+        return PIN_FILM_SQL.replace("duration_s, embed\n", "duration_s, embed, clip_kind\n", 1)
+    return PIN_FILM_SQL
+
+
+def pin_count_sql() -> str:
+    from . import film_api as FA
+    if "clip_kind" in FA.view_columns().get("published_pin", set()):
+        return PIN_COUNT_SQL.replace("video_id from", "video_id, title, channel_title, channel_id, published_at, "
+                                     "duration_s, embed, clip_kind from", 1)
+    return PIN_COUNT_SQL
+# ---- end DY-11
 _film_cache = memo.region("prospect_film", ttl=300, max_entries=256)
 _ATHLETE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 NO_FILM_WORDS = "No film of him yet."
@@ -128,7 +174,7 @@ RK_LINKED = ("auto", "confirmed")
 # ---- end DY-9
 db.not_kept(RK_SOURCES_SQL, RK_CONSENSUS_SQL, RK_SOURCE_RANKS_SQL, RK_IDENTITY_SQL, RK_HIDDEN_SQL,
             ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, CLASSES_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL,
-            FILM_SQL_BEFORE_NFL, PIN_COUNT_SQL, PIN_FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
+            FILM_SQL_BEFORE_NFL, PIN_COUNT_SQL, PIN_FILM_SQL, CLASS_FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
 
 def _position(v: str | None) -> str:
@@ -185,7 +231,7 @@ def _line(r: dict) -> str:
 youtube_id = F.youtube_id      # the 11-character id out of a link; only the id reaches the page (moved to league_lab.film, DY-8)
 
 
-def _row(d: dict, rank: int, pos_rank: int, film: int = 0) -> dict:
+def _row(d: dict, rank: int, pos_rank: int, film: int = 0, reel: dict | None = None) -> dict:
     counts = {k: _int(d.get(k)) or 0 for k in ("games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int",
                                                  "rush_att", "rush_yds", "rush_td", "rec", "rec_yds", "rec_td")}
     r = {"athlete_id": _str(d["athlete_id"]), "name": _str(d["name"]), "position": _str(d["position"]),
@@ -200,6 +246,7 @@ def _row(d: dict, rank: int, pos_rank: int, film: int = 0) -> dict:
          "fp_id": _str(d.get("fp_id")), "sleeper_id": _str(d.get("sleeper_id")),
          "youtube_id": youtube_id(_str(d.get("highlight_url"))),
          "film": film,
+         "reel": (reel or {}).get("reel"), "film_games": (reel or {}).get("film_games", 0),
          "updated": _ts(d.get("updated_at")), "rank": rank, "pos_rank": pos_rank}
     r["ranked"] = r["our_rank"] is not None
     r["line"] = _line(r)
@@ -227,13 +274,16 @@ def build(class_year: int | None) -> dict:
     if df.empty:
         return {"available": False, "reason": "empty", "class_year": class_year, "words": EMPTY_WORDS.format(year=class_year),
                 "source": P.SOURCE}
-    films = _film_counts(class_year, {str(d["athlete_id"]): youtube_id(_str(d.get("highlight_url")))
-                                      for d in df.to_dict("records")})
+    pins = {str(d["athlete_id"]): youtube_id(_str(d.get("highlight_url"))) for d in df.to_dict("records")}
+    films = _film_counts(class_year, pins)
+    from . import college_log  # DY-11: the featured reel and the filmed games, one rule
+    reels = college_log.board_reels(class_year, pins)
     rows: list[dict] = []
     pos_n: dict[str, int] = {}
     for i, d in enumerate(df.to_dict("records"), 1):
         pos_n[d["position"]] = pos_n.get(d["position"], 0) + 1
-        rows.append(_row(d, i, pos_n[d["position"]], films.get(str(d["athlete_id"]), 0)))
+        rows.append(_row(d, i, pos_n[d["position"]], films.get(str(d["athlete_id"]), 0),
+                         reels.get(str(d["athlete_id"]))))
     rankings = _rankings(class_year, rows)
     seeded = _ts(run.iloc[0]["seeded_at"]) if not run.empty else _ts(df["seeded_at"].max())
     season = _int(run.iloc[0]["season"]) if not run.empty else _int(df["season"].max())
@@ -328,6 +378,7 @@ def _rankings(class_year: int, rows: list[dict]) -> dict:
                                         "rush_yds", "rush_td", "rec", "rec_yds", "rec_td")},
                       "points": None, "ppg": None, "seed_rank": None, "seed_pos_rank": None, "our_rank": None,
                       "tier": None, "notes": None, "fp_id": None, "sleeper_id": None, "youtube_id": None, "film": 0,
+                      "reel": None, "film_games": 0,
                       "updated": None, "rank": None, "pos_rank": None, "ranked": False,
                       "line": "Not on our board: no college line from the season's files"})
     extra.sort(key=lambda r: (r["rk"]["superflex"] or {}).get("rank") or 999)
@@ -354,7 +405,7 @@ def _pin_rows(class_year: int) -> dict[str, dict] | None:
     """film.published_pin's rows of the class by athlete; None when the view is not there yet (the DY-8b scan and
     scripts/hosted_film.sql have not run on this database): every pin is then unchecked."""
     try:
-        df = db.query(PIN_COUNT_SQL, (class_year,))
+        df = db.query(pin_count_sql(), (class_year,))
     except (psycopg.Error, db.DataNotReady) as exc:
         log.info("prospects: no published pins (%s)", type(exc).__name__)
         return None
@@ -396,7 +447,7 @@ def _film_item(d: dict, who: dict | None = None) -> dict | None:
 def _approved(class_year: int, athlete_id: str, who: dict) -> list[dict]:
     try:
         try:
-            df = db.query(FILM_SQL, (class_year, athlete_id))
+            df = db.query(film_sql(), (class_year, athlete_id))
         except psycopg.errors.UndefinedColumn:
             df = db.query(FILM_SQL_BEFORE_NFL, (class_year, athlete_id))
     except (psycopg.Error, db.DataNotReady) as exc:
@@ -410,7 +461,7 @@ def _pin_item(class_year: int, athlete_id: str, pin_id: str, who: dict) -> dict 
     """His pin credited from film.published_pin; link-only and unchecked when that view does not exist yet; None when
     the view exists and the pin is not in it (pending or failing the rules: never shown on the strength of the board)."""
     try:
-        df = db.query(PIN_FILM_SQL, (class_year, athlete_id))
+        df = db.query(pin_film_sql(), (class_year, athlete_id))
     except (psycopg.Error, db.DataNotReady) as exc:
         log.info("prospects: pin of %s/%s unchecked (%s)", class_year, athlete_id, type(exc).__name__)
         return FI.unchecked_pin(pin_id, who)
@@ -447,6 +498,8 @@ def film_build(class_year: int, athlete_id: str) -> dict:
             "highlights": sum(1 for x in items if x["section"] == "highlights"),
             "game": sum(1 for x in items if x["section"] == "game"),
             "season": sum(1 for x in items if x["section"] == "season"),
+            "condensed": sum(1 for x in items if x["section"] == "condensed"),       # DY-11
+            "other": sum(1 for x in items if x["section"] == "other"),               # DY-11
             "words": None if items else NO_FILM_WORDS}
 
 
@@ -481,8 +534,9 @@ def clear() -> None:
     """The prospect caches and (DY-8b) the Film Room's: one hook drops every film answer."""
     _cache.clear()
     _film_cache.clear()
-    from . import film_api
+    from . import college_log, film_api
     film_api.clear()
+    college_log.clear()
 
 
 @router.get(PATH)
