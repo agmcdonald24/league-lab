@@ -217,3 +217,15 @@ export function decisionsOf<R>(d: MyWeek, w: Waivers | null | undefined, review:
   return { first: all.slice(0, MAX_ACTIONS), more: all.slice(MAX_ACTIONS) };
 }
 // ---- end IX-4
+
+// ---- Fix (2026-12-20, Andrew: "Superflex, Malik Willis … the text is overlapping"): a slot label short enough for
+// the decision area's narrow slot column — "Superflex" (the API's word) is wider than the column on a phone and ran
+// into the player's name. Short forms: Superflex → SF, "WR/TE flex" → W/T, "RB/WR flex" → R/W, "IDP flex" → IDP,
+// "team QB" → TQB; anything already short is kept. The full word stays in `title` and for a screen reader.
+const SLOT_SHORT: Record<string, string> = { superflex: "SF", "super_flex": "SF", "wr/te flex": "W/T", "rb/wr flex": "R/W", "rb/wr/te flex": "FLEX", "idp flex": "IDP", "team qb": "TQB" };
+export function slotShort(label: string | null | undefined): string {
+  const s = String(label ?? "").trim();
+  const hit = SLOT_SHORT[s.toLowerCase()];
+  if (hit) return hit;
+  return s.length > 5 && /flex/i.test(s) ? "FLEX" : s;
+}

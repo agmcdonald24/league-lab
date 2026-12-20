@@ -5187,3 +5187,279 @@ export interface MyWeek {
   league_type?: "redraft" | "keeper" | "dynasty" | null;
 }
 // ---- end MW-2
+
+// ---- MS-1 (My Season, Release 1): what changed your season? GET /api/recap/mine?league=&team= and POST
+// /api/recap/replay (docs/MY_SEASON.md — the contract). Hindsight only: every replay is on actual scores.
+export type SeasonStoryKey = "lineup" | "rookies" | "depth";
+export interface SeasonStory {
+  key: SeasonStoryKey;
+  headline: string;
+  figures: { label: string; value: string }[]; // ≤ 3
+  tags: string[];
+  caveat: string | null;
+  action: { label: string; story: SeasonStoryKey };
+}
+export type SeasonPostseason = "eliminated" | "alive" | "champion" | "out" | "unknown" | "regular_season";
+export interface MySeasonTeam {
+  roster_id: number;
+  team_name: string;
+  avatar: string | null;
+  wins: number;
+  losses: number;
+  ties: number;
+  points_for: number;
+  standing: number;
+  seed: number | null;
+  made_playoffs: boolean;
+  postseason: SeasonPostseason;
+  postseason_words?: string | null; // the API's own words for `postseason` (preferred when present)
+}
+export interface MySeasonFormat {
+  teams: number;
+  qb: "1QB" | "Superflex";
+  ppr: number;
+  bonuses: boolean;
+  kind: "redraft" | "dynasty" | "keeper";
+  playoff_teams: number;
+  label: string;
+}
+export interface MySeasonBaseline {
+  revision: string;
+  weeks: number[];
+  through_week: number;
+  tiebreak: string;
+  assumptions: string[];
+  coverage: { weeks_with_lineups: number; weeks_missing: number[] };
+}
+export interface Slotted {
+  player_id: string;
+  name: string;
+  position: string;
+  nfl_team: string | null;
+  slot: string | null;
+  points: number | null;
+  eligible_slots: string[];
+  reserve: boolean;
+}
+export type GameResult = "W" | "L" | "T";
+export interface WeekLineup {
+  week: number;
+  opponent: { roster_id: number; team_name: string } | null; // null: a bye (no matchup)
+  points: number;
+  opponent_points: number | null;
+  result: GameResult | null;
+  adjusted: boolean;
+  starters: Slotted[];
+  bench: Slotted[];
+}
+export interface SwapRef {
+  week: number;
+  out_id: string;
+  in_id: string;
+}
+export interface Solution {
+  swaps: SwapRef[];
+  qualifies: boolean;
+  wins_gained: number;
+  points_gained: number;
+  availability: "assumed" | "verified";
+  line?: ReplayLine; // the solution replayed (the API adds it)
+  details?: { week: number; out_id: string; in_id: string; out_name: string; in_name: string; out_slot: string | null; in_slot: string | null; out_points: number | null; in_points: number | null; delta: number | null }[];
+}
+export interface ReplayLine {
+  wins: number;
+  losses: number;
+  ties: number;
+  points_for: number;
+  points_against: number;
+  standing: number;
+  seed: number | null;
+  made_playoffs: boolean;
+  reason?: string | null; // "tie_at_cut": no seed claim
+}
+export interface Reseat {
+  player_id: string;
+  name?: string;
+  from_slot: string;
+  to_slot: string;
+}
+export interface ReplayGame {
+  points: number;
+  opponent_points: number | null;
+  result: GameResult | null;
+}
+export interface ReplayWeek {
+  week: number;
+  opponent: { roster_id: number; team_name: string } | null;
+  actual: ReplayGame;
+  replay: ReplayGame;
+  changes: { out: Slotted; in: Slotted; reseat: Reseat[] }[];
+  changed?: boolean;
+}
+export interface ReplayStanding {
+  roster_id: number;
+  team_name: string;
+  is_you: boolean;
+  actual: ReplayLine;
+  replay: ReplayLine;
+  moved: number; // places up (+) or down (−) from actual to replay
+}
+export interface ReplayResult {
+  revision: string;
+  label: "Hindsight";
+  availability: "assumed" | "verified";
+  assumptions: string[];
+  actual: ReplayLine;
+  replay: ReplayLine;
+  cut: number;
+  changed_roster_ids: number[];
+  standings: ReplayStanding[];
+  weeks: ReplayWeek[];
+  summary: string | { words: string; wins_gained?: number; points_gained?: number; made_playoffs_changed?: boolean } | null; // the API sends the object
+  seed_reason?: string | null; // "tie_at_cut": no seed claim
+}
+export interface LineupStory {
+  available: boolean;
+  reason?: string;
+  words?: string;
+  label: "Hindsight";
+  scope: string;
+  solution: Solution | null;
+  alternatives: Solution[];
+  n_solutions: number;
+  replay: ReplayResult | null;
+}
+export interface RookieWeek {
+  week: number;
+  on_roster: boolean;
+  started: boolean;
+  slot: string | null;
+  points: number | null;
+}
+export interface RookieRow {
+  pick: string; // "1.04"
+  round: number;
+  slot: number;
+  pick_no: number;
+  player_id: string;
+  name: string;
+  position: string;
+  original_roster_id: number | null;
+  original_team_name: string | null;
+  via_trade: boolean;
+  starts: number;
+  starting_points: number;
+  rostered_points: number | null;
+  weeks: RookieWeek[];
+}
+export interface RookieStory {
+  available: boolean;
+  reason?: string;
+  words?: string;
+  season: number;
+  draft_id: string;
+  basis: string;
+  rows: RookieRow[];
+  totals: { selections: number; starts: number; starting_points: number };
+  top: { player_id: string; share: number; name?: string; starting_points?: number } | null;
+  own_picks_elsewhere: { pick: string; selected_by_roster_id: number; team_name: string; player_id: string; name: string }[];
+}
+export interface DepthPlayer {
+  player_id: string;
+  name: string;
+  position: string;
+  nfl_team?: string | null;
+  birth_date?: string | null; // the contract's `P` names no fields: read leniently
+  age?: number | null;
+}
+export interface DepthStory {
+  available: boolean;
+  reason?: string;
+  words?: string;
+  label: "Historical ceiling";
+  pair: { older: DepthPlayer; younger: DepthPlayer };
+  weeks_together: number[];
+  removed_id: string;
+  weeks: {
+    week: number;
+    actual_points: number;
+    ceiling_points: number;
+    lost: number;
+    chain: { player_id: string; name: string; from_slot: string | null; to_slot: string | null; kind?: "enters" | "slides" | string }[];
+    words: string;
+  }[];
+  totals: { weeks: number; lost: number };
+}
+export interface MySeasonReady {
+  league_id: string;
+  league_name?: string | null; // optional: the page falls back to the picker's name
+  season: number;
+  roster_id: number;
+  available: true;
+  team: MySeasonTeam;
+  format: MySeasonFormat;
+  baseline: MySeasonBaseline;
+  lead: SeasonStory | null;
+  more: SeasonStory[];
+  lineup: LineupStory;
+  rookies: RookieStory;
+  depth: DepthStory;
+  weeks: WeekLineup[];
+}
+export interface MySeasonUnavailable {
+  league_id: string;
+  season: number | null;
+  roster_id: number | null;
+  available: false;
+  reason: string; // "provider" | "no_team" | …
+  words?: string;
+}
+export type MySeason = MySeasonReady | MySeasonUnavailable;
+export const mySeasonPath = (league: string, team: number) =>
+  `/api/recap/mine?league=${encodeURIComponent(league)}&team=${team}`;
+
+export interface ReplaySwap {
+  week: number;
+  out: string;
+  in: string;
+}
+export interface ReplayFieldError {
+  index: number;
+  code: string;
+  words: string;
+}
+/** POST /api/recap/replay (read-only; not cached here — the screen keeps its own answers by scenario). A 409 `stale`
+ * or a 422 `{errors}` arrives as an ApiError with the body; `replayErrorOf` reads it. */
+export async function postReplay(body: { league: string; team: number; season: number; revision: string; swaps: ReplaySwap[] }): Promise<ReplayResult> {
+  const res = await fetch("/api/recap/replay", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) throw new Unauthorized("sign in");
+  if (!res.ok) {
+    let detail = res.statusText;
+    let b: unknown = null;
+    try {
+      b = await res.json();
+      const o = b as { error?: string; detail?: string };
+      detail = (typeof o.error === "string" ? o.error : null) ?? (typeof o.detail === "string" ? o.detail : null) ?? detail;
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(res.status, detail, b);
+  }
+  return (await res.json()) as ReplayResult;
+}
+/** What a failed replay means for the screen: `stale` (the season's scores changed: reload), `invalid` (the swaps the
+ * server refused, each with its index into the list sent and its words), or `other` (null: not a replay error). */
+export function replayErrorOf(e: unknown): { kind: "stale" } | { kind: "invalid"; errors: ReplayFieldError[] } | null {
+  if (!(e instanceof ApiError)) return null;
+  const b = e.body as { code?: string; errors?: ReplayFieldError[]; detail?: { code?: string; errors?: ReplayFieldError[] } } | null;
+  const inner = b && typeof b.detail === "object" && b.detail !== null ? b.detail : b; // FastAPI may wrap it in `detail`
+  if (e.status === 409 || inner?.code === "stale") return { kind: "stale" };
+  if (e.status === 422 && Array.isArray(inner?.errors)) return { kind: "invalid", errors: inner.errors };
+  return null;
+}
+// ---- end MS-1

@@ -66,6 +66,7 @@ TTL_S: dict[str, float] = {
     "drafts": 24 * 3600,
     "draft_picks": 24 * 3600,
     "traded_picks": 10 * 60,    # PR 3: who holds each future pick — moves with trades, like the rosters
+    "winners_bracket": 10 * 60,  # MS-1: the playoff bracket (who is still alive)
 }
 
 # ---- IL-4 (Wave I-L): the player directory trimmed at the load. Sleeper sends ~53 fields for ~12,200 players (16 MB
@@ -85,7 +86,8 @@ TTL_S: dict[str, float] = {
 # trimmed: a retired player can sit on a dynasty roster, and a league opened on demand is read after the directory.
 DIRECTORY_FIELDS: tuple[str, ...] = (
     "player_id", "full_name", "first_name", "last_name", "position", "fantasy_positions", "team", "status",
-    "injury_status", "active", "gsis_id", "espn_id", "news_updated", "injury_body_part", "depth_chart_order")
+    "injury_status", "active", "gsis_id", "espn_id", "news_updated", "injury_body_part", "depth_chart_order",
+    "birth_date", "years_exp")                      # MS-1: My Season's depth story (the older player of a pair)
 _DIRECTORY_FIELDS = frozenset(DIRECTORY_FIELDS)
 
 
@@ -290,7 +292,7 @@ class Sleeper:
             if not f.exists():
                 if fixture.startswith(("league_", "user_")) and not fixture.startswith("user_leagues_"):
                     return None                # what Sleeper answers for an id / username it does not have
-                if fixture.startswith(("matchups_", "transactions_", "drafts_", "draft_picks_", "traded_picks_")):
+                if fixture.startswith(("matchups_", "transactions_", "drafts_", "draft_picks_", "traded_picks_", "winners_bracket_")):
                     return []                  # a week Sleeper has no pairings (or no transactions, no draft, no traded pick) for
                 raise SleeperUnavailable(f"no fixture {f}")
             return parse(f.read_text())
@@ -440,6 +442,13 @@ class Sleeper:
         draft_id = check_id(draft_id)
         return list(self._get(f"/draft/{draft_id}/picks", f"draft_picks_{draft_id}.json", "draft_picks") or [])
     # ---- end DY-1
+
+    def winners_bracket(self, league_id: str) -> list[dict]:
+        """MS-1: the playoff bracket (``/league/<id>/winners_bracket``: m, r, t1, t2, w, l, p, t1_from/t2_from), cached
+        ten minutes; ``[]`` before the playoffs are set (or a league with none)."""
+        league_id = check_id(league_id)
+        data = self._get(f"/league/{league_id}/winners_bracket", f"winners_bracket_{league_id}.json", "winners_bracket")
+        return list(data) if isinstance(data, list) else []
 
     def traded_picks(self, league_id: str) -> list[dict]:
         """PR 3: every future pick that has changed hands (``/league/<id>/traded_picks``: season, round, roster_id = the

@@ -12,7 +12,7 @@
   import type { ChangeRow, Decision } from "../../lib/weekView";
   import { withContext, type LinkContext } from "../../lib/md";
   import { shortName } from "../../lib/names.svelte";
-  import { ACTION_WORD, cardCall, cardSlots, cardStatus, compareHref, whyBlocks } from "../../lib/week";
+  import { ACTION_WORD, cardCall, cardSlots, cardStatus, compareHref, slotShort, whyBlocks } from "../../lib/week";
   import DecisionNews from "../news/DecisionNews.svelte";
   import Md from "../Md.svelte";
 
@@ -58,9 +58,11 @@
 
 {#snippet changeRow(r: ChangeRow)}
   <li class="border-b border-line py-1.5 last:border-0" data-testid="decision-row" data-kind={r.kind} data-slot={r.slot} data-locked={String(r.locked)}>
-    <div class="grid items-baseline gap-x-1.5 {dec.known ? 'grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]' : 'grid-cols-[2.75rem_minmax(0,1fr)]'}">
+    <div class="grid items-baseline gap-x-1.5 {dec.known ? 'grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]' : 'grid-cols-[2.75rem_minmax(0,1fr)]'}">
       <!-- the column header is visual only (aria-hidden): each cell names its column for a screen reader -->
-      <span class="ll-label text-ink-2" data-testid="decision-slot"><span class="sr-only">Slot </span>{r.slot}</span>
+      <span class="ll-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-ink-2" data-testid="decision-slot" title={r.slot}
+        ><span class="sr-only">Slot {r.slot}</span><span aria-hidden="true">{slotShort(r.slot)}</span></span
+      >
       {#if dec.known}
         <span class="min-w-0 text-sm break-words text-ink-2" data-testid="decision-submitted"><span class="sr-only">In {dec.platform} now: </span>{#if r.submitted}{@render person(r.submitted, "text-ink-2", "decision-submitted-name")}{:else}<em class="text-ink-3">Open</em>{/if}</span>
         <span class="text-center text-ink-3" aria-hidden="true">{r.kind === "tossup" ? "≈" : "→"}</span>
@@ -119,7 +121,7 @@
     {#if dec.groups.length}
       <div>
         {#if dec.known}
-          <div class="ll-label grid grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1fr)] gap-x-1.5 border-b border-line pb-1 text-[0.65rem] text-ink-3 sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]" aria-hidden="true">
+          <div class="ll-label grid grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] gap-x-1.5 border-b border-line pb-1 text-[0.65rem] text-ink-3 sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]" aria-hidden="true">
             <span>Slot</span><span>In {dec.platform}</span><span></span><span>Suggested</span>
           </div>
         {/if}

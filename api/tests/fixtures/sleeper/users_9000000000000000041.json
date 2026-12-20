@@ -1,0 +1,122 @@
+[
+ {
+  "avatar": null,
+  "display_name": "manager_alpha",
+  "is_owner": true,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Alpha"
+  },
+  "user_id": "914100000000000001"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_bravo",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Bravo"
+  },
+  "user_id": "914100000000000002"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_charlie",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Charlie"
+  },
+  "user_id": "914100000000000003"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_delta",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Delta"
+  },
+  "user_id": "914100000000000004"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_echo",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Echo"
+  },
+  "user_id": "914100000000000005"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_foxtrot",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Foxtrot"
+  },
+  "user_id": "914100000000000006"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_golf",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Golf"
+  },
+  "user_id": "914100000000000007"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_hotel",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Hotel"
+  },
+  "user_id": "914100000000000008"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_india",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team India"
+  },
+  "user_id": "914100000000000009"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_juliet",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Juliet"
+  },
+  "user_id": "914100000000000010"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_kilo",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Kilo"
+  },
+  "user_id": "914100000000000011"
+ },
+ {
+  "avatar": null,
+  "display_name": "manager_lima",
+  "is_owner": false,
+  "league_id": "9000000000000000041",
+  "metadata": {
+   "team_name": "Team Lima"
+  },
+  "user_id": "914100000000000012"
+ }
+]
