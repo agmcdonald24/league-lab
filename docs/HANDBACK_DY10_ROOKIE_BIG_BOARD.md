@@ -4,42 +4,65 @@ The Prospects screen redesign (DY-10, 2026-12-18) is done in code. This is the o
 on its own: decisions that need Andrew's call, and facts that need checking outside this sandbox. In order of
 importance.
 
-## 1. Where the 2026-12-17 rankings snapshot came from (blocks everything about the sources)
+## 1. Where the 2026-12-17 rankings snapshot came from: answered (DY-12, 2026-12-20)
 
-`config/prospect_rankings/2027_2026-12-17.csv` names five providers. A web check on 2026-12-18 (search only: the
-sandbox could not open any provider site) found:
+**Corrected.** This section said that FantasyTrade Pro, FreeGM and Ultimate Big Board had "no public site", that the
+snapshot "may be mislabelled or invented", and that The Big Board was "probably Footballguys". That was wrong. The
+sandbox's network refused every provider host. That was an environmental access limitation, not evidence about the
+providers.
 
-* **Draft Sharks**: real. A search snippet of its 2027 Superflex rookie rankings lists the same top 3 as the snapshot.
-* **The Big Board**: probably Footballguys' "2027 Dynasty Rookie Rankings: The Big Board", but not confirmed.
-* **FantasyTrade Pro, FreeGM, Ultimate Big Board**: **no public site found under these names.**
+Andrew compiled the snapshot on 2026-12-17 using ChatGPT web research, and has since located all five providers and
+spot-checked the ranks. With the hosts allowed, DY-12 checked the snapshot row by row against the providers' pages:
 
-If the CSV came from a research tool or an AI summary rather than from the providers' own pages, those three may be
-mislabelled or invented. Then the ISAF Consensus, which averages them and is **public on the site right now**, rests
-on inputs nobody can cite.
+* Draft Sharks (Shane Hallam), The Big Board (thebigboard.gg, not Footballguys), FantasyTrade Pro and Ultimate Big
+  Board agree **row for row**.
+* FreeGM's board moves daily and its Dec 17 version is not archived publicly. It stays Andrew's spot check.
 
-**Decide**: for each provider, the page its ranks were read from, and how they were collected (by hand, an export, a
-scraper). Put the URL in `prospects.ranking_sources.source_url` (DataGrip; the page links it within five minutes). If a
-provider cannot be traced, say so; it should come out of the consensus (methodology v2, a code change).
+The exact pages are in the snapshot's manifest and in `prospects.ranking_sources`. Details are in
+`docs/PROSPECT_RANKINGS_TERMS.md`.
 
-## 2. Whether the ISAF Consensus may stay public
+## 2. Whether the ISAF Consensus may stay public: still open, and now sharper
 
-It is shown today with the disclosure text and the provider names, as the brief asked. That is a judgement call, not
-a cleared right: no provider's terms were read (see `docs/PROSPECT_RANKINGS_TERMS.md`). An average of someone else's
-rankings may still need their permission. Whether it does is a legal question. **Decide** whether to keep it up while
-the terms are checked. Taking it down needs a switch that does not exist yet; ask for one.
+There is now a switch, `prospects.ranking_publication.consensus_public`, independent of each provider's `public_ok`.
+The SQL is in `docs/PROSPECT_RANKINGS_TERMS.md`. The consensus is still **public**: DY-12 did not change what the site
+shows.
 
-## 3. Each provider's own ranks (`public_ok`)
+The terms were read on 2026-12-20:
 
-Every provider is hidden one by one (`public_ok = false`). The redesign shows a "Compare sources" toggle, provider
-columns, provider sorting and a source picker only once at least one provider is cleared, so nothing empty is offered
-today. **Decide** per provider after reading its terms; record what the terms say in `permission_note`.
+* **FantasyTrade Pro** asks that its values not be copied in bulk "to build a competing set of values".
+* **FreeGM** asks against bulk-copying its data.
+* **Draft Sharks** has no terms page that could be found.
+* **The Big Board**'s terms are silent on redistribution.
 
-## 4. College statistics that look wrong (a data fix, not a design one)
+Nothing grants permission to publish an average of their ranks. **Decide**: switch the 2027 consensus off until
+FantasyTrade Pro and FreeGM answer, or keep it up knowing that.
 
-Some passing touchdown totals are far too low: Drew Mestemaker shows 3,960 passing yards but 5 TD, Kevin Jennings
-3,626 yards but 12. Receiving yards can also miss scoring catches (a known caveat of the play-by-play source). The page
-shows the numbers as the source has them, with a caveat. The seed's touchdown counting (`src/league_lab/prospects.py`,
-cfbfastR-data play-by-play) needs a separate fix. **Decide** whether that is next.
+## 3. Each provider's own ranks (`public_ok`): unchanged, now enforced
+
+All five are still hidden. The database now refuses `public_ok = true` unless `permission_individual = 'granted'`.
+Permission statuses on record:
+
+| Provider | Individual ranks | In the consensus |
+|---|---|---|
+| Draft Sharks | `unknown` | `unknown` |
+| The Big Board | `unknown` | `unknown` |
+| FantasyTrade Pro | `restricted` | `restricted` |
+| FreeGM | `restricted` | `restricted` |
+| Ultimate Big Board | `unknown` | not in the consensus |
+
+**New, decide**: the repository is public, so the snapshot CSV, which holds every provider's ranks, is publicly
+downloadable from GitHub. So is an e2e fixture with Draft Sharks' and Ultimate Big Board's ranks. See
+`docs/PROSPECT_RANKINGS_TERMS.md` § "The snapshot in a public repository".
+
+## 4. College statistics that look wrong: a separate task (DY-13)
+
+Some passing touchdown totals are far too low:
+
+* Drew Mestemaker shows 3,960 passing yards but 5 TD. FantasyTrade Pro's page has 34.
+* Kevin Jennings shows 3,626 yards but 12.
+
+The seed's touchdown counting (`src/league_lab/prospects.py`, cfbfastR-data) is now its own data-quality task, DY-13 in
+`docs/PROJECT_PLAN.md`. The page still shows the numbers as the seed has them, with a caveat.
 
 ## 5. Four identities (unchanged from DY-9)
 

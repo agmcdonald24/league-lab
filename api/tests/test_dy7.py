@@ -93,6 +93,8 @@ class FakeDB:
                 rows = [{k: v for k, v in r.items() if k != "highlight_url"} for r in rows]
             rows.sort(key=lambda r: (r["our_rank"] is None, r["our_rank"] or 0, r["seed_rank"]))
             return pd.DataFrame(rows)
+        if sql == PR.RK_PUBLICATION_SQL:                       # ---- DY-12: no switch row (the consensus is public)
+            return pd.DataFrame(columns=["consensus_public"])
         if sql == PR.RK_CONSENSUS_SQL:                         # ---- DY-9: no rankings loaded (test_dy9 loads them)
             return pd.DataFrame(columns=["player_key", "ranking_format", "consensus_rank", "snapshot_date"])
         if sql == FA.COLS_SQL:                                  # ---- DY-8b round 3 / DY-11: no optional column
