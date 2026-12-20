@@ -1,0 +1,181 @@
+version: 2
+
+# rm1.0 (Build B, Run matchup): docs/METRICS.md § "Run matchup (rm1.0)". The RB carries an offense ran and a defense
+# faced, from the same eligible plays; PFR yards before contact joined once per player-game; windows as known before a
+# target week. Research only: no projection input reads these marts (league_lab.run_matchup.IN_PROJECTION is False).
+
+models:
+  - name: fct_rb_run_team_game
+    description: "rm1.0: one row per final game x offense — eligible RB carries (int_rb_eligible_carry) and their counts (stuffs = gain <= 0, EPA-valid carries and successes = EPA > 0, 1-2 to go attempts and conversions, inside / outside on a known gap), and PFR yards before contact summed per RB player-game joined once through player_id_map on the game and the verified team / opponent. The defense's row of a game is its opponent's offense row (the same plays). NULL counts without play-by-play; NULL PFR sums when PFR has not published the game."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, offense]
+      - expression_is_true:
+          name: rb_run_team_game_counts_consistent
+          arguments:
+            expression: "stuffs <= carries and successes <= epa_carries and epa_carries <= carries and short_yardage_conv <= short_yardage_att and short_yardage_att <= carries and inside_carries + outside_carries <= carries and inside_stuffs <= inside_carries and outside_stuffs <= outside_carries and covered_carries <= carries"
+            condition: "has_pbp and pfr_game_published"
+      - expression_is_true:
+          name: rb_run_team_game_unknown_is_null
+          arguments:
+            expression: "carries is null and stuffs is null and successes is null"
+            condition: "not has_pbp"
+
+  - name: mart_rb_run_unit_window
+    description: "rm1.0: every team's offense and defense on RB carries before each regular-season target week: windows last6 (the last six final games before the target week's first kickoff, byes skipped) and season (to date); summed numerators and denominators, PFR coverage (covered carries / eligible carries), freshness (games missing play-by-play or PFR), and the league baseline of the season before the cutoff."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, target_week, team, side, window_key]
+      - expression_is_true:
+          name: rb_run_unit_window_is_asof
+          arguments:
+            expression: "last_week < target_week and games_final <= case when window_key = 'last6' then 6 else 18 end and (pfr_coverage is null or pfr_coverage between 0 and 1)"
+
+  - name: mart_rb_run_matchup
+    description: "rm1.0: the two perspectives of every scheduled regular-season game per target week and window — the offense's RB carries (off_*) beside what the opposing defense allowed (def_*), the league baseline (league_*), the cutoff (the target week's first kickoff) and the feeds' load stamps. Keyed by season, target week, game, offense and window. Research only (in_projection = false)."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, target_week, game_id, offense, window_key]
+      - expression_is_true:
+          name: rb_run_matchup_windows_precede_the_game
+          arguments:
+            expression: "coalesce(off_last_week, 0) < target_week and coalesce(def_last_week, 0) < target_week and cutoff <= kickoff_at"
+
+  - name: mart_rb_run_player_window
+    description: "rm1.0 'Player role': a running back's eligible carries, short-yardage carries and targets in his team's window games (last6 | season, the unit window's games), over the team's eligible RB carries in the same games (independent denominator, fct_rb_run_team_game). Attached to the Run matchup per player by the API, never used to rank team units."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, target_week, gsis_id, team, window_key]
+      - expression_is_true:
+          name: rb_run_player_share_in_range
+          arguments:
+            expression: "carry_share > 0 and carry_share <= 1 and carries <= team_carries and (short_yardage_share is null or short_yardage_share between 0 and 1)"
+
+  - name: mart_rb_run_coverage
+    description: "rm1.0: the coverage log by source, week and team — eligible carries against the official RB carries (nflverse weekly stats, game-date position) with the excluded RB kneels / scrambles, plays whose rusher has no game-date position (unmapped), the PFR feed's publication, covered player-games and carries, carry mismatches and PFR rows whose id does not map. reconciliation_gap = 0 expected (assert_rb_run_reconciles_to_official)."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, team]
+
+unit_tests:
+  # The acceptance plays (Build B): one game AAA (offense) at BBB. Positions from the weekly roster on the game's date;
+  # r_trade was a CCC back last week and is an AAA back this week (a traded player: AAA's play, AAA's carry).
+  - name: rb_eligible_carry_classifies_the_acceptance_plays
+    model: int_rb_eligible_carry
+    given:
+      - input: ref('fct_play')
+        rows:
+          # a one-play stuff (0 yards: a real zero), a negative run, a positive run
+          - {game_id: g1, play_id: 1, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: r1, play_type: run, is_no_play: false, is_two_point: false, is_kneel: false, is_scramble: false, is_sack: false, is_rush_attempt: true, rushing_yards: 0, yards_gained: 0, epa: -0.6, down: 3, ydstogo: 1, run_location: middle, first_down: false, rush_touchdown: false}
+          - {game_id: g1, play_id: 2, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: r1, play_type: run, is_no_play: false, is_two_point: false, is_kneel: false, is_scramble: false, is_sack: false, is_rush_attempt: true, rushing_yards: -3, yards_gained: -3, epa: -1.1, down: 1, ydstogo: 10, run_location: left, run_gap: end, first_down: false, rush_touchdown: false}
+          - {game_id: g1, play_id: 3, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: r_trade, play_type: run, is_no_play: false, is_two_point: false, is_kneel: false, is_scramble: false, is_sack: false, is_rush_attempt: true, rushing_yards: 7, yards_gained: 7, epa: 0.8, down: 2, ydstogo: 2, run_location: right, run_gap: guard, first_down: true, rush_touchdown: false}
+          # a no-play (penalty), a QB scramble, a kneel, a two-point run, a QB designed run, a rusher with no position
+          - {game_id: g1, play_id: 4, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: r1, play_type: no_play, is_no_play: true, is_two_point: false, is_kneel: false, is_scramble: false, is_sack: false, is_rush_attempt: false, rushing_yards: 12, yards_gained: 0, epa: 0.2}
+          - {game_id: g1, play_id: 5, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: q1, play_type: run, is_no_play: false, is_two_point: false, is_kneel: false, is_scramble: true, is_sack: false, is_rush_attempt: true, rushing_yards: 9, yards_gained: 9, epa: 0.9}
+          - {game_id: g1, play_id: 6, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: q1, play_type: qb_kneel, is_no_play: false, is_two_point: false, is_kneel: true, is_scramble: false, is_sack: false, is_rush_attempt: true, rushing_yards: -1, yards_gained: -1, epa: -0.1}
+          - {game_id: g1, play_id: 7, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: r1, play_type: run, is_no_play: false, is_two_point: true, is_kneel: false, is_scramble: false, is_sack: false, is_rush_attempt: false, rushing_yards: 2, yards_gained: 2}
+          - {game_id: g1, play_id: 8, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: q1, play_type: run, is_no_play: false, is_two_point: false, is_kneel: false, is_scramble: false, is_sack: false, is_rush_attempt: true, rushing_yards: 4, yards_gained: 4, epa: 0.1}
+          - {game_id: g1, play_id: 9, season: 2026, season_type: REG, week: 5, posteam: AAA, defteam: BBB, rusher_player_id: nobody, play_type: run, is_no_play: false, is_two_point: false, is_kneel: false, is_scramble: false, is_sack: false, is_rush_attempt: true, rushing_yards: 3, yards_gained: 3, epa: 0.0}
+      - input: ref('int_player_week_team')
+        rows:
+          - {gsis_id: r1, season: 2026, week: 5, team: AAA, position: RB}
+          - {gsis_id: r_trade, season: 2026, week: 4, team: CCC, position: RB}
+          - {gsis_id: r_trade, season: 2026, week: 5, team: AAA, position: RB}
+          - {gsis_id: q1, season: 2026, week: 5, team: AAA, position: QB}
+      - input: ref('stg_nflverse__player_stats_week')
+        rows:
+          - {gsis_id: r1, game_id: g1, position_group: RB}
+    expect:
+      rows:
+        - {play_id: 1, offense: AAA, defense: BBB, gsis_id: r1, is_eligible: true, exclusion_reason: null, is_stuff: true, rush_yards: 0, is_success: false, is_short_yardage: true, short_yardage_converted: false, run_direction: inside}
+        - {play_id: 2, offense: AAA, defense: BBB, gsis_id: r1, is_eligible: true, exclusion_reason: null, is_stuff: true, rush_yards: -3, is_success: false, is_short_yardage: false, short_yardage_converted: null, run_direction: outside}
+        - {play_id: 3, offense: AAA, defense: BBB, gsis_id: r_trade, is_eligible: true, exclusion_reason: null, is_stuff: false, rush_yards: 7, is_success: true, is_short_yardage: true, short_yardage_converted: true, run_direction: inside}
+        - {play_id: 4, offense: AAA, defense: BBB, gsis_id: r1, is_eligible: false, exclusion_reason: no_play, is_stuff: null, rush_yards: 12, is_success: null, is_short_yardage: null, short_yardage_converted: null, run_direction: null}
+        - {play_id: 5, offense: AAA, defense: BBB, gsis_id: q1, is_eligible: false, exclusion_reason: scramble, is_stuff: null, rush_yards: 9, is_success: null, is_short_yardage: null, short_yardage_converted: null, run_direction: null}
+        - {play_id: 6, offense: AAA, defense: BBB, gsis_id: q1, is_eligible: false, exclusion_reason: kneel, is_stuff: null, rush_yards: -1, is_success: null, is_short_yardage: null, short_yardage_converted: null, run_direction: null}
+        - {play_id: 7, offense: AAA, defense: BBB, gsis_id: r1, is_eligible: false, exclusion_reason: two_point, is_stuff: null, rush_yards: 2, is_success: null, is_short_yardage: null, short_yardage_converted: null, run_direction: null}
+        - {play_id: 8, offense: AAA, defense: BBB, gsis_id: q1, is_eligible: false, exclusion_reason: non_rb, is_stuff: null, rush_yards: 4, is_success: null, is_short_yardage: null, short_yardage_converted: null, run_direction: null}
+        - {play_id: 9, offense: AAA, defense: BBB, gsis_id: nobody, is_eligible: false, exclusion_reason: unmapped_position, is_stuff: null, rush_yards: 3, is_success: null, is_short_yardage: null, short_yardage_converted: null, run_direction: null}
+
+  # PFR joined once per player-game (r1's two carries carry his game total once, never twice), a back with no PFR row
+  # (r2: uncovered, never 0 yards), a PFR carry count that differs (r3: counted, not imputed), the other game with no
+  # PFR file at all (NULL sums), a final game with no play-by-play (NULL counts). The defense reads the same row.
+  - name: rb_run_team_game_joins_pfr_once_per_player_game
+    model: fct_rb_run_team_game
+    given:
+      - input: ref('dim_game')
+        rows:
+          - {game_id: g1, season: 2026, season_type: REG, week: 5, kickoff_at: "2026-10-04 17:00:00+00", home_team: BBB, away_team: AAA, is_final: true}
+          - {game_id: g2, season: 2026, season_type: REG, week: 5, kickoff_at: "2026-10-04 17:00:00+00", home_team: DDD, away_team: CCC, is_final: true}
+          - {game_id: g3, season: 2026, season_type: REG, week: 5, kickoff_at: "2026-10-04 20:00:00+00", home_team: FFF, away_team: EEE, is_final: true}
+      - input: ref('fct_play')
+        rows:
+          - {game_id: g1, play_id: 1}
+          - {game_id: g2, play_id: 1}
+      - input: ref('int_rb_eligible_carry')
+        rows:
+          - {game_id: g1, play_id: 1, offense: AAA, defense: BBB, gsis_id: r1, is_eligible: true, is_stuff: true, is_success: false, is_short_yardage: true, short_yardage_converted: false, run_direction: inside, rush_yards: 0, team_matches_roster: true}
+          - {game_id: g1, play_id: 2, offense: AAA, defense: BBB, gsis_id: r1, is_eligible: true, is_stuff: false, is_success: true, is_short_yardage: false, run_direction: outside, rush_yards: 6, team_matches_roster: true}
+          - {game_id: g1, play_id: 3, offense: AAA, defense: BBB, gsis_id: r2, is_eligible: true, is_stuff: false, is_success: null, is_short_yardage: false, rush_yards: 3, team_matches_roster: false}
+          - {game_id: g1, play_id: 4, offense: BBB, defense: AAA, gsis_id: r3, is_eligible: true, is_stuff: false, is_success: true, is_short_yardage: false, rush_yards: 5, team_matches_roster: true}
+          - {game_id: g1, play_id: 5, offense: AAA, defense: BBB, gsis_id: q1, is_eligible: false, is_stuff: null, rush_yards: 9, team_matches_roster: true}
+          - {game_id: g2, play_id: 1, offense: CCC, defense: DDD, gsis_id: r4, is_eligible: true, is_stuff: false, is_success: true, is_short_yardage: false, rush_yards: 4, team_matches_roster: true}
+      - input: ref('player_id_map')       # sql: the map's text[] column cannot be given as dict rows
+        format: sql
+        rows: |
+          select g as gsis_id, null::text as sleeper_id, 'P' || substr(g, 2) as pfr_id, null::text as esb_id,
+                 null::text[] as sleeper_map_sources, null::bigint as sleeper_map_source_count, 'accepted' as resolution
+          from unnest(array['r1', 'r2', 'r3', 'r4']) as g
+      - input: ref('int_player_week_team')
+        rows: []
+      - input: ref('stg_nflverse__player_stats_week')
+        rows: []
+      - input: ref('stg_nflverse__pfr_advstats_rush')
+        rows:
+          - {game_id: g1, team: AAA, opponent: BBB, pfr_player_id: P1, carries: 2, rushing_yards_before_contact: 5}
+          - {game_id: g1, team: BBB, opponent: AAA, pfr_player_id: P3, carries: 2, rushing_yards_before_contact: 1}
+          - {game_id: g1, team: BBB, opponent: AAA, pfr_player_id: PX, carries: 1, rushing_yards_before_contact: 0}
+    expect:
+      rows:
+        - {game_id: g1, offense: AAA, defense: BBB, has_pbp: true, carries: 3, stuffs: 1, epa_carries: 2, successes: 1, short_yardage_att: 1, short_yardage_conv: 0, inside_carries: 1, outside_carries: 1, roster_team_mismatch_carries: 1, pfr_game_published: true, rb_player_games: 2, pfr_player_games: 1, covered_carries: 2, pfr_carries: 2, pfr_ybc: 5, pfr_carry_mismatch_player_games: 0, pfr_unmapped_rows_in_game: 1}
+        - {game_id: g1, offense: BBB, defense: AAA, has_pbp: true, carries: 1, stuffs: 0, epa_carries: 1, successes: 1, short_yardage_att: 0, short_yardage_conv: 0, inside_carries: 0, outside_carries: 0, roster_team_mismatch_carries: 0, pfr_game_published: true, rb_player_games: 1, pfr_player_games: 1, covered_carries: 1, pfr_carries: 2, pfr_ybc: 1, pfr_carry_mismatch_player_games: 1, pfr_unmapped_rows_in_game: 1}
+        - {game_id: g2, offense: CCC, defense: DDD, has_pbp: true, carries: 1, stuffs: 0, epa_carries: 1, successes: 1, short_yardage_att: 0, short_yardage_conv: 0, inside_carries: 0, outside_carries: 0, roster_team_mismatch_carries: 0, pfr_game_published: false, rb_player_games: 1, pfr_player_games: null, covered_carries: null, pfr_carries: null, pfr_ybc: null, pfr_carry_mismatch_player_games: 0, pfr_unmapped_rows_in_game: 0}
+        - {game_id: g2, offense: DDD, defense: CCC, has_pbp: true, carries: 0, stuffs: 0, epa_carries: 0, successes: 0, short_yardage_att: 0, short_yardage_conv: 0, inside_carries: 0, outside_carries: 0, roster_team_mismatch_carries: 0, pfr_game_published: false, rb_player_games: 0, pfr_player_games: null, covered_carries: null, pfr_carries: null, pfr_ybc: null, pfr_carry_mismatch_player_games: 0, pfr_unmapped_rows_in_game: 0}
+        - {game_id: g3, offense: EEE, defense: FFF, has_pbp: false, carries: null, stuffs: null, epa_carries: null, successes: null, short_yardage_att: null, short_yardage_conv: null, inside_carries: null, outside_carries: null, roster_team_mismatch_carries: 0, pfr_game_published: false, rb_player_games: 0, pfr_player_games: null, covered_carries: null, pfr_carries: null, pfr_ybc: null, pfr_carry_mismatch_player_games: 0, pfr_unmapped_rows_in_game: 0}
+        - {game_id: g3, offense: FFF, defense: EEE, has_pbp: false, carries: null, stuffs: null, epa_carries: null, successes: null, short_yardage_att: null, short_yardage_conv: null, inside_carries: null, outside_carries: null, roster_team_mismatch_carries: 0, pfr_game_published: false, rb_player_games: 0, pfr_player_games: null, covered_carries: null, pfr_carries: null, pfr_ybc: null, pfr_carry_mismatch_player_games: 0, pfr_unmapped_rows_in_game: 0}
+
+  # The window: AAA and BBB meet in weeks 1, 2, 4 (both on a bye in week 3) and week 5. Target week 5 sees weeks
+  # 1-4 only (week 5's own game and anything later never count: a future game cannot change an earlier snapshot), the
+  # bye is skipped (3 games, not 4), the defense side of AAA is what its opponents' offense rows say.
+  - name: rb_run_unit_window_skips_byes_and_never_sees_the_future
+    model: mart_rb_run_unit_window
+    given:
+      - input: ref('dim_game')
+        rows:
+          - {game_id: w1, season: 2026, season_type: REG, week: 1, kickoff_at: "2026-09-10 17:00:00+00"}
+          - {game_id: w5, season: 2026, season_type: REG, week: 5, kickoff_at: "2026-10-08 17:00:00+00"}
+      - input: ref('fct_rb_run_team_game')
+        rows:
+          - {game_id: a1, season: 2026, season_type: REG, week: 1, kickoff_at: "2026-09-10 17:00:00+00", game_date: "2026-09-10", offense: AAA, defense: BBB, has_pbp: true, carries: 20, stuffs: 4, epa_carries: 20, successes: 8, short_yardage_att: 2, short_yardage_conv: 1, inside_carries: 10, inside_stuffs: 2, outside_carries: 8, outside_stuffs: 2, rush_yards: 80, pfr_game_published: true, covered_carries: 20, pfr_carries: 20, pfr_ybc: 30, pfr_carry_mismatch_player_games: 0}
+          - {game_id: a1, season: 2026, season_type: REG, week: 1, kickoff_at: "2026-09-10 17:00:00+00", game_date: "2026-09-10", offense: BBB, defense: AAA, has_pbp: true, carries: 10, stuffs: 3, epa_carries: 10, successes: 3, short_yardage_att: 1, short_yardage_conv: 0, inside_carries: 5, inside_stuffs: 1, outside_carries: 5, outside_stuffs: 2, rush_yards: 30, pfr_game_published: true, covered_carries: 10, pfr_carries: 10, pfr_ybc: 12, pfr_carry_mismatch_player_games: 0}
+          - {game_id: a2, season: 2026, season_type: REG, week: 2, kickoff_at: "2026-09-17 17:00:00+00", game_date: "2026-09-17", offense: AAA, defense: BBB, has_pbp: true, carries: 25, stuffs: 5, epa_carries: 25, successes: 10, short_yardage_att: 3, short_yardage_conv: 3, inside_carries: 12, inside_stuffs: 3, outside_carries: 10, outside_stuffs: 2, rush_yards: 110, pfr_game_published: false, covered_carries: null, pfr_carries: null, pfr_ybc: null, pfr_carry_mismatch_player_games: 0}
+          - {game_id: a2, season: 2026, season_type: REG, week: 2, kickoff_at: "2026-09-17 17:00:00+00", game_date: "2026-09-17", offense: BBB, defense: AAA, has_pbp: true, carries: 15, stuffs: 2, epa_carries: 15, successes: 7, short_yardage_att: 0, short_yardage_conv: 0, inside_carries: 7, inside_stuffs: 1, outside_carries: 6, outside_stuffs: 1, rush_yards: 60, pfr_game_published: false, covered_carries: null, pfr_carries: null, pfr_ybc: null, pfr_carry_mismatch_player_games: 0}
+          - {game_id: a4, season: 2026, season_type: REG, week: 4, kickoff_at: "2026-10-01 17:00:00+00", game_date: "2026-10-01", offense: AAA, defense: BBB, has_pbp: true, carries: 15, stuffs: 1, epa_carries: 14, successes: 6, short_yardage_att: 1, short_yardage_conv: 1, inside_carries: 7, inside_stuffs: 0, outside_carries: 7, outside_stuffs: 1, rush_yards: 70, pfr_game_published: true, covered_carries: 15, pfr_carries: 15, pfr_ybc: 27, pfr_carry_mismatch_player_games: 0}
+          - {game_id: a4, season: 2026, season_type: REG, week: 4, kickoff_at: "2026-10-01 17:00:00+00", game_date: "2026-10-01", offense: BBB, defense: AAA, has_pbp: true, carries: 12, stuffs: 2, epa_carries: 12, successes: 5, short_yardage_att: 1, short_yardage_conv: 1, inside_carries: 6, inside_stuffs: 1, outside_carries: 5, outside_stuffs: 1, rush_yards: 50, pfr_game_published: true, covered_carries: 12, pfr_carries: 12, pfr_ybc: 15, pfr_carry_mismatch_player_games: 0}
+          - {game_id: a5, season: 2026, season_type: REG, week: 5, kickoff_at: "2026-10-08 17:00:00+00", game_date: "2026-10-08", offense: AAA, defense: BBB, has_pbp: true, carries: 99, stuffs: 99, epa_carries: 99, successes: 0, short_yardage_att: 0, short_yardage_conv: 0, inside_carries: 0, inside_stuffs: 0, outside_carries: 0, outside_stuffs: 0, rush_yards: 0, pfr_game_published: true, covered_carries: 99, pfr_carries: 99, pfr_ybc: 0, pfr_carry_mismatch_player_games: 0}
+          - {game_id: a5, season: 2026, season_type: REG, week: 5, kickoff_at: "2026-10-08 17:00:00+00", game_date: "2026-10-08", offense: BBB, defense: AAA, has_pbp: true, carries: 99, stuffs: 99, epa_carries: 99, successes: 0, short_yardage_att: 0, short_yardage_conv: 0, inside_carries: 0, inside_stuffs: 0, outside_carries: 0, outside_stuffs: 0, rush_yards: 0, pfr_game_published: true, covered_carries: 99, pfr_carries: 99, pfr_ybc: 0, pfr_carry_mismatch_player_games: 0}
+    expect:
+      rows:
+        - {season: 2026, target_week: 5, team: AAA, side: offense, window_key: last6, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 60, stuffs: 10, epa_carries: 59, successes: 24, covered_carries: 35, pfr_carries: 35, pfr_ybc: 57, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}
+        - {season: 2026, target_week: 5, team: AAA, side: defense, window_key: last6, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 37, stuffs: 7, epa_carries: 37, successes: 15, covered_carries: 22, pfr_carries: 22, pfr_ybc: 27, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}
+        - {season: 2026, target_week: 5, team: BBB, side: offense, window_key: last6, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 37, stuffs: 7, epa_carries: 37, successes: 15, covered_carries: 22, pfr_carries: 22, pfr_ybc: 27, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}
+        - {season: 2026, target_week: 5, team: BBB, side: defense, window_key: last6, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 60, stuffs: 10, epa_carries: 59, successes: 24, covered_carries: 35, pfr_carries: 35, pfr_ybc: 57, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}
+        - {season: 2026, target_week: 5, team: AAA, side: offense, window_key: season, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 60, stuffs: 10, epa_carries: 59, successes: 24, covered_carries: 35, pfr_carries: 35, pfr_ybc: 57, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}
+        - {season: 2026, target_week: 5, team: AAA, side: defense, window_key: season, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 37, stuffs: 7, epa_carries: 37, successes: 15, covered_carries: 22, pfr_carries: 22, pfr_ybc: 27, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}
+        - {season: 2026, target_week: 5, team: BBB, side: offense, window_key: season, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 37, stuffs: 7, epa_carries: 37, successes: 15, covered_carries: 22, pfr_carries: 22, pfr_ybc: 27, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}
+        - {season: 2026, target_week: 5, team: BBB, side: defense, window_key: season, games: 3, games_missing_pfr: 1, first_week: 1, last_week: 4, last_game_id: a4, carries: 60, stuffs: 10, epa_carries: 59, successes: 24, covered_carries: 35, pfr_carries: 35, pfr_ybc: 57, league_carries: 97, league_pfr_carries: 57, league_pfr_ybc: 84}

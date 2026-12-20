@@ -118,6 +118,7 @@ RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap"}            # ---- DY-2 (Iterati
 # ---- MS-1: My Season (cached Sleeper reads) and its replay — a POST that only calculates (never writes): research
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap/mine", "/api/recap/replay"}
 CALCULATION_POSTS = frozenset({"/api/recap/replay"})
+RESEARCH_EXACT = RESEARCH_EXACT | {"/api/matchups/run", "/api/matchups/run-watch"}   # ---- rm1.0 (Build B): mart reads
 # ---- end DY-1
 UNLIMITED = frozenset({"/api/health"})
 WRITES = frozenset({"POST", "PUT", "PATCH", "DELETE"})

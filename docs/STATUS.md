@@ -24880,3 +24880,49 @@ not checked on the live site or against live Sleeper data.**
   shows nothing when absent); the league selector in fixtures still carries an older league name from earlier fixtures.
   The design's sample run-matchup numbers were not used anywhere.
 * **Next**: Build B (RB run matchups) integration; a live check of Week and Team after deploy.
+## Build B — Run matchup for running backs (rm1.0, 2026-12-20; worker agent, cloud sandbox)
+
+Task: "Build B · Running back matchups in the trenches" (ISAF RB Run Matchups design). Definitions and the display rule:
+METRICS § "Run matchup (rm1.0 …)". Branch `worktree-agent-a89bd2034c667421c` (not pushed; no PR; production untouched).
+
+* **dbt** `int_rb_eligible_carry` → `fct_rb_run_team_game` → `mart_rb_run_unit_window` → `mart_rb_run_matchup`,
+  `mart_rb_run_player_window`, `mart_rb_run_coverage`; tests in `run_matchup.yml` (keys, consistency, unknown-is-null,
+  as-of windows, three unit tests: the acceptance plays, PFR joined once per player-game, byes and no future games),
+  `assert_rb_run_sides_pair`, `assert_rb_run_reconciles_to_official` (warn). Built by the nightly full `dbt build`;
+  hosted publication picks up the marts the API reads (`mart_rb_run_coverage` is not read by the API, so it stays local).
+* **Rule** `src/league_lab/run_matchup.py` (pure); **API** `api/league_lab_api/run_matchup.py`: RB rows of
+  `GET /api/matchups/board` carry `context.run_matchup`, `player_role`, `run_receiving_note` (new params `window`,
+  `roster=mine&team=`, sorts `run` / `resistance` / `workload`); `GET /api/matchups/run?league=&gsis_id=&window=`;
+  `GET /api/matchups/run-watch?league=&team=` (research bucket). Memo region `run_matchup` (published).
+* **Web** RB board column and detail (`web/src/components/runmatchup/*`, `matchups/Board.svelte`), the player page
+  and drawer row (`routes/Player.svelte`, `PlayerPane.svelte`), `components/week/RunMatchupWatch.svelte` (built, **not
+  mounted**: My Week's owner inserts it).
+
+**Evidence — real data on a scratch Postgres 16 (nflverse 2025 + 2026 ingested in the sandbox; not Neon):**
+`dbt build --select int_rb_eligible_carry+ metric_registry` PASS=24. Rows: eligible-carry plays 26,668; team-games 990;
+unit windows 4,352; matchups 2,176; player windows 7,886.
+
+| Check | Result |
+|---|---|
+| 2025 REG eligible vs official RB carries | 11,871 = 11,871 (544 team-games, gap 0) |
+| 2025 POST | 558 = 558 |
+| 2026 REG (through wk 15) | 9,379 vs 9,380: the 1 is an RB scramble (2026_12_LV_CLE), excluded by rule; gap after kneels/scrambles 0 |
+| PFR contact coverage | 2025 100%; 2026 99.50% (PFR published through wk 14; 2026_15_SF_LAC has pbp, no PFR) |
+| Unmapped PFR rows | 3 (two players with no gsis mapping); 1 PFR/pbp carry-mismatch player-game (the scramble) |
+| Stale feed | 2026_15_SEA_PHI final in the schedule, no pbp: counted as `games_missing_pbp`, units keep no call |
+| Week 15 2026, last six | 32 + 32 qualified units; Room to run 2 (LA vs DAL; ARI vs NYJ), Tough on the ground 1 (PHI vs SEA), Mixed 29 |
+| Independent audit (raw tables, no dbt) | LA offense wks 8–14 (bye 11): 181 carries, 20 stuffs, YBC 635/181 = 3.508; DAL defense wks 8–13: 143, 16, 488/143 = 3.413 — equal to the mart |
+| Two backs, one game | LA: Corum 101/181 carries (13 targets), K. Williams 65/181 (17 targets): one team object, two roles |
+| Corrected play | 2026_14_LA_SF play 63 changed 4 → −2 yards: target weeks 1–14 unchanged (hash), 15–18 changed (LA stuffs 20 → 21); restored: all identical |
+
+**Checks**: `uv run pytest -q` 1,976 passed, 61 skipped (no database); `tests/test_run_matchup.py` 35;
+`api` `tests/test_rm1.py` 14 (synthetic 32-team week, fixtures `web/fixtures/rm1/api_rm1.json`); ruff clean;
+`npm run lint` 0 errors; Playwright fixtures `e2e/rm1` 8 passed (phone 375 + desktop 1300).
+Other API files that touch the board, run one by one with a timeout (no database in the sandbox): in3, in4, ip2, ip3,
+ir1, ir3, im4, ja4, ja6, jb3, is1, ik4 pass; im3 and io4 stall here at collection on the base commit too (fa9cba1), so
+the full `api` suite was not completed. Fixture e2e (rm1, in3, io3, io4, ix5, ja2, in1, ii2, il2, dy8b): 106 passed, 36 skipped.
+
+**Not verified**: the API end to end on real data (the scratch database had no league/projection marts:
+`dim_league_season`, `mart_player_week_projections`); hosted/Neon; the full `dbt build`; the projection experiment
+(`config/experiments/rm1_run_matchup.json`, pre-registered, not run). Projections, intervals, tone, optimizer and rankings
+are unchanged (no file of theirs touched; nothing under `src/` outside `run_matchup.py` reads the new marts — asserted).

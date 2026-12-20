@@ -1,0 +1,39 @@
+{
+  "experiment": "rm1_run_matchup",
+  "status": "pre-registered, not run",
+  "registered": "2026-12-20",
+  "why": "Build B (Run matchup): does how an offense and the opposing defense actually performed on RB carries add information to the production projection? E4's oline_quality (availability, snap share, missing-starter proxies) moved RB MAE by -0.008 points and Spearman by -0.0004 over 2023-2025 and was dropped (docs/METRICS.md, Wave E groups). This tests performance on carries, not availability.",
+  "harness": "league_lab.experiments (league-lab experiment), docs/METRICS.md 'Feature experiments (fx1.0)': walk-forward, the no-peek check, experiments.decide",
+  "baseline": {"model_version": "v3.8", "note": "the frozen production model (FEATURES unchanged); identical players and weeks in both arms"},
+  "data": {
+    "source_marts": ["analytics.mart_rb_run_unit_window", "analytics.mart_rb_run_player_window"],
+    "group_table_to_build": "analytics.int_rm1_player_week_features (gsis_id, season, week): as-of the week, NULL where unknown; built only when the experiment runs",
+    "seasons_needed": "PFR weekly advstats exist from 2018; test seasons 2023-2025 chronological, 2026 weeks as the untouched forward sample",
+    "reconstructed_history": "files are as revised today, not as first published: label results 'reconstructed history'"
+  },
+  "stage_1_team_targets": {
+    "predict": ["next game team RB yards before contact per covered carry", "next game team RB stuff rate"],
+    "adjustments_to_test": ["down and distance", "field position", "score", "prior opponent strength", "sample size (the 50-carry prior)"],
+    "rule": "fit every adjustment on the training fold only"
+  },
+  "families": [
+    {"name": "rm_offense", "columns": ["rm_off_ybc_shrunk_last6", "rm_off_stuff_shrunk_last6"]},
+    {"name": "rm_defense", "columns": ["rm_def_ybc_shrunk_last6", "rm_def_stuff_shrunk_last6"]},
+    {"name": "rm_both", "columns": ["rm_off_ybc_shrunk_last6", "rm_off_stuff_shrunk_last6", "rm_def_ybc_shrunk_last6", "rm_def_stuff_shrunk_last6"]},
+    {"name": "rm_interaction", "columns": ["rm_both + rm_off_x_def_ybc", "rm_off_x_def_stuff"]}
+  ],
+  "positions": ["RB"],
+  "component_first": "rushing efficiency (rushing yards per carry) before volume or touchdowns; receiving projections retained unchanged",
+  "leakage_guards": [
+    "never the upcoming game's observed carries, final game script, box count or post-kickoff injury report",
+    "windows end before the target week's first kickoff (mart_rb_run_unit_window.cutoff)",
+    "the harness's no-peek check (as-of marker *_asof_week < week, week-1 NULL, outcome probe)"
+  ],
+  "report": ["rushing-yard error", "fantasy-point MAE", "weekly Spearman", "close start/sit results", "interval coverage", "bias by projected workload", "missing-data coverage", "half-PPR and full-PPR with bonuses (both current leagues)", "uncertainty grouped by week or game (backs share matchups)"],
+  "pass_criteria": {
+    "rule": "experiments.decide per RB: mean dSpearman >= +0.005 with dSpearman > 0 in >= 2 of 3 test seasons, or mean dMAE <= -0.05 points with dMAE < 0 in >= 2 of 3; and not 'hurts' in either league's format",
+    "forward_sample": "the 2026 forward weeks must not reverse the sign of the mean dMAE",
+    "otherwise": "inconclusive or worse: research only (rm1.0 stays a display rule)",
+    "if_promoted": "change the underlying component (rushing efficiency), version the model (v3.9), update every explanation; never a matchup multiplier in the UI"
+  }
+}

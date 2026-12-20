@@ -16,6 +16,11 @@
   import MatchupEvidence from "../MatchupEvidence.svelte";
   import ToneChip from "./ToneChip.svelte";
   import NotPlaying from "../availability/NotPlaying.svelte"; // ---- IR-1
+  // ---- rm1.0 (Build B): running backs get the Run matchup beside "Fantasy points allowed to RBs" (three labels, never
+  // merged), the Player role apart; sorts by runner-friendly conditions, defensive resistance and workload; my roster
+  import { FPA_LABEL, RUN_LABEL, type RunWindow } from "../../lib/runMatchup";
+  import RunCallChip from "../runmatchup/RunCallChip.svelte";
+  import RunMatchupDetail from "../runmatchup/RunMatchupDetail.svelte";
 
   let { league, team, onauth, owners }: { league: string; team: number | null; onauth: () => void; owners: boolean } = $props();
 
@@ -51,9 +56,18 @@
   }
   $effect(() => () => clearTimeout(timer));
 
+  // ---- rm1.0: the RB board's window (`rwin`: last six games by default, season to date) and roster scope (`roster`)
+  const RUN_SORTS = ["run", "resistance", "workload"];
+  const rwin = $derived<RunWindow>(params.get("rwin") === "season" ? "season" : "last6");
+  const mineOnly = $derived(params.get("roster") === "mine" && owners && team !== null);
+  const sortFor = (p: string, s: string) => (p !== "WR" && s === "corner") || (p !== "RB" && RUN_SORTS.includes(s)) ? "projection" : s;
+  const runExtra = $derived(
+    pos !== "RB" ? "" : `${rwin === "season" ? "&window=season" : ""}${mineOnly ? `&roster=mine&team=${team}` : ""}`,
+  );
+  // ---- end rm1.0
   const b = new Remote<MatchupBoard>();
   const path = $derived(
-    boardShowPath(boardPath(league, { position: pos, q: qParam, game, tone, sort: pos === "WR" || sort !== "corner" ? sort : "projection", offset, limit: LIMIT }), show),
+    boardShowPath(boardPath(league, { position: pos, q: qParam, game, tone, sort: sortFor(pos, sort), offset, limit: LIMIT }), show) + runExtra,
   );
   $effect(() => b.load(path, onauth, true));
 
@@ -108,7 +122,7 @@
 <section class="space-y-3" data-testid="board">
   <div class="space-y-2.5 rounded-lg border border-line bg-surface p-3" style="box-shadow:var(--ll-shadow)">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Chips items={POS} current={pos} label="Position" testid="board-pos" onpick={(k) => setParams({ bpos: k === "WR" ? null : k, boff: null, ...(k !== "WR" && sort === "corner" ? { bsort: null } : {}) })} />
+      <Chips items={POS} current={pos} label="Position" testid="board-pos" onpick={(k) => setParams({ bpos: k === "WR" ? null : k, boff: null, ...(sortFor(k, sort) !== sort ? { bsort: null } : {}) })} />
       <label class="flex min-w-0 flex-1 basis-56 items-center gap-2">
         <span class="sr-only">Search a player by name</span>
         <input
@@ -149,9 +163,23 @@
           <option value="projection">Sort: projected points</option>
           <option value="tone">Sort: best matchup first</option>
           {#if pos === "WR"}<option value="corner">Sort: easiest corner first</option>{/if}
+          {#if pos === "RB"}
+            <option value="run">Sort: runner-friendly first</option>
+            <option value="resistance">Sort: toughest run defense first</option>
+            <option value="workload">Sort: most projected carries</option>
+          {/if}
         </select>
       </div>
     </div>
+    {#if pos === "RB"}
+      <!-- ---- rm1.0: the RB board's own controls (games counted; with a team, my roster or every team) -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="board-run-controls">
+        <Chips items={[{ key: "last6", label: "Last six games" }, { key: "season", label: "Season to date" }]} current={rwin} label="Games counted" testid="board-rwin" onpick={(k) => setParams({ rwin: k === "last6" ? null : k, boff: null })} />
+        {#if owners && team !== null}
+          <Chips items={[{ key: "all", label: "All teams" }, { key: "mine", label: "My roster" }]} current={mineOnly ? "mine" : "all"} label="Players" testid="board-roster" onpick={(k) => setParams({ roster: k === "mine" ? "mine" : null, boff: null })} />
+        {/if}
+      </div>
+    {/if}
     {#if b.data}
       <p class="text-xs leading-snug text-ink-3" data-testid="board-honest-short">
         Projected points in {b.data.scoring} scoring. The defense is in the projection; the corner is not (context only).
@@ -178,8 +206,8 @@
         <span class="ll-label">Player</span>
         <span class="ll-label">Game</span>
         <span class="ll-label">Projected</span>
-        <span class="ll-label">Defense vs {pos}</span>
-        <span class="ll-label">{pos === "WR" ? "Corner across" : owners ? "Who has him" : ""}</span>
+        <span class="ll-label">{pos === "RB" ? FPA_LABEL : `Defense vs ${pos}`}</span>
+        <span class="ll-label">{pos === "WR" ? "Corner across" : pos === "RB" ? RUN_LABEL : owners ? "Who has him" : ""}</span>
         <span class="ll-label">Matchup</span>
       </div>
       <ul class="divide-y divide-line" data-testid="board-rows">
@@ -213,7 +241,7 @@
                 <span class="tabnum text-xs text-ink-3 wide:block">{range(r) ? (range(r)) : ""}</span>
               </span>
               <span class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 wide:mt-0">
-                <span class="text-xs text-ink-3 wide:hidden">Defense</span>
+                <span class="text-xs text-ink-3 wide:hidden">{r.position === "RB" ? "Points allowed to RBs" : "Defense"}</span>
                 <ToneChip tone={r.context.defense.tone as Tone | null} size="sm" testid="board-defense-chip" />
                 <span class="text-xs text-ink-2">{defenseShort(r)}</span>
               </span>
@@ -225,6 +253,12 @@
                   {#if r.context.cb?.shutdown}<span class="text-xs text-ink-3" data-testid="board-shutdown">top-quarter corner</span>{/if}
                   <span class="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{r.context.cb?.certainty ?? "no call"}</span>
                 </span>
+              {:else if r.position === "RB"}
+                <!-- ---- rm1.0: the Run matchup (the team's, the same for his teammates) in its own column -->
+                <span class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 wide:mt-0" data-testid="board-run">
+                  <span class="text-xs text-ink-3 wide:hidden">{RUN_LABEL}</span>
+                  <RunCallChip m={r.context.run_matchup} size="sm" testid="board-run-chip" />
+                </span>
               {:else}
                 <span class="hidden truncate text-sm text-ink-2 wide:block">{owners ? owner(r) : ""}</span>
               {/if}
@@ -233,7 +267,14 @@
             {#if isOpen}
               <div class="space-y-2 border-t border-line bg-raised/40 px-3 py-3 text-sm leading-snug" data-testid="board-detail">
                 {#if r.context.words}<p class="text-ink" data-testid="board-words">{r.context.words}</p>{/if}
-                {#if r.position === "WR" && owners}<p class="text-xs text-ink-3">Who has him: {owner(r)}</p>{/if}
+                {#if (r.position === "WR" || r.position === "RB") && owners}<p class="text-xs text-ink-3">Who has him: {owner(r)}</p>{/if}
+                {#if r.position === "RB" && r.context.run_matchup}
+                  <div class="rounded-md border border-line bg-page px-3 py-2.5">
+                    <RunMatchupDetail m={r.context.run_matchup} role={r.player_role ?? null} window={rwin} onwindow={(w) => setParams({ rwin: w === "last6" ? null : w })} receiving={r.run_receiving_note ?? null} testid="board-run-detail" />
+                  </div>
+                {:else if r.position === "RB"}
+                  <p class="text-xs text-ink-3" data-testid="board-run-missing">{RUN_LABEL}: not available for this game yet (the data arrives with the next refresh).</p>
+                {/if}
                 {#if r.cb_detail}
                   <div class="space-y-1" data-testid="board-cb-detail">
                     {#each r.cb_detail.named as k, i (i)}

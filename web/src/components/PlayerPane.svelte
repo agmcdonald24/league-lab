@@ -43,6 +43,7 @@
   import Md from "./Md.svelte"; // ---- IF-4
   import ScheduleTable from "./ScheduleTable.svelte"; // ---- IF-4
   import { isRef, PANE_FOOT, refLabel, refScoringLabel } from "../lib/refleague"; // ---- IN-2: the scoring in the head, the foot line
+  import RunMatchupRow from "./runmatchup/RunMatchupRow.svelte"; // ---- rm1.0 (Build B): a back's Run matchup, one expandable row
 
   let { league, team, onauth }: { league: string; team: number | null; onauth: () => void } = $props();
 
@@ -337,6 +338,8 @@
              matchupBlocks, under the "Next:" line), so they are here without a component of their own -->
       </SectionBox>
     {/each}
+    <!-- ---- rm1.0 (Build B): under this week's matchup, a back's Run matchup (one expandable row; research only) -->
+    {#if d.position === "RB"}<RunMatchupRow {league} {team} gsis={d.gsis_id} position={d.position} {onauth} testid="pane-run" />{/if}
     <!-- ---- IF-4: the ledger and the schedule behind expanders -->
     {#if moreBlocks.length}
       <Expander title="Week by week and season numbers" testid="pane-more">

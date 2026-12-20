@@ -6594,3 +6594,71 @@ shrunk line) — and the record from week 5 is the test that does not favour Sle
 the code before the candidates, one with the candidates' code and the switch unset — gave the same hashes on all seven
 tables (`ops.projections` 19,364 rows `89937d40…`, `projection_lines` 9,234 `08e5cae5…`, `projection_ranges` 46,170
 `7144af5a…`, `kd_lines` 1,088 `58fe5f8a…`; the three live overlays empty).
+
+## Run matchup (rm1.0, Build B, 2026-12-20) — how a back's offense and his opponent's defense did on RB carries
+
+The question: *can my back find room on the ground this week, and how much of his role depends on it?* Three labels
+stay apart on every screen and are never merged into one score: **Fantasy points allowed to RBs** (the defense against
+the position: the existing matchup tone, in the projection), **Run matchup** (this section: research only, not in the
+projection) and **Player role** (his share of his team's carries). It is called "Run matchup", never an offensive- or
+defensive-line grade: yards before contact are where the back was first hit — blocking, the back, the scheme, the box
+and the game situation together. Code: `dbt/models/intermediate/int_rb_eligible_carry.sql`,
+`dbt/models/marts/nfl/{fct_rb_run_team_game,mart_rb_run_unit_window,mart_rb_run_matchup,mart_rb_run_player_window,mart_rb_run_coverage}.sql`
+(tests `run_matchup.yml`, `dbt/tests/assert_rb_run_*.sql`), `src/league_lab/run_matchup.py` (the rule, pure),
+`api/league_lab_api/run_matchup.py` (routes). Registry rows: `rb_space_before_contact`, `rb_stuff_rate`,
+`rb_rushing_success`, `rb_short_yardage_conversion`, `rb_pfr_contact_coverage`, `rb_run_matchup_call`,
+`rb_carry_share_eligible` (all `research`).
+
+**Eligible RB carry** (`int_rb_eligible_carry`, one row per play with a rusher, every play kept with its
+`exclusion_reason`; first reason wins): `no_play` (penalty no-play) · `two_point` · `kneel` · `scramble` (QB scramble) ·
+`sack` · `not_rush_attempt` · `unmapped_position` (no game-date position) · `non_rb`. Position is the game-date one: the
+weekly roster (`int_player_week_team`; FB counts as RB), else the stat row's position group. A traded back is the
+position and team of that game. Identity is the gsis id throughout; nothing joins on a name.
+
+**Metrics** (team unit = an offense's backs, or the backs a defense faced; numerators and denominators summed over the
+window's games first, then divided; a zero or unknown denominator is NULL, never 0):
+
+| Metric | Numerator | Denominator |
+|---|---|---|
+| Space before contact | PFR rushing yards before contact of covered RB player-games | PFR carries of the same player-games |
+| Stopped at or behind the line | eligible carries gaining ≤ 0 yards | eligible carries |
+| Rushing success | eligible carries with EPA > 0 | eligible carries with a valid EPA |
+| Short yardage | 1–2 yards to go (any down) converted (first down or TD) | those carries |
+| Stuffed inside / outside (descriptive) | stuffs with run gap middle or guard / tackle or end | carries in those gaps |
+| Contact coverage | eligible carries of player-games with a matched PFR row | eligible carries |
+| Player role | his eligible carries, short-yardage carries, targets | the team's eligible carries, short-yardage attempts (from the team game rows, never his teammates' rows summed) |
+
+PFR is joined **once per RB player-game** (pfr id → gsis id through `player_id_map`, only where the pfr id maps to
+exactly one gsis id) on game, team and the verified opponent. Unmatched PFR rows, carry mismatches between PFR and
+play-by-play and games PFR has not published are counted (`mart_rb_run_coverage`, by game and team), never imputed.
+
+**Windows**: last six games (default) and season to date, both ending before the target week's first kickoff (the
+`cutoff`); byes skip naturally (games, not weeks). Week 1 has no prior games: no call (no prior-season carry-over in
+rm1.0). The league baseline is every eligible carry / covered PFR record of the season before the cutoff.
+
+**The call (a provisional display rule, versioned; not a validated prediction weight):**
+
+1. A unit qualifies with ≥ 3 games, ≥ 50 eligible RB carries, ≥ 80% contact coverage and no final game in its window
+   missing play-by-play. Otherwise it keeps its raw numbers and the reasons, and the game has no call.
+2. Yards before contact and the stuffed rate are shrunk toward the league rate with 50 equivalent carries:
+   (n + 50 × league) / (d + 50).
+3. Each is ranked among the qualified units of the same side (mid-rank percentile, ties equal), with the runner's
+   orientation (more yards before contact, fewer stuffs = friendlier). Fewer than 24 qualified units: no call for anyone.
+4. A unit is **runner-friendly** only when both indicators are in the top third (≥ 2/3), **tough** when both are in the
+   bottom third (≤ 1/3). **Room to run** = both units runner-friendly; **Tough on the ground** = both tough; anything
+   else is **Mixed**, shown with the facts that disagree (never averaged). The thresholds are never relaxed to fill a list.
+
+Rushing success, short yardage and the inside/outside split are descriptive (shown with their samples; not in the call).
+Raw values are shown unrounded until display; every number carries its numerator and denominator.
+
+**Surfaces**: the Research → Matchups RB board (a Run matchup column beside Fantasy points allowed to RBs; sorts
+runner-friendly first, toughest run defense first, most projected carries; last six / season; all teams / my roster),
+the player card (one expandable row, the same comparison), and My Week's "Matchup to watch" component
+(`web/src/components/week/RunMatchupWatch.svelte`: a back on the selected roster, playable and not locked, with a call
+and ≥ 8 projected carries, a starter first; nothing otherwise). Projected carries are the projection's own line,
+shown unchanged. `in_projection = false` everywhere; no screen applies a matchup multiplier.
+
+**Projection experiment** — pre-registered, not run: `config/experiments/rm1_run_matchup.json` (baseline v3.8;
+families rm_offense / rm_defense / rm_both / rm_interaction; rushing efficiency first; the fx1.0 harness and
+`experiments.decide`; leakage guards: windows end before the first kickoff, never the game's own carries, script, box
+count or post-kickoff injury news). Until it passes, rm1.0 stays a display rule.

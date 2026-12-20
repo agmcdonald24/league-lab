@@ -42,6 +42,7 @@ from league_lab import clock, memo  # ---- IO-4: clock (the board's "Started" / 
 
 from . import refleague
 from . import research as R
+from . import run_matchup as RMA  # ---- rm1.0 (Build B): the Run matchup of the RB rows
 from .applib import cards
 from .db import missing_relations, query
 
@@ -49,7 +50,8 @@ router = APIRouter()
 
 TONES = ("favorable", "neutral", "difficult")
 POSITIONS = ("WR", "TE", "RB", "QB")
-SORTS = ("projection", "tone", "corner")
+SORTS = ("projection", "tone", "corner", "run", "resistance", "workload")   # rm1.0: the last three, RB only
+RUN_SORTS = ("run", "resistance", "workload")
 MAX_LIMIT, DEFAULT_LIMIT = 100, 25
 Q_MIN, Q_MAX = 2, 40
 GAME_ID = re.compile(r"^\d{4}_\d{2}_[A-Z]{2,3}_[A-Z]{2,3}$")
@@ -491,14 +493,21 @@ SHOWS = ("to_play", "all")             # ---- IO-4: "Still to play" (the default
 
 def board(league: str, *, position: str | None = None, q: str | None = None, game: str | None = None,
           tone: str | None = None, sort: str | None = None, limit: int | None = None, offset: int | None = None,
-          source: str | None = None, show: str | None = None) -> dict:
+          source: str | None = None, show: str | None = None, window: str | None = None, roster: str | None = None,
+          team: int | None = None) -> dict:
     pos = _param_position(position)
+    rwin = RMA.window_param(window)
+    mine_only = (roster or "").strip().lower() in ("mine", "my")
+    if roster and not mine_only and roster.strip().lower() != "all":
+        raise Bad("roster is mine or all.")
     sh = (show or "").strip().lower() or None                                           # ---- IO-4
     if sh is not None and sh not in SHOWS:
         raise Bad("show is to_play or all.")
     qq = _param_q(q)
     tn = _param_choice(tone, (*TONES, "none"), "tone", None)
     so = _param_choice(sort, SORTS, "sort", "projection") or "projection"
+    if so in RUN_SORTS and pos != "RB":                                                  # ---- rm1.0: RB sorts only
+        so = "projection"
     try:
         n = DEFAULT_LIMIT if limit is None else int(limit)
         off = 0 if offset is None else int(offset)
@@ -518,7 +527,8 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
     meta = {**ctx.meta(), "position": pos, "q": qq, "game": g, "tone": tn, "sort": so, "limit": n, "offset": off,
             "scoring": refleague.label(league) if ref else ctx.league_name, "projection_words": projection_words(),
             "tone_words": TONE_WORDS, "position_note": POSITION_NOTE.get(pos), "rank_note": R.RANK_NOTE,
-            "show": sh or "all", "started_games": 0, "started_players": 0, "defense_source": "reference"}   # IO-4
+            "show": sh or "all", "started_games": 0, "started_players": 0, "defense_source": "reference",   # IO-4
+            "run_window": rwin if pos == "RB" else None, "roster": "mine" if mine_only else "all"}          # rm1.0
     empty = {**meta, "rows": [], "total": 0, "games": [], "counts": {}}
     if week is None:
         return {**empty, "notice": "The regular season is over."}
@@ -555,6 +565,31 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
         df = df[df["name_key"].str.contains(key, regex=False)] if key else df.iloc[0:0]
     if tn is not None:
         df = df[df["tone"].isna()] if tn == "none" else df[df["tone"] == tn]
+    # ---- rm1.0 (Build B): the Run matchup of each offense (one object per team, never ranked per player), the roster
+    # filter, and the RB sorts — runner-friendly conditions, defensive resistance, workload (projected carries)
+    run_of: dict = {}
+    if pos == "RB":
+        run_of = {t: RMA.for_team(season, week, t, rwin) for t in sorted({str(x) for x in df["team"].dropna()})}
+        meta.update(run_label=RMA.RM.LABEL, fpa_label=RMA.RM.FPA_LABEL, role_label=RMA.RM.ROLE_LABEL,
+                    run_version=RMA.RM.VERSION, run_windows=RMA.RM.WINDOWS, run_in_projection=False,
+                    run_available=any(v is not None for v in run_of.values()))
+    if mine_only:
+        if ref or team is None:
+            raise Bad("My roster needs a league and a team.")
+        ro = R.rostered(ctx)
+        mine = set(ro.loc[ro["rostered_by_roster_id"] == int(team), "gsis_id"].astype(str)) if not ro.empty else set()
+        df = df[df["gsis_id"].astype(str).isin(mine)]
+    if so in RUN_SORTS:
+        keys = {t: RMA.sort_keys(m) for t, m in run_of.items()}
+        if so == "workload":
+            wk_run = RMA.week_frame(season, week) if run_of else None
+            pc = {g: RMA.RM.num(((wk_run or {}).get("proj") or {}).get(g, {}).get("proj_carries")) for g in df["gsis_id"]}
+            df = df.assign(_rk=[-(pc.get(g) or -1.0) for g in df["gsis_id"]])
+        else:
+            i = 0 if so == "run" else 1
+            df = df.assign(_rk=[keys.get(str(t), (9.0, 9.0))[i] for t in df["team"]])
+        df = df.sort_values(["_rk", "proj_points", "gsis_id"], ascending=[True, False, True]).drop(columns="_rk")
+    # ---- end rm1.0
     if so == "tone":
         df = df.sort_values(["tone_order", "proj_points", "gsis_id"], ascending=[True, False, True])
     elif so == "corner":           # the easiest corner to throw on first (the highest rank); no ranked corner last
@@ -584,6 +619,11 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
                                      "p90", "game_state")},                              # ---- IO-4: game_state
             **({k: r.get(k) for k in ("rostered_by_roster_id", "rostered_by_team")} if not ref else {}),
             "context": c, "cb_detail": wk["detail"].get(r["gsis_id"]), "matchup_evidence": ev.get(r["gsis_id"])})
+        if pos == "RB":                     # ---- rm1.0: the team's Run matchup (the same for his teammates), his role apart
+            m = run_of.get(str(r.get("team")))
+            out_rows[-1]["context"]["run_matchup"] = copy.deepcopy(m) if m is not None else None
+            out_rows[-1]["player_role"] = RMA.role_for(season, week, r["gsis_id"], r.get("team"), rwin)
+            out_rows[-1]["run_receiving_note"] = RMA.receiving_note(m, c.get("defense"))
     return {**meta, "season": season, "week": week, "rows": out_rows, "total": total, "games": games, "counts": counts}
 
 
@@ -612,7 +652,14 @@ def gate_week(df: pd.DataFrame, season: int | None, week: int | None) -> tuple[p
 @router.get("/api/matchups/board")
 def board_route(league: str, response: Response, position: str = "WR", q: str | None = None, game: str | None = None,
                 tone: str | None = None, sort: str | None = None, limit: int = DEFAULT_LIMIT, offset: int = 0,
-                source: str | None = None, show: str | None = None):
+                source: str | None = None, show: str | None = None, window: str | None = None, roster: str | None = None,
+                team: int | None = None):
     from .main import _research
     return _research(board(league, position=position, q=q, game=game, tone=tone, sort=sort, limit=limit, offset=offset,
-                           source=source, show=show), league, response)
+                           source=source, show=show, window=window, roster=roster, team=team), league, response)
+
+
+# ---- rm1.0 (Build B): GET /api/matchups/run and /api/matchups/run-watch ride on this router (api/league_lab_api/
+# run_matchup.py), so main.py's one include serves them (run_matchup imports this module lazily, inside functions)
+router.add_api_route("/api/matchups/run", RMA.run_route, methods=["GET"])
+router.add_api_route("/api/matchups/run-watch", RMA.watch_route, methods=["GET"])
