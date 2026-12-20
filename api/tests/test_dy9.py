@@ -237,6 +237,19 @@ def test_the_consensus_switch_does_not_publish_a_provider(client, monkeypatch):
     assert all(x["rk"]["src"] == {} and x["rk"]["nfl"] is None for x in d["rows"] if x["rk"])
 
 
+def test_the_switch_also_takes_the_public_format_pages_down(client, monkeypatch):
+    from league_lab_api.public import prospect_pages as X
+
+    monkeypatch.setenv("LEAGUE_LAB_PUBLIC_THIRD_PARTY", "index")
+    _use(monkeypatch, RankedDB())
+    on = X.format_counts(2027)
+    assert on["1qb"] >= 50 and on["sf"] >= 50
+    PR.clear()
+    _use(monkeypatch, RankedDB(consensus_public=False))
+    assert X.format_counts(2027) == {"1qb": 0, "sf": 0}                      # no 1QB / Superflex ranking pages
+    assert "Superflex rank</th>" not in X.resolve("/prospects/2027", {}).body
+
+
 def test_an_unreadable_switch_hides_the_rankings(client, monkeypatch):
     _use(monkeypatch, RankedDB(fail=True, consensus_public=True))
     d = _get(client)

@@ -24948,7 +24948,7 @@ from Sleeper's public API (ad-hoc scripts, not committed) compared field by fiel
   * `tests/test_dy12_provenance.py` (new, 16 tests);
   * `tests/test_dy9_rankings.py` (the Postgres load test: manifest columns, the CheckViolation, hand edits kept,
     the switch's trigger);
-  * `api/tests/test_dy9.py` (4 new tests);
+  * `api/tests/test_dy9.py` (5 new tests, one through the public SEO pages);
   * `api/tests/test_dy7.py` (the fake answers the new SQL).
 * Docs:
   * `docs/PROSPECT_RANKINGS_TERMS.md` (rewritten);
