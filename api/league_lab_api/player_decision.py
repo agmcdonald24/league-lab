@@ -343,6 +343,11 @@ def decide(*, gsis: str, name: str | None, position: str | None, week: int | Non
 
     final_at = final_placement(R, acts, current)
     my_slot = _label(final_at.get(me)) if me in final_at else None
+    # one label for one spot: a player ISAF keeps in the same kind of spot he holds in the submitted lineup is named by
+    # the platform's own label ("Sleeper · RB2" and "Keep Coleman at RB2", never RB1 beside RB2: the two numberings
+    # order equal slots differently — Sleeper by its slot order, ISAF by projection)
+    if in_sub and sslot and my_slot and _strip_num(sslot) == _strip_num(my_slot):
+        my_slot = sslot
     _idx, act = find_action(acts, me)
     team_href = my_week_href
 

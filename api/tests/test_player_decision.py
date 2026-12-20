@@ -112,6 +112,16 @@ def test_coleman_keep_with_hypothetical_chain():
     assert d["changes"] == [] and d["comparison"] is None
 
 
+def test_kept_player_named_by_the_platforms_slot():
+    """Live, 2026-12-20: Sleeper had Sanders in the first RB spot and Coleman in the second, ISAF's projection order the
+    reverse. The card said "Sleeper · RB2" beside "Keep Coleman at RB1": one spot, one label (the platform's)."""
+    sub = {"nix": "QB", "sanders": "RB", "coleman": "RB", "stbrown": "WR", "bryant": "WR", "kittle": "TE",
+           "likely": "FLEX", "rattler": "SUPER_FLEX"}
+    d, _ = _decide(dynasty_rows(), sub, DY_CARDS, "g-coleman")
+    assert d["sleeper"]["words"] == "Sleeper · RB2"
+    assert d["call"]["slot"] == "RB2" and d["call"]["headline"] == "Keep Coleman at RB2"
+
+
 def test_chain_matches_suggestion_when_no_swap():
     rows = dynasty_rows()
     cards_out = [dict(DY_CARDS[0], tiebreak=None)]          # no injury tiebreak: the suggestion keeps Gordon
