@@ -115,6 +115,7 @@ RESEARCH_EXACT = RESEARCH_EXACT | {"/api/team/picks"}       # ---- PR 3: a dynas
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/dynasty", "/api/rookies"}        # ---- DY-3 (Iteration 39): dynasty values
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/prospects"}        # ---- DY-7 (Iteration 39): our prospect board (a cached table read)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap"}            # ---- DY-2 (Iteration 39): the season recap (cached Sleeper reads, an hour)
+RESEARCH_EXACT = RESEARCH_EXACT | {"/api/matchups/run", "/api/matchups/run-watch"}   # ---- rm1.0 (Build B): mart reads
 # ---- end DY-1
 UNLIMITED = frozenset({"/api/health"})
 WRITES = frozenset({"POST", "PUT", "PATCH", "DELETE"})
