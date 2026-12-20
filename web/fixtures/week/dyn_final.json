@@ -1,11 +1,11 @@
 {
  "league_id": "1321941740235550720",
- "league_name": "Forever Unclean Dynasty",
+ "league_name": "Dynasty League",
  "season": 2026,
  "scoring_label": "12-team superflex dynasty · full PPR · 6‑pt pass TD · yardage bonuses",
  "roster_id": 12,
- "team_name": "Shake & Bake",
- "manager_name": "amcdonald24",
+ "team_name": "Sideline Sauce",
+ "manager_name": "manager_me",
  "week": 15,
  "record": {
   "wins": 7,
@@ -14,14 +14,14 @@
  },
  "opponent": {
   "roster_id": 7,
-  "team_name": "Chillen wit Mahomes",
+  "team_name": "Fourth and Forever",
   "manager": "blatta24",
   "matchup_id": 1,
   "lineup_value": 133.42,
   "changes": []
  },
  "source": "database",
- "summary": "**Shake & Bake** · 7-7, #5 in the league · week 15 vs **Chillen wit Mahomes**",
+ "summary": "**Sideline Sauce** · 7-7, #5 in the league · week 15 vs **Fourth and Forever**",
  "league_line": "Your best lineup ranks 8th of 12 in the league in week 15.",
  "cards": [
   {
@@ -1279,11 +1279,23 @@
   "known": true,
   "changes": 0,
   "words": "Matches your Sleeper lineup.",
-  "platform_name": "Sleeper"
+  "platform_name": "Sleeper",
+  "totals": {
+   "submitted": 123.2,
+   "recommended": 123.2,
+   "highest": 123.53
+  },
+  "counts": {
+   "players": 0,
+   "reseats": 0,
+   "locked": 0,
+   "differences": 0
+  },
+  "as_of": "2026-12-19T20:02:23Z"
  },
  "matchup": {
   "state": "final",
-  "line": "Week 15 vs **Chillen wit Mahomes**: 131.4 to 118.2.",
+  "line": "Week 15 vs **Fourth and Forever**: 131.4 to 118.2.",
   "basis": "Points scored: every starter on both sides has played.",
   "chance": null,
   "mine": 131.42,

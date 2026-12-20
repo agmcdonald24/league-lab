@@ -1,11 +1,11 @@
 {
  "league_id": "1321941740235550720",
- "league_name": "Forever Unclean Dynasty",
+ "league_name": "Dynasty League",
  "season": 2026,
  "scoring_label": "12-team superflex dynasty · full PPR · 6‑pt pass TD · yardage bonuses",
  "roster_id": 12,
- "team_name": "Shake & Bake",
- "manager_name": "amcdonald24",
+ "team_name": "Sideline Sauce",
+ "manager_name": "manager_me",
  "week": 15,
  "record": {
   "wins": 7,
@@ -14,7 +14,7 @@
  },
  "opponent": null,
  "source": "database",
- "summary": "**Shake & Bake** · 7-7, #5 in the league · week 15 vs **Chillen wit Mahomes**",
+ "summary": "**Sideline Sauce** · 7-7, #5 in the league · week 15 vs **Fourth and Forever**",
  "league_line": "Your best lineup ranks 8th of 12 in the league in week 15.",
  "cards": [
   {
@@ -1060,7 +1060,9 @@
      "name": "Likely",
      "key": "8131"
     },
-    "now_words": "In Sleeper now: Likely"
+    "now_words": "In Sleeper now: Likely",
+    "change_kind": "swap",
+    "change_words": null
    },
    {
     "role": "starter",
@@ -1099,7 +1101,9 @@
      "name": "Bryant",
      "key": "12492"
     },
-    "now_words": "In Sleeper now: Bryant"
+    "now_words": "In Sleeper now: Bryant",
+    "change_kind": "swap",
+    "change_words": null
    },
    {
     "role": "starter",
@@ -1406,7 +1410,19 @@
   "known": true,
   "changes": 2,
   "words": "2 changes from your Sleeper lineup.",
-  "platform_name": "Sleeper"
+  "platform_name": "Sleeper",
+  "totals": {
+   "submitted": 120.8,
+   "recommended": 123.2,
+   "highest": 123.53
+  },
+  "counts": {
+   "players": 2,
+   "reseats": 0,
+   "locked": 0,
+   "differences": 2
+  },
+  "as_of": "2026-12-19T20:02:23Z"
  },
  "matchup": null,
  "provenance": {

@@ -2066,7 +2066,32 @@ def matchup_summary(out: dict) -> dict | None:
     if len(res) > 1:
         head["also"] = res[1:]
     head["assumptions"] = (w or {}).get("assumptions")
+    # ---- ISAF Week & Team: which lineup the forecast is of (your side: our highest-projected lineup, the rows'
+    # starters — not the submitted lineup, not the recommendation); a final is points scored
+    if head.get("state") != "final":
+        head["lineup_basis"] = {"lineup": "highest", "label": "Highest projection",
+                                "words": FORECAST_LINEUP_WORDS}
     return head
+
+
+FORECAST_LINEUP_WORDS = ("Your side is forecast with our highest-projected lineup, not the lineup you submitted; a "
+                         "suggested change's gain is measured against the submitted lineup and is not added to this "
+                         "forecast.")
+
+
+def as_of(out: dict) -> str | None:
+    """ISAF Week & Team: the one as-of time of a recommendation — the latest of the build and the injury check it read."""
+    ck = out.get("clocks") or {}
+    av = out.get("availability") or {}
+    stamps = []
+    for x in (ck.get("data_built"), ck.get("injuries_checked"), av.get("checked_at")):
+        try:
+            t = pd.Timestamp(x) if x else None
+        except (ValueError, TypeError):
+            t = None
+        if t is not None and not pd.isna(t):
+            stamps.append(t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC"))
+    return max(stamps).isoformat() if stamps else None
 
 
 def recommend(out: dict, rows: pd.DataFrame | None, current: dict[str, str] | None) -> dict | None:
@@ -2114,7 +2139,10 @@ def recommend(out: dict, rows: pd.DataFrame | None, current: dict[str, str] | No
     vals = [r.get("value") for r in starters if r.get("player_name") and r.get("value") is not None]
     total = round(sum(vals), 2) if vals else None
     rec = {"rows": starters, "bench": bench, "total": total, "best_total": _num(out.get("lineup_value")),
-           "known": current is not None, "changes": None, "words": None, "platform_name": pname}
+           "known": current is not None, "changes": None, "words": None, "platform_name": pname,
+           # ---- ISAF Week & Team: the three lineups by name (Submitted, Recommended, Highest projection), one clock
+           "totals": {"submitted": None, "recommended": total, "highest": _num(out.get("lineup_value"))},
+           "counts": None, "as_of": as_of(out)}
     if current is None:
         return rec
     assign = final_at if final_at is not None else {
@@ -2134,6 +2162,7 @@ def recommend(out: dict, rows: pd.DataFrame | None, current: dict[str, str] | No
                 continue
             starters[n]["now_in"] = {"name": nm(o) if o else None, "key": o}
             starters[n]["now_words"] = f"In {pname} now: {nm(o)}" if o else f"Open in {pname} now"
+            _mark_change(starters[n], i, o, current, locked, nm, code_at[n] if n < len(code_at) else None)
     else:
         # the submitted slots are not known (the house path's fallback): the actions' pairing (build_actions) — the
         # roster's outs first, then a player who left the roster takes an incoming player left without a spot whom his
@@ -2160,11 +2189,41 @@ def recommend(out: dict, rows: pd.DataFrame | None, current: dict[str, str] | No
                 continue
             row["now_in"] = {"name": nm(o) if o else None, "key": o}
             row["now_words"] = f"In {pname} now: {nm(o)}" if o else f"Open in {pname} now"
+            _mark_change(row, i, o, current, locked, nm, None)
     changes = len(pairs)                          # a submitted player with no row to mark still differs (the actions say who)
     rec["changes"] = changes
     rec["words"] = (f"Matches your {pname} lineup." if changes == 0 else
                     f"{changes} change{'s' if changes != 1 else ''} from your {pname} lineup.")
+    # ---- ISAF Week & Team (2026-12-20): one count of player changes (a player who is not in the submitted lineup
+    # starts), told apart from a reseat (a submitted starter moves slot so a change fits) and from a pair a lock rules
+    # out; the submitted lineup's own projected total, the base every lineup gain is measured from
+    kinds = [r.get("change_kind") for r in starters if r.get("now_in") is not None]
+    rec["counts"] = {"players": sum(1 for k in kinds if k == "swap"), "reseats": sum(1 for k in kinds if k == "reseat"),
+                     "locked": sum(1 for k in kinds if k == "locked"), "differences": changes}
+    sub_vals = [val(k) for k in current if k in info and not (info.get(k) or {}).get("is_empty_slot")]
+    rec["totals"]["submitted"] = round(sum(sub_vals), 2) if sub_vals else None
     return rec
+
+
+def _mark_change(row: dict, i: str | None, o: str | None, current: dict[str, str], locked, nm, code: str | None) -> None:
+    """ISAF Week & Team: what kind of difference a recommended row is against the submitted lineup — `swap` (a player
+    not in the submitted lineup starts: an actionable change), `reseat` (he is already a submitted starter and only
+    changes slot so another change fits), `locked` (a player of the pair has kicked off: no action on that slot)."""
+    if (o and locked(o)) or (i and locked(i) and i not in current):
+        row["change_kind"] = "locked"
+        row["change_words"] = "Locked: a player in this slot has kicked off, so it cannot change."
+    elif i and i in current:
+        was = str(current.get(i) or "").upper()
+        row["change_kind"] = "reseat"
+        row["change_words"] = (f"Already starting{f' at {_slot_word(was)}' if was else ''}: moves here so the change"
+                               f" above fits{f' ({nm(o)} leaves this slot)' if o else ''}.")
+    else:
+        row["change_kind"] = "swap"
+        row["change_words"] = None
+
+
+def _slot_word(code: str) -> str:
+    return {"SUPER_FLEX": "Superflex", "REC_FLEX": "W/T flex", "WRRB_FLEX": "W/R flex", "FLEX": "FLEX"}.get(code, code)
 
 
 STALE_MARGIN = {"margin": None, "margin_vs": None, "margin_words": ""}

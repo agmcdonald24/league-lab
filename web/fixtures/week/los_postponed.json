@@ -1,11 +1,11 @@
 {
  "league_id": "1389709692405551104",
- "league_name": "League of Scrubs",
+ "league_name": "Redraft League",
  "season": 2026,
  "scoring_label": "10-team redraft · half PPR · 4‑pt pass TD",
  "roster_id": 2,
- "team_name": "Mike Tomlins Fantasy Team",
- "manager_name": "amcdonald24",
+ "team_name": "Waiver Wire Wonders",
+ "manager_name": "manager_me",
  "week": 15,
  "record": {
   "wins": 7,
@@ -14,14 +14,14 @@
  },
  "opponent": {
   "roster_id": 9,
-  "team_name": "Negrodamus",
+  "team_name": "Garbage Time Heroes",
   "manager": "mjhend93",
   "matchup_id": 3,
   "lineup_value": 115.86,
   "changes": []
  },
  "source": "database",
- "summary": "**Mike Tomlins Fantasy Team** · 7-7, #5 in the league · week 15 vs **Negrodamus**",
+ "summary": "**Waiver Wire Wonders** · 7-7, #5 in the league · week 15 vs **Garbage Time Heroes**",
  "league_line": "Your best lineup ranks 6th of 10 in the league in week 15.",
  "cards": [
   {
@@ -913,7 +913,9 @@
      "name": "Love",
      "key": "6804"
     },
-    "now_words": "In Sleeper now: Love"
+    "now_words": "In Sleeper now: Love",
+    "change_kind": "swap",
+    "change_words": null
    },
    {
     "role": "starter",
@@ -1039,7 +1041,9 @@
      "name": "Douglas",
      "key": "13296"
     },
-    "now_words": "In Sleeper now: Douglas"
+    "now_words": "In Sleeper now: Douglas",
+    "change_kind": "swap",
+    "change_words": null
    },
    {
     "role": "starter",
@@ -1158,16 +1162,33 @@
   "known": true,
   "changes": 2,
   "words": "2 changes from your Sleeper lineup.",
-  "platform_name": "Sleeper"
+  "platform_name": "Sleeper",
+  "totals": {
+   "submitted": 114.01,
+   "recommended": 115.45,
+   "highest": 115.45
+  },
+  "counts": {
+   "players": 2,
+   "reseats": 0,
+   "locked": 0,
+   "differences": 2
+  },
+  "as_of": "2026-12-19T20:02:23Z"
  },
  "matchup": {
   "state": "live",
-  "line": "Week 15 vs **Negrodamus**: 117 to 121 expected.",
+  "line": "Week 15 vs **Garbage Time Heroes**: 117 to 121 expected.",
   "basis": "Points scored so far plus projections for players still to play (1 of your 10 have played, 1 of theirs).",
   "chance": "This week is a coin flip: 47%.",
   "mine": 117.16,
   "theirs": 120.71,
-  "assumptions": "assuming the players' weeks are independent except teammates and opponents"
+  "assumptions": "assuming the players' weeks are independent except teammates and opponents",
+  "lineup_basis": {
+   "lineup": "highest",
+   "label": "Highest projection",
+   "words": "Your side is forecast with our highest-projected lineup, not the lineup you submitted; a suggested change's gain is measured against the submitted lineup and is not added to this forecast."
+  }
  },
  "provenance": {
   "model_version": "v3.8",

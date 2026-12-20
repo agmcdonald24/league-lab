@@ -3584,6 +3584,12 @@ def team(league_id: str, team_id: int, *, source: str | None = None, as_of: date
         sub = None
     out["submitted"] = submitted_view(out["roster"], sub, platform_name(league_id))
     # ---- end ISAF §1
+    # ---- ISAF Week & Team (2026-12-20): My Week's recommendation, the same one (lineup_share), with its as-of time
+    from . import lineup_share
+    out["recommendation"] = lineup_share.for_team(league_id, int(team_id), source)
+    lineup_share.mark_roster(out["roster"], out["recommendation"])
+    if out["submitted"].get("default_view") == "recommended" and not out["recommendation"]["available"]:
+        out["submitted"]["default_view"] = "highest"
     # ---- II-0: strength by slot, one metric over one population (every roster's starter at each slot this week)
     out["strength_by_slot"] = strength_by_slot(int(team_id), _slot_population(league_id, is_house, None if is_house else hf,
                                                                               moved, int(team_id), rows), value, b)

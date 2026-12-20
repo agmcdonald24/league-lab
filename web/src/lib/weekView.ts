@@ -129,6 +129,12 @@ export interface ChangeRow {
   injury: { name: string; status: string | null } | null; // an injury tiebreak put him in (myweek `swaps`: who he replaces, that player's status)
   compare: string | null; // /compare?a=&b= for the call on this slot
   margin: number | null;
+  // ---- ISAF Week & Team: the API's kind of difference (`recommended.rows[].change_kind`): a player change, a reseat
+  // (a submitted starter changes slot so a change fits: not counted), a pair a lock rules out (no action)
+  change: "swap" | "reseat" | "locked";
+  changeWords: string | null;
+  headshot: string | null;
+  team: string | null;
 }
 export interface DecisionGroup {
   id: string;
@@ -145,7 +151,9 @@ export interface Decision {
   loose: WeekAction[]; // change / close actions with no row to show (an open slot; an unknown submitted lineup)
   claims: WeekAction[]; // a waiver claim that changes this week's starters
   watch: ReviewLine[]; // close calls the submitted lineup already follows (monitoring)
-  swaps: number;
+  swaps: number; // ONE count: the player changes the manager can make (no reseat, no toss-up, no locked slot)
+  reseats: number;
+  lockedRows: number;
   tossups: number;
   gain: number | null; // the API's projected gain of the change actions, summed
   lock: string | null; // the earliest lock of an affected player ("Sun 1:00 PM ET")
@@ -213,6 +221,7 @@ export function decisionOf(d: MyWeek, extra: (WeekAction | ReviewLine)[] = []): 
       const locked = /locked/i.test(flag);
       // a locked row keeps its injury / reason beside the lock: the flag's other parts ("Questionable · locked …")
       const rest = flag.split(" · ").filter((x) => x && !/locked/i.test(x)).join(" · ");
+      const change: ChangeRow["change"] = r.change_kind === "reseat" || r.change_kind === "locked" ? r.change_kind : "swap";
       const calls = cards.filter((c) => r.key && (c.key === r.key || c.alt_key === r.key));
       const callCard = calls.find((c) => c.slot === r.slot) ?? calls[0];
       changeRows.push({
@@ -227,6 +236,10 @@ export function decisionOf(d: MyWeek, extra: (WeekAction | ReviewLine)[] = []): 
         injury: sw ? { name: fullName(sw.out, all, sw.out_name ?? null)?.name ?? sw.out_name ?? "a player", status: sw.status ?? null } : null,
         compare: rv?.compare ? cmp(rv.compare.a, rv.compare.b) : callCard ? cmp(callCard.gsis_id, callCard.alt_gsis_id) : null,
         margin: rv?.margin ?? card?.margin ?? null,
+        change,
+        changeWords: r.change_words ?? null,
+        headshot: (r as WeekRow & { headshot_url?: string | null }).headshot_url ?? null,
+        team: (r as WeekRow & { team?: string | null }).team ?? null,
       });
     }
   }
@@ -252,8 +265,10 @@ export function decisionOf(d: MyWeek, extra: (WeekAction | ReviewLine)[] = []): 
   const shownKeys = new Set(changeRows.flatMap((r) => [r.suggested.key, r.submitted?.key]).filter(Boolean));
   const watch = review.filter((x) => !(shownKeys.has(x.start.key) && shownKeys.has(x.other.key)));
 
-  const swaps = changeRows.filter((r) => r.kind === "swap").length + loose.filter((x) => x.kind === "change").reduce((n, x) => n + Math.max(1, x.slots.filter(Boolean).length), 0);
-  const tossups = changeRows.filter((r) => r.kind === "tossup").length;
+  const swaps = changeRows.filter((r) => r.kind === "swap" && r.change === "swap").length + loose.filter((x) => x.kind === "change").reduce((n, x) => n + Math.max(1, x.slots.filter(Boolean).length), 0);
+  const tossups = changeRows.filter((r) => r.kind === "tossup" && r.change !== "locked").length;
+  const reseats = changeRows.filter((r) => r.kind === "swap" && r.change === "reseat").length;
+  const lockedRows = changeRows.filter((r) => r.change === "locked").length;
   const gains = changeActs.map((x) => x.gain).filter((g): g is number => g !== null && g !== undefined);
   const gain = gains.length ? Math.round(gains.reduce((s, g) => s + g, 0) * 10) / 10 : null;
   const locks = [...changeActs, ...loose].map((x) => x.lock).filter((l): l is { kickoff: string; words: string } => !!l);
@@ -273,17 +288,18 @@ export function decisionOf(d: MyWeek, extra: (WeekAction | ReviewLine)[] = []): 
   // generic words below
   const notice = !(d.cards ?? []).length && d.notice ? d.notice : null;
   let title: string;
-  if (state === "moves") title = `${NUMBER_WORDS[swaps] ?? swaps} suggested ${swaps === 1 ? "swap" : "swaps"}`;
+  if (state === "moves") title = swaps === 1 ? "One lineup change" : `${NUMBER_WORDS[swaps] ?? swaps} lineup changes`;
   else if (state === "tossups") title = tossups ? `No clear upgrade · ${plural(tossups, "toss-up", "toss-ups")}` : "A call to check";
   else if (state === "set") title = "Lineup set";
   else title = notice ? "Lineup calls" : "No changes suggested";
   const bits: string[] = [];
-  if (state === "moves" && gain !== null) bits.push(`About ${gain >= 0 ? "+" : "−"}${Math.abs(gain).toFixed(1)} projected pts if you make ${swaps === 1 ? "it" : "all of them"}.`);
+  // (the gain is the decision's own chip: "+2.4 proj. pts total vs submitted", not repeated here)
+  if (state === "moves" && reseats) bits.push(`${NUMBER_WORDS[reseats] ?? reseats} starter${reseats === 1 ? " changes slot" : "s change slot"} to fit ${swaps === 1 ? "it" : "them"}.`);
   if (state === "moves" && tossups) bits.push(`${NUMBER_WORDS[tossups] ?? tossups} toss-up${tossups === 1 ? "" : "s"}: no clear upgrade.`);
   if (state === "set") bits.push(`Matches your ${platform} lineup.`);
   // only with a proposal whose submitted lineup is unknown: no proposal (rec null) is not "we can't see your lineup"
   if (state === "none" && rec && !rec.known && !notice) bits.push(`We can't see your submitted ${platform} lineup: compare it with the suggested starters below.`);
-  return { known, proposal: !!rec, notice, platform, groups, loose, claims, watch, swaps, tossups, gain, lock, lockAt, focus, title, sub: bits.join(" ") || null, state };
+  return { known, proposal: !!rec, notice, platform, groups, loose, claims, watch, swaps, reseats, lockedRows, tossups, gain, lock, lockAt, focus, title, sub: bits.join(" ") || null, state };
 }
 
 /** The news lines already shown with a call (its details), so News does not repeat the same headline. */

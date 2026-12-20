@@ -2327,15 +2327,30 @@ export interface TeamSubmitted {
   fetched_at: string | null; // when the submitted lineup was read (ISO); null for the nightly's copy
   platform_name: string;
   n_differ: number | null; // submitted starters our recommended lineup does not start
-  default_view: "submitted" | "recommended";
+  default_view: "submitted" | "recommended" | "highest";
   words: string;
 }
+// ---- ISAF Week & Team (2026-12-20): My Week's recommendation, shared (lineup_share.py); unavailable → Highest projection
+export interface TeamRecommendation {
+  available: boolean;
+  why?: string | null;
+  as_of: string | null;
+  week?: number | null;
+  rows: { key: string; gsis_id: string | null; slot: string; check_first: boolean }[];
+  totals: { submitted: number | null; recommended: number | null; highest: number | null } | null;
+  counts: { players: number; reseats: number; locked: number; differences: number } | null;
+  words?: string | null;
+}
 export interface TeamRosterRow {
+  recommended?: boolean | null; // in My Week's recommended lineup (null: no shared recommendation)
+  recommended_slot?: string | null;
+  highest?: boolean; // in the highest-projected lineup (role starter)
   submitted?: boolean | null; // in the submitted lineup; null = unknown
   submitted_slot?: string | null; // the provider's slot code ("RB", "FLEX"); null = not known
   submitted_index?: number | null; // the provider's slot order
 }
 export interface Team {
+  recommendation?: TeamRecommendation | null; // absent on answers recorded before 2026-12-20
   submitted?: TeamSubmitted | null; // absent on answers recorded before 2026-12-19
 }
 // ---- end ISAF §1
@@ -3788,12 +3803,16 @@ export interface MatchupGame {
 export interface Matchup extends MatchupGame {
   also?: MatchupGame[]; // a double header's other game(s)
   assumptions?: string | null;
+  lineup_basis?: { lineup: string; label: string; words: string } | null; // ISAF Week & Team: the forecast's lineup
 }
 export interface RecommendedRow extends LineupRow {
   key?: string | null;
   now_words?: string | null; // "In Sleeper now: Jefferson" — this row differs from the provider's lineup
   check_words?: string | null; // "Check who starts for Chicago before kickoff"
   by_call?: boolean; // a close call above put him in this slot
+  // ---- ISAF Week & Team: what kind of difference from the submitted lineup this row is
+  change_kind?: "swap" | "reseat" | "locked" | null; // swap = a player change; reseat = a submitted starter changes slot
+  change_words?: string | null; // why a reseat / a locked row differs
 }
 export interface Recommended {
   rows: RecommendedRow[];
@@ -3804,6 +3823,10 @@ export interface Recommended {
   changes: number | null;
   words: string | null; // "Matches your Sleeper lineup." / "2 changes from your Sleeper lineup."
   platform_name: string;
+  // ---- ISAF Week & Team: the three lineups by name, one count of player changes, the one as-of time
+  totals?: { submitted: number | null; recommended: number | null; highest: number | null } | null;
+  counts?: { players: number; reseats: number; locked: number; differences: number } | null;
+  as_of?: string | null;
 }
 export interface CallCaveat {
   effect: "withhold" | "soften";
