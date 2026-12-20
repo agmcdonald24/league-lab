@@ -6,6 +6,10 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **RB-W, running back matchups to watch (2026-12-20)**: `docs/RB_MATCHUPS.md` is the contract; STATUS § "RB-W".
+  Traps: the base RB run-matchup build the brief extends does not exist, so there is no run grade (`run.grade` null,
+  Room to run off); the window ends before the target week (no lookahead) and FTN lags ~48 h; `mine`/ownership keys are
+  stripped for `ref:` keys; nothing here may write a projection (a test greps the module).
 * **Live checks against Sleeper (2026-12-20)**: this cloud sandbox reaches `api.sleeper.app` and the live site, so
   "no Sleeper in the sandbox" is out of date. DY-1, DY-2, DY-4's owned picks and MS-1 were checked field by field
   against raw Sleeper; two bugs fixed on `claude/busy-clarke-s0p2n1` (champions a season early in the recap's history;

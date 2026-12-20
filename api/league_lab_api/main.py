@@ -989,6 +989,10 @@ app.include_router(dfs_mod.router, dependencies=[Depends(require_auth)])
 from . import matchup_board as matchup_board_mod  # noqa: E402 - the block stays self-contained
 
 app.include_router(matchup_board_mod.router, dependencies=[Depends(require_auth)])
+# ---- RB-W: running back matchups to watch — GET /api/matchups/rb/story (league_lab_api/rb_matchups.py; research bucket)
+from . import rb_matchups as rb_matchups_mod  # noqa: E402 - the block stays self-contained
+
+app.include_router(rb_matchups_mod.router, dependencies=[Depends(require_auth)])
 # ---- end IN-3
 
 
