@@ -1,0 +1,40 @@
+version: 2
+
+# RB-W (docs/RB_MATCHUPS.md): the running back matchup stories' two marts. Rates are formed in the API (counts summed
+# over a window before division); these tests pin the keys and the counts' internal consistency.
+models:
+  - name: mart_rb_player_game
+    description: "RB-W: every running back's regular-season game (fct_player_game.position = 'RB'): the official box score the scoring engine prices, plus play splits from fct_play x fct_play_charting (both keys): EPA > 0 carries, red-zone touches, carries by FTN box count (8+ / 7 or fewer; uncharted carries in neither), Q3-Q4 carries and targets by the offense's pre-snap margin (<= -9 / -8..+8 / >= +9)."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, gsis_id]
+      - expression_is_true:
+          name: rb_player_game_splits_fit
+          arguments:
+            expression: "rush_success_n <= pbp_carries and box8_n + box7_n = box_known_n and box_known_n <= pbp_carries and box8_success_n <= box8_n and box7_success_n <= box7_n and s_trail_carries + s_close_carries + s_lead_carries <= pbp_carries and s_trail_targets + s_close_targets + s_lead_targets <= pbp_targets"
+    columns:
+      - name: game_id
+        tests: [not_null]
+      - name: gsis_id
+        tests: [not_null]
+      - name: team
+        tests: [not_null]
+      - name: opponent
+        tests: [not_null]
+
+  - name: mart_rb_team_game
+    description: "RB-W: one row per team x completed regular-season game. Offense: team RB eligible carries (EPA > 0, gained <= 0, yards), carries with a valid FTN box count and 8+, eligible dropbacks, RB targets, Q3-Q4 script buckets by pre-snap margin. def_*: the same allowed, plus dropbacks faced with a valid blitzer count (explicit 0 known) and with 1+. An uncharted play is never a light box or a no-blitz play."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, team]
+      - expression_is_true:
+          name: rb_team_game_counts_fit
+          arguments:
+            expression: "rb_rush_success_n <= rb_rush_n and rb_rush_stuff_n <= rb_rush_n and rb_box8_n <= rb_box_known_n and rb_box_known_n <= rb_rush_n and def_blitz_n <= def_blitz_known_n and def_blitz_known_n <= def_dropback_n and charted_n <= play_n and s_trail_rb_rush_n + s_close_rb_rush_n + s_lead_rb_rush_n <= rb_rush_n and s_trail_dropback_n + s_close_dropback_n + s_lead_dropback_n <= dropback_n"
+    columns:
+      - name: team
+        tests: [not_null]
+      - name: opponent
+        tests: [not_null]

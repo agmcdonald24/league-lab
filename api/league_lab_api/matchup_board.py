@@ -491,7 +491,7 @@ SHOWS = ("to_play", "all")             # ---- IO-4: "Still to play" (the default
 
 def board(league: str, *, position: str | None = None, q: str | None = None, game: str | None = None,
           tone: str | None = None, sort: str | None = None, limit: int | None = None, offset: int | None = None,
-          source: str | None = None, show: str | None = None) -> dict:
+          source: str | None = None, show: str | None = None, team: int | None = None) -> dict:
     pos = _param_position(position)
     sh = (show or "").strip().lower() or None                                           # ---- IO-4
     if sh is not None and sh not in SHOWS:
@@ -547,6 +547,17 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
     if sh == "to_play":
         df = df[df["game_state"].isna()]
     # ---- end IO-4
+    # ---- RB-W (docs/RB_MATCHUPS.md): the week's running back stories, chosen over the whole slate before any filter or
+    # page (research only; `team` marks the stories with that roster's backs)
+    feat = None
+    if pos == "RB":
+        from . import rb_matchups
+        whole = df
+        if not ref and not whole.empty:
+            ro = R.rostered(ctx)[["gsis_id", "rostered_by_roster_id"]]
+            whole = whole.merge(ro, on="gsis_id", how="left")
+        feat = rb_matchups.feature(ctx, season, week, whole, team if not ref else None)
+    # ---- end RB-W
     counts = {t: int((df["tone"] == t).sum()) for t in TONES} | {"none": int(df["tone"].isna().sum())}
     if g is not None:
         df = df[df["game_id"] == g]
@@ -584,7 +595,10 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
                                      "p90", "game_state")},                              # ---- IO-4: game_state
             **({k: r.get(k) for k in ("rostered_by_roster_id", "rostered_by_team")} if not ref else {}),
             "context": c, "cb_detail": wk["detail"].get(r["gsis_id"]), "matchup_evidence": ev.get(r["gsis_id"])})
-    return {**meta, "season": season, "week": week, "rows": out_rows, "total": total, "games": games, "counts": counts}
+    out = {**meta, "season": season, "week": week, "rows": out_rows, "total": total, "games": games, "counts": counts}
+    if feat is not None:                                                                 # ---- RB-W
+        out["rb_feature"] = feat
+    return out
 
 
 # ---- IR-1 (Wave I-R): nobody who cannot play is on a week's list (availability.statuses: the nightly's record +
@@ -612,7 +626,7 @@ def gate_week(df: pd.DataFrame, season: int | None, week: int | None) -> tuple[p
 @router.get("/api/matchups/board")
 def board_route(league: str, response: Response, position: str = "WR", q: str | None = None, game: str | None = None,
                 tone: str | None = None, sort: str | None = None, limit: int = DEFAULT_LIMIT, offset: int = 0,
-                source: str | None = None, show: str | None = None):
+                source: str | None = None, show: str | None = None, team: int | None = None):
     from .main import _research
     return _research(board(league, position=position, q=q, game=game, tone=tone, sort=sort, limit=limit, offset=offset,
-                           source=source, show=show), league, response)
+                           source=source, show=show, team=team), league, response)

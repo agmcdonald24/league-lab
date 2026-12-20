@@ -24923,6 +24923,42 @@ from Sleeper's public API (ad-hoc scripts, not committed) compared field by fiel
   `web/fixtures/recap_*.json` (the basis words), `docs/DYNASTY.md`, `docs/WORDS.md`, `docs/PROJECT_PLAN.md`, this file.
 * **Not verified**: the fixes on production (they ship with the next merge + deploy); the screens in a browser.
 
+## RB-W — running back matchups to watch, first slice (2026-12-20)
+
+Brief: `ISAF-RB-Matchups-to-Watch.md` (+ `.html`), Andrew's uploads of 2026-12-19. Contract: `docs/RB_MATCHUPS.md`;
+definitions: `docs/METRICS.md` § "Running back matchups to watch (rbw-1)".
+
+**Integration finding.** The brief extends a base build (`ISAF-RB-Run-Matchups.md`: `run_matchup`, the paired table,
+the Room to run / Tough on the ground / Mixed grade). It is on no branch (`main` and every `origin/claude/*` checked
+2026-12-20). So this slice builds the editorial layer on two new marts. It does not grade run blocking: `run.grade`
+stays null and the **Room to run** angle is off until the base grade exists.
+
+**Built.** `mart_rb_player_game`, `mart_rb_team_game` (+ `rb_matchups.yml`, 8 registry rows); `api/league_lab_api/rb_matchups.py`
+(`rb_feature` in `GET /api/matchups/board?position=RB[&team=]`, `GET /api/matchups/rb/story`, research rate bucket);
+web: `RbWatch.svelte`, `RbStory.svelte`, `lib/rbwatch.ts`, types in `lib/api.ts`, `Board.svelte` renders it for RB only.
+
+**Evidence (a local pilot warehouse: Sleeper both leagues + nflverse 2024–2026, built in the cloud sandbox).**
+* Reconciliation: play-by-play eligible RB carries vs official `fct_player_game` RB carries 11,810 / 11,811 (2024),
+  11,853 / 11,853 (2025), 9,362 / 9,363 (2026); RB targets equal in all three; team mart = sum of player mart.
+* Coverage audit (the brief's SQL, 2026 REG): box counts on 99.8–100 % of rushes, blitzer counts on 99.9–100 % of
+  dropbacks, weeks 1–14, lowest team-week 95 %; week 15 has 0 % (FTN lag, `charted_at` 2026-12-17) — the window ends
+  at week 14 so no story reads it. 8,491 charting rows carry `n_defense_box = 0`: kickoffs, punts, kicks, no-plays,
+  kneels, never a counted rush (valid box is 1–11).
+* Week 15 (clock pinned Saturday 2026-12-19): rules fired role_watch 11, changing_conditions 8, trail_script 2,
+  crowded_box 1, points_split 0; 8 offense-games had no rule. Stories: JAX trail script, DET vs MIN crowded box, IND
+  changing conditions (both leagues and browsing; points per league scoring).
+* The brief's frozen DEN at LV example does not hold on today's data: Denver is a 7-point **favorite**, and Las
+  Vegas ranks 12th in RB points allowed in Forever Unclean's scoring (4th rushing, 31st receiving). Coleman's last-2
+  role change is real (16.0 carries, 1.0 targets vs 14.3 / 4.8); his story angle is changing_conditions (earlier in
+  the order). Fixture e2e keeps the brief's numbers as fixtures only.
+* Tests: `api/tests/test_rbw.py` 28 passed (incl. warehouse); `test_in3`/`test_io4`/`test_im3` 173 of 174 — the one
+  failure (`test_stats_role_columns_match_the_dfs_board…`) fails identically without this change (pilot data).
+  dbt: the new marts' 10 tests pass. Web: lint + svelte-check 0/0, build, `e2e/rbw` 19 passed, `e2e/in3`+`e2e/io4` pass.
+
+**Not done / limits.** No run grade (base build missing). Yards before contact: no source, always Unavailable. The web
+e2e uses a hand-written fixture, not a recording of the real API. My Week headline, the player-card summary, the
+archive/follow-up (brief PRs 2–3), story deep links and share images are not built. Thresholds are untested display
+settings; `role_watch` fires often and may need tightening after a few weeks of `fired` counts.
 ## DY-12 — rankings provenance and publication permissions (2026-12-20; cloud sandbox)
 
 **Task** DY-12 (`docs/PROJECT_PLAN.md`), from Andrew's note of 2026-12-20. He confirmed:

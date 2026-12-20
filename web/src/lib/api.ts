@@ -2838,6 +2838,8 @@ export const boardPath = (league: string, b: BoardQuery) => {
   if (b.game) p.set("game", b.game);
   if (b.tone) p.set("tone", b.tone);
   if (b.sort && b.sort !== "projection") p.set("sort", b.sort);
+  // ---- RB-W: the running backs' board names the team, so the weekly feature can mark "My backs" (RB only)
+  if (b.position === "RB" && b.team != null) p.set("team", String(b.team));
   return `/api/matchups/board?${p.toString()}`;
 };
 // ---- end IN-3
@@ -5545,3 +5547,173 @@ export interface PlayerCard {
   league_type?: "redraft" | "keeper" | "dynasty" | null;
 }
 // ---- end ISAF player profiles
+// ---- RB-W (docs/RB_MATCHUPS.md): RB matchups to watch — the weekly feature in the board's envelope (`rb_feature`, only
+// for position=RB) and the story's evidence (GET /api/matchups/rb/story, fetched when a story is opened)
+export interface BoardQuery {
+  team?: number | null; // RB only: the roster id, so the server can mark "mine"
+}
+export type RbRateStatus = "ready" | "thin" | "missing" | "stale" | "pending";
+/** One rate with its counts: `rate` = num / den (a share 0–1; yards per carry for `ybc`). */
+export interface RbRate {
+  num: number | null;
+  den: number | null;
+  rate: number | null;
+  covered?: number | null;
+  eligible?: number | null;
+  games?: number | null;
+  through_week?: number | null;
+  status: RbRateStatus;
+  source?: string | null;
+}
+export interface RbValue {
+  key: string;
+  label: string;
+  value: number | null;
+}
+export type RbAngle = "points_split" | "trail_script" | "crowded_box" | "changing_conditions" | "role_watch";
+export interface RbCardPlayer {
+  gsis_id: string;
+  player_name: string;
+  headshot_url: string | null;
+  proj_carries: number | null;
+  proj_targets: number | null;
+  proj_points: number | null;
+  rostered_by_roster_id?: number | null;
+  mine?: boolean; // absent on a reference league (ownership stripped)
+}
+export interface RbStoryCard {
+  id: string;
+  angle: RbAngle;
+  angle_label: string;
+  game_id: string;
+  offense: string;
+  defense: string;
+  is_home: boolean | null;
+  kickoff_at: string | null;
+  lead_gsis_id: string;
+  players: RbCardPlayer[];
+  headline: string;
+  preview: string;
+  values: RbValue[];
+  fact_keys: string[];
+}
+export interface RbFeature {
+  status: "ready" | "empty" | "missing";
+  season: number;
+  week: number | null;
+  through_week: number | null;
+  method_version: string;
+  research_only: boolean;
+  cutoff_utc?: string | null;
+  words?: string | null;
+  stories: RbStoryCard[];
+  mine?: RbStoryCard[];
+  fired?: Record<string, number>;
+  suppressed?: Record<string, number>;
+}
+export interface MatchupBoard {
+  rb_feature?: RbFeature;
+}
+export interface RbTeammate {
+  gsis_id: string;
+  player_name: string;
+  proj_carries: number | null;
+  proj_targets: number | null;
+  proj_points: number | null;
+  role: "lead" | "receiving" | "other";
+}
+export interface RbScriptState {
+  key: "behind" | "close" | "ahead";
+  label: string;
+  team: RbRate;
+  player_carries: RbRate;
+  player_targets: RbRate;
+  words: string | null;
+}
+export interface RbRunGame {
+  week: number;
+  opponent: string | null;
+  n: number | null;
+  success_n: number | null;
+  stuff_n: number | null;
+}
+export interface RbRunSide {
+  success: RbRate;
+  stuff: RbRate;
+  ybc: RbRate;
+}
+export interface RbBoxSplit {
+  n: number | null;
+  games?: number | null;
+  success: RbRate | null;
+  ypc: number | null;
+}
+export interface RbRole {
+  games: number | null;
+  weeks?: number[] | null;
+  carries?: number | null;
+  targets?: number | null;
+  carries_pg: number | null;
+  targets_pg: number | null;
+  rz_pg: number | null;
+}
+export interface RbStory {
+  status?: "ready" | "missing"; // missing: `notice` says why (the rest may be absent)
+  notice?: string | null;
+  through_week?: number | null;
+  method?: { window?: string | null; success?: string | null; sources?: string[]; rules?: unknown } | null;
+  season: number;
+  week: number;
+  game_id: string;
+  offense: string;
+  defense: string;
+  kickoff_at: string | null;
+  is_home: boolean | null;
+  scoring: string;
+  as_of: string | null;
+  method_version: string;
+  research_only: boolean;
+  player: { gsis_id: string; player_name: string; headshot_url: string | null; proj_carries: number | null; proj_targets: number | null; proj_points: number | null };
+  teammates: RbTeammate[];
+  story: { angle: RbAngle; angle_label: string; headline: string; body: string; watch: string | null; risk: string | null; fact_keys: string[] } | null;
+  watch: { claim: string; facts: string[]; risk: string | null; values: RbValue[] } | null;
+  points_split: {
+    status: RbRateStatus;
+    games: number | null;
+    through_week: number | null;
+    scoring: string;
+    defense: { rush_pg: number | null; rec_pg: number | null; other_pg: number | null; total_pg: number | null; rank_total: number | null; rank_rush: number | null; rank_rec: number | null; n_ranked: number | null };
+    league: { rush_pg: number | null; rec_pg: number | null; total_pg: number | null };
+    words: string | null;
+  } | null;
+  script: {
+    line: { spread: number | null; total: number | null; implied: number | null; margin: number | null; lean: "favored" | "close" | "underdog" | null; words: string | null } | null;
+    states: RbScriptState[];
+    note: string | null;
+  } | null;
+  run: {
+    grade: null;
+    status: RbRateStatus;
+    games: { offense: RbRunGame[]; defense: RbRunGame[] };
+    offense: RbRunSide;
+    defense: RbRunSide;
+    league: RbRunSide;
+    trend: { status: RbRateStatus; recent: RbRate; prior: RbRate; change_pp: number | null; stuff_change_pp?: number | null; words: string | null } | null;
+  } | null;
+  boxes: {
+    defense: RbRate;
+    league: RbRate;
+    offense: RbRate;
+    player: { status: RbRateStatus; covered?: number | null; eligible?: number | null; eight: RbBoxSplit; seven: RbBoxSplit; words: string | null } | null;
+  } | null;
+  pass_blitz: { defense: RbRate; league: RbRate; words: string | null } | null;
+  role: { status: RbRateStatus; prior: RbRole | null; last2: RbRole | null; flag: string | null; through_week?: number | null } | null;
+  links: { player: string; film: string; game_log: string } | null;
+  personal: { team: number | string | null; slot: string | null; words: string | null } | null;
+}
+export const rbStoryPath = (league: string, gsisId: string, team?: number | null) => {
+  const p = new URLSearchParams({ league, gsis_id: gsisId });
+  if (team != null) p.set("team", String(team));
+  return `/api/matchups/rb/story?${p.toString()}`;
+};
+// ---- end RB-W

@@ -16,6 +16,7 @@
   import MatchupEvidence from "../MatchupEvidence.svelte";
   import ToneChip from "./ToneChip.svelte";
   import NotPlaying from "../availability/NotPlaying.svelte"; // ---- IR-1
+  import RbWatch from "./RbWatch.svelte"; // ---- RB-W
 
   let { league, team, onauth, owners }: { league: string; team: number | null; onauth: () => void; owners: boolean } = $props();
 
@@ -53,7 +54,7 @@
 
   const b = new Remote<MatchupBoard>();
   const path = $derived(
-    boardShowPath(boardPath(league, { position: pos, q: qParam, game, tone, sort: pos === "WR" || sort !== "corner" ? sort : "projection", offset, limit: LIMIT }), show),
+    boardShowPath(boardPath(league, { position: pos, q: qParam, game, tone, sort: pos === "WR" || sort !== "corner" ? sort : "projection", offset, limit: LIMIT, team }), show),
   );
   $effect(() => b.load(path, onauth, true));
 
@@ -159,6 +160,11 @@
       </p>
     {/if}
   </div>
+
+  <!-- ---- RB-W: the weekly "Matchups to watch" feature under the RB selector (hidden when no story qualifies) -->
+  {#if pos === "RB" && b.data?.position === "RB" && b.data.rb_feature?.status === "ready" && b.data.rb_feature.stories.length > 0}
+    <RbWatch feature={b.data.rb_feature} {league} {team} {onauth} {game} q={qParam} />
+  {/if}
 
   {#if b.error && !b.data}
     <p class="ll-error">{b.error}</p>

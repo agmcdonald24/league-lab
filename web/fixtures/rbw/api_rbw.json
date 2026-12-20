@@ -1,0 +1,1856 @@
+{
+ "/api/matchups/board?league=1321941740235550720&limit=25&offset=0&position=RB&team=12": {
+  "status": 200,
+  "body": {
+   "league_id": "1321941740235550720",
+   "league_name": "Dynasty (fixture)",
+   "season": 2026,
+   "league_season": 2026,
+   "week": 15,
+   "source": "sleeper",
+   "position": "RB",
+   "q": null,
+   "game": null,
+   "tone": null,
+   "sort": "projection",
+   "limit": 25,
+   "offset": 0,
+   "scoring": "Full PPR",
+   "projection_words": "What the projection counts: the points each defense has allowed to the position and the betting lines.",
+   "tone_words": "Matchup = the defense against his position.",
+   "position_note": null,
+   "show": "to_play",
+   "started_games": 0,
+   "started_players": 0,
+   "total": 4,
+   "rows": [
+    {
+     "gsis_id": "00-0041496",
+     "player_name": "Jonah Coleman",
+     "position": "RB",
+     "team": "DEN",
+     "headshot_url": null,
+     "report_status": null,
+     "opponent": "LV",
+     "is_home": false,
+     "kickoff_at": "2026-12-20T21:05:00+00:00",
+     "game_id": "2026_15_DEN_LV",
+     "proj_points": 15.2,
+     "p10": 6.8,
+     "p25": 10.6,
+     "p75": 19.8,
+     "p90": 24.3,
+     "game_state": null,
+     "rostered_by_roster_id": 12,
+     "rostered_by_team": "Forever Unclean",
+     "context": {
+      "opponent": "LV",
+      "home": false,
+      "defense": {
+       "tone": "neutral",
+       "tough_rank": 16,
+       "n_ranked": 32,
+       "words": "LV: fixture defense"
+      },
+      "cb": null,
+      "tone": "neutral",
+      "words": "LV: fixture defense."
+     },
+     "cb_detail": null,
+     "matchup_evidence": null
+    },
+    {
+     "gsis_id": "00-0039874",
+     "player_name": "Jaylen Wright",
+     "position": "RB",
+     "team": "MIA",
+     "headshot_url": null,
+     "report_status": null,
+     "opponent": "BUF",
+     "is_home": false,
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "game_id": "2026_15_MIA_BUF",
+     "proj_points": 11.6,
+     "p10": 5.2,
+     "p25": 8.1,
+     "p75": 15.1,
+     "p90": 18.6,
+     "game_state": null,
+     "rostered_by_roster_id": 4,
+     "rostered_by_team": "Fixture Team 4",
+     "context": {
+      "opponent": "BUF",
+      "home": false,
+      "defense": {
+       "tone": "neutral",
+       "tough_rank": 16,
+       "n_ranked": 32,
+       "words": "BUF: fixture defense"
+      },
+      "cb": null,
+      "tone": "neutral",
+      "words": "BUF: fixture defense."
+     },
+     "cb_detail": null,
+     "matchup_evidence": null
+    },
+    {
+     "gsis_id": "00-0036893",
+     "player_name": "Najee Harris",
+     "position": "RB",
+     "team": "NYG",
+     "headshot_url": null,
+     "report_status": null,
+     "opponent": "WAS",
+     "is_home": false,
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "game_id": "2026_15_NYG_WAS",
+     "proj_points": 10.4,
+     "p10": 4.7,
+     "p25": 7.3,
+     "p75": 13.5,
+     "p90": 16.6,
+     "game_state": null,
+     "rostered_by_roster_id": 7,
+     "rostered_by_team": "Fixture Team 7",
+     "context": {
+      "opponent": "WAS",
+      "home": false,
+      "defense": {
+       "tone": "neutral",
+       "tough_rank": 16,
+       "n_ranked": 32,
+       "words": "WAS: fixture defense"
+      },
+      "cb": null,
+      "tone": "neutral",
+      "words": "WAS: fixture defense."
+     },
+     "cb_detail": null,
+     "matchup_evidence": null
+    },
+    {
+     "gsis_id": "00-0040198",
+     "player_name": "Ollie Gordon II",
+     "position": "RB",
+     "team": "MIA",
+     "headshot_url": null,
+     "report_status": null,
+     "opponent": "BUF",
+     "is_home": false,
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "game_id": "2026_15_MIA_BUF",
+     "proj_points": 8.9,
+     "p10": 4.0,
+     "p25": 6.2,
+     "p75": 11.6,
+     "p90": 14.2,
+     "game_state": null,
+     "rostered_by_roster_id": null,
+     "rostered_by_team": null,
+     "context": {
+      "opponent": "BUF",
+      "home": false,
+      "defense": {
+       "tone": "neutral",
+       "tough_rank": 16,
+       "n_ranked": 32,
+       "words": "BUF: fixture defense"
+      },
+      "cb": null,
+      "tone": "neutral",
+      "words": "BUF: fixture defense."
+     },
+     "cb_detail": null,
+     "matchup_evidence": null
+    }
+   ],
+   "games": [
+    {
+     "game_id": "2026_15_MIA_BUF",
+     "home": "BUF",
+     "away": "MIA",
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "state": null
+    },
+    {
+     "game_id": "2026_15_NYG_WAS",
+     "home": "WAS",
+     "away": "NYG",
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "state": null
+    },
+    {
+     "game_id": "2026_15_DEN_LV",
+     "home": "LV",
+     "away": "DEN",
+     "kickoff_at": "2026-12-20T21:05:00+00:00",
+     "state": null
+    }
+   ],
+   "counts": {
+    "neutral": 4
+   },
+   "not_playing": [],
+   "rb_feature": {
+    "status": "ready",
+    "season": 2026,
+    "week": 15,
+    "through_week": 14,
+    "method_version": "rbw-1",
+    "research_only": true,
+    "cutoff_utc": "2026-12-19T10:00:00+00:00",
+    "words": "Research only: these stories move no projection or lineup.",
+    "stories": [
+     {
+      "id": "2026-15-MIA-2026_15_MIA_BUF",
+      "angle": "points_split",
+      "angle_label": "Where the points come from",
+      "game_id": "2026_15_MIA_BUF",
+      "offense": "MIA",
+      "defense": "BUF",
+      "is_home": false,
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "lead_gsis_id": "00-0039874",
+      "players": [
+       {
+        "gsis_id": "00-0039874",
+        "player_name": "Jaylen Wright",
+        "headshot_url": null,
+        "proj_carries": 14.0,
+        "proj_targets": 1.4,
+        "proj_points": 11.6,
+        "rostered_by_roster_id": 4,
+        "mine": false
+       },
+       {
+        "gsis_id": "00-0040198",
+        "player_name": "Ollie Gordon II",
+        "headshot_url": null,
+        "proj_carries": 5.5,
+        "proj_targets": 3.8,
+        "proj_points": 8.9,
+        "rostered_by_roster_id": null,
+        "mine": false
+       }
+      ],
+      "headline": "Buffalo's points to backs come through the air.",
+      "preview": "Buffalo gives up 25.5 points a game to running backs, but 16.4 come on catches and it stops one run in four at the line. Wright carries the load; Gordon has the receiving role if Miami trails.",
+      "values": [
+       {
+        "key": "proj_carries",
+        "label": "Proj. carries",
+        "value": 14.0
+       },
+       {
+        "key": "proj_targets",
+        "label": "Proj. targets",
+        "value": 1.4
+       },
+       {
+        "key": "proj_points",
+        "label": "Proj. points",
+        "value": 11.6
+       }
+      ],
+      "fact_keys": [
+       "split.rec_pg",
+       "split.rush_pg",
+       "run.def_stuff"
+      ]
+     },
+     {
+      "id": "2026-15-NYG-2026_15_NYG_WAS",
+      "angle": "crowded_box",
+      "angle_label": "Crowded box",
+      "game_id": "2026_15_NYG_WAS",
+      "offense": "NYG",
+      "defense": "WAS",
+      "is_home": false,
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "lead_gsis_id": "00-0036893",
+      "players": [
+       {
+        "gsis_id": "00-0036893",
+        "player_name": "Najee Harris",
+        "headshot_url": null,
+        "proj_carries": 15.0,
+        "proj_targets": 2.1,
+        "proj_points": 10.4,
+        "rostered_by_roster_id": 7,
+        "mine": false
+       }
+      ],
+      "headline": "Washington keeps eight in the box.",
+      "preview": "Washington put eight or more defenders in the box on 31% of running back carries over six games. Harris has been better against lighter boxes. A box count alone is no start or sit call.",
+      "values": [
+       {
+        "key": "proj_carries",
+        "label": "Proj. carries",
+        "value": 15.0
+       },
+       {
+        "key": "proj_targets",
+        "label": "Proj. targets",
+        "value": 2.1
+       },
+       {
+        "key": "proj_points",
+        "label": "Proj. points",
+        "value": 10.4
+       }
+      ],
+      "fact_keys": [
+       "boxes.def_rate",
+       "boxes.player_split"
+      ]
+     },
+     {
+      "id": "2026-15-DEN-2026_15_DEN_LV",
+      "angle": "role_watch",
+      "angle_label": "Role watch",
+      "game_id": "2026_15_DEN_LV",
+      "offense": "DEN",
+      "defense": "LV",
+      "is_home": false,
+      "kickoff_at": "2026-12-20T21:05:00+00:00",
+      "lead_gsis_id": "00-0041496",
+      "players": [
+       {
+        "gsis_id": "00-0041496",
+        "player_name": "Jonah Coleman",
+        "headshot_url": null,
+        "proj_carries": 13.5,
+        "proj_targets": 3.2,
+        "proj_points": 15.2,
+        "rostered_by_roster_id": 12,
+        "mine": true
+       }
+      ],
+      "headline": "Watch the targets if Denver falls behind.",
+      "preview": "Coleman took 16 carries a game over his last two but only one target a game, down from 4.1. ISAF still projects 3.2 targets in Las Vegas. Watch whether he stays on the field when Denver has to throw.",
+      "values": [
+       {
+        "key": "proj_carries",
+        "label": "Proj. carries",
+        "value": 13.5
+       },
+       {
+        "key": "proj_targets",
+        "label": "Proj. targets",
+        "value": 3.2
+       },
+       {
+        "key": "proj_points",
+        "label": "Proj. points",
+        "value": 15.2
+       }
+      ],
+      "fact_keys": [
+       "role.carries_last2",
+       "role.targets_last2",
+       "proj.targets"
+      ]
+     }
+    ],
+    "mine": [
+     {
+      "id": "2026-15-DEN-2026_15_DEN_LV",
+      "angle": "role_watch",
+      "angle_label": "Role watch",
+      "game_id": "2026_15_DEN_LV",
+      "offense": "DEN",
+      "defense": "LV",
+      "is_home": false,
+      "kickoff_at": "2026-12-20T21:05:00+00:00",
+      "lead_gsis_id": "00-0041496",
+      "players": [
+       {
+        "gsis_id": "00-0041496",
+        "player_name": "Jonah Coleman",
+        "headshot_url": null,
+        "proj_carries": 13.5,
+        "proj_targets": 3.2,
+        "proj_points": 15.2,
+        "rostered_by_roster_id": 12,
+        "mine": true
+       }
+      ],
+      "headline": "Watch the targets if Denver falls behind.",
+      "preview": "Coleman took 16 carries a game over his last two but only one target a game, down from 4.1. ISAF still projects 3.2 targets in Las Vegas. Watch whether he stays on the field when Denver has to throw.",
+      "values": [
+       {
+        "key": "proj_carries",
+        "label": "Proj. carries",
+        "value": 13.5
+       },
+       {
+        "key": "proj_targets",
+        "label": "Proj. targets",
+        "value": 3.2
+       },
+       {
+        "key": "proj_points",
+        "label": "Proj. points",
+        "value": 15.2
+       }
+      ],
+      "fact_keys": [
+       "role.carries_last2",
+       "role.targets_last2",
+       "proj.targets"
+      ]
+     }
+    ],
+    "fired": {
+     "points_split": 2,
+     "crowded_box": 1,
+     "role_watch": 3
+    },
+    "suppressed": {
+     "thin": 3
+    }
+   }
+  }
+ },
+ "/api/matchups/board?league=1321941740235550720&limit=25&offset=0&position=WR": {
+  "status": 200,
+  "body": {
+   "league_id": "1321941740235550720",
+   "league_name": "Dynasty (fixture)",
+   "season": 2026,
+   "league_season": 2026,
+   "week": 15,
+   "source": "sleeper",
+   "position": "WR",
+   "q": null,
+   "game": null,
+   "tone": null,
+   "sort": "projection",
+   "limit": 25,
+   "offset": 0,
+   "scoring": "Full PPR",
+   "projection_words": "What the projection counts: the points each defense has allowed to the position and the betting lines.",
+   "tone_words": "Matchup = the defense against his position.",
+   "position_note": null,
+   "show": "to_play",
+   "started_games": 0,
+   "started_players": 0,
+   "total": 1,
+   "rows": [
+    {
+     "gsis_id": "00-0038994",
+     "player_name": "Jordan Addison",
+     "position": "WR",
+     "team": "MIN",
+     "headshot_url": null,
+     "report_status": null,
+     "opponent": "NYG",
+     "is_home": true,
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "game_id": "2026_15_NYG_WAS",
+     "proj_points": 12.1,
+     "p10": 5.4,
+     "p25": 8.5,
+     "p75": 15.7,
+     "p90": 19.4,
+     "game_state": null,
+     "rostered_by_roster_id": 12,
+     "rostered_by_team": "Forever Unclean",
+     "context": {
+      "opponent": "NYG",
+      "home": true,
+      "defense": {
+       "tone": "neutral",
+       "tough_rank": 16,
+       "n_ranked": 32,
+       "words": "NYG: fixture defense"
+      },
+      "cb": {
+       "tone": null,
+       "certainty": "no call",
+       "corner": null,
+       "corner_rank": null,
+       "shutdown": false,
+       "words": null
+      },
+      "tone": "neutral",
+      "words": "NYG: fixture defense."
+     },
+     "cb_detail": null,
+     "matchup_evidence": null
+    }
+   ],
+   "games": [
+    {
+     "game_id": "2026_15_MIA_BUF",
+     "home": "BUF",
+     "away": "MIA",
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "state": null
+    },
+    {
+     "game_id": "2026_15_NYG_WAS",
+     "home": "WAS",
+     "away": "NYG",
+     "kickoff_at": "2026-12-20T18:00:00+00:00",
+     "state": null
+    },
+    {
+     "game_id": "2026_15_DEN_LV",
+     "home": "LV",
+     "away": "DEN",
+     "kickoff_at": "2026-12-20T21:05:00+00:00",
+     "state": null
+    }
+   ],
+   "counts": {
+    "neutral": 1
+   },
+   "not_playing": []
+  }
+ },
+ "/api/matchups/rb/story?gsis_id=00-0041496&league=1321941740235550720&team=12": {
+  "status": 200,
+  "body": {
+   "status": "ready",
+   "season": 2026,
+   "week": 15,
+   "through_week": 14,
+   "game_id": "2026_15_DEN_LV",
+   "offense": "DEN",
+   "defense": "LV",
+   "kickoff_at": "2026-12-20T21:05:00+00:00",
+   "is_home": false,
+   "scoring": "Full PPR",
+   "as_of": "2026-12-19T10:00:00+00:00",
+   "method_version": "rbw-1",
+   "research_only": true,
+   "player": {
+    "gsis_id": "00-0041496",
+    "player_name": "Jonah Coleman",
+    "headshot_url": null,
+    "proj_carries": 13.5,
+    "proj_targets": 3.2,
+    "proj_points": 15.2
+   },
+   "teammates": [
+    {
+     "gsis_id": "00-0041496",
+     "player_name": "Jonah Coleman",
+     "proj_carries": 13.5,
+     "proj_targets": 3.2,
+     "proj_points": 15.2,
+     "role": "lead"
+    }
+   ],
+   "story": {
+    "angle": "role_watch",
+    "angle_label": "Role watch",
+    "headline": "Watch the targets if Denver falls behind.",
+    "body": "Coleman took 16 carries a game over his last two, but Denver threw to him just twice. His red-zone touches were nearly unchanged. ISAF still projects 3.2 targets in Las Vegas. Watch Denver's first hurry-up series: if Coleman stays on the field and gets a look, there is a path back to the receiving work his projection expects.",
+    "watch": "Denver's first hurry-up series.",
+    "risk": "Two games are a small sample; the projection may be right.",
+    "fact_keys": [
+     "role.carries_last2",
+     "role.targets_last2",
+     "proj.targets"
+    ]
+   },
+   "watch": {
+    "claim": "Watch the targets if Denver falls behind.",
+    "facts": [
+     "Last two games: 16.0 carries and 1.0 targets a game (before: 12.3 and 4.1).",
+     "Red-zone touches: 2.5 a game, 2.6 before."
+    ],
+    "risk": "Two games are a small sample; the projection may be right.",
+    "values": [
+     {
+      "key": "proj_carries",
+      "label": "Proj. carries",
+      "value": 13.5
+     },
+     {
+      "key": "proj_targets",
+      "label": "Proj. targets",
+      "value": 3.2
+     },
+     {
+      "key": "proj_points",
+      "label": "Proj. points",
+      "value": 15.2
+     }
+    ]
+   },
+   "points_split": null,
+   "script": null,
+   "run": null,
+   "boxes": null,
+   "pass_blitz": null,
+   "role": {
+    "status": "ready",
+    "through_week": 14,
+    "prior": {
+     "games": 7,
+     "weeks": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "carries_pg": 12.3,
+     "targets_pg": 4.1,
+     "rz_pg": 2.6,
+     "targets": 29,
+     "carries": 86
+    },
+    "last2": {
+     "games": 2,
+     "weeks": [
+      13,
+      14
+     ],
+     "carries_pg": 16.0,
+     "targets_pg": 1.0,
+     "rz_pg": 2.5,
+     "targets": 2,
+     "carries": 32
+    },
+    "flag": "targets_down"
+   },
+   "links": {
+    "player": "/player/00-0041496",
+    "film": "/player/00-0041496?tab=film",
+    "game_log": "/player/00-0041496?tab=log"
+   },
+   "personal": {
+    "team": 12,
+    "slot": "RB1",
+    "words": "On your roster. ISAF's lineup starts him at RB1; this story does not change that."
+   },
+   "method": {
+    "window": "Last 6 completed regular-season team games before week 15, byes skipped.",
+    "success": "Positive EPA on an eligible RB carry.",
+    "sources": [
+     "nflverse play-by-play"
+    ],
+    "rules": {}
+   }
+  }
+ },
+ "/api/matchups/rb/story?gsis_id=00-0039874&league=1321941740235550720&team=12": {
+  "status": 200,
+  "body": {
+   "status": "ready",
+   "season": 2026,
+   "week": 15,
+   "through_week": 14,
+   "game_id": "2026_15_MIA_BUF",
+   "offense": "MIA",
+   "defense": "BUF",
+   "kickoff_at": "2026-12-20T18:00:00+00:00",
+   "is_home": false,
+   "scoring": "Full PPR",
+   "as_of": "2026-12-19T10:00:00+00:00",
+   "method_version": "rbw-1",
+   "research_only": true,
+   "player": {
+    "gsis_id": "00-0039874",
+    "player_name": "Jaylen Wright",
+    "headshot_url": null,
+    "proj_carries": 14.0,
+    "proj_targets": 1.4,
+    "proj_points": 11.6
+   },
+   "teammates": [
+    {
+     "gsis_id": "00-0039874",
+     "player_name": "Jaylen Wright",
+     "proj_carries": 14.0,
+     "proj_targets": 1.4,
+     "proj_points": 11.6,
+     "role": "lead"
+    },
+    {
+     "gsis_id": "00-0040198",
+     "player_name": "Ollie Gordon II",
+     "proj_carries": 5.5,
+     "proj_targets": 3.8,
+     "proj_points": 8.9,
+     "role": "receiving"
+    }
+   ],
+   "story": {
+    "angle": "points_split",
+    "angle_label": "Where the points come from",
+    "headline": "Buffalo's points to backs come through the air.",
+    "body": "Buffalo gives up 25.5 full-PPR points a game to running backs, but 16.4 of them come through the air, and it stops one carry in four at or behind the line. Wright gets most of the carries and little passing work, so he needs Miami to keep it close. Watch who takes the first two-minute series.",
+    "watch": "Who takes the first two-minute series.",
+    "risk": "Miami leads early and leans on the run.",
+    "fact_keys": [
+     "split.rec_pg",
+     "split.rush_pg",
+     "run.def_stuff"
+    ]
+   },
+   "watch": {
+    "claim": "Wright needs the game to stay close.",
+    "facts": [
+     "Buffalo allows 9.1 rushing and 16.4 receiving points a game to running backs.",
+     "Last two games: 15.0 carries and 1.0 targets a game (before: 13.2 and 1.5)."
+    ],
+    "risk": "Buffalo stops one run in four at the line or behind it.",
+    "values": [
+     {
+      "key": "proj_carries",
+      "label": "Proj. carries",
+      "value": 14.0
+     },
+     {
+      "key": "proj_targets",
+      "label": "Proj. targets",
+      "value": 1.4
+     },
+     {
+      "key": "proj_points",
+      "label": "Proj. points",
+      "value": 11.6
+     }
+    ]
+   },
+   "points_split": {
+    "status": "ready",
+    "games": 6,
+    "through_week": 14,
+    "scoring": "Full PPR",
+    "defense": {
+     "rush_pg": 9.1,
+     "rec_pg": 16.4,
+     "other_pg": 0.0,
+     "total_pg": 25.5,
+     "rank_total": 7,
+     "rank_rush": 26,
+     "rank_rec": 2,
+     "n_ranked": 32
+    },
+    "league": {
+     "rush_pg": 12.4,
+     "rec_pg": 10.8,
+     "total_pg": 23.2
+    },
+    "words": "Backs hurt Buffalo through the air: 16.4 of its 25.5 points a game come on catches."
+   },
+   "script": {
+    "line": {
+     "spread": 6.5,
+     "total": 44.5,
+     "implied": 19.0,
+     "margin": -6.5,
+     "lean": "underdog",
+     "words": "Miami is a 6.5-point underdog \u00b7 44.5 total \u00b7 Miami 19 implied points."
+    },
+    "states": [
+     {
+      "key": "behind",
+      "label": "Behind 9+",
+      "team": {
+       "num": 11,
+       "den": 50,
+       "rate": 0.22,
+       "covered": null,
+       "eligible": null,
+       "games": 3,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_carries": {
+       "num": 7,
+       "den": 11,
+       "rate": 0.6364,
+       "covered": null,
+       "eligible": null,
+       "games": 3,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_targets": {
+       "num": 1,
+       "den": 39,
+       "rate": 0.0256,
+       "covered": null,
+       "eligible": null,
+       "games": 3,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "words": "Wright took 7 of 11 RB carries and drew one target on 39 dropbacks."
+     },
+     {
+      "key": "close",
+      "label": "Within 8",
+      "team": {
+       "num": 24,
+       "den": 60,
+       "rate": 0.4,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_carries": {
+       "num": 17,
+       "den": 24,
+       "rate": 0.7083,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_targets": {
+       "num": 2,
+       "den": 36,
+       "rate": 0.0556,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "words": "Wright took 17 of 24 RB carries. His early-down work holds."
+     },
+     {
+      "key": "ahead",
+      "label": "Ahead 9+",
+      "team": {
+       "num": 9,
+       "den": 16,
+       "rate": 0.5625,
+       "covered": null,
+       "eligible": null,
+       "games": 1,
+       "through_week": 14,
+       "status": "thin",
+       "source": "nflverse play-by-play"
+      },
+      "player_carries": {
+       "num": 6,
+       "den": 9,
+       "rate": 0.6667,
+       "covered": null,
+       "eligible": null,
+       "games": 1,
+       "through_week": 14,
+       "status": "thin",
+       "source": "nflverse play-by-play"
+      },
+      "player_targets": {
+       "num": 0,
+       "den": 7,
+       "rate": 0.0,
+       "covered": null,
+       "eligible": null,
+       "games": 1,
+       "through_week": 14,
+       "status": "thin",
+       "source": "nflverse play-by-play"
+      },
+      "words": "Too few plays in this state to read."
+     }
+    ],
+    "note": "Historical Q3-Q4 plays by the score at the snap, last six games."
+   },
+   "run": {
+    "grade": null,
+    "status": "ready",
+    "games": {
+     "offense": [
+      {
+       "week": 8,
+       "opponent": "NYJ",
+       "n": 20,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 9,
+       "opponent": "BAL",
+       "n": 20,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 10,
+       "opponent": "NE",
+       "n": 20,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 11,
+       "opponent": "LV",
+       "n": 20,
+       "success_n": 9,
+       "stuff_n": 4
+      },
+      {
+       "week": 12,
+       "opponent": "GB",
+       "n": null,
+       "success_n": null,
+       "stuff_n": null
+      },
+      {
+       "week": 14,
+       "opponent": "NYJ",
+       "n": 20,
+       "success_n": 9,
+       "stuff_n": 5
+      }
+     ],
+     "defense": [
+      {
+       "week": 8,
+       "opponent": "CAR",
+       "n": 18,
+       "success_n": 6,
+       "stuff_n": 5
+      },
+      {
+       "week": 9,
+       "opponent": "KC",
+       "n": 15,
+       "success_n": 6,
+       "stuff_n": 4
+      },
+      {
+       "week": 10,
+       "opponent": "MIA",
+       "n": 17,
+       "success_n": 6,
+       "stuff_n": 4
+      },
+      {
+       "week": 11,
+       "opponent": "TB",
+       "n": 16,
+       "success_n": 6,
+       "stuff_n": 4
+      },
+      {
+       "week": 13,
+       "opponent": "PIT",
+       "n": 18,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 14,
+       "opponent": "NE",
+       "n": 16,
+       "success_n": 6,
+       "stuff_n": 4
+      }
+     ]
+    },
+    "offense": {
+     "success": {
+      "num": 48,
+      "den": 120,
+      "rate": 0.4,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "stuff": {
+      "num": 30,
+      "den": 120,
+      "rate": 0.25,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "ybc": {
+      "num": null,
+      "den": null,
+      "rate": null,
+      "covered": null,
+      "eligible": null,
+      "games": null,
+      "through_week": 14,
+      "status": "missing",
+      "source": null
+     }
+    },
+    "defense": {
+     "success": {
+      "num": 37,
+      "den": 100,
+      "rate": 0.37,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "stuff": {
+      "num": 26,
+      "den": 100,
+      "rate": 0.26,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "ybc": {
+      "num": null,
+      "den": null,
+      "rate": null,
+      "covered": null,
+      "eligible": null,
+      "games": null,
+      "through_week": 14,
+      "status": "missing",
+      "source": null
+     }
+    },
+    "league": {
+     "success": {
+      "num": 5210,
+      "den": 12116,
+      "rate": 0.43,
+      "covered": null,
+      "eligible": null,
+      "games": 192,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "stuff": {
+      "num": 2302,
+      "den": 12116,
+      "rate": 0.19,
+      "covered": null,
+      "eligible": null,
+      "games": 192,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "ybc": {
+      "num": null,
+      "den": null,
+      "rate": null,
+      "covered": null,
+      "eligible": null,
+      "games": null,
+      "through_week": 14,
+      "status": "missing",
+      "source": null
+     }
+    },
+    "trend": {
+     "status": "ready",
+     "recent": {
+      "num": 27,
+      "den": 60,
+      "rate": 0.45,
+      "covered": null,
+      "eligible": null,
+      "games": 3,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "prior": {
+      "num": 21,
+      "den": 60,
+      "rate": 0.35,
+      "covered": null,
+      "eligible": null,
+      "games": 3,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "change_pp": 10.0,
+     "stuff_change_pp": -3.3,
+     "words": "Miami's backs succeeded on 45% of carries over the latest three games, up from 35% in the three before."
+    }
+   },
+   "boxes": {
+    "defense": {
+     "num": 34,
+     "den": 100,
+     "rate": 0.34,
+     "covered": 100,
+     "eligible": 100,
+     "games": 6,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "league": {
+     "num": 2786,
+     "den": 12116,
+     "rate": 0.2299,
+     "covered": null,
+     "eligible": null,
+     "games": 192,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "offense": {
+     "num": 29,
+     "den": 120,
+     "rate": 0.2417,
+     "covered": 118,
+     "eligible": 120,
+     "games": 6,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "player": {
+     "status": "ready",
+     "covered": 84,
+     "eligible": 84,
+     "eight": {
+      "n": 24,
+      "games": 6,
+      "success": {
+       "num": 7,
+       "den": 24,
+       "rate": 0.2917,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "ypc": 3.1
+     },
+     "seven": {
+      "n": 60,
+      "games": 6,
+      "success": {
+       "num": 27,
+       "den": 60,
+       "rate": 0.45,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "ypc": 4.4
+     },
+     "words": "Short yardage can explain part of this gap."
+    }
+   },
+   "pass_blitz": {
+    "defense": {
+     "num": 43,
+     "den": 150,
+     "rate": 0.2867,
+     "covered": 150,
+     "eligible": 152,
+     "games": 6,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "league": {
+     "num": 1180,
+     "den": 4920,
+     "rate": 0.2398,
+     "covered": null,
+     "eligible": null,
+     "games": 192,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "words": "Blitzing describes pass defense; a crowded box counts defenders at the snap."
+   },
+   "role": {
+    "status": "ready",
+    "through_week": 14,
+    "prior": {
+     "games": 4,
+     "weeks": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "carries_pg": 13.2,
+     "targets_pg": 1.5,
+     "rz_pg": 1.8,
+     "targets": 6,
+     "carries": 53
+    },
+    "last2": {
+     "games": 2,
+     "weeks": [
+      13,
+      14
+     ],
+     "carries_pg": 15.0,
+     "targets_pg": 1.0,
+     "rz_pg": 2.0,
+     "targets": 2,
+     "carries": 30
+    },
+    "flag": null
+   },
+   "links": {
+    "player": "/player/00-0039874",
+    "film": "/player/00-0039874?tab=film",
+    "game_log": "/player/00-0039874?tab=log"
+   },
+   "personal": null,
+   "method": {
+    "window": "Last 6 completed regular-season team games before week 15, byes skipped.",
+    "success": "Positive EPA on an eligible RB carry.",
+    "sources": [
+     "nflverse play-by-play",
+     "FTN Data via nflverse, CC BY-SA 4.0"
+    ],
+    "rules": {}
+   }
+  }
+ },
+ "/api/matchups/rb/story?gsis_id=00-0040198&league=1321941740235550720&team=12": {
+  "status": 200,
+  "body": {
+   "status": "ready",
+   "season": 2026,
+   "week": 15,
+   "through_week": 14,
+   "game_id": "2026_15_MIA_BUF",
+   "offense": "MIA",
+   "defense": "BUF",
+   "kickoff_at": "2026-12-20T18:00:00+00:00",
+   "is_home": false,
+   "scoring": "Full PPR",
+   "as_of": "2026-12-19T10:00:00+00:00",
+   "method_version": "rbw-1",
+   "research_only": true,
+   "player": {
+    "gsis_id": "00-0040198",
+    "player_name": "Ollie Gordon II",
+    "headshot_url": null,
+    "proj_carries": 5.5,
+    "proj_targets": 3.8,
+    "proj_points": 8.9
+   },
+   "teammates": [
+    {
+     "gsis_id": "00-0039874",
+     "player_name": "Jaylen Wright",
+     "proj_carries": 14.0,
+     "proj_targets": 1.4,
+     "proj_points": 11.6,
+     "role": "lead"
+    },
+    {
+     "gsis_id": "00-0040198",
+     "player_name": "Ollie Gordon II",
+     "proj_carries": 5.5,
+     "proj_targets": 3.8,
+     "proj_points": 8.9,
+     "role": "receiving"
+    }
+   ],
+   "story": {
+    "angle": "points_split",
+    "angle_label": "Where the points come from",
+    "headline": "Buffalo's points to backs come through the air.",
+    "body": "Buffalo gives up 25.5 full-PPR points a game to running backs, but 16.4 of them come through the air, and it stops one carry in four at or behind the line. Gordon is the back Miami throws to when it trails. Watch who takes the first two-minute series.",
+    "watch": "Who takes the first two-minute series.",
+    "risk": "Miami leads early and leans on the run.",
+    "fact_keys": [
+     "split.rec_pg",
+     "split.rush_pg",
+     "run.def_stuff"
+    ]
+   },
+   "watch": {
+    "claim": "Gordon can win through the air.",
+    "facts": [
+     "Buffalo allows 9.1 rushing and 16.4 receiving points a game to running backs.",
+     "Last two games: 5.0 carries and 4.5 targets a game (before: 4.2 and 3.1)."
+    ],
+    "risk": "Miami builds a lead and the passing downs dry up.",
+    "values": [
+     {
+      "key": "proj_carries",
+      "label": "Proj. carries",
+      "value": 5.5
+     },
+     {
+      "key": "proj_targets",
+      "label": "Proj. targets",
+      "value": 3.8
+     },
+     {
+      "key": "proj_points",
+      "label": "Proj. points",
+      "value": 8.9
+     }
+    ]
+   },
+   "points_split": {
+    "status": "ready",
+    "games": 6,
+    "through_week": 14,
+    "scoring": "Full PPR",
+    "defense": {
+     "rush_pg": 9.1,
+     "rec_pg": 16.4,
+     "other_pg": 0.0,
+     "total_pg": 25.5,
+     "rank_total": 7,
+     "rank_rush": 26,
+     "rank_rec": 2,
+     "n_ranked": 32
+    },
+    "league": {
+     "rush_pg": 12.4,
+     "rec_pg": 10.8,
+     "total_pg": 23.2
+    },
+    "words": "Backs hurt Buffalo through the air: 16.4 of its 25.5 points a game come on catches."
+   },
+   "script": {
+    "line": {
+     "spread": 6.5,
+     "total": 44.5,
+     "implied": 19.0,
+     "margin": -6.5,
+     "lean": "underdog",
+     "words": "Miami is a 6.5-point underdog \u00b7 44.5 total \u00b7 Miami 19 implied points."
+    },
+    "states": [
+     {
+      "key": "behind",
+      "label": "Behind 9+",
+      "team": {
+       "num": 11,
+       "den": 50,
+       "rate": 0.22,
+       "covered": null,
+       "eligible": null,
+       "games": 3,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_carries": {
+       "num": 3,
+       "den": 11,
+       "rate": 0.2727,
+       "covered": null,
+       "eligible": null,
+       "games": 3,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_targets": {
+       "num": 8,
+       "den": 39,
+       "rate": 0.2051,
+       "covered": null,
+       "eligible": null,
+       "games": 3,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "words": "Gordon drew 8 targets on 39 dropbacks: the passing downs are his."
+     },
+     {
+      "key": "close",
+      "label": "Within 8",
+      "team": {
+       "num": 24,
+       "den": 60,
+       "rate": 0.4,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_carries": {
+       "num": 6,
+       "den": 24,
+       "rate": 0.25,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "player_targets": {
+       "num": 5,
+       "den": 36,
+       "rate": 0.1389,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "ready",
+       "source": "nflverse play-by-play"
+      },
+      "words": "Gordon drew 5 targets on 36 dropbacks."
+     },
+     {
+      "key": "ahead",
+      "label": "Ahead 9+",
+      "team": {
+       "num": 9,
+       "den": 16,
+       "rate": 0.5625,
+       "covered": null,
+       "eligible": null,
+       "games": 1,
+       "through_week": 14,
+       "status": "thin",
+       "source": "nflverse play-by-play"
+      },
+      "player_carries": {
+       "num": 3,
+       "den": 9,
+       "rate": 0.3333,
+       "covered": null,
+       "eligible": null,
+       "games": 1,
+       "through_week": 14,
+       "status": "thin",
+       "source": "nflverse play-by-play"
+      },
+      "player_targets": {
+       "num": 0,
+       "den": 7,
+       "rate": 0.0,
+       "covered": null,
+       "eligible": null,
+       "games": 1,
+       "through_week": 14,
+       "status": "thin",
+       "source": "nflverse play-by-play"
+      },
+      "words": "Too few plays in this state to read."
+     }
+    ],
+    "note": "Historical Q3-Q4 plays by the score at the snap, last six games."
+   },
+   "run": {
+    "grade": null,
+    "status": "ready",
+    "games": {
+     "offense": [
+      {
+       "week": 8,
+       "opponent": "NYJ",
+       "n": 20,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 9,
+       "opponent": "BAL",
+       "n": 20,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 10,
+       "opponent": "NE",
+       "n": 20,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 11,
+       "opponent": "LV",
+       "n": 20,
+       "success_n": 9,
+       "stuff_n": 4
+      },
+      {
+       "week": 12,
+       "opponent": "GB",
+       "n": null,
+       "success_n": null,
+       "stuff_n": null
+      },
+      {
+       "week": 14,
+       "opponent": "NYJ",
+       "n": 20,
+       "success_n": 9,
+       "stuff_n": 5
+      }
+     ],
+     "defense": [
+      {
+       "week": 8,
+       "opponent": "CAR",
+       "n": 18,
+       "success_n": 6,
+       "stuff_n": 5
+      },
+      {
+       "week": 9,
+       "opponent": "KC",
+       "n": 15,
+       "success_n": 6,
+       "stuff_n": 4
+      },
+      {
+       "week": 10,
+       "opponent": "MIA",
+       "n": 17,
+       "success_n": 6,
+       "stuff_n": 4
+      },
+      {
+       "week": 11,
+       "opponent": "TB",
+       "n": 16,
+       "success_n": 6,
+       "stuff_n": 4
+      },
+      {
+       "week": 13,
+       "opponent": "PIT",
+       "n": 18,
+       "success_n": 7,
+       "stuff_n": 5
+      },
+      {
+       "week": 14,
+       "opponent": "NE",
+       "n": 16,
+       "success_n": 6,
+       "stuff_n": 4
+      }
+     ]
+    },
+    "offense": {
+     "success": {
+      "num": 48,
+      "den": 120,
+      "rate": 0.4,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "stuff": {
+      "num": 30,
+      "den": 120,
+      "rate": 0.25,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "ybc": {
+      "num": null,
+      "den": null,
+      "rate": null,
+      "covered": null,
+      "eligible": null,
+      "games": null,
+      "through_week": 14,
+      "status": "missing",
+      "source": null
+     }
+    },
+    "defense": {
+     "success": {
+      "num": 37,
+      "den": 100,
+      "rate": 0.37,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "stuff": {
+      "num": 26,
+      "den": 100,
+      "rate": 0.26,
+      "covered": null,
+      "eligible": null,
+      "games": 6,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "ybc": {
+      "num": null,
+      "den": null,
+      "rate": null,
+      "covered": null,
+      "eligible": null,
+      "games": null,
+      "through_week": 14,
+      "status": "missing",
+      "source": null
+     }
+    },
+    "league": {
+     "success": {
+      "num": 5210,
+      "den": 12116,
+      "rate": 0.43,
+      "covered": null,
+      "eligible": null,
+      "games": 192,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "stuff": {
+      "num": 2302,
+      "den": 12116,
+      "rate": 0.19,
+      "covered": null,
+      "eligible": null,
+      "games": 192,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "ybc": {
+      "num": null,
+      "den": null,
+      "rate": null,
+      "covered": null,
+      "eligible": null,
+      "games": null,
+      "through_week": 14,
+      "status": "missing",
+      "source": null
+     }
+    },
+    "trend": {
+     "status": "ready",
+     "recent": {
+      "num": 27,
+      "den": 60,
+      "rate": 0.45,
+      "covered": null,
+      "eligible": null,
+      "games": 3,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "prior": {
+      "num": 21,
+      "den": 60,
+      "rate": 0.35,
+      "covered": null,
+      "eligible": null,
+      "games": 3,
+      "through_week": 14,
+      "status": "ready",
+      "source": "nflverse play-by-play"
+     },
+     "change_pp": 10.0,
+     "stuff_change_pp": -3.3,
+     "words": "Miami's backs succeeded on 45% of carries over the latest three games, up from 35% in the three before."
+    }
+   },
+   "boxes": {
+    "defense": {
+     "num": 34,
+     "den": 100,
+     "rate": 0.34,
+     "covered": 100,
+     "eligible": 100,
+     "games": 6,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "league": {
+     "num": 2786,
+     "den": 12116,
+     "rate": 0.2299,
+     "covered": null,
+     "eligible": null,
+     "games": 192,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "offense": {
+     "num": 29,
+     "den": 120,
+     "rate": 0.2417,
+     "covered": 118,
+     "eligible": 120,
+     "games": 6,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "player": {
+     "status": "thin",
+     "covered": 30,
+     "eligible": 30,
+     "eight": {
+      "n": 6,
+      "games": 4,
+      "success": null,
+      "ypc": null
+     },
+     "seven": {
+      "n": 24,
+      "games": 6,
+      "success": {
+       "num": 10,
+       "den": 24,
+       "rate": 0.4167,
+       "covered": null,
+       "eligible": null,
+       "games": 6,
+       "through_week": 14,
+       "status": "thin",
+       "source": "nflverse play-by-play"
+      },
+      "ypc": 4.0
+     },
+     "words": null
+    }
+   },
+   "pass_blitz": {
+    "defense": {
+     "num": 43,
+     "den": 150,
+     "rate": 0.2867,
+     "covered": 150,
+     "eligible": 152,
+     "games": 6,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "league": {
+     "num": 1180,
+     "den": 4920,
+     "rate": 0.2398,
+     "covered": null,
+     "eligible": null,
+     "games": 192,
+     "through_week": 14,
+     "status": "ready",
+     "source": "FTN"
+    },
+    "words": "Blitzing describes pass defense; a crowded box counts defenders at the snap."
+   },
+   "role": {
+    "status": "ready",
+    "through_week": 14,
+    "prior": {
+     "games": 4,
+     "weeks": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "carries_pg": 4.2,
+     "targets_pg": 3.1,
+     "rz_pg": 0.5,
+     "targets": 12,
+     "carries": 17
+    },
+    "last2": {
+     "games": 2,
+     "weeks": [
+      13,
+      14
+     ],
+     "carries_pg": 5.0,
+     "targets_pg": 4.5,
+     "rz_pg": 0.5,
+     "targets": 9,
+     "carries": 10
+    },
+    "flag": null
+   },
+   "links": {
+    "player": "/player/00-0040198",
+    "film": "/player/00-0040198?tab=film",
+    "game_log": "/player/00-0040198?tab=log"
+   },
+   "personal": null,
+   "method": {
+    "window": "Last 6 completed regular-season team games before week 15, byes skipped.",
+    "success": "Positive EPA on an eligible RB carry.",
+    "sources": [
+     "nflverse play-by-play",
+     "FTN Data via nflverse, CC BY-SA 4.0"
+    ],
+    "rules": {}
+   }
+  }
+ },
+ "/api/matchups/rb/story?gsis_id=00-0036893&league=1321941740235550720&team=12": {
+  "status": 200,
+  "body": {
+   "status": "missing",
+   "notice": "The evidence for this game is not built yet (fixture).",
+   "season": 2026,
+   "week": 15,
+   "game_id": "2026_15_NYG_WAS",
+   "offense": "NYG",
+   "defense": "WAS",
+   "kickoff_at": "2026-12-20T18:00:00+00:00",
+   "is_home": false,
+   "scoring": "Full PPR",
+   "as_of": null,
+   "method_version": "rbw-1",
+   "research_only": true
+  }
+ }
+}
