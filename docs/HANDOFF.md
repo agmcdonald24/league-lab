@@ -6,6 +6,14 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **Build B — Run matchup for RBs (rm1.0, 2026-12-20; branch `worktree-agent-a89bd2034c667421c`, not merged)**: dbt
+  marts `mart_rb_run_*` (eligible RB carries, PFR yards before contact joined once per player-game), the pure rule
+  `src/league_lab/run_matchup.py`, routes `/api/matchups/run`, `/api/matchups/run-watch` and RB fields on
+  `/api/matchups/board`; the RB board column, the player card row, and `web/src/components/week/RunMatchupWatch.svelte`
+  (props `league`, `team`, `ctx?`, `onauth?`, `testid?`) for My Week's owner to mount. Research only, not in the
+  projection; the experiment is pre-registered, not run. Evidence and what is unverified: STATUS § "Build B".
+  Next: build the marts on Neon (the nightly full build does it), check `/api/matchups/board?position=RB` on real data,
+  mount the watch card, then run the pre-registered experiment.
 * **DY-8b verified on production (2026-12-19)**: backfill complete (16 sources), college draft-year seasons fixed, counts and
   screenshots in STATUS § "DY-8b round 3 — verified on production". Open: `?tab=film` on the /player page.
 * **DY-8b round 3 (2026-12-18)**: film on the player card (Film tab, Watch film on Overview, Game log actions), the Film
