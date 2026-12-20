@@ -168,7 +168,7 @@ def test_watch_skips_locked_unplayable_and_unqualified_backs(roster, monkeypatch
     monkeypatch.setattr(MB, "gate_week", lambda df, s, w: (df[~df["gsis_id"].isin(["00-0099001", "00-0099003"])], []))
     with clock.pinned("2026-11-14T12:00:00Z"):
         w = RMA.watch("L1", 3)
-    assert w["card"]["gsis_id"] == "00-0099004"      # Lead Back and Grinder Back cannot play; Pass Back has 5.2 (< 8)
+    assert w["card"] is None    # Lead Back and Grinder Back cannot play; Pass Back has 5.2 (< 8); New Back's game is Mixed
     monkeypatch.setattr(MB, "gate_week", lambda df, s, w: (df[df["gsis_id"] == "00-0099002"], []))
     with clock.pinned("2026-11-14T12:00:00Z"):
         assert RMA.watch("L1", 3)["card"] is None     # nobody with a meaningful rushing role: no card

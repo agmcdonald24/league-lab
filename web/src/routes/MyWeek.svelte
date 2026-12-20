@@ -33,6 +33,7 @@
   // column, the scoreboard and the decision first. The view models are lib/weekView.ts (read-only over the answer).
   import { boardOf, callNewsKeys, decisionOf, identityOf, weekStateOf, type WeekRow } from "../lib/weekView";
   // ---- ISAF Week & Team (2026-12-20): identity + scoreboard are one region (WeekHero)
+  import RunMatchupWatch from "../components/week/RunMatchupWatch.svelte";
   import WeekHero from "../components/week/WeekHero.svelte";
   import WeekDecision from "../components/week/WeekDecision.svelte";
   import WeekLineup from "../components/week/WeekLineup.svelte";
@@ -346,7 +347,10 @@
           {/snippet}
           <!-- ---- ISAF Week & Team: ONE supporting story (MS-1's), once: right after an active game's decision (a
                consolation game with unlocked moves is a game too); first when the week holds nothing to decide -->
-          {#if team !== null}<div class="min-w-0 wide:order-none {storyFirst ? 'order-0' : 'order-2'}" data-testid="week-story-slot"><WeekSeasonStory c={wctx} {league} {team} /></div>{/if}
+          {#if team !== null}<div class="min-w-0 space-y-3 wide:order-none {storyFirst ? 'order-0' : 'order-2'}" data-testid="week-story-slot"><WeekSeasonStory c={wctx} {league} {team} />
+              <!-- rm1.0 (Build B): at most one "Matchup to watch", research only, while games are still to play; fetched on
+                   its own and silent when there is no clear call (never Mixed), so it never blocks Week -->
+              {#if wstate !== "final" && wstate !== "bye" && wstate !== "offseason"}<RunMatchupWatch {league} {team} {ctx} {onauth} />{/if}</div>{/if}
           <div class="min-w-0 space-y-3 wide:order-none {promote ? 'order-2' : 'order-4'}" data-testid="week-shortcuts">{@render shortcuts()}</div>
           <div class="order-5 min-w-0 wide:order-none">
             {#if changed}

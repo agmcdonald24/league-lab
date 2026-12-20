@@ -249,9 +249,9 @@ def test_a_traded_back_is_measured_against_his_current_team_only():
 
 
 # ------------------------------------------------------------------------------------------------ My Week's pick
-def _cand(g, carries, featured=True, starter=False):
+def _cand(g, carries, featured=True, starter=False, call="room_to_run"):
     return {"gsis_id": g, "projected_carries": carries, "starter": starter,
-            "run_matchup": {"featured": featured, "call": "mixed" if featured else None}}
+            "run_matchup": {"featured": featured, "call": call if featured else None}}
 
 
 def test_watch_picks_a_starter_then_the_most_carries_and_never_an_unqualified_one():
@@ -260,6 +260,9 @@ def test_watch_picks_a_starter_then_the_most_carries_and_never_an_unqualified_on
     assert RM.watch_pick([_cand("a", 7.9), _cand("b", 20.0, featured=False)]) is None      # < 8 carries; no call
     assert RM.watch_pick([_cand("b", 12.0), _cand("a", 12.0)])["gsis_id"] == "a"          # a tie: the id
     assert RM.watch_pick([]) is None
+    # a Mixed call is a call, but never the matchup to watch
+    assert RM.watch_pick([_cand("a", 20.0, call="mixed"), _cand("b", 9.0, call="tough_on_the_ground")])["gsis_id"] == "b"
+    assert RM.watch_pick([_cand("a", 20.0, call="mixed")]) is None
 
 
 # ------------------------------------------------------------------------------------------------ not in the projection

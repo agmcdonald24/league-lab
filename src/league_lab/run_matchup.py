@@ -373,13 +373,17 @@ def player_role(usage: dict | None, projected_carries: float | None, projected_t
     return out
 
 
+WATCH_CALLS = frozenset({"room_to_run", "tough_on_the_ground"})   # "Mixed" is a call, but no matchup worth watching
+
+
 def watch_pick(candidates: list[dict]) -> dict | None:
     """My Week's one "Matchup to watch": among the backs given (already the selected roster's, playable and not locked —
     the caller's filter), those with a featured run matchup (a call) and >= MIN_PROJECTED_CARRIES projected carries;
     a starter or a close lineup call first, then the most projected carries (gsis_id breaks a tie). None otherwise:
     an unqualified or stale matchup is never shown, and nothing here moves a lineup."""
     ok = [c for c in candidates
-          if (c.get("run_matchup") or {}).get("featured") and (num(c.get("projected_carries")) or 0) >= MIN_PROJECTED_CARRIES]
+          if (c.get("run_matchup") or {}).get("featured") and (c.get("run_matchup") or {}).get("call") in WATCH_CALLS
+          and (num(c.get("projected_carries")) or 0) >= MIN_PROJECTED_CARRIES]
     if not ok:
         return None
     ok.sort(key=lambda c: (0 if c.get("starter") or c.get("close_call") else 1, -(num(c.get("projected_carries")) or 0),

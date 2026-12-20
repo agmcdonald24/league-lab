@@ -24879,7 +24879,18 @@ not checked on the live site or against live Sleeper data.**
   `opponent` field depends on the horizon frame carrying an `opponent` column, which was not verified on live data (it
   shows nothing when absent); the league selector in fixtures still carries an older league name from earlier fixtures.
   The design's sample run-matchup numbers were not used anywhere.
-* **Next**: Build B (RB run matchups) integration; a live check of Week and Team after deploy.
+* **API regression check** (files that touch My Week/Team, one at a time): every failure — test_ih2 (5), test_ik3 (2),
+  test_il2 (1), test_ja2 (3) — fails identically on 6695d71, the commit before this wave (no Postgres / no Yahoo keys
+  in the sandbox); test_ie_po, test_il4, test_im3, test_io4 and test_parity hang here before running (Build B saw the
+  same on its base). Not a clean full-suite run.
+* **Build B merged** (branch `worktree-agent-a89bd2034c667421c` → this branch; conflicts were two appends in
+  `ratelimit.py`, STATUS and HANDOFF, both sides kept). `RunMatchupWatch` is mounted once in Week's story slot while games
+  are still to play (not final, bye or offseason), fetched on its own and silent on failure. One rule change on
+  integration: `watch_pick` now shows only Room to run / Tough on the ground — a Mixed game is never "the matchup to
+  watch" (`tests/test_run_matchup.py`, `api/tests/test_rm1.py` updated; 35 + 14 pass). Week spec adds the watch card
+  test (shown after the decision with Review still on the first screen; absent on a final week and when the read fails):
+  week + rm1 specs 60/60.
+* **Next**: the nightly full dbt build to create the rm1.0 marts, then a live check of Week, Team and the RB board.
 ## Build B — Run matchup for running backs (rm1.0, 2026-12-20; worker agent, cloud sandbox)
 
 Task: "Build B · Running back matchups in the trenches" (ISAF RB Run Matchups design). Definitions and the display rule:

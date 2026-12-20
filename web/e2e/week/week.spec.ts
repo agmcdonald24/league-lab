@@ -473,3 +473,33 @@ test("phone first screen: opponent, what the score is, the next change, its dead
   expect(overlaps).toBe(false);
   await shot(page, "dyn_playoff_text150", info.project.name);
 });
+
+// rm1.0 (Build B) on Week: at most one research-only "Matchup to watch", after the decision, never on the first screen's
+// way and never on a final week; the synthetic rm1 fixture (made-up teams T00–T31), never the design's sample figures.
+test("matchup to watch: one research-only card after the decision; none when the week is final or the read fails", async ({ page }, info) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const RM: any = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", "rm1", "api_rm1.json"), "utf8"));
+  let watch: unknown = RM.watch;
+  await page.route(/\/api\/matchups\/run-watch\?/, (route: Route) =>
+    watch === null
+      ? route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"x"}' })
+      : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(watch) }),
+  );
+  await open(page, "dyn_playoff");
+  const card = page.getByTestId("run-watch");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Matchup to watch");
+  await expect(card).toContainText("Research only");
+  await expect(card).toHaveAttribute("data-call", RM.watch.card.call);
+  expect(await top(page, "run-watch")).toBeGreaterThan(await top(page, "decision-review"));
+  await expect(page.getByTestId("decision-review")).toBeInViewport(); // the first screen still ends on Review
+  await shot(page, "dyn_playoff_watch", info.project.name, true);
+  await page.unroute(/\/api\/my-week\?/);
+  await open(page, "dyn_final");
+  await expect(page.getByTestId("run-watch")).toHaveCount(0);
+  watch = null;
+  await page.unroute(/\/api\/my-week\?/);
+  await open(page, "dyn_playoff");
+  await expect(page.getByTestId("decision-review")).toBeVisible();
+  await expect(page.getByTestId("run-watch")).toHaveCount(0);
+});
