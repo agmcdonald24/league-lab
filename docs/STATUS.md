@@ -24819,3 +24819,16 @@ Branch `claude/vibrant-newton-hgczo2`. **Implemented and tested; not deployed; n
   e2e; cold-load and repeat-replay latency on the server (in the sandbox the search takes ~0.02 s on the real league,
   the inputs are one Sleeper read per week plus the directory, kept an hour); IR/taxi exclusion only when Sleeper's
   matchup carries `reserve`/`taxi` (it usually does not); Releases 2–3 of the brief.
+
+### MS-1 — verified on production (2026-12-20)
+
+Merged as #22 (`38e1ba3`); image green; the nightly dispatched by hand on `main` green (23:12–00:04 UTC); Render served
+`38e1ba3c1678` from about 00:04 UTC (its `checksPass` waited for the nightly on the same commit). On
+`isuckatfantasy.io`:
+* `GET /api/recap/mine`, League of Scrubs, roster 2: 7–7, 1,697.12, 5th, "out"; lead "Two Mahomes starts would have
+  put you in." (7–7 → 9–5, 5th → 4th, +44.60; "Assuming both swaps were available"). Cold 2.07 s, repeat 0.21 s.
+* Forever Unclean, roster 12: 7–7, 1,751.50, 5th, "alive"; lead "One pick scored 78% of your rookie class’s starting
+  points." (Jonah Coleman, Pick 1.10, 119.5 points in 6 starts); links: the Kittle + Likely depth story and the replay.
+* `POST /api/recap/replay`: both swaps 9–5, 1,741.72, 4th, in; week 8 only 8–6, 1,718.10, 5th, out; reset 7–7,
+  1,697.12, 5th — 0.09–0.22 s each.
+* **Not checked**: the screens in a signed-in browser on the live site (the API answers above are what they draw).
