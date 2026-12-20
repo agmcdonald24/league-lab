@@ -13,6 +13,11 @@ does not embed is ``restricted``, any other ``untested``), ``angle``, ``tags`` a
 same key ``film_groups`` builds in SQL). A ``restricted`` / ``unavailable`` row is never embedded (the credit and the
 YouTube link stay).
 
+DY-11 (docs/COLLEGE_FILM.md § 3) adds ``clip_kind`` (``season_reel | partial_season | player_game | condensed_game |
+unresolved``; null when the view has no column yet) and ``match_reason`` (the scan's words for a game match). A
+college item with a ``clip_kind`` takes its ``section`` from it (``COLLEGE_SECTION``: season / game / condensed /
+other); without one the section is derived as before (highlights / season / game).
+
 Fields beyond the contract: ``checked`` (true for a row a projection passed; false only for a board pin read before
 ``film.published_pin`` exists — link-only, never embedded) and, in ``player``, both ``team`` and ``school`` (one of
 them null: NFL rows carry the team at game time, college rows the school).
@@ -36,6 +41,10 @@ SEASON_SCOPES = ("season", "multi_game")
 PLAYBACK = ("confirmed", "untested", "restricted", "unavailable")
 NOT_PLAYABLE = ("restricted", "unavailable")
 DEFAULT_PRIORITY = 50
+# ---- DY-11: the scan's classification of a college clip, and the section each one is shown in
+CLIP_KINDS = ("season_reel", "partial_season", "player_game", "condensed_game", "unresolved")
+COLLEGE_SECTION = {"season_reel": "season", "partial_season": "season", "player_game": "game",
+                   "condensed_game": "condensed", "unresolved": "other"}
 
 
 def _missing(v: Any) -> bool:
@@ -162,10 +171,13 @@ def player_ref(level: str, *, gsis_id: str | None, class_year: int | None, athle
 
 
 def group_key(level: str, *, gsis_id: str | None, class_year: int | None, athlete_id: str | None, season: int | None,
-              phase: str | None, game_id: str | None, scope: str | None, video_id: str) -> str:
+              phase: str | None, game_id: str | None, scope: str | None, video_id: str,
+              clip_kind: str | None = None) -> str:
     """The Film Room's stable group key (docs/FILM_ROOM.md § Round 3): NFL game ``n:{gsis}:{season}:{phase}:{game}``,
     college game ``c:{class}:{athlete}:{season}:{game}``, season / multi-game ``s:{player}:{level}:{season}:{scope}``,
-    anything else (an unresolved game, a pin) ``v:{player}:{video}``. ``film_groups.GKEY`` is the same rule in SQL."""
+    anything else (an unresolved game, a pin) ``v:{player}:{video}``. DY-11: a college team broadcast of a game
+    (``clip_kind = condensed_game``) is ``t:{class}:{athlete}:{season}:{game}``, kind ``condensed``: never one of his
+    individual games. ``film_groups.GKEY`` is the same rule in SQL."""
     pid = player_ref(level, gsis_id=gsis_id, class_year=class_year, athlete_id=athlete_id)
     sea = "" if season is None else str(season)
     if scope in SEASON_SCOPES:
@@ -173,6 +185,8 @@ def group_key(level: str, *, gsis_id: str | None, class_year: int | None, athlet
     if game_id:
         if level == "nfl":
             return f"n:{gsis_id or ''}:{sea}:{phase or ''}:{game_id}"
+        if clip_kind == "condensed_game":
+            return f"t:{pid}:{sea}:{game_id}"
         return f"c:{pid}:{sea}:{game_id}"
     return f"v:{pid}:{video_id}"
 
@@ -180,6 +194,8 @@ def group_key(level: str, *, gsis_id: str | None, class_year: int | None, athlet
 def group_kind(key: str) -> str:
     if key.startswith(("n:", "c:")):
         return "game"
+    if key.startswith("t:"):
+        return "condensed"
     if key.startswith("s:"):
         return "multi_game" if key.endswith(":multi_game") else "season"
     return "video"
@@ -201,7 +217,12 @@ def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = Non
     embed = embed and pb not in NOT_PLAYABLE
     prio = i(d.get("source_priority"))
     duration = i(d.get("duration_s"))
-    sec = "highlights" if kind == "pin" and cov is None else section(scope, cov)
+    clip = s(d.get("clip_kind"))
+    clip = clip if clip in CLIP_KINDS else None
+    if level == "college" and clip is not None:
+        sec = COLLEGE_SECTION[clip]
+    else:
+        sec = "highlights" if kind == "pin" and cov is None else section(scope, cov)
     if who is None:
         who = player()
     return {"video_id": vid, "kind": kind, "section": sec,
@@ -217,11 +238,11 @@ def film_item(d: dict, *, level: str, kind: str = "film", who: dict | None = Non
             "watch_url": watch_url(vid), "checked": bool(checked),
             "markers": markers(d.get("markers"), vid),
             "source_priority": DEFAULT_PRIORITY if prio is None else prio, "playback": pb, "angle": s(d.get("angle")),
-            "tags": tags(d.get("tags")),
+            "tags": tags(d.get("tags")), "clip_kind": clip, "match_reason": s(d.get("match_reason")),
             "group_key": s(d.get("gkey")) or group_key(
                 level, gsis_id=who.get("gsis_id"), class_year=who.get("class_year"), athlete_id=who.get("athlete_id"),
                 season=i(d.get("season")), phase=s(d.get("phase")), game_id=s(d.get("game_id")), scope=scope,
-                video_id=vid)}
+                video_id=vid, clip_kind=clip)}
 
 
 def unchecked_pin(video_id: str, who: dict | None = None) -> dict | None:

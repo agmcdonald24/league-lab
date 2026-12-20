@@ -218,3 +218,15 @@ def test_fetch_chain_bounds_and_loops():
     assert len(DI.fetch_chain(_Client(loop, {}, {}), "X")) == 1
     with pytest.raises(LookupError):                     # the caller's own league missing is their 404
         DI.fetch_chain(_Client({}, {}, {}), "nope")
+
+
+def test_first_season_short_draft_beside_the_startup_is_a_rookie_draft():
+    """Regression (2026-12-20, Forever Unclean Dynasty 2021): a 4-round rookie draft held beside the 16-round startup
+    was labelled a startup and left out of the rookie basis. Only the first season's biggest draft is the startup."""
+    lg = {"league_id": "L21", "season": "2021", "settings": {"type": 2}, "previous_league_id": None}
+    rec = {"league": lg, "users": [], "rosters": [],
+           "drafts": [{"draft_id": "s", "status": "complete", "settings": {"rounds": 16}},
+                      {"draft_id": "r", "status": "complete", "settings": {"rounds": 4}}], "picks": {"s": [], "r": []}}
+    out = DI.build([rec])
+    kinds = {d["draft_id"]: (d["kind"], d["counted"]) for d in out["drafts"]}
+    assert kinds == {"s": ("startup", False), "r": ("rookie", True)} and out["basis"] == "rookie"

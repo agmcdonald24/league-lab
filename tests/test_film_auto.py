@@ -375,17 +375,20 @@ def test_pg_search_finds_missing_film_within_its_budget_and_does_not_repeat():
     S = _scan()
     _fresh()
     _q("update prospects.board set school = 'Texas' where athlete_id = '1234567'")
-    q = "Arch Manning Texas highlights"
+    today = date.today()                                        # DY-11: his newest finished season's reel
+    cur = F.season_start(today).year
+    season = cur if today >= date(cur, *S.REEL_READY) else cur - 1
+    q = f"Arch Manning Texas {season} season highlights"
     tube = AutoTube(CAT, {UP["df"]: [], UP["st"]: []}, found={q: ["searchhit01"]})
     st = _go(tube, seeds=[], search_units=200)
     searches = [c[1] for c in tube.calls if c[0] == "search"]
     assert st["searches"] == len(searches) == 2
     assert _q("select decision, reviewer from film.review where video_id = 'searchhit01'") == [("approved", "auto")]
     assert _q("select channel_title from film.published_prospect where video_id = 'searchhit01'") == [("Some Channel",)]
-    assert _q("select query, kind, results from film.search_log where query = %s", q) == [(q, "prospect", 1)]
+    assert _q("select query, kind, results from film.search_log where query = %s", q) == [(q, "prospect_reel", 1)]
     # the NFL list: the latest week's players with no film of that game, by name and week
     assert [x["q"] for x in searches] == [q, "Josh Allen week 14 2026"]        # half each when both lists have work
-    assert searches[1]["publishedAfter"] == "2026-12-06T00:00:00Z" and searches[0]["publishedAfter"].startswith("2025-08-01")
+    assert searches[1]["publishedAfter"] == "2026-12-06T00:00:00Z" and searches[0]["publishedAfter"].startswith(f"{season}-08-01")
     assert _q("select kind, gsis_id, game_id from film.search_log where kind = 'nfl_game'") == [
         ("nfl_game", "00-0034857", "2026_14_BUF_CIN")]
     n = len(tube.calls)

@@ -1,0 +1,155 @@
+{
+ "manifest_version": 1,
+ "snapshot": "2027_2026-12-17.csv",
+ "sha256": "cfcb2ac97f02896b6a386e542028d7709ab9337689b3d1ce9109866a326bc33b",
+ "immutable": true,
+ "immutable_note": "The original research snapshot, kept byte for byte. A correction or a newer collection is a new file with its own manifest, never an edit to this one (the loader and tests/test_dy12_provenance.py refuse a changed file).",
+ "draft_year": 2027,
+ "snapshot_date": "2026-12-17",
+ "collection": {
+  "collected_at": "2026-12-17",
+  "collected_at_note": "The date only: the time of day was not recorded.",
+  "collected_by": "Andrew (league owner)",
+  "method": "ChatGPT web research, compiled into one CSV by hand. Not scraped by League Lab.",
+  "provider_snapshots": "Each provider's board as it stood when read; dates per source below."
+ },
+ "methodology": {
+  "consensus": "v1",
+  "definition": "src/league_lab/prospect_rankings.py (module docstring): ranks capped at 51, a missing rank counts as min(51, board depth + 1), the mean over the format's sources; Ultimate Big Board is a tie-break only, never in the mean.",
+  "reproduced_by": "scripts/prospect_rankings_load.py stops if the rebuilt consensus does not reproduce the snapshot's own consensus columns."
+ },
+ "permitted_usage": {
+  "summary": "Not established for any provider. Individual provider ranks stay off the public page (public_ok false for all five). The derived ISAF consensus is public under ranking_publication.consensus_public, an owner decision recorded in docs/PROSPECT_RANKINGS_TERMS.md; no provider has granted it.",
+  "redistribution": "Neither this file nor any provider's individual ranks may be republished. Confirming where the ranks came from is not permission to redistribute them.",
+  "repository_note": "This file sits in a public GitHub repository: see docs/PROSPECT_RANKINGS_TERMS.md, 'The snapshot in a public repository'."
+ },
+ "sources": {
+  "draftsharks": {
+   "name": "Draft Sharks",
+   "url": "https://www.draftsharks.com/article/2027-rookie-rankings",
+   "url_1qb": "https://www.draftsharks.com/article/2027-rookie-rankings",
+   "url_superflex": "https://www.draftsharks.com/article/2027-superflex-rookie-rankings",
+   "methodology_url": null,
+   "methodology_note": "The articles are one analyst's ranked list with written notes; no separate methodology page.",
+   "terms_url": null,
+   "terms_note": "No terms of use page found on 2026-12-20: /site/terms-of-service and four other likely paths return 404, and the article footer links only About and the privacy policy. Not found is not absent: ask Draft Sharks.",
+   "analyst": "Shane Hallam",
+   "provider_snapshot": "Articles by Shane Hallam (the 1QB page is dated Nov 5, 2026 and says it is updated through the season); 75 ranked in each format.",
+   "provenance_status": "reconciled",
+   "provenance_note": "Located by Andrew, values spot-checked against this file. Row-level check 2026-12-20 against the live articles: 75 of 75 ranks agree in each format (one spelling differs: the article has Connor Weigman, this file Conner Weigman).",
+   "provenance_checked_on": "2026-12-20",
+   "permission_individual": "unknown",
+   "permission_consensus": "unknown",
+   "permission_note": "No terms found (above). robots.txt allows crawling, which is not a licence. Nothing establishes permission to republish the ranks or a consensus built from them.",
+   "permission_checked_on": "2026-12-20"
+  },
+  "bigboard": {
+   "name": "The Big Board",
+   "url": "https://www.thebigboard.gg/dynasty/rookie-rankings-2027",
+   "url_1qb": "https://www.thebigboard.gg/dynasty/rookie-rankings-2027",
+   "url_superflex": "https://www.thebigboard.gg/dynasty/rookie-rankings-2027",
+   "methodology_url": "https://www.thebigboard.gg/dynasty/rookie-rankings-2027",
+   "methodology_note": "The page's own 'How it works': starts from The Big Board's weekly 2027 NFL board (which weighs college numbers), adjusts for position and format, with its own mock drafts counting more as they accumulate; data credit FantasyCalc. The Big Board (thebigboard.gg), not Footballguys.",
+   "terms_url": "https://www.thebigboard.gg/terms",
+   "terms_note": "The Big Board LLC terms, last updated Nov 13, 2026: no clause on reproducing or redistributing the site's content either way.",
+   "analyst": null,
+   "provider_snapshot": "Board updated Dec 17, 2026; both formats on one page; 48 ranked in each.",
+   "provenance_status": "reconciled",
+   "provenance_note": "Located by Andrew, values spot-checked against this file. Row-level check 2026-12-20 against the live page (still dated Dec 17): 48 of 48 ranks agree in each format.",
+   "provenance_checked_on": "2026-12-20",
+   "permission_individual": "unknown",
+   "permission_consensus": "unknown",
+   "permission_note": "The terms are silent on redistribution. Silence is not permission.",
+   "permission_checked_on": "2026-12-20"
+  },
+  "fantasytrade": {
+   "name": "FantasyTrade Pro",
+   "url": "https://fantasytrade.pro/dynasty-rookie-rankings/",
+   "url_1qb": "https://fantasytrade.pro/dynasty-rookie-rankings/1qb/",
+   "url_superflex": "https://fantasytrade.pro/dynasty-rookie-rankings/",
+   "methodology_url": "https://fantasytrade.pro/methodology/",
+   "methodology_note": "Its own model: the NFL round is FantasyTrade Pro's own estimate, with college statistics (CollegeFootballData.com) and eleven seasons of real rookie drafts.",
+   "terms_url": "https://fantasytrade.pro/terms/",
+   "terms_note": "Terms revised Nov 15, 2026, 'Fair use': you may quote values and share links; 'Do not copy the values in bulk to republish or sell them, or to build a competing set of values.'",
+   "analyst": null,
+   "provider_snapshot": "Ranking snapshot dated Dec 2, 2026 (Andrew); 60 ranked in each format.",
+   "provenance_status": "reconciled",
+   "provenance_note": "Located by Andrew, values spot-checked against this file. Row-level check 2026-12-20 against the live pages: 60 of 60 ranks agree in each format (two names differ: the site has Ryan Williams and Tre Wisner, this file Ryan Coleman-Williams and Quintrevion Wisner).",
+   "provenance_checked_on": "2026-12-20",
+   "permission_individual": "restricted",
+   "permission_consensus": "restricted",
+   "permission_note": "Quoting a value is allowed; republishing the values in bulk is not, and neither is building a competing set of values from them. Showing all 60 ranks is bulk republishing; a consensus built on all 60 is arguably a competing set of values. Ask FantasyTrade Pro before either.",
+   "permission_checked_on": "2026-12-20"
+  },
+  "freegm": {
+   "name": "FreeGM",
+   "url": "https://freegm.com/2027-dynasty-rookie-rankings/",
+   "url_1qb": null,
+   "url_superflex": "https://freegm.com/2027-dynasty-rookie-rankings/",
+   "methodology_url": null,
+   "methodology_note": "The page says the board blends format-specific expert rookie rankings, NFL mock draft capital and adjusted college production. It is itself an aggregate of other experts' boards (see the overlap section in docs/PROSPECT_RANKINGS_TERMS.md). No separate methodology page for the rookie board.",
+   "terms_url": "https://freegm.com/terms/",
+   "terms_note": "Terms effective Dec 7, 2026: 'Please don't scrape or copy the site's data in bulk'; 'The site's design, code, values and written content belong to FreeGM. You're welcome to share screenshots and links.'",
+   "analyst": null,
+   "provider_snapshot": "The Superflex board of Dec 17, 2026 (Andrew); 80 ranked. Superflex only in this file.",
+   "provenance_status": "spot_checked",
+   "provenance_note": "Located by Andrew, values spot-checked against this file. A full row-level check is not possible: the board changes daily, the live page on 2026-12-20 is the Dec 20 board and the public weekly archive keeps the week of Dec 15, neither the Dec 17 board. Against the Dec 20 board: 77 of 80 players present, median difference 1 place, largest 11.",
+   "provenance_checked_on": "2026-12-20",
+   "permission_individual": "restricted",
+   "permission_consensus": "restricted",
+   "permission_note": "Bulk copying of the site's data is asked against; values belong to FreeGM; screenshots and links are welcome. Ask FreeGM before showing its ranks or using them in a public consensus.",
+   "permission_checked_on": "2026-12-20"
+  },
+  "ultimatebigboard": {
+   "name": "Ultimate Big Board",
+   "url": "https://ultimatebigboard.com/nfl/2027/big-board/",
+   "url_1qb": null,
+   "url_superflex": null,
+   "methodology_url": "https://ultimatebigboard.com/nfl/2027/methodology/",
+   "methodology_note": "An NFL draft consensus of mock drafts, not a fantasy rookie ranking. Shown beside the ISAF consensus as a tie-break, never in its mean.",
+   "terms_url": null,
+   "terms_note": "No terms page found (/terms returns 404). Its data guide (https://ultimatebigboard.com/data-guide/) explains how to cite its CSV and says: 'No license is asserted by this guide; retain attribution and check the applicable rights for your intended use.'",
+   "analyst": null,
+   "provider_snapshot": "Snapshot 150, calculated Dec 17, 2026 11:18 UTC: 119 prospects, 39 eligible mock drafts from 27 publications (Apr 27 to Dec 14, 2026).",
+   "provenance_status": "reconciled",
+   "provenance_note": "Located by Andrew. Row-level check 2026-12-20 against the provider's own CSV download (still snapshot 150): 37 of 37 ranks in this file agree.",
+   "provenance_checked_on": "2026-12-20",
+   "permission_individual": "unknown",
+   "permission_consensus": "unknown",
+   "permission_note": "Citation guidance exists; no licence is asserted. Not permission to republish.",
+   "permission_checked_on": "2026-12-20"
+  }
+ },
+ "validation": [
+  {
+   "on": "2026-12-17",
+   "by": "Andrew",
+   "check": "Snapshot compiled from the five providers' pages."
+  },
+  {
+   "on": "2026-12-20",
+   "by": "Andrew",
+   "check": "All five providers located again; individual ranks spot-checked against this file."
+  },
+  {
+   "on": "2026-12-20",
+   "by": "League Lab (DY-12)",
+   "check": "Row-level reconciliation against the live provider pages, by normalised name, comparing ranks in memory only (no provider rank stored in the repository).",
+   "result": {
+    "draftsharks_1qb": "75/75",
+    "draftsharks_superflex": "75/75",
+    "bigboard_1qb": "48/48",
+    "bigboard_superflex": "48/48",
+    "fantasytrade_1qb": "60/60",
+    "fantasytrade_superflex": "60/60",
+    "freegm_superflex": "not reproducible (board moved; see provenance_note)",
+    "ultimatebigboard_nfl": "37/37"
+   }
+  },
+  {
+   "on": "2026-12-18",
+   "by": "scripts/prospect_rankings_load.py",
+   "check": "The rebuilt v1 consensus reproduces the snapshot's own consensus columns in both formats (the load stops otherwise)."
+  }
+ ]
+}

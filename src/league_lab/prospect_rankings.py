@@ -43,7 +43,6 @@ SNAPSHOT_DIR = ROOT / "config" / "prospect_rankings"
 class Source:
     source_id: str
     name: str
-    url: str | None            # the page the ranks were read from; None until Andrew records it (never guessed)
     formats: tuple[str, ...]
     depth: dict[str, int]      # the board depth at collection, by format (the missing-rank penalty)
     columns: dict[str, str]    # the snapshot column, by format
@@ -51,15 +50,15 @@ class Source:
 
 
 SOURCES: tuple[Source, ...] = (
-    Source("draftsharks", "Draft Sharks", None, ("1qb", "superflex"), {"1qb": 75, "superflex": 75},
+    Source("draftsharks", "Draft Sharks", ("1qb", "superflex"), {"1qb": 75, "superflex": 75},
            {"1qb": "draftsharks_1qb", "superflex": "draftsharks_sf"}, ("1qb", "superflex")),
-    Source("bigboard", "The Big Board", None, ("1qb", "superflex"), {"1qb": 48, "superflex": 48},
+    Source("bigboard", "The Big Board", ("1qb", "superflex"), {"1qb": 48, "superflex": 48},
            {"1qb": "bigboard_1qb", "superflex": "bigboard_sf"}, ("1qb", "superflex")),
-    Source("fantasytrade", "FantasyTrade Pro", None, ("1qb", "superflex"), {"1qb": 60, "superflex": 60},
+    Source("fantasytrade", "FantasyTrade Pro", ("1qb", "superflex"), {"1qb": 60, "superflex": 60},
            {"1qb": "fantasytrade_1qb", "superflex": "fantasytrade_sf"}, ("1qb", "superflex")),
-    Source("freegm", "FreeGM", None, ("superflex",), {"superflex": 80},
+    Source("freegm", "FreeGM", ("superflex",), {"superflex": 80},
            {"superflex": "freegm_sf"}, ("superflex",)),
-    Source("ultimatebigboard", "Ultimate Big Board", None, (NFL,), {},
+    Source("ultimatebigboard", "Ultimate Big Board", (NFL,), {},
            {NFL: "ultimate_big_board_nfl_rank"}, ()),
 )
 BY_ID = {s.source_id: s for s in SOURCES}
@@ -144,6 +143,109 @@ def read_snapshot(path: Path) -> list[Row]:
 
 def snapshot_files(directory: Path = SNAPSHOT_DIR) -> list[Path]:
     return sorted(directory.glob("*.csv"))
+
+
+# ---------------------------------------------------------------------------------------------- the manifest (DY-12)
+# Every snapshot CSV has a manifest beside it (``<name>.manifest.json``): the file's checksum, when and how it was
+# collected, the consensus methodology, what use of it is permitted, the validation evidence, and per provider its
+# pages, terms, analyst, provenance status and permission statuses. A snapshot is immutable: the checksum must match,
+# and a correction is a new file. No manifest, a missing field or a changed file: nothing from the snapshot loads.
+
+PROVENANCE = ("unverified", "located", "spot_checked", "reconciled", "disputed")
+PERMISSION = ("unknown", "requested", "granted", "restricted", "denied")
+SOURCE_URL_FIELDS = ("url", "url_1qb", "url_superflex", "methodology_url", "terms_url")
+SOURCE_FIELDS = ("name", *SOURCE_URL_FIELDS, "analyst", "provider_snapshot", "provenance_status", "provenance_note",
+                 "provenance_checked_on", "permission_individual", "permission_consensus", "permission_note",
+                 "permission_checked_on")
+
+
+def manifest_path(csv_path: Path) -> Path:
+    return csv_path.with_name(csv_path.stem + ".manifest.json")
+
+
+def sha256(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _when(v) -> bool:
+    from datetime import datetime
+
+    try:
+        datetime.fromisoformat(str(v))
+        return True
+    except ValueError:
+        return False
+
+
+def manifest_problems(m: dict, csv_path: Path, rows: list[Row] | None = None) -> list[str]:
+    """Everything a manifest lacks or gets wrong for its snapshot; [] when it may load."""
+    bad: list[str] = []
+    if m.get("snapshot") != csv_path.name:
+        bad.append(f"snapshot is {m.get('snapshot')!r}, the file is {csv_path.name!r}")
+    if not m.get("sha256"):
+        bad.append("no sha256")
+    elif m["sha256"] != sha256(csv_path):
+        bad.append("the file's sha256 differs from the manifest's: a snapshot is immutable (a correction is a new file)")
+    coll = m.get("collection") or {}
+    if not _when(coll.get("collected_at")):
+        bad.append("collection.collected_at is not an ISO date or timestamp")
+    if not (coll.get("method") or "").strip():
+        bad.append("no collection.method")
+    meth = m.get("methodology") or {}
+    if meth.get("consensus") != METHODOLOGY:
+        bad.append(f"methodology.consensus is {meth.get('consensus')!r}, the code builds {METHODOLOGY!r}")
+    if not ((m.get("permitted_usage") or {}).get("summary") or "").strip():
+        bad.append("no permitted_usage.summary")
+    if not m.get("validation"):
+        bad.append("no validation evidence")
+    srcs = m.get("sources") or {}
+    for s in SOURCES:
+        d = srcs.get(s.source_id)
+        if d is None:
+            bad.append(f"no entry for source {s.source_id}")
+            continue
+        for k in SOURCE_FIELDS:
+            if k not in d:
+                bad.append(f"{s.source_id}: no {k} (null is allowed where it is unknown, with a note)")
+        if not str(d.get("url") or "").startswith("https://"):
+            bad.append(f"{s.source_id}: url is not an https:// page")
+        for k in SOURCE_URL_FIELDS[1:]:
+            if d.get(k) is not None and not str(d[k]).startswith("https://"):
+                bad.append(f"{s.source_id}: {k} is not an https:// page")
+        if not d.get("methodology_url") and not (d.get("methodology_note") or "").strip():
+            bad.append(f"{s.source_id}: no methodology_url or methodology_note")
+        if not d.get("terms_url") and not (d.get("terms_note") or "").strip():
+            bad.append(f"{s.source_id}: no terms_url or terms_note (say where you looked)")
+        if d.get("provenance_status") not in PROVENANCE:
+            bad.append(f"{s.source_id}: provenance_status not one of {PROVENANCE}")
+        for k in ("permission_individual", "permission_consensus"):
+            if d.get(k) not in PERMISSION:
+                bad.append(f"{s.source_id}: {k} not one of {PERMISSION}")
+        if not (d.get("permission_note") or "").strip():
+            bad.append(f"{s.source_id}: no permission_note (what the terms say, or that none were found)")
+        for k in ("provenance_checked_on", "permission_checked_on"):
+            if d.get(k) is not None and not _when(d[k]):
+                bad.append(f"{s.source_id}: {k} is not an ISO date")
+    if rows:
+        if m.get("draft_year") != rows[0].draft_year or str(m.get("snapshot_date")) != rows[0].snapshot_date.isoformat():
+            bad.append("draft_year / snapshot_date differ from the file's")
+    return bad
+
+
+def read_manifest(csv_path: Path, rows: list[Row] | None = None) -> dict:
+    """The snapshot's manifest, checked; ValueError naming every problem when it may not load."""
+    import json
+
+    mp = manifest_path(csv_path)
+    if not mp.exists():
+        raise ValueError(f"{csv_path.name}: no manifest ({mp.name}); every snapshot needs one (docs/PROSPECT_RANKINGS_TERMS.md)")
+    m = json.loads(mp.read_text(encoding="utf-8"))
+    bad = manifest_problems(m, csv_path, rows)
+    if bad:
+        raise ValueError(f"{mp.name}: " + "; ".join(bad))
+    return m
 
 
 # ---------------------------------------------------------------------------------------------- the consensus

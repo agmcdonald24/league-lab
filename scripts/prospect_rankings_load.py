@@ -2,7 +2,9 @@
 """Load the outside rookie rankings snapshots and the ISAF consensus — Iteration 39, DY-9 (docs/HOSTING.md
 § "Outside rankings"; the tables scripts/hosted_prospect_rankings.sql; the rules ``league_lab.prospect_rankings``).
 
-For every snapshot CSV in config/prospect_rankings/ (or --csv): read it, rebuild the consensus and **stop if it does
+For every snapshot CSV in config/prospect_rankings/ (or --csv): read it and its manifest (DY-12: the checksum must
+match, and the manifest must name the sources' pages, the collection, the methodology, the permitted use and the
+validation evidence; otherwise nothing from it is written), rebuild the consensus and **stop if it does
 not reproduce the snapshot's own consensus columns**, match each player to the season's roster file (cfbfastR-data's,
 the same file the board's seed reads), then write in one transaction: the providers, every published rank (a repeat
 load inserts nothing), the consensus, the identity proposals (a hand decision is never overwritten) and a row in
@@ -45,17 +47,50 @@ def candidates(season: int) -> list[R.Candidate]:
     return out
 
 
-def write(conn, path: Path, rows: list[R.Row], results: dict, matches: list[R.Match], report: str) -> dict:
+def write(conn, path: Path, rows: list[R.Row], results: dict, matches: list[R.Match], report: str,
+          manifest: dict | None = None) -> dict:
+    """``manifest``: the snapshot's checked manifest (``R.read_manifest``). Its URLs, analyst and statuses fill a
+    provider's columns only where they are still empty or at their default: a hand edit is never overwritten, and
+    public_ok is never written."""
+    import json
+
     r0 = rows[0]
+    msrc = (manifest or {}).get("sources") or {}
     with conn.cursor() as cur:
         for s in R.SOURCES:
+            m = msrc.get(s.source_id) or {}
             cur.execute(
-                "insert into prospects.ranking_sources (source_id, source_name, ranking_type, formats, attribution_text) "
-                "values (%s, %s, %s, %s, %s) on conflict (source_id) do update set source_name = excluded.source_name, "
+                "insert into prospects.ranking_sources (source_id, source_name, ranking_type, formats, attribution_text, "
+                "source_url, url_1qb, url_superflex, methodology_url, terms_url, analyst, provenance_status, "
+                "provenance_note, provenance_checked_on, permission_individual, permission_consensus, permission_note, "
+                "permission_checked_on) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, 'unverified'), "
+                "%s, %s, coalesce(%s, 'unknown'), coalesce(%s, 'unknown'), %s, %s) "
+                "on conflict (source_id) do update set source_name = excluded.source_name, "
                 "ranking_type = excluded.ranking_type, formats = excluded.formats, "
-                "attribution_text = excluded.attribution_text, updated_at = now()",
+                "attribution_text = excluded.attribution_text, "
+                "source_url = coalesce(ranking_sources.source_url, excluded.source_url), "
+                "url_1qb = coalesce(ranking_sources.url_1qb, excluded.url_1qb), "
+                "url_superflex = coalesce(ranking_sources.url_superflex, excluded.url_superflex), "
+                "methodology_url = coalesce(ranking_sources.methodology_url, excluded.methodology_url), "
+                "terms_url = coalesce(ranking_sources.terms_url, excluded.terms_url), "
+                "analyst = coalesce(ranking_sources.analyst, excluded.analyst), "
+                "provenance_status = case when ranking_sources.provenance_status = 'unverified' "
+                "  then excluded.provenance_status else ranking_sources.provenance_status end, "
+                "provenance_note = coalesce(ranking_sources.provenance_note, excluded.provenance_note), "
+                "provenance_checked_on = coalesce(ranking_sources.provenance_checked_on, excluded.provenance_checked_on), "
+                "permission_individual = case when ranking_sources.permission_individual = 'unknown' "
+                "  then excluded.permission_individual else ranking_sources.permission_individual end, "
+                "permission_consensus = case when ranking_sources.permission_consensus = 'unknown' "
+                "  then excluded.permission_consensus else ranking_sources.permission_consensus end, "
+                "permission_note = coalesce(ranking_sources.permission_note, excluded.permission_note), "
+                "permission_checked_on = coalesce(ranking_sources.permission_checked_on, excluded.permission_checked_on), "
+                "updated_at = now()",
                 (s.source_id, s.name, "nfl_draft" if s.formats == (R.NFL,) else "fantasy_rookie", list(s.formats),
-                 f"{s.name} ({', '.join(s.formats)}), collected {r0.snapshot_date}"))
+                 f"{s.name} ({', '.join(s.formats)}), collected {r0.snapshot_date}",
+                 m.get("url"), m.get("url_1qb"), m.get("url_superflex"), m.get("methodology_url"), m.get("terms_url"),
+                 m.get("analyst"), m.get("provenance_status"), m.get("provenance_note"), m.get("provenance_checked_on"),
+                 m.get("permission_individual"), m.get("permission_consensus"), m.get("permission_note"),
+                 m.get("permission_checked_on")))
         obs = 0
         for r in rows:
             for (sid, fmt), rank in r.ranks.items():
@@ -87,10 +122,16 @@ def write(conn, path: Path, rows: list[R.Row], results: dict, matches: list[R.Ma
                 "where prospects.ranking_identity.status not in ('confirmed', 'rejected')",
                 (r0.draft_year, m.key, m.player_name, m.position, m.school, m.athlete_id, m.status, m.note or None))
             kept += cur.rowcount == 0
+        digest = (manifest or {}).get("sha256")
+        mjson = json.dumps(manifest) if manifest else None
         if obs or cons:
             cur.execute("insert into prospects.ranking_imports (draft_year, snapshot_date, file, players, observations, "
-                        "consensus, methodology, report) values (%s, %s, %s, %s, %s, %s, %s, %s)",
-                        (r0.draft_year, r0.snapshot_date, path.name, len(rows), obs, cons, R.METHODOLOGY, report))
+                        "consensus, methodology, report, sha256, manifest) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                        (r0.draft_year, r0.snapshot_date, path.name, len(rows), obs, cons, R.METHODOLOGY, report, digest,
+                         mjson))
+        elif manifest:              # loaded before manifests existed: record the checksum and manifest on that import
+            cur.execute("update prospects.ranking_imports set sha256 = %s, manifest = %s "
+                        "where file = %s and snapshot_date = %s and sha256 is null", (digest, mjson, path.name, r0.snapshot_date))
     return {"observations": obs, "consensus": cons, "manual_kept": kept}
 
 
@@ -120,6 +161,11 @@ def main(argv: list[str] | None = None) -> int:
     loaded = []
     for path in files:
         rows = R.read_snapshot(path)
+        try:
+            manifest = R.read_manifest(path, rows)
+        except ValueError as exc:
+            print(f"rankings: {exc}; nothing from it is written", file=sys.stderr)
+            return 3
         results = {f: R.consensus(rows, f) for f in R.FORMATS}
         bad = R.validate(rows, results)
         if bad:
@@ -131,12 +177,12 @@ def main(argv: list[str] | None = None) -> int:
         counts = {s: sum(1 for m in matches if m.status == s) for s in ("auto", "school_differs", "ambiguous", "unmatched")}
         print(f"rankings: {path.name}: {len(rows)} players; consensus reproduced in both formats; identity "
               + ", ".join(f"{v} {k}" for k, v in counts.items()))
-        loaded.append((path, rows, results, matches, report))
+        loaded.append((path, rows, results, matches, report, manifest))
         if a.report:
             with a.report.open("a" if len(loaded) > 1 else "w", encoding="utf-8") as fh:
                 fh.write(report + "\n")
     if a.dry_run:
-        for _, _, _, _, report in loaded:
+        for _, _, _, _, report, _ in loaded:
             print(report)
         print("dry run: nothing written")
         return 0
@@ -150,9 +196,9 @@ def main(argv: list[str] | None = None) -> int:
         if a.apply_sql:
             conn.execute((ROOT / "scripts" / "hosted_prospect_rankings.sql").read_text())
             conn.commit()
-        for path, rows, results, matches, report in loaded:
+        for path, rows, results, matches, report, manifest in loaded:
             with conn.transaction():
-                w = write(conn, path, rows, results, matches, report)
+                w = write(conn, path, rows, results, matches, report, manifest)
             print(f"rankings: {path.name}: {w['observations']} ranks and {w['consensus']} consensus rows inserted "
                   f"(0 = already loaded); {w['manual_kept']} hand decisions kept")
     return 0

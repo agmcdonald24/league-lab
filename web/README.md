@@ -128,6 +128,7 @@ routes' files by `fixtures/make_research_fixtures.py` (the clone's marts through
 | `games_<league>.json` | `/api/player/{gsis}/games?season=` | `fct_player_game` 2025–2026 REG + `points` / `expected_points` from `fct_player_game_league`, per player; the server filters the season |
 | `film/film_<level>.json` | `/api/film?level=` (DY-8b) | **hand-written** by `fixtures/film/make_film_fixtures.py` to `docs/FILM_ROOM.md`'s FilmItem: real public video ids from the owner's design reference, fixture channel ids (`UCfixture…`), fixture titles; one link-only item (`fixtureLnk1`, `embed: false`). The fixture server filters season / week / position / q / type / channel and pages |
 | `film/player_<gsis>.json`, `film/prospect_<class>_<athlete>.json` | `/api/player/{gsis}/film?season=`, `/api/prospects/{class}/{athlete}/film` | the same script (James Cook, Josh Allen; Jeremiah Smith's college film under a fixture athlete id); the server keeps the asked season |
+| `college_log_2027_5079720.json`, `college_log_2027_5079720_2026.json`, `film_prospects.json` | `/api/prospects/{class}/{athlete}/log?season=`, `/api/film/prospects` (DY-11) | Recorded by `api/tests/test_dy11_college_log.py::test_record_e2e_answers` (Jeremiah Smith: 2025 default with its reel, `?season=2026` with the older reel offered); `e2e/dy11/college.spec.ts` (`playwright.dy11.config.ts`: 320, 390, 1280 px) |
 
 The Test League's research files are Scrubs' numbers (the same half-PPR scoring) with the Test League's owners (team 3 =
 its My Week roster).
