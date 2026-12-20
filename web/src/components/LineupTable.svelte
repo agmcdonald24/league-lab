@@ -5,6 +5,7 @@
   import { paneLink, type PaneOptions } from "../lib/pane.svelte";
   import { AVAILABILITY_CHIPS } from "../lib/shapes";
   import { NO_PROJECTION, NO_PROJECTION_TITLE } from "../lib/card"; // ---- IG-1
+  import { slotShort } from "../lib/week"; // the phone's short slot word (Superflex → SF)
   import Headshot from "./Headshot.svelte";
   import TeamBadge from "./TeamBadge.svelte";
 
@@ -61,7 +62,9 @@
   <tbody>
     {#each rows as r, i (i)}
       <tr class="border-b border-line align-middle last:border-0">
-        <td class="py-1.5 pr-1 text-sm font-bold" style="color:{posColor(r)}">{r.slot}</td>
+        <td class="py-1.5 pr-1 text-sm font-bold whitespace-nowrap" style="color:{posColor(r)}" title={r.slot}
+          ><span class="sm:hidden" aria-hidden={slotShort(r.slot) !== r.slot}>{slotShort(r.slot)}</span>{#if slotShort(r.slot) !== r.slot}<span class="sr-only sm:not-sr-only">{r.slot}</span>{:else}<span class="hidden sm:inline">{r.slot}</span>{/if}</td
+        >
         <td class="py-1.5 pr-1 leading-snug">
           <div class="flex min-w-0 items-center gap-2">
             {#if r.player_name && isUnit(r)}<span class="inline-flex w-8 shrink-0 justify-center" data-testid="unit-badge"
