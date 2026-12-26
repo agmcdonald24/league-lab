@@ -29,6 +29,7 @@ from pathlib import Path
 
 from . import player_ids as PI
 from .player_ids import cache_dir
+from .teams import spell
 
 log = logging.getLogger(__name__)
 
@@ -138,7 +139,7 @@ def read(path: str | Path, ids: PI.IdTable | None = None) -> Board:
             date = _str(raw.get("scrape_date"))
             if date and (b.scrape_date is None or date > b.scrape_date):
                 b.scrape_date = date
-            team = _str(raw.get("team"))
+            team = spell(_str(raw.get("team")))
             r = Rookie(_str(raw.get("id")) or "", _str(raw.get("player")) or "", pos, None if team in (None, "FA") else team,
                        _num(raw.get("ecr")), _num(raw.get("sd")), _int(raw.get("best")), _int(raw.get("worst")),
                        _num(raw.get("rank_delta")), _num(raw.get("player_owned_avg")), date)
