@@ -11,7 +11,9 @@
   import { get, peek, Unauthorized, decisionPaths, type FreeAgent, type WaiverCard, type Waivers } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
-  import { errorWords, f1, rangeWords, s1, slotLabel, waiverAnswer, waiverHeadline } from "../lib/decisions";
+  import { failureOf, type Failure } from "../lib/remote.svelte";
+  import ErrorCard from "../components/ErrorCard.svelte";
+  import { f1, rangeWords, s1, slotLabel, waiverAnswer, waiverHeadline } from "../lib/decisions";
   import { openPlayer, VIEW_TABS, viewOf } from "../lib/decisions";
   import { restoreScroll, route, setParams } from "../lib/router.svelte";
   import { fmt } from "../lib/theme";
@@ -37,7 +39,8 @@
   let data = $state<Waivers | null>(null);
   // ---- IT-3: provenance and the starter caveats the answer carries since IS-2
   const prov = (d: Waivers | null) => d as (Waivers & { provenance?: Provenance | null; caveats?: DecisionCaveat[] | null }) | null;
-  let error = $state<string | null>(null);
+  let failure = $state<Failure | null>(null);
+  let again = $state(0); // Try again: the fetch below runs anew
   let picked = $state<string | null>(null);
 
   const ctx = $derived({ league, team });
@@ -52,7 +55,8 @@
     const l = league;
     const t = team;
     const p = position;
-    error = null;
+    void again;
+    failure = null;
     if (t === null) {
       data = null;
       return;
@@ -74,7 +78,7 @@
       .catch((e) => {
         if (league !== l || team !== t || position !== p) return;
         if (e instanceof Unauthorized) onauth();
-        else error = errorWords(e);
+        else failure = failureOf(e);
       });
   });
 
@@ -208,6 +212,7 @@
     const gate = gateNote(f);
     if (gate) bits.unshift(gate.sits && gate.words ? `${gate.why}. ${gate.words}` : gate.why);
     else if (f.injury_status) bits.unshift(f.injury_status);
+    if (f.game_started) bits.unshift("His game has started: no help this week");
     return bits.filter(Boolean).join(" · ");
   }
 </script>
@@ -215,13 +220,17 @@
 <main class="space-y-4" data-testid="waivers">
   {#if team === null}
     <p class="ll-empty" data-testid="pick-team-first">Pick your team above: this screen then opens with the claims that improve that roster's lineup, each with the player to drop.</p>
-  {:else if error}
-    <p class="ll-error" data-testid="error">{error}</p>
+  {:else if failure}
+    <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
     <div class="space-y-3" aria-label="Loading" data-testid="loading">
       <div class="ll-skel h-24"></div>
       <div class="ll-skel h-48"></div>
     </div>
+  {:else if data.week == null}
+    <!-- the league's final is played (or the season is over): the API's sentence, no claims -->
+    <h1 class="ll-display text-2xl leading-tight text-ink wide:text-3xl">Waivers</h1>
+    <p class="ll-empty" data-testid="waivers-over">{data.notice ?? "No waiver claims left."}</p>
   {:else}
     <ScreenHead eyebrow={`Waivers · week ${data.week}`} title={`Best claims for ${data.team_name ?? "your team"}`}>
       <!-- ---- ISAF C2: the deadline and what you can claim with come before the recommendation; claims processing,
@@ -383,7 +392,7 @@
                         rank={i + 1}
                         context={faContext(f)}
                         value={f1(f.projection)}
-                        valueLabel={`Wk ${wk}`}
+                        valueLabel={f.game_started ? "Locked" : `Wk ${wk}`}
                         selected={fa === f}
                         onselect={() => pickFa(f)}
                         testid="fa-row"
@@ -401,7 +410,7 @@
                   player={{ ...fa, player_name: fa.player_name ?? "" }}
                   number={f1(fa.projection)}
                   numberLabel={`Week ${wk}`}
-                  context={gateNote(fa)?.why ?? fa.injury_status}
+                  context={fa.game_started ? "His game has started: no help this week" : (gateNote(fa)?.why ?? fa.injury_status)}
                   line={[
                     fa.p25 != null && fa.p75 != null ? `Typical range ${Math.round(fa.p25)}–${Math.round(fa.p75)} (the middle 50% of outcomes).` : null,
                     fa.p10 != null && fa.p90 != null ? `A bad week to a good week: ${Math.round(fa.p10)}–${Math.round(fa.p90)} (8 weeks in 10).` : null,

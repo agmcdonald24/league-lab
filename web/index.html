@@ -67,7 +67,10 @@
             else if (path === "/receivers") url = "/api/receivers?league=" + enc(league) + "&limit=150";
             else if (path === "/compare") url = "/api/compare?league=" + enc(league) + "&a=" + enc(q.get("a")) + "&b=" + enc(q.get("b"));
           }
-          if (url) window.__llPrefetch = { url: url, res: fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } }) };
+          if (url) {
+            window.__llPrefetch = { url: url, res: fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } }) };
+            window.__llPrefetch.res.catch(function () {}); // the screen that takes it says so; one nobody takes stays quiet
+          }
         } catch (e) {}
       })();
     </script>

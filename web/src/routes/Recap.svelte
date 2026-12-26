@@ -268,7 +268,7 @@
                 <li class="flex items-center gap-2" data-testid="mvp-row">
                   <span class="w-5 shrink-0 text-right text-xs text-ink-3">{i + 1}</span>
                   <span class="shrink-0 text-xs font-bold" style="color:{positionColor(p.position)}">{p.position}</span>
-                  <span class="min-w-0 flex-1 truncate {isYou(p.roster_id) ? 'font-semibold text-accent' : 'text-ink'}">{p.player_name} <span class="text-ink-3">· {p.team_name}</span></span>
+                  <span class="min-w-0 flex-1 truncate {isYou(p.roster_id) ? 'font-semibold text-accent' : 'text-ink'}">{p.player_name}{#if p.split}<span class="block text-xs font-normal whitespace-normal text-ink-3" data-testid="mvp-split">{p.split.map((x) => `${x.team_name} ${n1(x.points)}`).join(" · ")}</span>{:else}<span class="text-ink-3"> · {p.team_name}</span>{/if}</span>
                   <span class="tabnum shrink-0 text-ink-2">{n1(p.points)}</span>
                 </li>
               {/each}

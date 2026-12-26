@@ -333,7 +333,9 @@ def _ros(league_id: str, position: str = "ALL", limit: int = 50, *, view: str = 
     if (view or "points").lower() in SEASON_VIEWS:                                              # ---- II-4
         return season_view(league_id, view.lower(), position, limit, team, who)                  # ---- II-4
     if (view or "points").lower() == "lineup":                                                  # ---- IB-3
-        return ros_lineup_view(league_id, team, position, limit, who)                            # ---- IB-3
+        out = ros_lineup_view(league_id, team, position, limit, who)                             # ---- IB-3
+        out.pop("lineup_keys")
+        return out
     if (view or "points").lower() not in VIEWS:                                                 # ---- IB-3
         raise BadView(f"no view {view} (points or lineup)")                                     # ---- IB-3
     position = (position or "ALL").upper()
@@ -512,8 +514,9 @@ def _weeks_words(ws: list[int]) -> str:
 
 
 def lineup_why(kind: str, pos: str | None, starts: list[int], n: int, pts: float, *, team_name: str | None = None,
-               starter: str | None = None, one_qb: bool = True) -> str:
-    """One line: why he ranks where he does for this roster (`starter`: the QB who starts for you, in a one-QB league)."""
+               starter: str | None = None, one_qb: bool = True, waiver: bool = True) -> str:
+    """One line: why he ranks where he does for this roster (`starter`: the QB who starts for you, in a one-QB league;
+    `waiver`: whoever matches a starter worth nothing is a free agent — False: a player on your own bench)."""
     k = len(starts)
     p = f"{pts:.0f}" if pts >= 9.5 else f"{pts:.1f}"
     pos_w = UNIT_WORDS.get(pos or "", pos)                                       # ---- IC-4: "team QB", not TMQB
@@ -526,10 +529,13 @@ def lineup_why(kind: str, pos: str | None, starts: list[int], n: int, pts: float
         if k <= 3 and k < n:
             role = "QB2" if pos == "QB" and one_qb else f"bench {pos_w}"
             if nothing:
-                return (f"Your {role} only plays in {_weeks_words(starts)}, and the best free agent would score as much "
+                who = "the best free agent" if waiver else "your next-best option"
+                return (f"Your {role} only plays in {_weeks_words(starts)}, and {who} would score as much "
                         "then: he adds nothing to your lineup.")
             return f"Your {role} only plays in {_weeks_words(starts)}: {p} points over your next-best there."
         every = f"all {n} weeks left" if k == n else f"{k} of {n} weeks left"
+        if nothing and not waiver:
+            return f"Starts for you in {every}, but your next-best option projects as much: he adds nothing to your lineup."
         if nothing:
             return (f"Starts for you in {every}, but the best free agent at {pos_w} projects as much: he adds nothing over "
                     "the waiver wire.")
@@ -554,7 +560,8 @@ def lineup_values(league_id: str, team: int, frame: pd.DataFrame, *, house: bool
         raise NotFound(f"no team {team} in league {league_id}")
     board, weeks, span = D.window_board(ctx, "ros")
     rw = D.ros_weeks(ctx)
-    preps = [W.prepare(board.pool(me, w), board.slots) for w in weeks]
+    pools = [board.pool(me, w) for w in weeks]
+    preps = [W.prepare(ps, board.slots) for ps in pools]
     bars: list[dict] = [{} for _ in weeks]
     sid_of = {}
     for r in ctx.horizon[["sleeper_player_id", "gsis_id"]].dropna().itertuples():
@@ -602,15 +609,23 @@ def lineup_values(league_id: str, team: int, frame: pd.DataFrame, *, house: bool
         per: list[float] = []
         starts: list[int] = []
         cover: list[float | None] = []                                           # ---- II-4: bench weeks' edge
+        waiver = True
         if owner == me:
             kind = "mine"
-            for w, pr in zip(weeks, preps, strict=True):
-                if sid in pr.index:
-                    without, _ = W._what_if(pr, None, sid)
+            for w, pr, ps in zip(weeks, preps, pools, strict=True):
+                locked = sid in pr.starters and sid not in pr.index
+                if sid in pr.index or locked:
+                    # a starter whose game has started is not in the week's free part (his slot is held): the lineup
+                    # without him is the week solved again with that slot open and every other lock kept
+                    base = W.prepare([p for p in ps if p.id != sid], board.slots) if locked else pr
+                    without, _ = W._what_if(base, None, sid)
                     rv = repl.get((str(pos), int(w)))
+                    own = without
                     if rv:
                         fill = W._norm(Player(id="__replacement__", position=pos, value=rv, value_source="proj_points"))
-                        without = max(without, W._what_if(pr, fill, sid)[0])
+                        without = max(without, W._what_if(base, fill, sid)[0])
+                    if sid in pr.starters and without - own < 0.05:
+                        waiver = False                       # his own bench covers him: no free agent does it better
                     loss = max(0.0, pr.total - without)
                     if sid not in pr.starters:                                   # ---- II-4
                         mv = float(pr.vals[pr.index[sid]])                       # ---- II-4
@@ -650,7 +665,7 @@ def lineup_values(league_id: str, team: int, frame: pd.DataFrame, *, house: bool
             starter = cards.last_name(ctx.name(top_qb))
         out[key] = {"lineup_points": pts, "lineup_weeks": len(starts), "lineup_kind": kind,
                     "lineup_why": lineup_why(kind, pos, starts, len(weeks), pts, team_name=team_name, starter=starter,
-                                             one_qb=one_qb)}
+                                             one_qb=one_qb, waiver=waiver)}
         out[key].update({"lineup_start_weeks": [int(w) for w in starts], "lineup_sid": sid,               # ---- II-4
                          "lineup_owner": None if owner is None else int(owner),                           # ---- II-4
                          "cover": cover_of(pos, cover) if kind == "mine" else None})                      # ---- II-4
@@ -727,7 +742,20 @@ def ros_lineup_view(league_id: str, team: int | None, position: str = "ALL", lim
             "lines_note": None if head is None else ROS.lines_note(head).replace("his usage", "usage"),
             "pos_rank_note": POS_RANK_NOTE, "window": window, "lineup_note": LINEUP_NOTE,
             **ros_more(str(league["league_id"]) if league else league_id, league, sub, house=house),
-            "players": keep}
+            "players": keep, "lineup_keys": {str(v["lineup_sid"]) for v in vals.values()}}
+
+
+def no_projection_rows(league_id: str, team: int, listed: set[str], position: str, *, house: bool) -> list[dict]:
+    """The roster's players the rest-of-season board has no row for because we have no gsis id for them yet (a rookie
+    not mapped): named with "no projection", never left out in silence and never a 0. ``listed``: the Sleeper ids the
+    board does hold. A mapped player the board leaves out is under ``not_playing`` with his reason."""
+    from . import decisions as D
+    h = D.trade_context(league_id, None if house else "sleeper").horizon
+    h = h[(h["roster_id"] == team) & h["sleeper_player_id"].notna()].drop_duplicates("sleeper_player_id")
+    return [{"sleeper_id": str(r["sleeper_player_id"]), "player_name": _str(r.get("player_name")), "position": _str(r.get("position"))}
+            for r in h.to_dict("records")
+            if not _str(r.get("gsis_id")) and str(r["sleeper_player_id"]) not in listed
+            and position in ("ALL", r.get("position"))]
 
 
 LINEUP_NOTE = ("Value to your lineup: what each player adds to your best lineup over the weeks left, week by week. "
@@ -820,6 +848,8 @@ def season_view(league_id: str, view: str, position: str = "ALL", limit: int = 5
         if team is None:
             raise BadView("pick your team: My roster outlook is one roster's")
         out = ros_lineup_view(league_id, team, position, limit, "mine")
+        out["no_projection"] = no_projection_rows(league_id, int(team), out.pop("lineup_keys"), out["position"],
+                                                  house=out["source"] == "database")
     else:
         if team is None:
             raise BadView("pick your team: Potential upgrades are measured against one roster's lineup")
@@ -827,6 +857,7 @@ def season_view(league_id: str, view: str, position: str = "ALL", limit: int = 5
         if w not in UPGRADE_WHO:
             raise BadView(f"no who={who} (all, fa or others)")
         out = ros_lineup_view(league_id, team, position, limit, "all", kinds=UPGRADE_WHO[w])
+        out.pop("lineup_keys")
         out["who"] = w
         for p in out.get("players") or []:
             p["acquire"] = acquire_of(p, league_id)

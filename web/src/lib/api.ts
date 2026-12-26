@@ -959,6 +959,7 @@ export interface FreeAgent extends DPlayer {
   games_played: number | null;
   ros_points: number | null;
   ros_rank_pos: number | null;
+  game_started?: boolean; // his game this week has kicked off: the projection cannot help this week's lineup
   ppg_std?: number | null;
   expected_per_game?: number | null;
   diff_per_game?: number | null;
@@ -1177,6 +1178,7 @@ export interface Team {
   team_name: string;
   manager_name: string | null;
   week: number;
+  notice?: string | null; // nothing ahead (the league's final is played): `week` and `value` are then null
   rules?: LeagueRules | null; // absent on answers recorded before December 2026
   roster_context?: RosterContextSummary; // ---- IB-0
   value: {
@@ -2380,6 +2382,7 @@ export interface WeekOddsGame {
   words: string | null; // "a coin flip" | "a slight favorite" | "a clear favorite" (the favourite's side)
   favorite?: number | null;
   note: string | null;
+  label?: string | null; // a playoff week's game: "Playoff final", "3rd-place game", "Consolation"
 }
 export interface WeekOdds {
   league_id: string;
@@ -2658,6 +2661,7 @@ export interface SeasonView {
 }
 export interface RosList {
   season_view?: SeasonView;
+  no_projection?: { sleeper_id: string; player_name: string | null; position: string | null }[]; // outlook: yours, not on the board
 }
 export interface RosPlayer {
   lineup_start_weeks?: number[]; // the weeks he starts for you (outlook) / would (upgrades)
@@ -4745,6 +4749,7 @@ export interface RecapPlayer {
   share?: number | null;
   roster_id?: number;
   team_name?: string | null;
+  split?: { roster_id: number; team_name: string | null; points: number }[] | null; // he scored for more than one team
 }
 export interface RecapMvp extends RecapSection {
   rows: (RecapTeam & { player: RecapPlayer | null })[];

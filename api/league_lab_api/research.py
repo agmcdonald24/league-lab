@@ -1917,8 +1917,7 @@ COMPARE_WEEKS_ROWS = [  # (field, label, format, positions it applies to)
     ("attempts_per_game", "Pass attempts per game", "dec1", ("QB",)), ("passing_yards_per_game", "Passing yards per game", "dec1", ("QB",)),
     ("snap_share", "Snap share", "pct", SKILL)]
 COMPARE_WEEKS_NOTE = ("History over the weeks you pick: each stretch from its own sums (a share is his targets over his "
-                      "team's targets in those games, never an average of weeks). This week, the next 4 weeks and the rest "
-                      "of the season above are forecasts: they do not change with the weeks.")
+                      "team's targets in those games, never an average of weeks).")
 
 
 def compare_weeks(league_id: str, a: str, b: str, *, window: str | None = None, weeks: str | None = None,

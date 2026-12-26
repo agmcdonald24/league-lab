@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { APP_NAME } from "../lib/brand";
   // Rest of season (plan F2): the answer first (#1 at the position), then "Yours", then the list
   // (Rank · Player · Points · Games · Playoffs) from GET /api/ros. Position switch: QB RB WR TE, K and DEF only when
   // the league starts them, All = the overall rank. The switch rewrites the URL in place (no Back step).
-  import { ApiError, get, paths, peek, Unauthorized, type MyWeek, type RosList, type RosPlayer } from "../lib/api";
+  import { get, paths, peek, Unauthorized, type MyWeek, type RosList, type RosPlayer } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
   import { answerLine, rankOf, weeksSpan, whole, yoursLine } from "../lib/ros";
@@ -21,6 +20,8 @@
   import { perGameText, PROJECTIONS_VIEW, SEASON_SHORT, SEASON_VIEWS, seasonAnswer, seasonPath, seasonView, UPGRADE_WHO, upgradeWho } from "../lib/ros";
   // ---- end II-4
   import { restoreScroll, route, setParams } from "../lib/router.svelte";
+  import { failureOf, type Failure } from "../lib/remote.svelte";
+  import ErrorCard from "../components/ErrorCard.svelte";
   import Expander from "../components/Expander.svelte";
   import Chips from "../components/Chips.svelte";
   import PosBadge from "../components/PosBadge.svelte";
@@ -45,7 +46,8 @@
   const isUnit = (p: RosPlayer) => !!p.unit || UNITS.includes(p.position ?? "");
   // ---- end IC-4
   let data = $state<RosList | null>(null);
-  let error = $state<string | null>(null);
+  let failure = $state<Failure | null>(null);
+  let again = $state(0); // Try again: the fetch below runs anew
   let slots = $state<string[]>([]); // the league's lineup slots (from My Week): K / DEF tabs only when it has them
   // ---- ISAF C1: My Week's answer for this league and team — its full roster (starters, bench, IR and taxi) is the
   // roster set "Not playing" is scoped to in My roster outlook
@@ -95,7 +97,8 @@
   $effect(() => {
     const l = league;
     const p = position;
-    error = null;
+    void again;
+    failure = null;
     const path = seasonPath(l, p, team, view, who); // ---- II-4 (IB-3: lineupPath / paths.ros)
     const hit = peek<RosList>(path);
     if (hit) {
@@ -113,10 +116,7 @@
       .catch((e) => {
         if (league !== l || position !== p || path !== currentPath()) return;
         if (e instanceof Unauthorized) onauth();
-        else if (e instanceof ApiError && e.status === 404) error = `${APP_NAME} cannot find this league on Sleeper. Pick another above.`;
-        else if (e instanceof ApiError && e.status === 502) error = "Sleeper did not answer. Try again in a minute.";
-        else if (e instanceof ApiError && e.status === 503) error = "The numbers are not ready yet. Try again in a few minutes.";
-        else error = e instanceof Error ? e.message : String(e);
+        else failure = failureOf(e);
       });
   });
 
@@ -202,8 +202,8 @@
     <Chips label="Whose" testid="ros-who" current={who} onpick={pickWho} items={UPGRADE_WHO} />
   {/if}
 
-  {#if error}
-    <p class="ll-error">{error}</p>
+  {#if failure}
+    <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
     <div class="space-y-3" aria-label="Loading" data-testid="loading">
       <div class="ll-skel h-16"></div>
@@ -386,6 +386,11 @@
     </table>
     </div>
     <!-- ---- end IA-3 -->
+    {#if view === "outlook" && data.no_projection?.length}
+      <p class="text-sm leading-snug text-ink-3" data-testid="ros-no-projection">
+        Also on your roster, with no rest-of-season projection yet: {data.no_projection.map((p) => `${p.player_name ?? "a player"}${p.position ? ` (${p.position})` : ""}`).join(", ")}.
+      </p>
+    {/if}
     <!-- ---- IR-1; ISAF C1: in the view's scope (My roster outlook: your roster only, IR and taxi included) -->
     {#if notPlaying}
       <NotPlaying rows={notPlaying} words={NP_WORDS[view]} testid="ros-not-playing" />

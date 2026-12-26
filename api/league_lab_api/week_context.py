@@ -86,6 +86,27 @@ def _round_words(m: dict, n_rounds: int) -> str:
     return f"Playoff round {r}"
 
 
+def game_labels(matches: Iterable[Mapping[str, Any]]) -> dict[frozenset, str]:
+    """{the two rosters: what their bracket game is} for the games the brackets hold ("Playoff final", "3rd-place
+    game", "Consolation"). Two teams that met twice: the game still to be decided, else the later round."""
+    ms = [m for m in map(_match, matches) if m["round"] is not None and m["t1"] is not None and m["t2"] is not None]
+    n_rounds = max((m["round"] for m in ms if m["bracket_type"] == "winners"), default=0)
+    out: dict[frozenset, str] = {}
+    for m in sorted(ms, key=lambda m: (m["w"] is None, m["round"])):
+        out[frozenset((m["t1"], m["t2"]))] = (_round_words(m, n_rounds) if m["bracket_type"] == "winners"
+                                              else "Consolation")
+    return out
+
+
+def playoff_labels(league_id: str, week: int | None) -> dict[frozenset, str]:
+    """`game_labels` of a league the nightly loads, in its playoff weeks only; {} otherwise or when unreadable."""
+    s = (_rows(SETTINGS_SQL, league_id) or [{}])[0]
+    pws = _int(s.get("playoff_week_start"))
+    if week is None or not pws or week < pws:
+        return {}
+    return game_labels(_rows(BRACKET_SQL, league_id) or [])
+
+
 def _trade_deadline(week: int | None, deadline: int | None) -> dict | None:
     if deadline is None or deadline <= 0:
         return None
