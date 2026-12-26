@@ -58,7 +58,8 @@ def test_waiver_browse_leaves_out_an_ir_player_the_old_field_calls_healthy(monke
          "roster_status": "ACT", "injury_status": "Out", "games_played": 4, "proj_points": 7.0, "p10": 2.0, "p25": 4.0,
          "p75": 9.0, "p90": 11.0},
     ])
-    monkeypatch.setattr(D, "query", lambda sql, params=None: fa.copy())
+    none_started = pd.DataFrame(columns=["home_team", "away_team"])
+    monkeypatch.setattr(D, "query", lambda sql, params=None: none_started if sql is D.STARTED_SQL else fa.copy())
     monkeypatch.setattr(D.ui, "league_slots", lambda lid: ["QB", "RB", "WR", "TE"], raising=False)
     monkeypatch.setattr(D, "bio", lambda ids: {})
     out = D._free_agents("L", 2026, 5, "RB", 50, True, {}, {})
