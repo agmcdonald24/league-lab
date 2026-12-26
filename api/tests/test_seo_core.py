@@ -191,10 +191,11 @@ def test_sitemap_lists_the_published_pages_with_their_dates(family, client):
     assert "test-page" not in client.get("/sitemap.xml").text
 
 
-def test_status_and_crawler_counts(dist, family, client):
+def test_status_and_crawler_counts(dist, family, client, operator):
     crawlers.reset()
     client.get("/research/test-page", headers={**CANON, "user-agent": "Mozilla/5.0 (compatible; bingbot/2.0)"})
-    s = client.get("/api/public/status", headers=CANON).json()
+    assert "crawlers" not in client.get("/api/public/status", headers=CANON).json()
+    s = client.get("/api/public/status", headers={**CANON, **operator}).json()
     assert s["host_indexable"] is True and s["families"]["research"]["pages"] == 1
     assert s["crawlers"]["requests"] == {"Bingbot": 1}
     assert crawlers.family("Mozilla/5.0 (compatible; GPTBot/1.3)") == "GPTBot"

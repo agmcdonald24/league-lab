@@ -103,8 +103,8 @@ def test_two_leagues_priced_one_after_the_other_share_the_board():
 
 # ------------------------------------------------------------------------------ 3. the operator sees it
 @needs_db
-def test_status_reports_memory(client):
-    m = client.get("/api/status").json()["memory"]
+def test_status_reports_memory(client, operator):
+    m = client.get("/api/status", headers=operator).json()["memory"]
     assert m["rss_mb"] > 50 and m["budget_mb"] == pytest.approx(memo.BUDGET.limit / 1048576, abs=0.1)
     assert {"sql", "boards", "priced", "ros", "league_weeks", "contexts", "decisions", "research_priced",
             "research_memo", "about", "stats", "scoring_checks"} <= set(m["regions"])

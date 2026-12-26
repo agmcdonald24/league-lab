@@ -460,7 +460,7 @@ def test_without_an_event_the_overlay_stays_the_fallback(client, corners_on_ir, 
 
 
 @needs_db
-def test_a_failing_store_never_fails_a_request(client, on, overlay, briefs, monkeypatch):
+def test_a_failing_store_never_fails_a_request(client, on, overlay, briefs, monkeypatch, operator):
     def boom(*_a, **_k):
         raise psycopg.OperationalError("no route to the store")
     monkeypatch.setattr(events, "write", boom)
@@ -472,24 +472,24 @@ def test_a_failing_store_never_fails_a_request(client, on, overlay, briefs, monk
     assert r.status_code == 200 and (d["changed"]["lines"] or moved)
     assert client.get(f"/api/player/{JEFFERSON}?league={SCRUBS}&team=2").status_code == 200
     assert events.flush(10) and events.stats["failed"] >= 1
-    s = client.get("/api/status").json()["events"]
+    s = client.get("/api/status", headers=operator).json()["events"]
     assert s["enabled"] is True and s["ready"] is False
 
 
 @needs_db
-def test_status_and_the_qa_route(client, on, overlay):
+def test_status_and_the_qa_route(client, on, overlay, operator):
     AV.snapshot()
     events.flush(10)
     db.clear_cache()
-    s = client.get("/api/status").json()["events"]
+    s = client.get("/api/status", headers=operator).json()["events"]
     assert s["enabled"] is True and s["ready"] is True and s["rows"] >= 1 and s["newest"]
-    r = client.get(f"/api/events?league={SCRUBS}&team=2&hours=720")
+    r = client.get(f"/api/events?league={SCRUBS}&team=2&hours=720", headers=operator)
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
     body = r.json()
     assert body["enabled"] is True and body["players"] >= 10 and body["hours"] == 720
     jj = [e for e in body["events"] if e["gsis_id"] == JEFFERSON and e["id"] > on.start and e["kind"] == "availability"]
     assert jj and jj[0]["player_name"] == "Justin Jefferson" and jj[0]["status"] == "OUT" and "fingerprint" not in jj[0]
-    assert client.get(f"/api/events?league={SCRUBS}&team=2&hours=99999").json()["hours"] == 720
+    assert client.get(f"/api/events?league={SCRUBS}&team=2&hours=99999", headers=operator).json()["hours"] == 720
 
 
 def test_the_qa_route_is_behind_the_gate(monkeypatch):

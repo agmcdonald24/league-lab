@@ -133,7 +133,7 @@ launchctl load ~/Library/LaunchAgents/com.leaguelab.playerwire-sync.plist
 tail -n 5 logs/playerwire-sync.log
 ```
 
-Then, once Render has deployed the branch: open `https://league-lab.onrender.com/api/status` while signed in and look
+Then, once Render has deployed the branch: open `https://league-lab.onrender.com/api/status` as an operator (docs/DEPLOY.md § Seeing it) and look
 at `news.playerwire` (`rows`, `newest_published_at`, `unmapped`, `last_sync_at`); open a player PlayerWire has a
 brief on and the card leads with it.
 
@@ -145,7 +145,7 @@ out of the 14-day window by themselves); to hide them at once, set `LEAGUE_LAB_P
 
 * `logs/playerwire-sync.log`: one JSON line per run (`changes.upserts / deletes / stale`, `seconds`), errors with
   their HTTP code (`HTTP 401 missing_credentials` = the key; `unreachable` = PlayerWire's server is not running).
-  A failure is also written to `playerwire.sync_state.last_error` and shows in `/api/status`; the next good run clears it.
+  A failure is also written to `playerwire.sync_state.last_error`; `/api/status` (an operator's part) says `sync_failed: true`; the next good run clears it.
 * Exit codes: 0 done (or the lock was taken), 1 PlayerWire or the database failed, 2 configuration (a variable
   missing, connected as the wrong role).
 * A 410 / 409 (the cursor expired after 30 days of sleep, PlayerWire's database was restored, its mode changed) is

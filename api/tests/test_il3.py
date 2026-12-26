@@ -46,10 +46,10 @@ def test_odds_grades_a_failed_read_is_none_never_a_500(monkeypatch):
 
 
 @needs_db
-def test_status_carries_odds_grades(client):
+def test_status_carries_odds_grades(client, operator):
     """On the database the suite reads: the key is there — a dict with the six keys where the nightly graded, None
     where `analytics.odds_grades` does not exist yet."""
-    body = client.get("/api/status").json()
+    body = client.get("/api/status", headers=operator).json()
     assert "odds_grades" in body
     og = body["odds_grades"]
     assert og is None or (set(og) == KEYS and (og["brier"] is None or 0.0 <= og["brier"] <= 1.0))

@@ -84,6 +84,15 @@ def client(monkeypatch):
         yield c
 
 
+@pytest.fixture
+def operator(monkeypatch) -> dict:
+    """The headers of an operator's request (operators.py): what /api/status needs to show the server's own numbers."""
+    from league_lab_api import operators
+    token = "test-operator-token-0123456789"
+    monkeypatch.setenv(f"LEAGUE_LAB_{operators.ENV}", token)
+    return {operators.HEADER: token}
+
+
 @pytest.fixture(scope="session")
 def sql():
     """Run SQL directly (independent of the API's code) with the same read-only role."""

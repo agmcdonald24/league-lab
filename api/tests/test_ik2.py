@@ -228,7 +228,7 @@ def test_fixture_connect_flow_end_to_end(client, fixture_mode):
     st = client.get("/api/yahoo/status").json()
     assert {k: st[k] for k in ("configured", "open", "connected", "fixtures")} == {
         "configured": True, "open": True, "connected": True, "fixtures": True}
-    assert st["access"]["pending"] is False and st["access"]["last_refusal"] is None
+    assert st["access"]["pending"] is False and "last_refusal" not in st["access"]      # an operator's (below)
     probe = client.get("/api/yahoo/status?probe=1").json()                # PO 2026-10-05: one Fantasy call, as the manager
     assert probe["probe"] == {"ok": True, "game_key": "461"} and probe["access"]["last_ok_at"]
     leagues = client.get("/api/yahoo/leagues").json()["leagues"]
@@ -240,6 +240,33 @@ def test_fixture_connect_flow_end_to_end(client, fixture_mode):
 def test_leagues_without_the_cookie_says_connect(client, fixture_mode):
     r = client.get("/api/yahoo/leagues")
     assert r.status_code == 401 and r.json()["code"] == "yahoo_sign_in_required"
+
+
+def test_a_league_kept_for_its_manager_answers_nobody_else(client, fixture_mode):
+    """The route caches are keyed by league: a request without a session that reads the league is refused before one
+    answers, on a warm cache too; a manager's own request is served from it."""
+    from league_lab_api import main
+    path = f"/api/league/scoring-check?league={KEY}&week=3"
+    main._scoring_checks.put((KEY, 3), {"league_id": KEY, "kept": True})
+    try:
+        r = client.get(path)
+        assert r.status_code == 404 and r.json()["code"] == "yahoo_sign_in_required" and "kept" not in r.json()
+        client.cookies.set(C.COOKIE, C.cookie_value(Y.YahooSession(refresh_token="fixture-refresh", access_token="x",
+                                                                   expires_at=time.time() + 3600)))
+        assert client.get(path).json()["kept"] is True
+    finally:
+        main._scoring_checks.clear()
+
+
+def test_the_last_refusal_is_an_operators_and_names_no_league(client, monkeypatch, fixture_mode, operator):
+    Y.reset_access()
+    Y._note_refusal("league/461.l.98765/settings", 403, "p", "about 461.l.98765", True)
+    try:
+        assert "last_refusal" not in client.get("/api/yahoo/status").json()["access"]
+        r = client.get("/api/yahoo/status", headers=operator)
+        assert r.json()["access"]["last_refusal"]["resource"] == "league/*/settings" and "98765" not in r.text
+    finally:
+        Y.reset_access()
 
 
 def test_middleware_refreshes_an_expired_token_and_resets_the_cookie(client, fixture_mode):

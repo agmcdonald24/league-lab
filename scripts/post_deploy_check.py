@@ -42,6 +42,7 @@ TOL = 0.06          # the API rounds each total to 0.01; a difference of two rou
 class Journey:
     def __init__(self, base: str, timeout: float, token: str | None):
         self.base, self.timeout, self.token = base.rstrip("/"), timeout, token
+        self.operator = os.environ.get("LEAGUE_LAB_OPERATOR_TOKEN", "").strip()      # optional: the load line below
         self.fails = 0
 
     def call(self, method: str, path: str, body: dict | None = None) -> tuple[int, float, object]:
@@ -52,6 +53,8 @@ class Journey:
             req.add_header("Content-Type", "application/json")
         if self.token:
             req.add_header("Authorization", f"Bearer {self.token}")
+        if self.operator and path == "/api/status":      # the pool's and the slots' numbers are an operator's
+            req.add_header("X-League-Lab-Operator", self.operator)
         t0 = time.monotonic()
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
@@ -266,7 +269,9 @@ def main(argv: list[str] | None = None) -> int:
     # JA-6: the pool's and the CPU slots' peak and longest wait since the process started (information, never a failure)
     try:
         code, secs, st = j.call("GET", "/api/status")
-        if isinstance(st, dict):
+        if isinstance(st, dict) and "pool" not in st:
+            print(f"info load       {code:>3} {secs:5.2f}s  not shown (LEAGUE_LAB_OPERATOR_TOKEN is not set here)", flush=True)
+        elif isinstance(st, dict):
             p, s = st.get("pool") or {}, st.get("slots") or {}
             print(f"info load       {code:>3} {secs:5.2f}s  pool {p.get('peak_in_use')}/{p.get('size')} at peak, longest wait "
                   f"{p.get('longest_wait_s')} s on {p.get('longest_wait_route')}; CPU slots {s.get('peak_in_use')}/{s.get('size')} "

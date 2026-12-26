@@ -31,6 +31,7 @@ import argparse
 import json
 import os
 import random
+import secrets
 import shutil
 import subprocess
 import sys
@@ -179,11 +180,15 @@ def rss(pid: int) -> tuple[float, float]:
     return round(tree / 1024, 1), round(server / 1024, 1)
 
 
+OPERATOR = secrets.token_hex(24)          # this run's own server: /api/status shows `memory` to an operator
+
+
 def get(port: int, path: str, timeout: float = 240) -> tuple[int | str, float, bytes]:
     t0 = time.time()
     body = b""
     try:
-        with urllib.request.urlopen(f"http://localhost:{port}{path}", timeout=timeout) as r:
+        req = urllib.request.Request(f"http://localhost:{port}{path}", headers={"X-League-Lab-Operator": OPERATOR})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             body, code = r.read(), r.status
     except urllib.error.HTTPError as e:
         code = e.code
@@ -207,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     cache_dir = tempfile.mkdtemp(prefix=f"measure_{a.label}_")
     log = open(Path(cache_dir) / "api.log", "w")
     env = fixture_env(api, cache_dir)
+    env["LEAGUE_LAB_OPERATOR_TOKEN"] = OPERATOR
     directory = None
     if a.synthetic_directory:                                    # ---- IL-4: the fixtures, with the real-size directory
         fx, directory = synthetic_fixtures(Path(ROOT) / "api", cache_dir)

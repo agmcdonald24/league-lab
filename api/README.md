@@ -22,7 +22,7 @@ depends on it; the nightly does not change.
 | `GET /api/record?league=` (F3) | our record vs Sleeper's projections, week by week + the season | `mart_projection_record` (house leagues; `available: false` elsewhere) |
 | `GET /api/search?league=&q=` | the player card's search box (25 hits) | the page's query; **any other league (H1)**: Sleeper's directory by name, `player_id_map`, whose team from the league's rosters (+ `sleeper_id`, `rostered_by_roster_id`) |
 | `GET /api/about?league=` (H1) | About the numbers: the model's words, what it leans on most, its grades (below, § "About and the waiver extras (H1)") | `mart_projection_importance`, `mart_projection_drift`, `mart_projection_backtest` |
-| `GET /api/status` | the freshness line, the stale-injury warning, + `sleeper` (cache ages, the call budget) and `board_source` (F3) | `ui.freshness_banner()`, `Sleeper.stats()` |
+| `GET /api/status` | the freshness line, the stale-injury warning, + `sleeper` (cache ages, the call budget) and `board_source` (F3) to an operator (`operators.py`) | `ui.freshness_banner()`, `Sleeper.stats()` |
 | `GET /api/leagues?mfl=<link or id>` | a MyFantasyLeague league on demand (I0-B): the league in Sleeper's shapes, its teams to pick from, `unmapped`, `scoring_note`; every other route then takes `league=mfl:<id>` | `platforms.MFLLeagues` |
 | *every lineup route* | `availability` (I0-A): `checked_at`, `changes` (who moved and why), `flags`; `/api/status.availability` has the feed's mode, ages and `n_out`; `/api/trends.availability.left_out`, `/api/waivers.availability` | `availability.py` |
 | *IA-1 (Wave I-A)* | `/api/my-week`: each card's `why` (the reason sentence, = its second block), each lineup row's `headshot_url` and `team`; `/api/trends`: per player `targets_pg_l3`, `targets_pg`, `carries_pg_l3`, `carries_pg`, `snap_pct_l3`, `rz_targets`, `rz_carries`, `tds`, `pass_tds`, `why`, `cause` | `cards.reason_line` / `reason_facts` (`mart_player_week_features`, `fct_player_game`, `dim_team`); `research.trend_work` / `trend_why` |
@@ -88,7 +88,7 @@ Errors everywhere: `{"error": "<plain words>", "detail": …}` — 404 an unknow
  "notice": null | "No week on the record yet: …"}
 {"league_id": "9000000000000000001", "available": false, "why": "the record is kept for the leagues the nightly scores"}
 
-// GET /api/status  — as before, plus:
+// GET /api/status  — as before, plus, to an operator only (docs/DEPLOY.md § Seeing it):
 {"sleeper": {"mode": "live" | "fixtures", "calls": 7, "stale_served": 0,
              "bucket": {"tokens": 293.0, "capacity": 300.0, "per_minute": 300.0, "refused": 0},
              "cache": {"rosters": {"entries": 2, "fresh": 2, "oldest_s": 41.2, "newest_s": 3.0, "ttl_s": 600}, …},

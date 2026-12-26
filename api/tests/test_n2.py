@@ -142,7 +142,7 @@ def test_unmapped_and_conflicting_briefs_are_hidden_but_counted(tmp_path, monkey
     st = PW.info()
     assert st == {"enabled": True, "source": "fixtures", "rows": 8, "withdrawn": 1,
                   "newest_published_at": "2026-10-03T18:00:00Z", "unmapped": 2,
-                  "last_sync_at": "2026-10-03T18:45:00Z", "last_error": None}
+                  "last_sync_at": "2026-10-03T18:45:00Z", "sync_failed": False}
 
 
 def test_the_identity_rule():
@@ -250,7 +250,7 @@ def test_a_missing_schema_is_espn_only_logged_once_then_a_pause(tmp_path, monkey
     assert n["calls"] == 1                                                      # the second card waits out the pause
     assert len([r for r in caplog.records if "PlayerWire briefs unavailable" in r.message]) == 1
     st = news.info()["playerwire"]
-    assert st["enabled"] is True and st["available"] is False and "does not exist" in st["error"]
+    assert st["enabled"] is True and st["available"] is False and st["error"] == "DataNotReady"
     # back: the next read after the pause works and the warning re-arms
     monkeypatch.setattr(PW, "_down_until", 0.0)
     monkeypatch.setattr(PW, "query", lambda *_a, **_k: pd.DataFrame())
@@ -270,7 +270,7 @@ def test_database_status_counts(monkeypatch):
     monkeypatch.setattr(PW, "query", fake_query)
     assert PW.info() == {"enabled": True, "source": "database", "rows": 40, "withdrawn": 3,
                          "newest_published_at": "2026-10-03T18:00:00Z", "unmapped": 2, "conflicting": 1,
-                         "last_sync_at": "2026-10-03T18:45:00Z", "last_error": None}
+                         "last_sync_at": "2026-10-03T18:45:00Z", "sync_failed": False}
 
 
 def test_the_hosted_audit_does_not_see_the_playerwire_schema():
@@ -287,11 +287,11 @@ def test_the_hosted_audit_does_not_see_the_playerwire_schema():
 
 
 @needs_db
-def test_card_carries_playerwire_then_espn(client, tmp_path, monkeypatch):
+def test_card_carries_playerwire_then_espn(client, tmp_path, monkeypatch, operator):
     _pw(tmp_path, monkeypatch, keep={"pw_jj_out"})
     _espn(tmp_path, monkeypatch)
     d = client.get(f"/api/player/{JEFFERSON}", params={"league": SCRUBS}).json()
     assert [n["kind"] for n in d["news"]] == ["playerwire", "espn", "espn"]
     assert d["news"][0]["summary"].startswith("Justin Jefferson (ankle)") and d["news"][0]["verification"] == "official"
-    st = client.get("/api/status").json()["news"]
+    st = client.get("/api/status", headers=operator).json()["news"]
     assert st["playerwire"]["source"] == "fixtures" and st["playerwire"]["rows"] == 1

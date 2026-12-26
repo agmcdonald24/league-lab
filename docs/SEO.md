@@ -175,7 +175,7 @@ is the scheduler and the one writer of Neon) → **`scripts/publish_pages.py`** 
   * pages and indexable pages per family, and publication records read;
   * the switches;
   * **crawler request counts by user agent family** since the process started (no address, no cookie; a user agent
-    can be spoofed, so these count what asked, not who).
+    can be spoofed, so these count what asked, not who), to an operator (docs/DEPLOY.md § Seeing it).
 * **`scripts/seo_check.py`** (standard library only) checks robots.txt and the sitemap (valid XML, ≤ 50,000 URLs, all
   on the canonical host, no duplicates), then for each sampled page:
   * one `<title>`, a description, a canonical equal to the URL, no noindex, one `<h1>`;

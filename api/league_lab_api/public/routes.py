@@ -6,7 +6,7 @@
 * ``GET /<indexnow key>.txt`` the IndexNow key file (the key, nothing else).
 * ``GET /api/public/page?path=``  the page's title, heading and body for the web app's in-app navigation to a page it
                               has no screen of its own for (research); 404 when no public page is there.
-* ``GET /api/public/status``  the layer's own health: pages per family, sitemap size, crawler counts, switches.
+* ``GET /api/public/status``  the layer's own health: pages per family, sitemap size, switches; crawler counts for an operator (operators.py).
 
 ``respond(index, path, params, host, user_agent)`` is called by ``main.web`` for every non-file path.
 """
@@ -21,6 +21,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
+from .. import operators
 from . import config, crawlers, registry, render, spa
 from .page import Page, PageNotFound
 
@@ -145,12 +146,13 @@ def public_status(request: Request) -> JSONResponse:
         f["pages"] += 1
         f["indexable"] += int(e.indexable)
     from . import publish
+    crawled = {"crawlers": crawlers.snapshot()} if operators.is_operator(request) else {}
     return JSONResponse({"origin": config.origin(), "indexing": config.indexing_on(),
                          "host_indexable": config.host_indexable(request.headers.get("host")),
                          "third_party": "index" if config.third_party_indexable() else "noindex",
                          "ai_training": "allow" if config.ai_training_allowed() else "disallow",
                          "families": by_family, "pages": len(es), "indexable": sum(e.indexable for e in es),
-                         "published_records": len(publish.lastmods()), "crawlers": crawlers.snapshot()},
+                         "published_records": len(publish.lastmods()), **crawled},
                         headers={"Cache-Control": "no-store"})
 
 

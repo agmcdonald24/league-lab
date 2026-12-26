@@ -23,12 +23,14 @@ Endpoints (all GET but login/logout; JSON; read-only role; cached 10 minutes lik
     /api/record?league=                  our record vs Sleeper's projections (house leagues; F3)
     /api/search?league=&q=               the player card's search box (any league: Sleeper's directory, H1)
     /api/about?league=                   About the numbers: the model, what it leans on most, its grades (H1)
-    /api/status                          the freshness line, the stale-injury warning, Sleeper's cache ages + budget;
+    /api/status                          the freshness line, the stale-injury warning, the injury feed's stamp, the warm-up;
                                          ---- IH-1: `nightly` = the stale state (a missed morning update: 30 hours)
-                                         ---- INF-2: `memory` = the RSS and the caches' byte budget by region
+                                         for an operator (operators.py) also the server's own numbers: Sleeper's cache
+                                         ages + budget, the pool, the slots, ---- INF-2: `memory` = the RSS and the
+                                         caches' byte budget by region
     /api/league/scoring-check?league=&week=  our points vs the league's own for a scored week (Wave I-C, IC-1)
-    POST /api/usage, /api/usage/summary  ---- U-1: one count per screen view (its own read-write transaction), the counts
-    /api/events?league=&team=&hours=     ---- IG-2: this roster's stored events (status moves, news, briefs; the PO's QA)
+    POST /api/usage, /api/usage/summary  ---- U-1: one count per screen view (its own read-write transaction), the counts (an operator's)
+    /api/events?league=&team=&hours=     ---- IG-2: this roster's stored events (status moves, news, briefs; an operator's)
     /api/account/*                       ---- IK-4: accounts (sign-in by an emailed link, saved leagues, preferences)
     /api/account/watchlist?league=&team= ---- IL-5: the saved players in one league (the watchlist screen)
     /api/ratelimit                       ---- IM-3: how this request was keyed by the rate limiter (never the address)
@@ -60,7 +62,17 @@ from league_lab import memo  # ---- INF-2: the memory budget
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import auth, availability, db, myweek, news, ondemand, player, research  # availability: I0-A; news: N1
+from . import (  # availability: I0-A; news: N1
+    auth,
+    availability,
+    db,
+    myweek,
+    news,
+    ondemand,
+    operators,
+    player,
+    research,
+)
 from .applib import cards, ui
 from .db import Busy, DataNotReady, query
 from .myweek import NotFound
@@ -137,9 +149,16 @@ async def _busy(_req: Request, exc: Busy):
 
 @app.exception_handler(DataNotReady)
 async def _not_ready(_req: Request, exc: DataNotReady):
+    _log.warning("not ready: %s", exc)          # the table's name is the log's, not the answer's
     return JSONResponse({"error": "the numbers are not ready yet",
                          "detail": "This table is not on this database right now. If the data is being refreshed "
-                                   "(nightly), reload in a minute or two.", "relation": str(exc)}, status_code=503,
+                                   "(nightly), reload in a minute or two."}, status_code=503,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.exception_handler(operators.NotOperator)
+async def _not_operator(_req: Request, _exc: operators.NotOperator):
+    return JSONResponse({"error": operators.WORDS, "detail": operators.WORDS, "code": "operator_only"}, status_code=403,
                         headers={"Cache-Control": "no-store"})
 
 
@@ -168,17 +187,27 @@ def require_auth(request: Request) -> None:
     provider_gate(request.query_params.get("league") or request.path_params.get("league_id"))   # ---- IK-3
 
 
-# ---- IK-3 (Wave I-K): ESPN / Yahoo per request. (1) A private ESPN league read with one user's cookies is never served
-# from a cache to another: before any route (and its memo regions) answers for an `espn:` key, IK-1's
-# `require_access` checks this request's cookies (``provider_gate``, from ``require_auth``, which every data route
-# depends on; the trade POST checks its body's league). (2) STUB only: the stand-in Yahoo adapter's token
+# ---- IK-3 (Wave I-K): ESPN / Yahoo per request. (1) A league read as one user (a private ESPN league with his cookies,
+# any Yahoo league with his session) is never served from a cache to another: before any route (and its memo regions)
+# answers for an `espn:` or a `yahoo:` key, the adapter's `require_access` checks this request's own session
+# (``provider_gate``, from ``require_auth``, which every data route depends on; the trade POST checks its body's league). (2) STUB only: the stand-in Yahoo adapter's token
 # (``ondemand.YAHOO_TOKEN``); the real Yahoo session is IK-2's middleware (``yahoo_connect``, below).
 def provider_gate(league: str | None) -> None:
-    if league and A.platforms.is_espn(league):
-        try:
-            A.sleeper().serving(A.check_id(league))         # the Router runs the adapter's require_access
-        except A.LeagueNotFound as exc:
-            raise ondemand.provider_error("espn", league, exc) from exc
+    if not league or not (A.platforms.is_espn(league) or A.platforms.is_yahoo(league)):
+        return
+    provider = "espn" if A.platforms.is_espn(league) else "yahoo"
+    try:
+        A.sleeper().serving(A.check_id(league))             # the Router runs the adapter's require_access
+    except A.LeagueNotFound as exc:
+        raise ondemand.provider_error(provider, league, exc) from exc
+    except A.SleeperUnavailable as exc:
+        down = ondemand.SleeperDown(str(exc))
+        down.who = A.platforms.SHORT[provider]              # type: ignore[attr-defined]
+        raise down from exc
+    except RuntimeError as exc:                             # the server has no keys for it (…_not_configured)
+        if not str(getattr(exc, "code", "") or "").endswith("_not_configured"):
+            raise
+        raise ondemand.provider_error(provider, league, A.platforms.ProviderNotConfigured(provider)) from exc
 
 
 @app.middleware("http")
@@ -328,7 +357,7 @@ _warm.install()
 
 
 # ---- IH-1 (Wave I-H): the stale state (league_lab/freshness.py; docs/HOSTING.md § 5 "When the nightly is late or
-# fails"). /api/status reads as_of on the pool at every call (it is behind the password and asked once a screen
+# fails"). /api/status reads as_of on the pool at every call (it is asked once a screen
 # load, not every few seconds like the health check) and hands the newer value to the health state, so the two
 # never disagree for long; a failed read falls back to the health state's last value.
 from league_lab import freshness as _freshness  # noqa: E402 - the block stays self-contained
@@ -562,16 +591,34 @@ async def _route_for_pool(request: Request, call_next):
 
 
 @app.get("/api/status", dependencies=[Depends(require_auth)])
-def status(response: Response):
+def status(request: Request, response: Response):
+    """Everyone: the freshness line, the warnings, the injury feed's stamp, the nightly's age, the warm-up's progress (what
+    the screens and scripts/post_deploy_check.py read). An operator (operators.py): the server's own numbers too."""
+    operator = operators.is_operator(request)
     out = myweek.status()
     # ---- I0-A: the availability overlay's stamp; the stale-injury warning goes when ESPN was read within the hour
     try:
-        out["availability"] = availability.info()
+        av = availability.info()
+        out["availability"] = av if operator else {k: av.get(k) for k in PUBLIC_AVAILABILITY if k in av}
         if availability.fresh():
             out["warning"] = None
     except Exception as exc:  # noqa: BLE001 - a status line, never a failure
-        out["availability"] = {"enabled": availability.enabled(), "error": exc.__class__.__name__}
+        out["availability"] = {"enabled": availability.enabled(), **({"error": exc.__class__.__name__} if operator else {})}
     # ---- end I0-A
+    out["nightly"] = _status_nightly()      # ---- IH-1: {as_of, age_hours, stale, limit_hours, words}
+    out["warm"] = _warm.status()           # ---- JB-3: the warm-up after a publication (enabled, running, the last pass)
+    if operator:
+        _status_operations(out)
+        return JSONResponse(clean(out), headers={"Cache-Control": "no-store"})
+    return _json(out, response)
+
+
+PUBLIC_AVAILABILITY = ("enabled", "checked_at", "source_ages", "n_out", "n_questionable")
+
+
+def _status_operations(out: dict) -> None:
+    """The server's own numbers, added to ``out``: counts, ages, sizes and class names; never a league's id or an
+    exception's text."""
     try:                                    # ---- N1: the news line's feed (calls, failures, cached athletes)
         out["news"] = news.info()
     except Exception as exc:  # noqa: BLE001 - a status line, never a failure
@@ -581,12 +628,10 @@ def status(response: Response):
         out["events"] = _events.info()
     except Exception as exc:  # noqa: BLE001 - a status line, never a failure
         out["events"] = {"enabled": False, "error": exc.__class__.__name__}
-    out["nightly"] = _status_nightly()      # ---- IH-1: {as_of, age_hours, stale, limit_hours, words}
     out["sleeper"] = A.sleeper().stats()
     out["board_source"] = A.board_source()
     out["pool"] = db.pool_status()          # ---- JA-3: size, in use, waiting, the longest wait since the process started
     out["slots"] = ratelimit.slots().status()   # ---- JA-6: the CPU-slot limiter beside the pool (a 503 "busy" is its)
-    out["warm"] = _warm.status()           # ---- JB-3: the warm-up after a publication (enabled, running, the last pass)
     try:                                    # QA: the setting is "auto"; say which board the current week really uses
         season = int(ui.current_season())
         week = cards.decision_week(season)
@@ -598,7 +643,6 @@ def status(response: Response):
     out["ratelimit"] = {**ratelimit.limiter().info(), "cpu": ratelimit.slots().info(),   # ---- IM-3 fix
                         "usage": ratelimit.usage_ceiling().info()}   # ---- IM-3: the buckets, clients held, refusals, how clients were keyed
     out["gate"] = auth.gate()                       # ---- IM-3: open | password
-    return _json(out, response)
 
 
 # ---- IL-3 (Wave I-L): the week's win probability and the ranges, graded nightly on the decision record
@@ -882,7 +926,7 @@ def scoring_check(league: str, response: Response, week: int | None = None):
 # ---- U-1 (Wave I-F): usage tracking (league_lab_api/usage.py; docs/HOSTING.md § "Usage")
 #   POST /api/usage {screen, league, roster_id}   one row in usage.events per screen view; always 204. The server adds
 #                                                 the time, the platform, the version and the day's session cookie.
-#   GET  /api/usage/summary?days=7                views per screen per day, leagues and sessions per day (the PO's QA)
+#   GET  /api/usage/summary?days=7                views per screen per day, leagues and sessions per day (an operator's)
 from . import usage as usage_mod  # noqa: E402 - the block stays self-contained
 
 
@@ -905,7 +949,7 @@ async def usage_count(request: Request):
     return resp
 
 
-@app.get("/api/usage/summary", dependencies=[Depends(require_auth)])
+@app.get("/api/usage/summary", dependencies=[Depends(require_auth), Depends(operators.required)])
 def usage_summary(response: Response, days: int = 7):
     response.headers["Cache-Control"] = "no-store"
     return JSONResponse(clean(usage_mod.summary(days)), headers={"Cache-Control": "no-store"})
@@ -913,11 +957,11 @@ def usage_summary(response: Response, days: int = 7):
 
 # ---- IG-2 (Wave I-G): the event store (league_lab_api/events.py; docs/HOSTING.md § "Events")
 #   GET /api/events?league=&team=&hours=72   this roster's players' stored events of the last `hours` (1–720), newest
-#                                            first, live and superseded (`live` says which): the PO's QA of the store
+#                                            first, live and superseded (`live` says which): an operator's QA of the store
 from . import events as events_mod  # noqa: E402 - the block stays self-contained
 
 
-@app.get("/api/events", dependencies=[Depends(require_auth), Depends(needs_league)])
+@app.get("/api/events", dependencies=[Depends(require_auth), Depends(needs_league), Depends(operators.required)])
 def events_list(league: str, team: int, response: Response, hours: int = 72):
     hours = max(1, min(int(hours), 720))
     out: dict = {"league": league, "team": int(team), "hours": hours, "enabled": events_mod.enabled(), "players": 0,

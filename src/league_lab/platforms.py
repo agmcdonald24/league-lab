@@ -699,8 +699,8 @@ class Router:
         return [(n, a) for n, a in (("mfl", self._mfl), ("espn", self._espn), ("yahoo", self._yahoo)) if a is not None]
 
     def serving(self, key: str) -> Any:
-        """The object that answers a key's Sleeper-shaped calls. An ESPN key passes the adapter's access check first
-        (IK-1's ``require_access``: a private league read with one user's cookies is never served to another)."""
+        """The object that answers a key's Sleeper-shaped calls. An ESPN or a Yahoo key passes the adapter's access check
+        first (``require_access``: a league read as one user is never served to another)."""
         p = provider_of(key)
         if p == "sleeper":
             return self.sleeper
@@ -739,9 +739,8 @@ class Router:
         """IK-3: one Sleeper-shaped call. A provider error that says the server is not set up for it (IK-2's
         ``YahooNotConfigured``, a RuntimeError with ``code`` ``<provider>_not_configured``) becomes
         ``ProviderNotConfigured`` — a LeagueNotFound every route already answers in words, never a 500."""
-        target = self.serving(key)
         try:
-            return getattr(target, name)(key, *args)
+            return getattr(self.serving(key), name)(key, *args)
         except RuntimeError as exc:
             code = str(getattr(exc, "code", "") or "")
             if code.endswith("_not_configured"):

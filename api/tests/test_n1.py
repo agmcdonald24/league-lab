@@ -192,7 +192,7 @@ def _espn_fixtures(tmp_path, monkeypatch, *, stamp: str | None = None, files=(JJ
 
 
 @needs_db
-def test_card_news_from_the_fixture_feed(client, tmp_path, monkeypatch):
+def test_card_news_from_the_fixture_feed(client, tmp_path, monkeypatch, operator):
     _espn_fixtures(tmp_path, monkeypatch)
     d = client.get(f"/api/player/{JEFFERSON}", params={"league": SCRUBS}).json()
     # IF-4 (the decision-quality review): the three newest, the items about him first — the inactives story (Oct 3,
@@ -204,7 +204,7 @@ def test_card_news_from_the_fixture_feed(client, tmp_path, monkeypatch):
     assert all(n["url"].startswith("https://www.espn.com/") for n in d["news"])
     # IF-4's `about` and N2's `kind: "espn"` next to N1's four keys (new keys only)
     assert all(set(n) == {"headline", "date", "source", "url", "about", "kind"} and n["kind"] == "espn" for n in d["news"])
-    st = client.get("/api/status").json()["news"]
+    st = client.get("/api/status", headers=operator).json()["news"]
     assert st["enabled"] is True and st["mode"] == "fixtures" and st["calls"] == 1
 
 
@@ -230,12 +230,12 @@ def test_card_outage_is_an_empty_line(client, tmp_path, monkeypatch):
 
 
 @needs_db
-def test_card_news_off_switch(client, tmp_path, monkeypatch):
+def test_card_news_off_switch(client, tmp_path, monkeypatch, operator):
     fx = _espn_fixtures(tmp_path, monkeypatch)
     monkeypatch.setenv(NF.SWITCH_ENV, "off")
     d = client.get(f"/api/player/{JEFFERSON}", params={"league": SCRUBS}).json()
     assert d["news"] == [] and NF.feed().calls == 0
-    assert client.get("/api/status").json()["news"] == {"enabled": False}
+    assert client.get("/api/status", headers=operator).json()["news"] == {"enabled": False}
     assert (fx / f"news_{JJ_ESPN}.json").exists()
 
 

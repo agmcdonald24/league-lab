@@ -84,6 +84,12 @@ class YahooLeagues:
         """The numeric league key of a ``yahoo:`` key (``nfl.l.4242`` resolved to this season's game)."""
         return self.client.resolve(league_key(key))
 
+    def require_access(self, key: str) -> None:
+        """This request's Yahoo session reads the league's settings (the client keeps them per manager): no session, or a
+        manager Yahoo refuses, raises here. The memo caches above the client key by league alone, so the API asks this
+        before any of them answers (``main.provider_gate``)."""
+        self.client.settings(self._lk(key))
+
     # ------------------------------------------------------------------ ids
     def _index(self) -> dict[tuple[str, str], list[str]]:
         d = self.directory()

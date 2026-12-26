@@ -445,9 +445,9 @@ def test_record_route(client, sql):
 
 # ------------------------------------------------------------------------------ status, errors, the static app
 @needs_db
-def test_status_shows_the_sleeper_line(client):
+def test_status_shows_the_sleeper_line(client, operator):
     client.get(f"/api/my-week?league={TEST_LEAGUE}&team=1")
-    s = client.get("/api/status").json()
+    s = client.get("/api/status", headers=operator).json()
     sl = s["sleeper"]
     assert sl["mode"] == "fixtures" and sl["bucket"]["per_minute"] == 300 and sl["calls"] >= 4
     assert {"league", "rosters", "users", "players", "matchups"} <= set(sl["cache"])
