@@ -518,7 +518,9 @@ def _is_player(d: Data, g: str) -> bool:
 
 def unpublished_player(path: str) -> bool:
     """A player's path with no page of its own while the pages can be read (the bare shell: nothing for an index)."""
-    return PLAYER.fullmatch(path) is not None and data() is not None
+    m = PLAYER.fullmatch(path)
+    d = data() if m is not None else None
+    return d is not None and m.group(1) not in d.eligible
 
 
 def resolve(path: str, params: Mapping[str, str]) -> Page | None:
