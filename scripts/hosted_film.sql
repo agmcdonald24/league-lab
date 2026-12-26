@@ -159,6 +159,17 @@ create table if not exists film.suppress (
                                or (kind = 'channel' and ref ~ '^UC[A-Za-z0-9_-]{22}$')),
   constraint suppress_reason check (reason is null or length(reason) <= 500)
 );
+-- Channels the owner removed as low quality. Every replay hides each one (its clips leave every public view, the scan
+-- proposes nothing from it, the promotion rule passes it over) and stops scanning it. This list wins over film.inbox: to
+-- bring a channel back, delete its line here, then its film.suppress row, and enable its film.source row if it has one.
+insert into film.suppress (kind, ref, reason, reviewer) values
+  ('channel', 'UC79C8nkueqM5vUmjnQdKhmQ', 'Low quality: Babu Talks Sports', 'owner'),              -- 2026-12-26
+  ('channel', 'UCYVj7kCSQ5iogXUGoVV5uqA', 'Low quality: FantasyNow+ - Get Tilted', 'owner'),      -- 2026-12-26
+  ('channel', 'UCTUY0FxJ_mKN_qyl_c-Bvlg', 'Low quality: Sports Scan Production', 'owner')         -- 2026-12-26
+on conflict do nothing;
+update film.source set enabled = false
+ where enabled and (ref in ('UC79C8nkueqM5vUmjnQdKhmQ', 'UCYVj7kCSQ5iogXUGoVV5uqA', 'UCTUY0FxJ_mKN_qyl_c-Bvlg')
+                    or channel_id in ('UC79C8nkueqM5vUmjnQdKhmQ', 'UCYVj7kCSQ5iogXUGoVV5uqA', 'UCTUY0FxJ_mKN_qyl_c-Bvlg'));
 
 create table if not exists film.review (
   review_id           bigserial primary key,

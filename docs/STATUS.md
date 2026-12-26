@@ -2,6 +2,16 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## DY-8b · three low-quality film channels removed — 2026-12-26
+
+Andrew's call: Babu Talks Sports, FantasyNow+ - Get Tilted, Sports Scan Production. None was in `config/film`; search
+found them. `scripts/hosted_film.sql` now suppresses the three channel ids and disables any source row for them on every
+replay (`docs/HOSTING.md` § film, item 5).
+
+* Evidence: the live site listed 34 clips of theirs before the change (31, 1 and 2);
+  `tests/test_dy8b_film.py::test_the_owners_blocked_channels_are_hidden_and_never_scanned` on a scratch Postgres 16.
+* Limits: a game whose only clip was theirs shows none until the scan finds another. Similar recap channels are not blocked.
+
 ## SCT-1 · Compare's scatterplot — 2026-12-26
 
 The brief was Andrew's `ISAF-Scatterplots.md` with a kit (`ISAF-Scatterplots.patch`, a preview, `check.mjs`). The patch

@@ -498,7 +498,7 @@ def test_pg_scan_levels_games_decisions_and_projections():
         q = lambda s, *p: c.execute(s, p).fetchall()  # noqa: E731
         # hide the channel from the inbox: every view drops it at once, the inbox says blocked; then show it again
         c.execute("update film.inbox set channel_hidden = true, reason = 'asked to' where video_id = 'SUT1M56jxsc'")
-        assert q("select kind, ref from film.suppress") == [("channel", UC["st"])]
+        assert q("select kind, ref from film.suppress where reviewer is distinct from 'owner'") == [("channel", UC["st"])]
         assert q("select count(*) from film.published_nfl")[0][0] == 0
         assert {s for (s,) in q("select distinct state from film.inbox where channel_id = %s", UC["st"])} == {"blocked"}
         c.execute("update film.inbox set channel_hidden = false where video_id = 'SUT1M56jxsc'")
@@ -572,3 +572,32 @@ def test_pg_capped_window_cursor_failures_and_the_nightly_without_analytics(monk
     assert _q("select state from film.inbox where video_id = 'busy0000001'") == [("broken",)]
     assert not _q("select 1 from film.video_source where video_id like 'busy%'")
     assert _q("select count(*) from film.published_nfl")[0][0] == 0
+
+
+BLOCKED = ("UC79C8nkueqM5vUmjnQdKhmQ", "UCYVj7kCSQ5iogXUGoVV5uqA", "UCTUY0FxJ_mKN_qyl_c-Bvlg")
+
+
+@pg
+def test_the_owners_blocked_channels_are_hidden_and_never_scanned():
+    """scripts/hosted_film.sql's list: a published clip of a blocked channel goes, its source stops, others stay."""
+    import psycopg
+    _reset()
+    with psycopg.connect(DSN, autocommit=True) as c:
+        c.execute("delete from film.suppress")                               # as production stood before the list
+        for i, ch in enumerate((*BLOCKED, UC["st"])):
+            c.execute("insert into film.video_cache (video_id, channel_id, title, privacy, available, checked_at, "
+                      "expires_at) values (%s, %s, 'a clip', 'public', true, now(), now() + interval '30 days')",
+                      (f"blockedvid{i}", ch))
+        c.execute("insert into film.source (ref, level, channel_id) values (%s, 'nfl', null), ('@blockedone', 'nfl', %s)",
+                  BLOCKED[:2])
+        playable = "select channel_id from film.playable_video where video_id like 'blockedvid%'"
+        assert len(c.execute(playable).fetchall()) == 4
+        others = c.execute("select count(*) from film.source where enabled").fetchone()[0] - 2
+        for _ in range(2):
+            c.execute((ROOT / "scripts" / "hosted_film.sql").read_text())
+        assert c.execute(playable).fetchall() == [(UC["st"],)]
+        assert c.execute("select count(*) from film.source where not enabled and (ref = any(%s) or channel_id = any(%s))",
+                         (list(BLOCKED), list(BLOCKED))).fetchone()[0] == 2
+        assert c.execute("select count(*) from film.source where enabled").fetchone()[0] == others
+        hidden = {r for (r,) in c.execute("select ref from film.suppress where kind = 'channel'").fetchall()}
+        assert hidden == set(BLOCKED)

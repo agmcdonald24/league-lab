@@ -2,6 +2,11 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-26 — Film: three low-quality channels removed
+
+- Babu Talks Sports, FantasyNow+ - Get Tilted and Sports Scan Production are hidden everywhere and no longer scanned,
+  matched or promoted. The list is in `scripts/hosted_film.sql` (`film.suppress`); no schema change.
+
 ## 2026-12-26 — Compare: the scatterplot (SCT-1)
 
 - **Compare → Scatterplot** (`/compare?mode=research&view=scatter`): every WR, RB, TE or QB on any two stats, nobody

@@ -1231,7 +1231,8 @@ What changed for you (the full contract is `docs/FILM_ROOM.md`):
    have `game_id`, `season` and `week` (filled from the hints when they were unambiguous).
 5. **Removal.** Set `hidden = true` (this video) or `channel_hidden = true` (every video of that channel) in the inbox,
    or insert into `film.suppress (kind, ref, reason)`. It leaves every public view at once. `film.source.enabled =
-   false` only stops scanning.
+   false` only stops scanning. To remove a channel for good, add it to the owner's list in `scripts/hosted_film.sql`
+   (under `film.suppress`): every sync hides it and disables its source, and the list wins over the inbox.
 6. **Publish rules now**: public (unlisted is omitted), processed, in date, not suppressed, not blocked in the US.
    A board `highlight_url` plays only after the scan has checked it (`film.published_pin`); until the first scan after
    this deploy, an unchecked pin is a link, not a player.
