@@ -57,6 +57,7 @@
     if (a && b) return;
     const l = league;
     const t = team;
+    let live = true; // CMP-1: an answer that lands after the screen is gone must not write players into another view
     const fallback = () => {
       const ps = pool.data?.players ?? [];
       const wr = ps.filter((p) => p.position === "WR");
@@ -65,13 +66,20 @@
     if (t === null) return fallback();
     const path = paths.myWeek(l, t);
     const take = (d: MyWeek) => {
+      if (!live) return;
       const card = d.cards.find((c) => c.gsis_id && c.alt_gsis_id);
       if (card && league === l) setParams({ a: card.gsis_id, b: card.alt_gsis_id });
       else fallback();
     };
     const hit = peek<MyWeek>(path);
     if (hit) take(hit);
-    else get<MyWeek>(path).then(take).catch(fallback);
+    else
+      get<MyWeek>(path)
+        .then(take)
+        .catch(() => live && fallback());
+    return () => {
+      live = false;
+    };
   });
   $effect(() => cmp.load(a && b ? researchPaths.compare(league, a, b) : null, onauth, true));
 

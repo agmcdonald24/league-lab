@@ -10,7 +10,7 @@ mode, the week slider and its URL keys (`window`, `weeks`, `vs`), the router and
 
 * Data: `GET /api/players?window=…` as it is (`vs=` for the baseline, `by=` for the weeks). No API, dbt or schema change.
 * Different from the preview, on purpose: the default window is the season (an absent `window` means that everywhere);
-  choices apply at once (no Apply button); a printed change is the difference of the printed values; a baseline that
+  choices apply at once (no Apply button); a printed change of weeks is the difference of the printed values; a baseline that
   overlaps, or one asked for "last N games", is refused in words; the week in play is named, with a link to end at the
   last complete week, and never reads "Bye"; a private league's name stays out of the PNG and CSV.
 * Evidence: `web/e2e/isaf-research` (phone and desktop, 320 / 375 / 430 px). Against production on 2026-12-26 (read

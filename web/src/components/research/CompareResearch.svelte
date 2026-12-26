@@ -6,7 +6,7 @@
   // points are withheld, ties share a rank) are in lib/compareResearch.ts.
   import type { StatsFrame, StatsRow } from "../../lib/api";
   import {
-    ACTUAL, baselineProblem, chartRows, csvOf, EXPECTED, framePath, incomplete, leadersOf, MAX_PLAYERS, measure, metricsOf, norm, peersOf, PLAYER_KEYS,
+    ACTUAL, baselineProblem, chartRows, csvOf, EXPECTED, framePath, incomplete, leadersOf, MAX_PLAYERS, measure, metricsOf, modeHref, norm, peersOf, PLAYER_KEYS,
     PUBLIC_SCORING, RESEARCH_POSITIONS, show, tableKeys, weekCells, weekInPlay, weeksShown, type Metric, type Plot, type ResearchPosition, type TableGroup,
   } from "../../lib/compareResearch"; // prettier-ignore
   import type { LeagueOption } from "../../lib/leagues";
@@ -77,7 +77,13 @@
     const t = frameRemote.data?.window.through_week;
     if (t) through = t;
   });
-  const frame = $derived(frameRemote.data && !incomplete(frameRemote.data) ? frameRemote.data : null);
+  /** The answer, its weeks cut at the last one played: a link that asks for 14–18 in week 16 reads "Weeks 14–16". */
+  const frame = $derived.by((): Frame | null => {
+    const d = frameRemote.data;
+    if (!d || incomplete(d)) return null;
+    const { weeks, through_week: end } = d.window;
+    return weeks && end && weeks[1] > end ? { ...d, window: { ...d.window, weeks: [weeks[0], end] } } : d;
+  });
   const pool = $derived(frame?.players ?? []);
   const cols = $derived(frame ? metricsOf(frame) : new Map<string, Metric>());
   const byId = $derived(new Map(pool.map((p) => [p.gsis_id, p])));
@@ -100,7 +106,8 @@
   // week by week is a second request, for the players' own position when they share one
   const weekPath = $derived.by(() => {
     if (plot !== "week" || !enough || !m) return null;
-    const same = picked.every((p) => p.position === picked[0].position);
+    // the server refuses a stat that is not one of the position's own
+    const same = picked.every((p) => p.position === picked[0].position) && m.positions.includes(picked[0].position);
     return framePath({ league: sc, position: same ? picked[0].position : "ALL", stretch: { ...asked, vs: null }, season, by: m.id });
   });
   $effect(() => weekRemote.load(weekPath, onauth));
@@ -163,7 +170,7 @@
   async function saveCsv() {
     if (!frame) return;
     const { save } = await import("../../lib/comparePng");
-    const text = csvOf({ frame, picked, cols, scoring: fileScoring, week: plot === "week" && grid && m ? { grid, metric: m } : null });
+    const text = csvOf({ frame, picked, cols, scoring: fileScoring, windows: [now, baseline], week: plot === "week" && grid && m ? { grid, metric: m } : null });
     save(new Blob([text], { type: "text/csv;charset=utf-8" }), "compare-players.csv");
   }
   /** A link anyone can open: public scoring only, and fixed weeks where the window has them ("last 3 weeks" moves on). */
@@ -204,7 +211,7 @@
   const before = (p: StatsRow) => frame?.vs?.players[p.gsis_id];
   const tableRows = $derived(keys.filter((k) => picked.some((p) => measure(p, k) !== null || measure(before(p), k) !== null)));
   const labels = $derived(columnLabels(picked.map((p) => p.player_name)));
-  const startHref = $derived(withContext(`/compare?mode=start${chosen.map((g, i) => `&${PLAYER_KEYS[i]}=${encodeURIComponent(g)}`).join("")}`, { league, team }));
+  const startHref = $derived(modeHref(params, "start", league, team));
 </script>
 
 <main class="space-y-4" data-testid="compare-research">
@@ -337,7 +344,7 @@
             />
             <div class="flex flex-wrap gap-2">
               <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={!canPng} onclick={savePng} data-testid="research-png">Save PNG</button>
-              <button type="button" class="ll-control min-h-10 px-3 text-sm" onclick={saveCsv} data-testid="research-csv">Save CSV</button>
+              <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={plot === "week" && !grid} onclick={saveCsv} data-testid="research-csv">Save CSV</button>
               <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={!isRef(sc)} onclick={copyLink} title={isRef(sc) ? undefined : "Pick a public scoring first: a link never shares your league"} data-testid="research-copy">Copy link</button>
             </div>
           </div>

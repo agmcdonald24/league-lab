@@ -40,6 +40,17 @@ export function modeOf(params: URLSearchParams): Mode {
   return params.get("a") ? "start" : "research";
 }
 
+/** The same comparison in the other mode: every choice stays in the link, so coming back finds the view as it was. */
+export function modeHref(params: URLSearchParams, mode: Mode, league: string, team: number | null): string {
+  const qs = new URLSearchParams(params);
+  for (const k of ["pane", "from"]) qs.delete(k); // the drawer's own keys
+  qs.set("mode", mode);
+  qs.set("league", league);
+  if (team === null) qs.delete("team");
+  else qs.set("team", String(team));
+  return `/compare?${qs.toString()}`;
+}
+
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 
@@ -90,7 +101,8 @@ export function metricsOf(f: StatsFrame): Map<string, Metric> {
 
 type Row = Partial<StatsRow> | null | undefined;
 export function measure(p: Row, key: string): number | null {
-  if (!p) return null;
+  // the baseline answer holds a row of zeros for a player with no game in those weeks: that is unknown, not 0
+  if (!p || !isNum(p.games) || p.games <= 0) return null;
   if (NEEDS_EXPECTED.has(key) && (!isNum(p.games_with_expected) || p.games_with_expected !== p.games)) return null;
   const v = p[key];
   return isNum(v) ? v : null;
@@ -169,6 +181,8 @@ export function chartRows(f: StatsFrame, picked: StatsRow[], cols: Map<string, M
     const before = f.vs?.players[p.gsis_id];
     const a = duo ? measure(p, first) : measure(before, first);
     const b = measure(p, second);
+    // the points gap is the server's own number, the one the table (and Player Stats) prints
+    const change = duo ? (a !== null ? measure(p, GAP) : null) : shownChange(a, b, cols.get(second));
     const r = rankOf(f.players, p, second, min);
     const gp = !duo && f.vs ? `${before?.games ?? 0} → ${p.games} games` : `${p.games} game${p.games === 1 ? "" : "s"}`;
     const m = cols.get(second);
@@ -178,7 +192,7 @@ export function chartRows(f: StatsFrame, picked: StatsRow[], cols: Map<string, M
       detail: [p.team ?? "FA", gp, r ? `${p.position}${r.rank} of ${r.of}` : ""].filter(Boolean).join(" · "),
       a,
       b,
-      text: [paired ? show(a, cols.get(first)) : "", show(b, m), paired ? show(shownChange(a, b, m), m, true) : ""],
+      text: [paired ? show(a, cols.get(first)) : "", show(b, m), paired ? show(change, m, true) : ""],
     };
   });
 }
@@ -215,14 +229,14 @@ export const weeksShown = (w: StatsByWeek, ids: string[], games: boolean): numbe
 // ------------------------------------------------------------------------------------------------ the file
 /** A cell that a spreadsheet would read as a formula is quoted as text; numbers stay numbers. */
 export const csvCell = (x: unknown) => `"${String(typeof x === "string" && /^[=+@\-\t\r]/.test(x) ? `'${x}` : (x ?? "")).replace(/"/g, '""')}"`;
-export function csvOf(o: { frame: StatsFrame; picked: StatsRow[]; cols: Map<string, Metric>; scoring: string; week?: { grid: StatsByWeek; metric: Metric } | null }): string {
-  const { frame, picked, cols, scoring, week } = o;
+export function csvOf(o: { frame: StatsFrame; picked: StatsRow[]; cols: Map<string, Metric>; scoring: string; windows: [string, string]; week?: { grid: StatsByWeek; metric: Metric } | null }): string {
+  const { frame, picked, cols, scoring, windows, week } = o;
   const value = (v: number, c: StatsColumn) => (c.format === "pct" ? Number((v * 100).toFixed(4)) : v);
   const unit = (c: StatsColumn) => (c.format === "pct" ? "percent" : "number");
   const out: unknown[][] = [["Season", "Scoring", "Window", "Player", "Player ID", "Position", "Team", "Games", "Metric", "Value", "Unit", "Games with expected points"]];
   for (const p of picked) {
     const who = [p.player_name, p.gsis_id, p.position, p.team];
-    for (const [label, row] of [[frame.window.label, p], [frame.vs?.window.label, frame.vs?.players[p.gsis_id]]] as [string, Row][]) {
+    for (const [label, row] of [[windows[0], p], [windows[1], frame.vs?.players[p.gsis_id]]] as [string, Row][]) {
       if (!row) continue;
       for (const [k, c] of cols) {
         const v = measure(row, k);

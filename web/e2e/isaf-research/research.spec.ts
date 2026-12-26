@@ -9,8 +9,8 @@ import type { StatsColumn, StatsFrame, StatsRow } from "../../src/lib/api";
 import { DYNASTY, serveFixtures } from "../fixtures";
 
 const SHOTS = process.env.ISAF_RESEARCH_SHOTS ?? join(import.meta.dirname, "..", ".out");
-const col = (id: string, label: string, format: string, per_game = false) =>
-  ({ id, label, short: label, kind: "count", format, per_game, definition: `${label}, defined.`, numerator: null, denominator: null, aggregation: null, source: "test", status: "present", available: true, reason: null, positions: ["RB", "WR"] }) as StatsColumn;
+const col = (id: string, label: string, format: string, per_game = false, positions = ["RB", "WR"]) =>
+  ({ id, label, short: label, kind: "count", format, per_game, definition: `${label}, defined.`, numerator: null, denominator: null, aggregation: null, source: "test", status: "present", available: true, reason: null, positions }) as StatsColumn;
 const CATALOGUE = [
   col("games", "Games played", "int"),
   col("points", "Fantasy points", "pts", true),
@@ -18,7 +18,7 @@ const CATALOGUE = [
   col("points_over_expected", "Points over expected", "pts", true),
   col("targets", "Targets", "int", true),
   col("target_share", "Target share", "pct"),
-  col("carry_share", "Carry share", "pct"),
+  col("carry_share", "Carry share", "pct", false, ["RB"]),
 ];
 const row = (n: number, name: string, ppg: number, xppg: number | null, o: Partial<StatsRow> = {}) =>
   ({
@@ -48,7 +48,7 @@ function frame(q: URLSearchParams): Partial<StatsFrame> & Record<string, unknown
   return {
     league_id: q.get("league")!, season: 2026, league_season: 2026, week: 16, positions: [], total: players.length, players, catalogue: CATALOGUE, presets: [], howto: "",
     window: window(weeks) as StatsFrame["window"],
-    vs: vs ? { window: window(vs) as StatsFrame["window"], not_compared: [], players: { [id(ALVAREZ)]: { ...ALVAREZ, games: 9, target_share: 0.2514, points_per_game: 11 }, [id(DUNN)]: { ...DUNN, games: 8 } } } : null,
+    vs: vs ? { window: window(vs) as StatsFrame["window"], not_compared: [], players: { [id(ALVAREZ)]: { ...ALVAREZ, games: 9, target_share: 0.2514, points_per_game: 11 }, [id(DUNN)]: { ...DUNN, games: 8 }, [id(BAKER)]: { ...BAKER, games: 0, target_share: 0, points_per_game: 0 } } } : null,
     byweek: by
       ? {
           column: by, weeks: list, reasons: {}, trend: {},
@@ -100,7 +100,9 @@ test("the pure pieces: modes, ranks, printing, the shown change, the request, a 
   expect(R.baselineProblem({ ...st, vs: [1, 13] }, 16)).toContain("overlap");
   expect(R.baselineProblem({ win: "season", weeks: null, vs: [1, 3] }, 16)).toContain("overlap");
   expect(R.baselineProblem({ win: "last3", weeks: null, vs: [1, 3] }, 16)).toContain("fixed baseline");
-  const csv = R.csvOf({ frame: f, picked: [{ ...ALVAREZ, team: "=1+1" }], cols, scoring: "Full PPR" });
+  const csv = R.csvOf({ frame: f, picked: [{ ...ALVAREZ, team: "=1+1" }], cols, scoring: "Full PPR", windows: ["Weeks 1–16", ""] });
+  // no game in the baseline: the server's row of zeros is unknown
+  expect(R.measure({ ...DUNN, games: 0, target_share: 0 }, "target_share")).toBeNull();
   expect(csv).toContain(`"'=1+1"`);
   expect(csv).toContain(`"Target share","23.16","percent"`);
 });
@@ -154,7 +156,9 @@ test("one stat against earlier weeks: points of share, a missing baseline is a d
   await expect(chart(page, ALVAREZ).getByTestId("research-value-gap")).toHaveText("−1.9 pp");
   await expect(chart(page, ALVAREZ)).toContainText("9 → 3 games");
   await expect(chart(page, BAKER).getByTestId("research-value-a")).toHaveText("—");
-  await expect(chart(page, BAKER).getByTestId("research-value-gap")).toHaveText("—");
+  await expect(chart(page, BAKER).getByTestId("research-value-gap")).toHaveText("—"); // his baseline row is 0 games of zeros
+  await expect(chart(page, BAKER)).toContainText("0 → 3 games");
+  await expect(page.getByTestId("research-row").filter({ hasText: "Target share" }).locator(`[data-gsis="${id(BAKER)}"]`).getByTestId("research-before")).toHaveText("—");
   await expect(chart(page, DUNN).getByTestId("research-value-b")).toHaveText("0.0%");
   await expect(chart(page, DUNN).getByTestId("research-mark-b")).toHaveCount(1);
   await page.goto(url([ALVAREZ, BAKER], "&window=weeks&weeks=12-15&vs=1-12&plot=metric"));
@@ -231,11 +235,53 @@ test("older links open start / sit; the switch carries the players both ways and
   await expect(page.getByTestId("compare-mode-start")).toHaveAttribute("aria-current", "page");
   await page.getByTestId("compare-mode-research").click();
   await expect(page.getByTestId("compare-research")).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`mode=research&a=${STBROWN}&b=${WALKER}&league=${DYNASTY}&team=12`));
+  await expect(page).toHaveURL(new RegExp(`league=${DYNASTY}&team=12&a=${STBROWN}&b=${WALKER}&mode=research`));
   await page.getByTestId("compare-mode-start").click();
   await expect(page.getByTestId("compare-now-a")).toContainText("Amon-Ra St. Brown");
   await page.goBack();
   await expect(page.getByTestId("compare-research")).toBeVisible();
+});
+
+test("the switch keeps every research choice; weeks not played yet are not named", async ({ page, context }) => {
+  await serve(context);
+  await page.goto(url([ALVAREZ, BAKER], "&sc=ref:half&window=weeks&weeks=14-18&plot=metric&metric=target_share&min_games=3"));
+  await expect(page.getByTestId("research-context")).toContainText("Half PPR · Weeks 14–16");
+  await page.getByTestId("compare-mode-research").click(); // the tab already on
+  await page.getByTestId("compare-mode-start").click();
+  await page.getByTestId("compare-mode-research").click();
+  await expect(page.getByTestId("research-context")).toContainText("Half PPR · Weeks 14–16");
+  await expect(page.getByTestId("research-min")).toHaveValue("3");
+  await expect(page.getByTestId("research-title")).toHaveText("Target share");
+});
+
+test("a late start / sit answer never writes players into the research view", async ({ page, context }) => {
+  await serve(context);
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await context.route(/\/api\/my-week/, async (r) => {
+    await held;
+    await r.fallback();
+  });
+  await page.goto(`/compare?league=${DYNASTY}&team=12&mode=start`);
+  await expect(page.getByTestId("compare")).toBeVisible();
+  await page.getByTestId("compare-mode-research").click();
+  await expect(page.getByTestId("research-empty")).toBeVisible();
+  const answered = page.waitForResponse(/\/api\/my-week/);
+  release();
+  await answered;
+  await page.waitForTimeout(300);
+  expect(new URL(page.url()).searchParams.get("a")).toBeNull();
+  await expect(page.getByTestId("research-chip")).toHaveCount(0);
+});
+
+test("by week asks for the picks' own position only when the stat is one of that position's", async ({ page, context }) => {
+  const asked = await serve(context);
+  await page.goto(url([ALVAREZ, BAKER], "&plot=week&metric=target_share").replace("position=WR", "position=ALL"));
+  await expect(page.getByTestId("research-weeks")).toBeVisible();
+  expect(asked.at(-1)).toContain("position=WR");
+  await page.getByTestId("research-metric").selectOption("carry_share"); // the made-up catalogue: running backs only
+  await expect(page.getByTestId("research-title")).toContainText("Carry share");
+  await expect.poll(() => asked.at(-1)).toMatch(/position=ALL.*by=carry_share/);
 });
 
 for (const width of [320, 375, 430]) {
