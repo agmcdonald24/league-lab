@@ -6,6 +6,9 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **Backfield split, bs1.0 (2026-12-26)**: STATUS § "Backfield split". Traps: his own table counts the games he played,
+  the all-backs table every team game (both labelled), so the two differ by design; snap share is summed snaps, not
+  the mean of weekly shares that Stats shows. No return offered for a back: check `player_team_history.roster_status`.
 * **CMP-1, Compare's research view (2026-12-26)**: STATUS § "CMP-1". Traps: a bare `/compare` is Research, a link with
   `a` and no `mode` is start / sit (`modeOf`), so a new link to either must say `mode`; the API answers "bye" for a team
   that has not played yet in the week in play and "out" for games outside "last N games" (`weekCells` prints "—").

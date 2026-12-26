@@ -2,6 +2,14 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-26 — Running backs: the backfield split (bs1.0)
+
+- A running back's **Usage** shows his share of team rushes, RB rushes, credited targets, pass attempts, red-zone rushes
+  and snaps over two stated sets of games, with both counts: the last three team games, his last three appearances, a
+  back's return to play, or any week; then every back on the team over the same games, and his line week by week.
+- New: `GET /api/player/{gsis}/backfield`, `src/league_lab/backfield.py`, `api/league_lab_api/backfield.py`,
+  `web/src/components/card/BackfieldSplit.svelte`. No dbt model or schema change; six metric registry rows.
+
 ## 2026-12-26 — Compare: the research view (CMP-1)
 
 - **Compare** (`/compare`) opens on **Research**: two to four players over the weeks you pick, empty on a fresh visit.

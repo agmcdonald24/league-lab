@@ -2,6 +2,18 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## Backfield split (bs1.0) — 2026-12-26
+
+The brief was Andrew's RB usage audit, kept apart from Compare. `GET /api/player/{gsis}/backfield` and
+`BackfieldSplit.svelte` on the drawer's Usage tab and the player page, RB only. Rules: METRICS § "The backfield split".
+Descriptive only: `roles.role_change`, the Usage tiles and the projection are unchanged.
+
+* Evidence: the brief's Denver and Washington counts reproduce from the live site's numbers (2026-12-26); unit, API and
+  e2e tests (`tests/test_backfield.py`, `api/tests/test_backfield.py`, `web/e2e/isaf-backfield`); the SQL ran on a
+  scratch Postgres 16 built from the marts' column names.
+* Limits: a back on the active roster with no game line is "Participation unavailable" (the feeds cannot tell); a return
+  is offered only when the weekly roster lists him inactive or on a reserve list for two or more team games.
+
 ## CMP-1 · Compare's research view — 2026-12-26
 
 The brief was Andrew's Compare guide and an HTML preview (`ISAF-Compare.patch` and `verify.cjs`, which the guide names,
