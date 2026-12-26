@@ -40,6 +40,7 @@ from typing import Any
 
 from fastapi.responses import JSONResponse
 from league_lab import platforms
+from league_lab import ros_games as RG
 from league_lab.sleeper_client import LeagueNotFound
 
 from .settings import ROOT
@@ -430,7 +431,9 @@ def value_table(key: str) -> tuple[pd.DataFrame, dict]:
     from .db import query
     sh = shape(key)
     season, first, last = _window()
-    ck = (sh.key, season, first, last, A.board_source())
+    over = RG.over(query, season) if first is not None else frozenset()
+    over = frozenset(x for x in over if x[0] >= int(first or 0))
+    ck = (sh.key, season, first, last, A.board_source(), over)
     hit = _values.get(ck)
     if hit is not None:
         return hit
@@ -440,21 +443,21 @@ def value_table(key: str) -> tuple[pd.DataFrame, dict]:
         return out
     lg = {"league_id": sh.scoring_key, "season": str(season), "scoring_settings": scoring_of(sh),
           "roster_positions": slots_of(Shape(sh.scoring_key, sh.base, False, sh.tep, sh.p6, 12)), "settings": {}}
-    frame = A.ros_table(query, sh.scoring_key, lg, first, last, None)
+    frame = A.ros_table(query, sh.scoring_key, lg, first, last, None, over=over)
     table, facts = values_from(frame, sh.teams, sh.sf)
     facts.update({"from_week": first, "last_week": last, "season": season, "teams": sh.teams, "superflex": sh.sf,
                   "bench": BENCH, "references": list(frame.attrs.get("references") or []),
                   "assumes": sh.assumes, "words": value_words(sh, first, last)})
     cols = ["player_key", "gsis_id", "player_name", "position", "team", "ros_points", "ros_games", "ros_p10",
-            "ros_p90", "ros_rank_pos", "replacement", "value", "value_rank_pos", "weeks_json"]
+            "ros_p90", "ros_rank_pos", "replacement", "value", "value_rank_pos", "weeks_json", "from_week"]
     table = table[[c for c in cols if c in table]].reset_index(drop=True)
     return _values.put(ck, (table, facts))
 
 
 def value_words(sh: Shape, first: int, last: int) -> str:
     span = f"weeks {first}–{last}" if last > first else f"week {first}"
-    return (f"{sh.assumes}: his projected points over {span} (this week to the end of the regular season) above the "
-            f"best player at his position that such a league leaves free. The league is typical, not real: each team "
+    return (f"{sh.assumes}: his projected points over the games he has left in {span} (to the end of the regular "
+            f"season; a game that is over is not counted) above the best player at his position that such a league leaves free. The league is typical, not real: each team "
             f"starts QB, 2 RB, 2 WR, TE, FLEX{', superflex' if sh.sf else ''}, K and DEF, and keeps {BENCH} on the "
             "bench (quarterbacks, backs, receivers and tight ends, in proportion to the starting spots).")
 
@@ -500,7 +503,7 @@ def _words(text: Any, words: str, full: str | None = None) -> Any:
 HOUSE_SCORING = {"League of Scrubs": "Half PPR"}      # the reference house league (Half PPR, 4-pt pass TD)
 HOWTO_BROWSING = {
     "- **Availability**": "- **Availability** says his injury status, his bye and whether his game has started.",
-    "- **Value**": ("- **Value** is his projected points from this week to the end of the regular season above the best "
+    "- **Value**": ("- **Value** is his projected points over his games left to the end of the regular season above the best "
                     "player at his position that a typical league of this shape leaves free (the size and superflex "
                     "you picked, a bench of six); points per game is what he has scored, priced in this scoring."),
 }
@@ -559,7 +562,7 @@ def value_block(key: str, gsis: str) -> dict | None:
             "replacement": float(row["replacement"]), "replacement_name": facts.get("replacement_name", {}).get(pos),
             "position": pos, "value_rank_pos": int(row["value_rank_pos"]),
             "pos_rank": None if pd.isna(row.get("ros_rank_pos")) else int(row["ros_rank_pos"]),
-            "from_week": facts.get("from_week"), "last_week": facts.get("last_week"),
+            "from_week": int(row.get("from_week") or facts.get("from_week")), "last_week": facts.get("last_week"),
             "teams": sh.teams, "superflex": sh.sf, "bench": BENCH, "assumes": sh.assumes,
             "words": facts.get("words"), "pricing": pricing(sh, facts.get("references"))}
 
@@ -583,23 +586,24 @@ def card(out: dict, key: str) -> dict:
         first = []
         if vb is not None and vb["value"] is not None:
             pos = vb["position"]
+            # one position rank on a card, the rest of season's (the rankings' own); this value has its own, longer
+            # window (to the end of the regular season: what a player is worth before anyone knows the league), named here
+            span = f"{vb['from_week']}–{vb['last_week']}" if vb["last_week"] > vb["from_week"] else f"{vb['from_week']}"
             first.append({"kind": "metrics", "metrics": [
                 {"label": "Value", "value": _fmt_pts(vb["value"]), "delta": None, "trend": None,
                  "help": f"Season points above the best free {pos} in a typical league of this shape"},
-                {"label": f"Points, wk {vb['from_week']}–{vb['last_week']}", "value": _fmt_pts(vb["ros_points"]),
+                {"label": f"Points, wk {span}", "value": _fmt_pts(vb["ros_points"]),
                  "delta": None, "trend": None,
-                 "help": f"Projected points from this week to the end of the regular season, {sh.scoring_words}"},
-                {"label": "Rank", "value": f"{pos}{vb['value_rank_pos']}", "delta": None, "trend": None,
-                 "help": f"By value among every {pos}"}]})
+                 "help": f"Projected points over his games left to the end of the regular season, {sh.scoring_words}"}]})
             who = f" ({vb['replacement_name']})" if vb.get("replacement_name") else ""
             # the pane keeps a section's tiles behind its expander (lib/card.ts paneSplit): the number leads in words too
             first.append({"kind": "markdown", "text": (
-                f"**Value {_fmt_pts(vb['value'])}** — {pos}{vb['value_rank_pos']} by value: "
-                f"{_fmt_pts(vb['ros_points'])} projected points over weeks {vb['from_week']}–{vb['last_week']}, against "
+                f"**Value {_fmt_pts(vb['value'])}**: {_fmt_pts(vb['ros_points'])} projected points over week"
+                f"{'s' if '–' in span else ''} {span} (to the end of the regular season), against "
                 f"{_fmt_pts(vb['replacement'])} for the best free {pos}{who}.")})
             first.append({"kind": "caption", "text": f"{vb['assumes']}: a typical league of that shape, not a real one."})
         else:
-            first.append({"kind": "unavailable", "text": "unavailable: no rest-of-season projection for him"})
+            first.append({"kind": "unavailable", "text": "unavailable: no rest-of-season number for him (no projection, or no game left)"})
         secs["value"] = {**v, "title": f"**Value** — {sh.assumes.removeprefix('Value ')}",
                          "blocks": first + list(v.get("blocks") or [])}
     out["sections"] = secs

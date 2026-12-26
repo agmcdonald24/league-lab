@@ -232,8 +232,6 @@ WEAKEST_SQL = """select weakest_slot, weakest_player_name, weakest_gsis_id, weak
                  from analytics.mart_league_roster_value where league_id = %s and roster_id = %s"""
 WEEK_PROJ_SQL = """select gsis_id, proj_points, p10, p25, p75, p90 from analytics.mart_player_week_projections
                    where league_id = %s and season = %s and week = %s and gsis_id = any(%s)"""
-ROS_SQL = """select player_key, ros_points, ros_games, ros_rank_pos, position, from_week, last_week
-             from analytics.mart_player_ros_projection where league_id = %s"""
 # the Waiver Wire page's "Browse every free agent" (its columns that make the free agent's card), priced this week
 FA_SQL = """select a.sleeper_id, a.gsis_id, a.player_name, a.position, a.nfl_team, a.roster_status, a.injury_status,
                    a.games_played, a.ppg_std, a.expected_per_game, a.diff_per_game, a.target_share_l3, a.snap_pct_l3,
@@ -251,7 +249,7 @@ KD_WEEK_SQL = """select gsis_id as unit_id, round(proj_points::numeric, 2)::doub
 
 def _ros_frame(league_id: str, is_house: bool) -> pd.DataFrame:
     if is_house:
-        return query(ROS_SQL, (league_id,))
+        return ROS.board(query, str(league_id))
     return _memo(("ros", str(league_id)), False, lambda: ros_on_demand(league_id)[1])
 
 
@@ -1103,7 +1101,7 @@ def _ros_package(ctx: TradeContext, give: list[str], get: list[str]) -> dict | N
         return None
     if rows is None or rows.empty:
         return None
-    window = ROS.weeks_span(rows["from_week"].iloc[0], rows["last_week"].iloc[0])
+    window = ROS.weeks_span(rows["from_week"].min(), rows["last_week"].iloc[0])
 
     def key(pid) -> str:
         return str(ctx.gsis(pid) or pid)
@@ -1138,8 +1136,6 @@ WINDOW_WHY = {"week": "this week only: the lineup you set for Sunday",
               "ros": "every week left to this league's final, playoffs included: the longest view, the least sure",
               "playoffs": "the weeks of this league's playoffs: what the trade does when it counts most"}
 CARRY_REASONS = frozenset({"IR slot", "taxi squad", "NFL injured reserve", "no NFL team"})
-ROS_WEEKS_SQL = """select player_key, ros_points, weeks_json, from_week, last_week, playoff_week_start
-                   from analytics.mart_player_ros_projection where league_id = %s"""
 
 
 def check_window(window: str | None) -> str:
@@ -1162,13 +1158,13 @@ def ros_weeks(ctx: TradeContext) -> dict:
     if "ros_weeks" in ctx.window_cache:
         return ctx.window_cache["ros_weeks"]
     try:
-        df = query(ROS_WEEKS_SQL, (ctx.league_id,)) if ctx.is_house else _ros_frame(ctx.league_id, False)
+        df = _ros_frame(ctx.league_id, ctx.is_house)
     except Exception:  # noqa: BLE001 - no rest-of-season board: the longer windows say so, the others carry on
         df = pd.DataFrame()
     out: dict = {"points": {}, "weeks": {}, "first": None, "last": None, "playoff_start": None}
     if df is not None and not df.empty:
         head = df.iloc[0]
-        out["first"], out["last"] = _int(head.get("from_week")), _int(head.get("last_week"))
+        out["first"], out["last"] = _int(df["from_week"].min()), _int(head.get("last_week"))
         out["playoff_start"] = _int(head.get("playoff_week_start"))
         for r in df.itertuples():
             k = str(r.player_key)

@@ -306,9 +306,9 @@ st.subheader("Rest of season", anchor="rest-of-season")
 if missing_relations((ROS.RELATION,)):
     st.caption("Rest-of-season totals are not on this copy yet: they arrive with the next nightly update.")
 else:
-    ros_all = query(f"select {ROS.ROS_COLUMNS} from analytics.mart_player_ros_projection where league_id = %s", (league_id,))
-    if ros_all.empty:
-        st.caption(f"No weeks left in {league_name}'s season: rest-of-season totals come back with next season's schedule.")
+    ros_all = ROS.board(query, league_id)
+    if ros_all.empty or ros_all["ros_points"].isna().all():
+        st.caption(f"No games left in {league_name}'s season: rest-of-season totals come back with next season's schedule.")
     else:
         ros_positions = [p for p in ("QB", "RB", "WR", "TE", "K", "DEF") if p in set(ros_all["position"])] + ["All"]
         ros_pos = st.segmented_control("Position", ros_positions, key="rk_ros_position", width="content",
@@ -325,7 +325,7 @@ else:
         rank_col = "ros_rank_all" if ros_pos == "All" else "ros_rank_pos"
         ros_view = ros if ros_pos == "All" else ros[ros["position"] == ros_pos]
         ros_ranked = ros_view[ros_view[rank_col].notna()].sort_values(rank_col).head(int(top_n)).copy()
-        r0 = ros_all.iloc[0]
+        r0 = ROS.window_row(ros_all)
         window = ROS.weeks_span(r0["from_week"], r0["last_week"])
         po_window = ROS.playoff_window(r0)
         what = "overall" if ros_pos == "All" else ros_pos

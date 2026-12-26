@@ -185,7 +185,7 @@ test("a stranger: password → username → picker → My Week → player → Ba
     "Not shown for Test League yet: Value.",
   );
   await expect(page.getByTestId("section-projection")).toContainText(
-    /Rest of season: \d+ points over \d+ games/,
+    /Rest of season( \(weeks? [\d–]+\))?: \d+ points over \d+ games/,
   );
   await expect(
     page
@@ -1322,7 +1322,7 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   await page.getByTestId("dynasty-views-picks").click();
   await expect(page.getByTestId("dyn-pick")).toHaveCount(12);
   await expect(page.getByTestId("dyn-pick").first()).toContainText(
-    "2026 Pick 1.01",
+    "2027 Early 1st",
   );
   await page.getByTestId("dynasty-views-players").click();
   await expect(page.getByTestId("dyn-row")).toHaveCount(60);
