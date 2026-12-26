@@ -21,6 +21,7 @@ export const normPath = (p: string): string => p.replace(/\/+$/, "") || "/";
 
 /** Take the server-rendered page out of `target` (if any) and keep it; `target` is left empty for the app. */
 export function captureSsr(target: HTMLElement): void {
+  keepServerTitle(normPath(location.pathname), document.title, new URLSearchParams(location.search)); // ISAF build review §2: the tab keeps it on this path
   const ssr = target.querySelector<HTMLElement>(".ssr");
   const main = ssr?.querySelector("main");
   if (ssr && main) {
@@ -33,7 +34,6 @@ export function captureSsr(target: HTMLElement): void {
       name: li.textContent?.trim() ?? "",
       path: li.querySelector("a")?.getAttribute("href") ?? normPath(location.pathname),
     }));
-    keepServerTitle(normPath(location.pathname), document.title); // ISAF build review §2: the tab keeps it on this path
     captured = { path: normPath(location.pathname), title: document.title, h1: h1?.textContent?.trim() ?? "", body: main.innerHTML, updated, breadcrumbs: crumbs };
   }
   target.replaceChildren();

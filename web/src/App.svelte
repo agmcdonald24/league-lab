@@ -104,7 +104,7 @@
   // ---- ISAF build review §2: the tab's title on every route change — a screen's own (a profile, a post, a player), else
   // the server's for the public path it rendered, else the route's default (lib/title.svelte.ts)
   $effect(() => {
-    document.title = pageTitle() ?? serverTitle(normPath(r.path)) ?? routeTitle(r.name, r.params);
+    document.title = pageTitle() ?? serverTitle(normPath(r.path), r.params) ?? routeTitle(r.name, r.params);
   });
   // ---- IN-1: the screens anyone opens without a league — the home, the blog, a post: in the frame (the tabs, the search,
   // the drawer) on the league in the URL or remembered, else on the reference league (Half PPR)

@@ -64,8 +64,13 @@ export function setPageTitle(text: string): () => void {
 export const pageTitle = (): string | null => page?.text ?? null;
 
 // SEO-1: the server's title for the public path it rendered (main.ts → lib/ssr.ts captureSsr)
-let server: { path: string; title: string } | null = null;
-export function keepServerTitle(path: string, title: string): void {
-  if (title.trim()) server = { path, title };
+// or the preview it wrote in the head (/players, /rankings?position=RB …). It names the page as it was asked for: once the
+// reader picks another position or view, the route's own title is the true one.
+const NAMED_IN_TITLE = ["position", "view"];
+let server: { path: string; title: string; asked: (string | null)[] } | null = null;
+const askedOf = (params: URLSearchParams) => NAMED_IN_TITLE.map((k) => params.get(k));
+export function keepServerTitle(path: string, title: string, params: URLSearchParams): void {
+  if (title.trim() && title !== APP_NAME) server = { path, title, asked: askedOf(params) };
 }
-export const serverTitle = (path: string): string | null => (server && server.path === path ? server.title : null);
+export const serverTitle = (path: string, params: URLSearchParams): string | null =>
+  server && server.path === path && askedOf(params).every((v, i) => v === server?.asked[i]) ? server.title : null;

@@ -161,3 +161,52 @@ test("the public screen: the page in the frame, links in place, a missing page s
   expect(over).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+
+test("the title the server wrote stays on the page it names, until the reader picks another position", async ({ page, context }) => {
+  await serveFixtures(context);
+  // `vite preview` writes no preview: the server's title is put in the shell here, as api/league_lab_api/blog.py does
+  await context.route(/\/rankings(\?|$)/, async (route) => {
+    if (route.request().resourceType() !== "document") return route.fallback();
+    const html = await (await route.fetch()).text();
+    return route.fulfill({ contentType: "text/html", body: html.replace(/<title>[^<]*<\/title>/, "<title>Running back rankings this week · isuckatfantasy</title>") });
+  });
+  await page.goto(`/rankings?position=RB&league=${DYNASTY}`);
+  await expect(page.getByTestId("rankings")).toBeVisible();
+  await expect(page).toHaveTitle("Running back rankings this week · isuckatfantasy");
+  await page.evaluate(() => {
+    const u = new URL(location.href);
+    u.searchParams.set("position", "WR");
+    history.pushState(null, "", u);
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page).toHaveTitle("Rankings · isuckatfantasy");
+});
+
+test("Dynasty without a league is headed by its format", async ({ page, context }) => {
+  await serveFixtures(context);
+  await page.goto("/dynasty/rankings/superflex");
+  await expect(page.getByTestId("dynasty-head")).toContainText("Superflex dynasty values");
+  await page.goto("/dynasty/rankings/1qb");
+  await expect(page.getByTestId("dynasty-head")).toContainText("One QB dynasty values");
+});
+
+test.describe("offline", () => {
+  test.use({ serviceWorkers: "allow" });
+  test("the service worker keeps the bare shell, never the last page's own answer", async ({ page, context }) => {
+    await page.goto("/research");
+    await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    await page.goto("/nfl"); // a navigation the worker answers
+    const kept = () =>
+      page.evaluate(async () => {
+        const out: string[] = [];
+        for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname);
+        return out.filter((p) => !p.startsWith("/assets/"));
+      });
+    await expect.poll(kept).toEqual(["/index.html"]);
+    await context.setOffline(true);
+    await page.goto("/about");
+    await expect(page.locator("#app")).toBeAttached();
+    await context.setOffline(false);
+  });
+});

@@ -7,6 +7,7 @@
   // player the source does not value is simply not on the list (never a 0).
   import { dynastyPath, type Dynasty, type DynastyFlavour, type DynastyRow } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
+  import { isRef } from "../lib/refleague";
   import { openPane } from "../lib/pane.svelte";
   import { Remote } from "../lib/remote.svelte";
   import { route, setParams } from "../lib/router.svelte";
@@ -74,7 +75,7 @@
 </script>
 
 <main class="space-y-4" data-testid="dynasty">
-  <ScreenHead eyebrow="Research / Dynasty" title={d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
+  <ScreenHead eyebrow="Research / Dynasty" title={isRef(league) ? `${flavour === "sf" ? "Superflex" : "One QB"} dynasty values` : d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
     {#if ready && d}
       <!-- ISAF C4: two compact market lines (this roster's total and its top asset; without a team, the league's top
            asset) and one metadata line (format · source · date · coverage). Market value rank, never a weekly lineup rank. -->
