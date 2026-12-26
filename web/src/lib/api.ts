@@ -612,9 +612,12 @@ export interface TrendRow extends PlayerHead, Owned {
   points_l3: number | null;
   points_change: number | null;
   games_with_expected: number | null;
+  league_games?: number | null; // every game he played (the games `ppg` is over)
   ppg: number | null; // points per game, this league's scoring
+  // the next three are over the same games (games_with_expected): actual_per_game = xppg + gap
+  actual_per_game: number | null;
   xppg: number | null; // expected points per game (what his work is usually worth)
-  gap: number | null; // ppg − xppg
+  gap: number | null; // actual_per_game − xppg
   direction: "over" | "under" | "even";
   role_alert: RoleAlert | null;
   // ---- IA-1: the work per game (last 3 games and the season), snaps over the last 3, the reason in a sentence
@@ -633,7 +636,9 @@ export interface TrendRow extends PlayerHead, Owned {
 
 export interface Trends {
   league_id: string;
+  league_name?: string | null;
   season: number;
+  league_season?: number | null; // the season the league is in: `week` belongs to it
   week: number | null;
   players: TrendRow[];
 }

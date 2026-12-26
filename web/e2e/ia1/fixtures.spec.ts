@@ -114,7 +114,7 @@ test("Trends: below and above expectation, the work per game on every row, the r
   await expect(row.getByTestId("stat-carries")).toHaveText(`${one(top.carries_pg_l3)} (${one(top.carries_pg)})`);
   await expect(row.getByTestId("stat-snaps")).toHaveText(`${Math.round(top.snap_pct_l3 * 100)}%`);
   await expect(row.getByTestId("stat-expected")).toHaveText(top.xppg.toFixed(1));
-  await expect(row.getByTestId("stat-actual")).toHaveText(top.ppg.toFixed(1));
+  await expect(row.getByTestId("stat-actual")).toHaveText((top.xppg + top.gap).toFixed(1)); // over the expected value's own games
   await expect(row.getByTestId("gap")).toBeVisible(); // the bar stays
   await expect(row.getByTestId("trend-why")).toHaveText(top.why);
   expect(top.why).toMatch(/^Getting the .* of an? \d+\.\d-point player, scoring \d+\.\d: .+\.$/);

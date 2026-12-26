@@ -8,7 +8,8 @@
   import { researchPaths, type TrendsGraded, type TrendRow } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
-  import { expectLine, gapWords, l3Season, NEAR, ownerWord, TREND_HOWTO_GAP, whoFilter, type Who } from "../lib/research";
+  import { expectLine, gapGames, gapWords, l3Season, NEAR, ownerWord, shownGap, TREND_HOWTO_GAP, whoFilter, type Who } from "../lib/research";
+  import { isRef, refScoringLabel } from "../lib/refleague";
   import { Remote } from "../lib/remote.svelte";
   import { toTrends } from "../lib/shapes";
   import { openPane } from "../lib/pane.svelte"; // ---- IB-1: on a phone a row opens the research pane (the sheet)
@@ -35,11 +36,13 @@
   $effect(() => r.load(researchPaths.trends(league), onauth));
 
   const ctx = $derived({ league, team });
-  const leagueName = $derived(options.find((o) => o.league_id === league)?.name ?? "this league");
+  const leagueName = $derived(isRef(league) ? refScoringLabel(league) : (options.find((o) => o.league_id === league)?.name ?? r.data?.league_name ?? "your league's"));
   const params = $derived(route.current.params);
   const view = $derived((["all", "due", "hot"].includes(params.get("view") ?? "") ? params.get("view") : "all") as "all" | "due" | "hot");
   const position = $derived(["QB", "RB", "WR", "TE"].includes((params.get("position") ?? "").toUpperCase()) ? params.get("position")!.toUpperCase() : "ALL");
-  const who = $derived((["all", "mine", "fa"].includes(params.get("who") ?? "") ? params.get("who") : "all") as Who);
+  // no rosters under a reference scoring: nobody is "yours" and nobody is a free agent
+  const owned = $derived(!isRef(league));
+  const who = $derived((owned && ["all", "mine", "fa"].includes(params.get("who") ?? "") ? params.get("who") : "all") as Who);
   let more = $state(false);
 
   const pool = $derived((r.data?.players ?? []).filter((p) => p.gap !== null && (position === "ALL" || p.position === position) && whoFilter(who, team)(p)));
@@ -58,6 +61,8 @@
   // ---- ISAF B (Trends): the data window — the season's regular-season games through the newest week any row has
   const lastWeek = $derived(Math.max(0, ...(r.data?.players ?? []).map((p) => p.latest_week ?? 0)) || null);
   const windowWords = $derived(r.data ? `${r.data.season} regular season${lastWeek ? `, weeks 1–${lastWeek}` : " to date"}` : "");
+  // the week being played: some teams (and every expected value of its games) are still to come
+  const inPlay = $derived(r.data && r.data.season === r.data.league_season && lastWeek !== null && r.data.week === lastWeek ? lastWeek : null);
   // the difference's cue beside its colour: ▲ above, ▼ below, nothing within NEAR of his work
   const arrow = (g: number | null) => (g === null ? "" : g > NEAR ? "▲" : g < -NEAR ? "▼" : "");
   const dirWord = (g: number | null) => (g === null ? "" : g > NEAR ? "above expected" : g < -NEAR ? "below expected" : "about as expected");
@@ -74,7 +79,7 @@
   <div class="w-[5.5rem] text-right" data-testid="gap">
     <div class="tabnum text-base leading-none font-bold {g > NEAR ? 'text-ink' : g < -NEAR ? 'text-ink' : 'text-ink-3'}">
       <span class="text-xs" aria-hidden="true">{arrow(p.gap)}</span>
-      {fmt.signed(g)}<span class="sr-only"> points per game, {dirWord(p.gap)}</span>
+      {fmt.signed(shownGap(p) ?? 0)}<span class="sr-only"> points per game, {dirWord(p.gap)}</span>
     </div>
     <div class="relative mt-1.5 h-1.5 rounded-sm bg-sunken" aria-hidden="true">
       <span class="absolute inset-y-[-2px] left-1/2 w-px bg-line-strong"></span>
@@ -91,12 +96,12 @@
   {@const c = l3Season(p.carries_pg_l3, p.carries_pg)}
   <div class="grid grid-cols-5 gap-1 pr-3 pb-1 pl-16 text-sm text-ink-2" data-testid="trend-stats">
     <span class="tabnum" data-testid="stat-expected">{fmt.pts(p.xppg)}</span>
-    <span class="tabnum font-semibold text-ink" data-testid="stat-actual">{fmt.pts(p.ppg)}</span>
+    <span class="tabnum font-semibold text-ink" data-testid="stat-actual">{fmt.pts(p.actual_per_game)}</span>
     <span class="tabnum" data-testid="stat-targets">{t.l3}<span class="block text-xs text-ink-3 sm:inline">{` (${t.season})`}</span></span>
     <span class="tabnum" data-testid="stat-carries">{c.l3}<span class="block text-xs text-ink-3 sm:inline">{` (${c.season})`}</span></span>
     <span class="tabnum" data-testid="stat-snaps">{fmt.pct(p.snap_pct_l3)}</span>
   </div>
-  <p class="pr-3 pb-2.5 pl-16 text-sm leading-snug text-ink-2" data-testid="trend-why">{p.why ?? `${cap(expectLine(p))}.`}</p>
+  <p class="pr-3 pb-2.5 pl-16 text-sm leading-snug text-ink-2" data-testid="trend-why">{p.why ?? `${cap(expectLine(p))}.`} {gapGames(p)}</p>
 {/snippet}
 
 <main class="space-y-4" data-testid="trends">
@@ -104,6 +109,7 @@
     {#snippet answer()}
       {#if r.data}
         <span data-testid="trends-window">{windowWords} · {leagueName} scoring.</span>
+        {#if inPlay}<span class="text-ink-3" data-testid="trends-in-play">Week {inPlay} is this week: some teams may not have finished playing.</span>{/if}
         <span class="text-ink-3" data-testid="trends-descriptive">Descriptive: what has happened, not a forecast.</span>
       {/if}
     {/snippet}
@@ -121,7 +127,7 @@
     </div>
   {:else}
     <!-- ISAF B: the answer as a table — the furthest below and the furthest above (the filters' pool), the payload's
-    expected, actual and difference (its own gap field, never recomputed here) -->
+    expected, actual and difference, all three over the same games; the difference is the two numbers as printed -->
     {#if due || hot}
       <section class="overflow-hidden rounded-lg border border-line bg-surface wide:max-w-2xl" style="box-shadow:var(--ll-shadow)" data-testid="trends-answer">
         <table class="w-full text-left" data-testid="trends-table">
@@ -144,10 +150,10 @@
                   >
                 </th>
                 <td class="tabnum py-2 text-right text-sm text-ink-2" data-testid="lead-expected">{fmt.pts(it.p.xppg)}</td>
-                <td class="tabnum py-2 pl-2 text-right text-sm font-semibold" data-testid="lead-actual">{fmt.pts(it.p.ppg)}</td>
+                <td class="tabnum py-2 pl-2 text-right text-sm font-semibold" data-testid="lead-actual">{fmt.pts(it.p.actual_per_game)}</td>
                 <td class="tabnum py-2 pr-3 pl-2 text-right text-base font-bold whitespace-nowrap" data-testid="lead-diff">
                   <span class="text-xs" style="color:{(it.p.gap ?? 0) >= 0 ? SERIES.hot : SERIES.due}" aria-hidden="true">{arrow(it.p.gap)}</span>
-                  {fmt.signed(it.p.gap)}<span class="sr-only"> ({dirWord(it.p.gap)})</span>
+                  {fmt.signed(shownGap(it.p))}<span class="sr-only"> ({dirWord(it.p.gap)})</span>
                 </td>
               </tr>
             {/each}
@@ -171,17 +177,19 @@
         ]}
       />
       <Chips label="Position" testid="pos" current={position} onpick={setPos} items={["ALL", "QB", "RB", "WR", "TE"].map((p) => ({ key: p, label: p === "ALL" ? "All" : p }))} />
-      <Chips
-        label="Whose"
-        testid="who"
-        current={who}
-        onpick={setWho}
-        items={[
-          { key: "all", label: "Everyone" },
-          { key: "mine", label: "Yours" },
-          { key: "fa", label: "Free agents" },
-        ]}
-      />
+      {#if owned}
+        <Chips
+          label="Whose"
+          testid="who"
+          current={who}
+          onpick={setWho}
+          items={[
+            { key: "all", label: "Everyone" },
+            { key: "mine", label: "Yours" },
+            { key: "fa", label: "Free agents" },
+          ]}
+        />
+      {/if}
     </div>
 
     <ListDetail phoneDetail={false}>
@@ -194,7 +202,7 @@
           <!-- IA-1: the row's numbers, one header for the list (each row: last 3 games, the season in brackets) -->
           <div class="grid grid-cols-5 gap-1 border-b border-line py-1.5 pr-3 pl-16 ll-label" data-testid="trend-stats-head">
             <span title="Expected points per game: what his targets and carries are usually worth">Exp</span>
-            <span title="Actual points per game, this league's scoring">Act</span>
+            <span title="Actual points per game over the same games, {leagueName} scoring">Act</span>
             <span title="Targets per game: his last 3 games (the season)">Tgt/g</span>
             <span title="Carries per game: his last 3 games (the season)">Car/g</span>
             <span title="Share of his team's plays he was on the field for, last 3 games">Snaps</span>
@@ -231,16 +239,16 @@
           <div class="space-y-3" data-testid="trends-detail">
             <PlayerCard
               player={picked}
-              number={fmt.signed(picked.gap)}
+              number={fmt.signed(shownGap(picked))}
               numberLabel="vs expectation"
-              line={`${whyLine(picked)}. ${cap(gapWords(picked.gap))}.`}
+              line={`${whyLine(picked)}. ${cap(gapWords(shownGap(picked)))}. ${gapGames(picked)}`.trim()}
               context={ownerWord(picked, team)}
               href={href(picked)}
             >
               {#snippet extra()}
-                {@const top = Math.max(picked.ppg ?? 0, picked.xppg ?? 0) * 1.15 || 1}
+                {@const top = Math.max(picked.actual_per_game ?? 0, picked.xppg ?? 0) * 1.15 || 1}
                 <div class="space-y-2.5">
-                  <Bar label="Points per game" value={picked.ppg} max={top} display={fmt.pts(picked.ppg)} color={SERIES.actual} />
+                  <Bar label="Points per game" value={picked.actual_per_game} max={top} display={fmt.pts(picked.actual_per_game)} color={SERIES.actual} />
                   <Bar label="Points suggested by his past opportunities" value={picked.xppg} max={top} display={fmt.pts(picked.xppg)} color={SERIES.expected} />
                 </div>
               {/snippet}
@@ -267,17 +275,17 @@
     <Expander title="How this is measured" testid="howto">
       <div class="space-y-2 text-base leading-snug">
         <p class="text-sm text-ink-2" data-testid="trends-window-detail">
-          {windowWords}, {leagueName} scoring. Actual and expected are points per game; the difference is the average gap over his games with
-          expected points, so it can differ from Actual − Expected by a tenth.
+          {windowWords}, {leagueName} scoring. Expected, actual and the difference are per game over the same games: those he played with an
+          expected value, which arrives a day or two after a game. Points per game on his card and in Stats counts every game he played.
         </p>
         {#if graded?.head}<p class="text-sm leading-snug text-ink-2" data-testid="trends-record">{graded.head}</p>{/if}
         <Md
           block
           text={TREND_HOWTO_GAP +
             (graded?.words ? `- **Graded**: ${graded.words}\n` : "") +
-            "- **Points suggested by his past opportunities** (expected points per game) is what his targets and carries are usually worth, in your league's scoring; the bar is points per game minus that.\n" +
+            "- **Points suggested by his past opportunities** (expected points per game) is what his targets and carries are usually worth, in this scoring; the bar is his points per game over the same games minus that.\n" +
             "- **The sentence under each name** says what his work is worth, what he scores, and one reason the numbers show: touchdowns against red-zone chances, a quarterback change, his share of his team's targets or carries moving. No reason means nothing stands out yet.\n" +
-            "- **Tgt/g, Car/g**: targets and carries per game over his last 3 games, the season in brackets. **Snaps**: his share of his team's plays over the last 3. **Exp, Pts**: expected and actual points per game.\n" +
+            "- **Tgt/g, Car/g**: targets and carries per game over his last 3 games, the season in brackets. **Snaps**: his share of his team's plays over the last 3. **Exp, Act**: expected and actual points per game.\n" +
             "- Three games is a small sample: a gap is a question to look into, not a verdict. Tap a name for his card and his points week by week."}
         />
       </div>
