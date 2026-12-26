@@ -84,7 +84,7 @@
       <p class="mt-1 text-sm text-ink-3">The board is read from {d.source.name} once a day; the last copy is used when the read fails. None has been read yet.</p>
     </Card>
   {:else if !ready}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="rookies-tiles">
       <StatTile label="Class" value={d.class_year ?? "—"} caption={d.stage === "pre_draft" ? "before the NFL draft" : "after the NFL draft"} testid="tile-class" />
@@ -147,7 +147,7 @@
           {/each}
         </div>
         {#if rows.length > shown.length}
-          <button type="button" class="mt-3 text-sm font-semibold text-accent" data-testid="rookies-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
+          <button type="button" class="mt-1 min-h-11 text-sm font-semibold text-accent" data-testid="rookies-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
         {:else if !rows.length}
           <p class="ll-empty" data-testid="rookies-empty">{who === "mine" ? "None of this class is on your roster." : who === "free" ? "Every rookie here is on a roster." : "No rookie matches."}</p>
         {/if}

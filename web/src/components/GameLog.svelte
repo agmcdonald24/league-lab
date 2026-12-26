@@ -115,7 +115,7 @@
   {#if r.error}
     <p class="text-sm text-ink-3">{r.error}</p>
   {:else if !r.data}
-    <div class="ll-skel h-48" aria-label="Loading"></div>
+    <div class="ll-skel h-48" role="status"><span class="sr-only">Loading…</span></div>
   {:else if points.length === 0}
     <p class="text-sm text-ink-3" data-testid="game-log-empty">No games played in {shown} yet.</p>
   {:else}

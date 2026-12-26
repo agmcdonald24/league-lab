@@ -227,7 +227,7 @@
   {#if compare}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <label class="inline-flex min-h-9 items-center gap-2 text-sm font-semibold {canCompare ? '' : 'text-ink-3'}">
-        <input type="checkbox" checked={!!b} disabled={!canCompare && !b} onchange={toggleCompare} data-testid={`${testid}-compare`} />
+        <input type="checkbox" class="h-5 w-5 shrink-0" checked={!!b} disabled={!canCompare && !b} onchange={toggleCompare} data-testid={`${testid}-compare`} />
         Compare with other weeks
       </label>
       {#if b}
@@ -388,6 +388,15 @@
     font-size: 0.8125rem;
     color: var(--color-ink-2);
     font-variant-numeric: tabular-nums;
+  }
+  /* eighteen weeks on a phone: every second number drops a line, so "10 11 12" never runs together */
+  @media (max-width: 26rem) {
+    .ll-ticks {
+      height: 2.75rem;
+    }
+    .ll-tick:nth-child(even) {
+      top: 0.85rem;
+    }
   }
   .ll-tick.ll-in {
     color: var(--color-ink);

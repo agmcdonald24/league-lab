@@ -50,7 +50,7 @@
     <thead>
       <tr class="border-b border-line bg-raised">
         {#each columns as c (c.key)}
-          <th
+          <th scope="col"
             class="ll-label px-2 py-2 first:pl-3 last:pr-3 {align(c)} {hide(c)}"
             style={c.width ? `width:${c.width}` : undefined}
             aria-sort={sort === c.key ? (dir === "asc" ? "ascending" : "descending") : undefined}

@@ -333,7 +333,7 @@
   {:else if cmp.failure?.kind === "slow"}
     <ErrorCard failure={cmp.failure} onretry={() => cmp.retry()} /><!-- ---- IH-1: still waiting after 25 s -->
   {:else if !A || !B}
-    <div class="grid grid-cols-2 gap-2" aria-label="Loading" data-testid="loading"><div class="ll-skel h-52"></div><div class="ll-skel h-52"></div></div>
+    <div class="grid grid-cols-2 gap-2" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-52"></div><div class="ll-skel h-52"></div></div>
   {:else}
     <div class="grid grid-cols-2 gap-2 sm:gap-4" class:opacity-60={cmp.loading}>
       {#each [A, B] as s, i (i)}

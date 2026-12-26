@@ -267,15 +267,17 @@
           <th scope="row" class="ll-stick bg-surface py-1.5 pr-2 pl-2 text-left font-normal sm:pl-3">
             <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
               {#if onselect}
+                <!-- the label is the thumb's area (24 px wide in the row's own space, 44 px tall) -->
+                <label class="-my-2 -mr-1 -ml-1.5 grid min-h-11 w-6 shrink-0 place-items-center">
                 <input
                   type="checkbox"
-                  class="shrink-0"
+                  class="h-4 w-4"
                   aria-label={`Select ${p.player_name} to compare`}
                   checked={sel.includes(p.gsis_id)}
                   disabled={!sel.includes(p.gsis_id) && sel.length >= 4}
                   onchange={() => onselect(p.gsis_id)}
                   data-testid="stats-select"
-                />
+                /></label>
               {/if}
               {#if faces}<span class="hidden sm:inline-flex"><Headshot url={p.headshot_url} name={p.player_name} team={p.team} size={28} /></span>{/if}
               <div class="min-w-0">

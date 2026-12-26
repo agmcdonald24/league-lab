@@ -193,13 +193,13 @@
   {:else if r.failure?.kind === "slow" && !d}
     <ErrorCard failure={r.failure} onretry={() => r.retry()} />
   {:else if !d}
-    <div class="space-y-2" aria-label="Loading" data-testid="rankings-loading">
+    <div class="space-y-2" role="status" data-testid="rankings-loading"><span class="sr-only">Loading…</span>
       {#each [0, 1, 2, 3, 4] as i (i)}<div class="ll-skel h-14"></div>{/each}
     </div>
   {:else if d.notice}
     <p class="ll-empty" data-testid="rankings-notice">{d.notice}</p>
   {:else if rows.length === 0}
-    <p class="ll-empty" data-testid="rankings-empty">
+    <p class="ll-empty" role="status" data-testid="rankings-empty">
       {#if !filtering && d.total > 0}This page is past the end of the list: {d.total} {PLURAL[pos]}{qParam ? ` named like “${qParam}”` : ""} {d.total === 1 ? "is" : "are"} ranked.
         <button type="button" class="ll-control mt-2 text-sm" onclick={() => setParams({ off: lastPage > 0 ? String(lastPage) : null })} data-testid="rankings-last-page">Show the last page</button>
       {:else if filtering && all.length}None of your {PLURAL[pos]} are in the top {all.length}{qParam ? ` named like “${qParam}”` : ""}.{:else}{qParam
@@ -263,14 +263,14 @@
                 {/if}
                 <span class="min-w-0 flex-1">
                   <span class="flex min-w-0 items-center gap-1.5">
-                    <span class="truncate font-semibold text-ink" data-testid="rankings-name">{x.player_name}</span>
+                    <span class="font-semibold sm:truncate text-ink" data-testid="rankings-name">{x.player_name}</span>
                     {#if unclear}<span class="hidden shrink-0 rounded-sm bg-raised px-1.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap text-ink-2 ring-1 ring-line-strong ring-inset wide:inline" data-testid="rankings-unclear-chip">Starter unclear</span>{/if}
                     {#if fixed}<span class="hidden shrink-0 rounded-sm bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap text-ink-2 ring-1 ring-line-strong ring-inset wide:inline" data-testid="rankings-corrected-chip">Who starts</span>{/if}
                     <span class="tabnum ml-auto shrink-0 pl-2 font-bold wide:hidden" data-testid="rankings-proj">{view === "week" ? fmt.pts(x.proj_points) : fmt.whole(x.proj_points)}</span>
                   </span>
                   <!-- ISAF B: the second line — the game and its matchup, then who has him (phone); wide keeps its columns -->
                   <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-3" data-testid="rankings-line2">
-                    <span class="max-w-full truncate"
+                    <span class="max-w-full sm:truncate"
                       >{#if pos === "FLEX"}{x.position} · {/if}{teamLabel(x.team) ?? "—"}{#if statusOf(x)}
                         · <span class="font-semibold text-warn">{statusOf(x)}</span>{/if}<span class="wide:hidden">
                         · {game(x)}{#if view === "season" && x.ros_games} · {x.ros_games} games left{/if}</span

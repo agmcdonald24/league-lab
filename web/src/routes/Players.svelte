@@ -727,7 +727,7 @@
   {:else if r.failure?.kind === "slow"}
     <ErrorCard failure={r.failure} onretry={() => r.retry()} /><!-- ---- IH-1: still waiting after 25 s -->
   {:else if !r.data}
-    <div class="space-y-2" aria-label="Loading" data-testid="loading">{#each [0, 1, 2, 3, 4, 5] as i (i)}<div class="ll-skel h-12"></div>{/each}</div>
+    <div class="space-y-2" role="status" data-testid="loading"><span class="sr-only">Loading…</span>{#each [0, 1, 2, 3, 4, 5] as i (i)}<div class="ll-skel h-12"></div>{/each}</div>
   {:else}
     <!-- ---- IM-2: the view (Key stats · Full table), the CSV, the group toggles, the table, every player -->
     <div class="flex items-center gap-2 sm:gap-3" data-testid="stats-toolbar">

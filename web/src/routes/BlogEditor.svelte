@@ -505,7 +505,7 @@
 <main class="space-y-4 pb-10" data-testid="blog-editor">
   <a href="/blog" class="ll-link inline-block py-1 text-base">‹ Blog</a>
   {#if gate === "loading"}
-    <div class="space-y-3" aria-label="Loading"><div class="ll-skel h-10 w-1/2"></div><div class="ll-skel h-64"></div></div>
+    <div class="space-y-3" role="status"><span class="sr-only">Loading…</span><div class="ll-skel h-10 w-1/2"></div><div class="ll-skel h-64"></div></div>
   {:else if gate !== "ok"}
     <section class="max-w-xl space-y-2 rounded-lg border border-line bg-surface p-5" data-testid="editor-closed">
       {#if gate === "signed_out"}

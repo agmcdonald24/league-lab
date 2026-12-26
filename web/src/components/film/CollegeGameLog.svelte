@@ -97,11 +97,12 @@
               <p class="text-xs text-ink-3" data-testid="cl-result">{res ?? words}</p>
             {/if}
             {#if r.round}<p class="text-xs font-semibold text-ink-2" data-testid="cl-round">{r.round}</p>{/if}
-            {#if r.status === "played" && r.stats}<p class="cl-narrow tabnum text-sm text-ink-2" aria-hidden="true">{lineWords(r.stats, keys) ?? "—"}</p>{/if}
+            {#if r.status === "played" && r.stats}<p class="cl-narrow tabnum text-sm text-ink-2">{lineWords(r.stats, keys) ?? "—"}</p>{/if}
             {#if extra}<p class="text-xs text-ink-3" data-testid="cl-extra">{extra}</p>{/if}
           </div>
           {#if r.status === "played" && r.stats}
-            <div class="cl-nums tabnum" style={`--n:${keys.length}`} data-testid="cl-line" aria-label={lineWords(r.stats, keys) ?? undefined}>
+            <div class="cl-nums tabnum" style={`--n:${keys.length}`} data-testid="cl-line">
+              <span class="sr-only">{lineWords(r.stats, keys) ?? ""}</span>
               {#each keys as k, i (k)}<span class={i === 1 ? "font-semibold text-ink" : "text-ink-2"} aria-hidden="true">{cell(r.stats, k)}</span>{/each}
             </div>
           {:else}

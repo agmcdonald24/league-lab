@@ -136,7 +136,7 @@
 {#if error}
   <p class="ll-empty text-sm" data-testid="outlook-error">No power rankings for this league right now: {error}</p>
 {:else if !data}
-  <div class="grid grid-cols-1 gap-4" aria-label="Loading the power rankings" data-testid="outlook-loading">
+  <div class="grid grid-cols-1 gap-4" role="status" data-testid="outlook-loading"><span class="sr-only">Loading the power rankings…</span>
     <div class="ll-skel h-48"></div>
   </div>
 {:else}

@@ -13,12 +13,12 @@
 
 <section class="rounded-lg border border-line bg-surface p-3" data-testid={testid} aria-labelledby={`${testid}-title`}>
   <h3 id={`${testid}-title`} class="text-base font-bold">By game situation · {s.season}</h3>
-  <table class="mt-2 w-full table-fixed text-sm" data-testid={`${testid}-table`}>
+  <table class="mt-2 w-full table-fixed text-sm" data-testid={`${testid}-table`} aria-label="His usage by game situation">
     <thead>
       <tr class="ll-label text-left">
-        <th class="w-[40%] py-1 font-medium">When</th>
-        {#if showT}<th class="py-1 pl-1 text-right font-medium">Targets</th><th class="py-1 pl-1 text-right font-medium">Share</th>{/if}
-        {#if showC}<th class="py-1 pl-1 text-right font-medium">Carries</th><th class="py-1 pl-1 text-right font-medium">Share</th>{/if}
+        <th scope="col" class="w-[40%] py-1 font-medium">When</th>
+        {#if showT}<th scope="col" class="py-1 pl-1 text-right font-medium">Targets</th><th scope="col" class="py-1 pl-1 text-right font-medium">Share</th>{/if}
+        {#if showC}<th scope="col" class="py-1 pl-1 text-right font-medium">Carries</th><th scope="col" class="py-1 pl-1 text-right font-medium">Share</th>{/if}
       </tr>
     </thead>
     <tbody>

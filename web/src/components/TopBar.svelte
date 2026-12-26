@@ -17,6 +17,7 @@
   import { get, paths, peek, PROSPECT_CLASSES, rookiesPath, Unauthorized, decisionPaths, type Hit, type LeagueRules, type Roster, type Rookies, type Team } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
+  import { comboMove, countWords } from "../lib/combo";
   import { openPane } from "../lib/pane.svelte";
   import { prefs } from "../lib/prefs";
   import { navigate, route, setParams } from "../lib/router.svelte";
@@ -179,6 +180,8 @@
   let searched = $state("");
   let searchOpen = $state(false); // under 1280 px the field opens from the magnifier
   let input = $state<HTMLInputElement | null>(null);
+  let magnifier = $state<HTMLButtonElement | null>(null);
+  let active = $state(0); // the hit the arrows are on (Enter opens it)
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function onInput() {
@@ -195,6 +198,7 @@
         .then((h) => {
           if (q.trim() !== text) return;
           hits = h;
+          active = 0;
           searched = text;
         })
         .catch((e) => e instanceof Unauthorized && onauth());
@@ -206,6 +210,22 @@
     hits = [];
     searched = "";
     searchOpen = false;
+  }
+
+  // Escape / Cancel: under 1280 px the field goes, so focus goes back to the magnifier that opened it
+  function leaveSearch() {
+    const back = searchOpen;
+    clearSearch();
+    if (back) requestAnimationFrame(() => magnifier?.focus());
+  }
+
+  function searchKeys(e: KeyboardEvent) {
+    const to = comboMove(e, active, hits.length);
+    if (to !== null) {
+      e.preventDefault();
+      active = to;
+      document.getElementById(`ll-search-${to}`)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && hits[active]) pick(hits[active]);
   }
 
   function pick(h: Hit) {
@@ -221,6 +241,8 @@
 
   // ---- the overflow menu (⋯)
   let menuOpen = $state(false);
+  let menuBox = $state<HTMLElement | null>(null);
+  let menuBtn = $state<HTMLButtonElement | null>(null);
   $effect(() => void loadAccount()); // ---- IK-4: asked once per page load (lib/account.svelte.ts); quiet when off
   $effect(() => void (account.status?.signed_in && account.me ? checkEditor() : null)); // ---- IO-3: the Write entry
   $effect(() => {
@@ -232,9 +254,13 @@
 <svelte:window
   onkeydown={(e) => {
     if (e.key === "Escape") {
+      if (menuOpen && menuBox?.contains(document.activeElement)) menuBtn?.focus();
       menuOpen = false;
-      if (searchOpen || searched) clearSearch();
+      if (searchOpen || searched) leaveSearch();
     }
+  }}
+  onclick={(e) => {
+    if (menuOpen && !menuBox?.contains(e.target as Node)) menuOpen = false;
   }}
 />
 
@@ -263,9 +289,9 @@
 {/snippet}
 
 <header class="border-b border-line bg-surface pt-[env(safe-area-inset-top)]" data-testid="top-bar">
-  <div class="relative mx-auto flex max-w-content items-center gap-2 px-gutter py-2 wide:gap-3 wide:py-2.5">
+  <div class="relative mx-auto flex max-w-content items-center gap-2 px-gutter max-[359px]:gap-1 py-2 wide:gap-3 wide:py-2.5">
     <!-- the wordmark: the mark at every width, the name from 1280 px -->
-    <a href={href("/")} class="order-1 flex shrink-0 items-center gap-1.5 rounded-md text-sm font-extrabold tracking-tight uppercase focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus" aria-label="{APP_NAME}, my week">
+    <a href={href("/")} class="order-1 flex shrink-0 items-center gap-1.5 rounded-md text-sm font-extrabold tracking-tight uppercase focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus" aria-label="{APP_MARK} {APP_NAME}, {browsing ? 'home' : 'my week'}">
       <span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-[11px] font-black text-on-accent">{APP_MARK}</span>
       <span class="ll-display hidden text-base xl:inline normal-case">{APP_NAME}</span>
     </a>
@@ -313,6 +339,7 @@
       type="button"
       class="order-4 grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus xl:hidden"
       aria-label="Find a player"
+      bind:this={magnifier}
       onclick={openSearch}
       data-testid="search-open">{@render icon("search")}</button
     >
@@ -333,36 +360,46 @@
         enterkeyhint="search"
         bind:value={q}
         oninput={onInput}
-        onkeydown={(e) => {
-          if (e.key === "Enter" && hits[0]) pick(hits[0]);
-        }}
+        onkeydown={searchKeys}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={hits.length > 0}
+        aria-controls="ll-search-hits"
+        aria-activedescendant={hits.length ? `ll-search-${active}` : undefined}
         data-testid="search"
       />
       {#if searchOpen}
-        <button type="button" class="min-h-11 shrink-0 px-1 text-sm font-semibold text-accent xl:hidden" onclick={clearSearch} data-testid="search-cancel">Cancel</button>
+        <button type="button" class="min-h-11 shrink-0 px-1 text-sm font-semibold text-accent xl:hidden" onclick={leaveSearch} data-testid="search-cancel">Cancel</button>
       {/if}
+      <span class="sr-only" role="status" data-testid="search-status">{searched ? countWords(hits.length) : ""}</span>
       {#if searched}
-        <ul
+        <div
           class="absolute top-full right-4 left-4 z-40 max-h-[60vh] overflow-y-auto rounded-lg border border-line bg-surface shadow-lg xl:right-auto xl:left-0 xl:w-80"
           data-testid="search-results"
         >
           {#if hits.length === 0}
-            <li class="p-3 text-sm text-ink-3">No QB, RB, WR, TE or K named like “{searched}” in this season's pool.</li>
+            <p class="p-3 text-sm text-ink-3">No QB, RB, WR, TE or K named like “{searched}” in this season's pool.</p>
           {/if}
-          {#each hits as h, ix (`${h.gsis_id}#${ix}`)}
-            <li>
-              <a
-                class="block min-h-11 px-3 py-2.5 text-base hover:bg-raised"
-                href={withContext(`/player/${h.gsis_id}`, ctx)}
-                onclick={(e) => {
-                  e.preventDefault();
-                  pick(h);
-                }}
-                data-testid="search-hit">{h.label}</a
-              >
-            </li>
-          {/each}
-        </ul>
+          <ul id="ll-search-hits" role="listbox" aria-label="Players">
+            {#each hits as h, ix (`${h.gsis_id}#${ix}`)}
+              <li role="presentation">
+                <a
+                  id={`ll-search-${ix}`}
+                  role="option"
+                  aria-selected={ix === active}
+                  tabindex="-1"
+                  class="block min-h-11 px-3 py-2.5 text-base hover:bg-raised {ix === active ? 'bg-accent-soft' : ''}"
+                  href={withContext(`/player/${h.gsis_id}`, ctx)}
+                  onclick={(e) => {
+                    e.preventDefault();
+                    pick(h);
+                  }}
+                  data-testid="search-hit">{h.label}</a
+                >
+              </li>
+            {/each}
+          </ul>
+        </div>
       {/if}
     </div>
 
@@ -387,29 +424,36 @@
       {/if}
     </div>
 
-    <!-- the overflow menu: About the numbers, other leagues, the account, the public site -->
-    <div class="relative order-5 shrink-0">
+    <!-- the overflow menu (a disclosure: a list of links the Tab key walks, never an ARIA menu): About the numbers, other leagues, the account, the public site -->
+    <div
+      class="relative order-5 shrink-0"
+      bind:this={menuBox}
+      onfocusout={(e) => {
+        if (e.relatedTarget && !menuBox?.contains(e.relatedTarget as Node)) menuOpen = false; // tabbed out of it
+      }}
+    >
       <button
         type="button"
+        bind:this={menuBtn}
         class="grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus {here === 'about' ? 'text-accent' : ''}"
         aria-label="More"
-        aria-haspopup="menu"
         aria-expanded={menuOpen}
+        aria-controls="ll-more"
         onclick={() => (menuOpen = !menuOpen)}
         data-testid="overflow">{@render icon("more")}</button
       >
-      <div class="{menuOpen ? '' : 'hidden'} absolute top-full right-0 z-40 mt-1 w-60 overflow-hidden rounded-lg border border-line bg-surface shadow-lg" role="menu" data-testid="overflow-menu">
+      <div class="{menuOpen ? '' : 'hidden'} absolute top-full right-0 z-40 mt-1 max-h-[calc(100dvh-var(--ll-bar-h)-4.5rem)] w-60 overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface shadow-lg wide:max-h-[calc(100dvh-4.5rem)]" id="ll-more" data-testid="overflow-menu">
         <a
           href={href("/about")}
-          role="menuitem"
+         
           class="block min-h-11 px-3 py-3 text-base hover:bg-raised {here === 'about' ? 'font-semibold text-accent' : ''}"
           aria-current={here === "about" ? "page" : undefined}
           data-testid="menu-about">About the numbers</a
         >
-        <a href="/leagues" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised" data-testid="menu-leagues">Other leagues</a>
+        <a href="/leagues" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised" data-testid="menu-leagues">Other leagues</a>
         <!-- ---- IK-4: the account (only when the server has accounts on) -->
         {#if account.status?.enabled}
-          <a href="/account" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised" data-testid="menu-account"
+          <a href="/account" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised" data-testid="menu-account"
             >{account.status.signed_in ? "Your account" : "Sign in to save your leagues"}</a
           >
         {/if}
@@ -417,23 +461,23 @@
         {#if account.status?.enabled}
           <a
             href={href("/watchlist")}
-            role="menuitem"
+           
             class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'watchlist' ? 'font-semibold text-accent' : ''}"
             aria-current={here === "watchlist" ? "page" : undefined}
             data-testid="menu-watchlist">Watchlist</a
           >
         {/if}
         <!-- ---- IN-1 (Wave I-N): the home page and the blog -->
-        <a href={href("/home")} role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'home' ? 'font-semibold text-accent' : ''}" data-testid="menu-home">Home</a>
-        <a href="/blog" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'blog' || here === 'post' ? 'font-semibold text-accent' : ''}" data-testid="menu-blog">Blog</a>
+        <a href={href("/home")} class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'home' ? 'font-semibold text-accent' : ''}" data-testid="menu-home">Home</a>
+        <a href="/blog" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'blog' || here === 'post' ? 'font-semibold text-accent' : ''}" data-testid="menu-blog">Blog</a>
         <!-- ---- SEO-1: the public pages (research studies and their datasets; NFL player stats). ISAF nav: "Public research",
              apart from the league's Research tools -->
-        <a href="/research" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/research') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/research") ? "page" : undefined} data-testid="menu-research">Public research</a>
-        <a href="/nfl" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/nfl') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/nfl") ? "page" : undefined} data-testid="menu-nfl">NFL stats</a>
+        <a href="/research" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/research') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/research") ? "page" : undefined} data-testid="menu-research">Public research</a>
+        <a href="/nfl" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'public' && onPath('/nfl') ? 'font-semibold text-accent' : ''}" aria-current={here === "public" && onPath("/nfl") ? "page" : undefined} data-testid="menu-nfl">NFL stats</a>
         <!-- ---- IX-5: DFS left the tabs; its route is unchanged -->
-        <a href={href("/dfs")} role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'dfs' ? 'font-semibold text-accent' : ''}" aria-current={here === "dfs" ? "page" : undefined} data-testid="menu-dfs">DFS</a>
+        <a href={href("/dfs")} class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'dfs' ? 'font-semibold text-accent' : ''}" aria-current={here === "dfs" ? "page" : undefined} data-testid="menu-dfs">DFS</a>
         <!-- ---- IO-3: the blog's editor — only for an account the server lists as an editor -->
-        {#if editor.on}<a href="/blog/new" role="menuitem" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'write' ? 'font-semibold text-accent' : ''}" data-testid="menu-write">Write</a>{/if}
+        {#if editor.on}<a href="/blog/new" class="block min-h-11 border-t border-line px-3 py-3 text-base hover:bg-raised {here === 'write' ? 'font-semibold text-accent' : ''}" data-testid="menu-write">Write</a>{/if}
       </div>
     </div>
   </div>
@@ -479,9 +523,9 @@
   {:else if dest === "research" && tool}
     <!-- a research screen: the tool on screen and every tool one tap away -->
     <div class="mx-auto flex max-w-content items-center gap-2 px-gutter pb-2" data-testid="tool-strip">
-      <span class="ll-label shrink-0">Research</span>
+      <span class="ll-label shrink-0 max-[429px]:sr-only">Research</span>
       <span
-        class="inline-flex min-h-9 min-w-0 items-center truncate rounded-md border border-accent bg-accent-soft px-3 text-sm font-semibold text-ink"
+        class="inline-flex min-h-9 min-w-0 items-center py-1 leading-tight rounded-md border border-accent bg-accent-soft px-3 text-sm font-semibold text-ink"
         aria-current="page"
         data-testid={`sub-${tool}`}>{toolLabel}</span
       >

@@ -231,8 +231,7 @@ def hit_page(d: dict[str, Any]) -> Page:
             f"nflverse season stats through {v['last_nfl_season']}. Players are identified by their nflverse ids, "
             "never by name. Round 1 is split at the 12th pick; the rest of round 1 is the round's own later picks. "
             "Rates are hits divided by every drafted player in the group, including players who never recorded a "
-            "stat line. The calculation is in scripts/build_research_data.py and analysis/rookie_model/ of the "
-            "site's repository.") + M.p(
+            "stat line.") + M.p(
             "This describes past draft classes. It is a base rate for a draft slot, not a forecast for any player.")),
         M.section("Download", M.p_html(
             M.link(f"/data/{HIT_CSV}.csv", "rookie-hit-rates-by-draft-capital.csv")

@@ -241,6 +241,12 @@ def _through_words(d: Data, season: int) -> str:
     return f"through week {wk} of the {season} regular season" if wk else f"the {season} regular season"
 
 
+def _in_words(d: Data, season: int) -> str:
+    """The same after a count: "points through week 16 of …" while it is played, "points in the 2025 …" once it is over."""
+    words = _through_words(d, season)
+    return words if words.startswith("through") else f"in {words}"
+
+
 def _height(inches: float | None) -> str:
     if inches is None or inches <= 0:
         return M.DASH
@@ -289,8 +295,8 @@ def _plain(v: Any, digits: int = 0) -> str | None:
 
 # ------------------------------------------------------------------ columns per position
 # (heading, kind, cell(row) -> escaped HTML)
-COMMON_TAIL = [("PPR pts", "num", lambda r: _n(r.get("nflverse_fantasy_points_ppr"), 1)),
-               ("PPR/G", "num", lambda r: _n(r.get("nflverse_ppr_per_game"), 1))]
+POINTS = [("PPR pts", "num", lambda r: _n(r.get("nflverse_fantasy_points_ppr"), 1)),
+          ("PPR/G", "num", lambda r: _n(r.get("nflverse_ppr_per_game"), 1))]
 STAT_COLUMNS: dict[str, list] = {
     "QB": [("G", "num", lambda r: _n(r.get("games_played"))),
            ("Att", "num", lambda r: _n(r.get("attempts"))),
@@ -325,7 +331,8 @@ STAT_COLUMNS["WR"] = STAT_COLUMNS["TE"] = [
 
 
 def _cols(pos: str) -> list:
-    return STAT_COLUMNS[pos] + COMMON_TAIL
+    """Games, then the fantasy points the board is ordered by (on a phone they are on the first screen), then the rest."""
+    return STAT_COLUMNS[pos][:1] + POINTS + STAT_COLUMNS[pos][1:]
 
 
 def _line_words(pos: str, r: dict) -> str:
@@ -423,13 +430,13 @@ def _board(d: Data, season: int, pos: str) -> Page:
     others += [M.link(_board_path(season, p), f"{season} {POSITION_PLURAL[p]}") for p in POSITIONS if p != pos]
     if rows:
         lead = rows[0]
-        intro = (f"The {len(rows)} {POSITION_PLURAL[pos]} with the most full-PPR fantasy points in "
-                 f"{_through_words(d, season)} (at least {MIN_GAMES} games). Leader: {d.bio[lead['gsis_id']]['name']}, "
+        intro = (f"The {len(rows)} {POSITION_PLURAL[pos]} with the most full-PPR fantasy points "
+                 f"{_in_words(d, season)} (at least {MIN_GAMES} games). Leader: {d.bio[lead['gsis_id']]['name']}, "
                  f"{_line_words(pos, lead)}.")
         table = M.table(cols, cells, caption=f"{season} {word} leaders by PPR points (top {len(rows)} shown; the full "
                                                 f"list is in the app)", row_header=1)
     else:
-        intro = f"No {word.lower()} has played {MIN_GAMES} games yet in {_through_words(d, season)}."
+        intro = f"No {word.lower()} has played {MIN_GAMES} games yet {_in_words(d, season)}."
         table = ""
     body = "".join([
         M.p(intro), table,

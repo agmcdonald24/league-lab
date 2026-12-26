@@ -83,8 +83,10 @@ def dl(pairs: Sequence[tuple[str, str]]) -> str:
 def table(columns: Sequence[tuple[str, str]], rows: Iterable[Sequence[str]], *, caption: str | None = None,
           row_header: int | None = 1) -> str:
     """A semantic table. ``columns``: (heading text, "num" | "text"); ``rows``: already-escaped cells.
-    ``row_header``: the index of the cell that names the row (``<th scope="row">``), usually the player."""
-    head = "".join(f'<th scope="col" class="{attr(k)}">{esc(h)}</th>' for h, k in columns)
+    ``row_header``: the index of the cell that names the row (``<th scope="row">``), usually the player; its column stays
+    in view (``tbody th``, ``thead .rh``) while the rest scrolls sideways on a phone. The scroller is a named region the keyboard reaches."""
+    head = "".join(f'<th scope="col" class="{attr(k)}{" rh" if i == row_header else ""}">{esc(h)}</th>'
+                   for i, (h, k) in enumerate(columns))
     body = []
     for r in rows:
         cells = []
@@ -94,8 +96,9 @@ def table(columns: Sequence[tuple[str, str]], rows: Iterable[Sequence[str]], *, 
             scope = ' scope="row"' if tag == "th" else ""
             cells.append(f'<{tag}{scope} class="{attr(k)}">{c}</{tag}>')
         body.append("<tr>" + "".join(cells) + "</tr>")
-    cap = f"<caption>{esc(caption)}</caption>" if caption else ""
-    return f'<div class="tw"><table>{cap}<thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+    cap = f"<caption><span>{esc(caption)}</span></caption>" if caption else ""
+    region = f'role="region" aria-label="{attr(caption or "Table")}" tabindex="0"'
+    return f'<div class="tw" {region}><table>{cap}<thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
 def breadcrumbs(crumbs: Sequence[tuple[str, str]]) -> str:

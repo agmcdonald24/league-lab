@@ -87,8 +87,10 @@ export type Tone = "favorable" | "neutral" | "difficult";
 export const TONE_WORD: Record<Tone, string> = { favorable: "Favorable", neutral: "Neutral", difficult: "Difficult" };
 /** The tone's token (the state colors: good / ink-3 / bad) and a glyph, so color never carries the tone alone. */
 export const TONE_COLOR: Record<Tone, string> = { favorable: "var(--ll-good)", neutral: "var(--ll-ink-3)", difficult: "var(--ll-bad)" };
+/** The wash under a tone word or a heat cell: at 22 % the tone's own color reads ≥ 4.5:1 on it in both themes. */
+export const WASH_PCT = 22;
 export const TONE_GLYPH: Record<Tone, string> = { favorable: "▲", neutral: "", difficult: "▼" };
-export const toneWash = (t: Tone | null | undefined, pct = 22) =>
+export const toneWash = (t: Tone | null | undefined, pct = WASH_PCT) =>
   t ? `color-mix(in oklab, ${TONE_COLOR[t]} ${t === "neutral" ? Math.round(pct * 0.6) : pct}%, transparent)` : "var(--ll-sunken)";
 
 /** How many ranks at each end of n are favorable / difficult: 10 of 32 (the card's reason line: ≤ 10, ≥ 23). */

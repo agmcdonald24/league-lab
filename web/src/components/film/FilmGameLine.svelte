@@ -76,7 +76,7 @@
     {:else if !game}
       <p class="text-ink-3" data-testid={`${testid}-none`}>No line for this upload: it is not tied to one game in our files.</p>
     {:else if status === "loading"}
-      <div class="ll-skel h-5" aria-label="Loading"></div>
+      <div class="ll-skel h-5" role="status"><span class="sr-only">Loading…</span></div>
     {:else if status !== "ok" || !line}
       <p class="text-ink-3" data-testid={`${testid}-none`}>No line for this game in our files.</p>
     {:else}
