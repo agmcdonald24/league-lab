@@ -2,6 +2,14 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## Layout fixes: lineup beside the player card, phone league menu — 2026-12-26
+
+`LineupTable.svelte`, `WeekDecision.svelte`: `sm:` became the container variant `@md:` (28rem of the panel's own width).
+`LeagueSwitcher.svelte`, `ScoringPicker.svelte`, `TopBar.svelte`: `absolute` under the bar in place of `fixed`; closing on
+`pointerdown`. No API, dbt or data change. Tests: `e2e/week/week.spec.ts` (card open at 1024, 1075, 1300 px) and
+`e2e/nav/fixtures.spec.ts` (scroll, press outside, known team); both fail on the code before the fix. Chromium only: not
+checked on a real iPhone.
+
 ## Backfield split (bs1.0) — 2026-12-26
 
 The brief was Andrew's RB usage audit, kept apart from Compare. `GET /api/player/{gsis}/backfield` and

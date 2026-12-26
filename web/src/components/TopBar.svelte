@@ -63,11 +63,16 @@
       .catch((e) => e instanceof Unauthorized && onauth());
   });
 
-  function pickLeague(l: string) {
-    if (l === OTHER) return navigate("/leagues");
+  /** True when nothing is left to choose in the switcher (the league's team is known, or the screen changes). */
+  function pickLeague(l: string): boolean {
+    if (l === OTHER) {
+      navigate("/leagues");
+      return true;
+    }
     prefs.setLeague(l);
     const t = prefs.team(l) ?? options.find((o) => o.league_id === l)?.roster_id ?? null;
     setParams({ league: l, team: t === null ? null : String(t) }); // other parameters (the position) stay
+    return t !== null;
   }
 
   function pickTeam(t: number | null) {
@@ -221,6 +226,7 @@
 
   // ---- the overflow menu (⋯)
   let menuOpen = $state(false);
+  let menuBox = $state<HTMLElement | null>(null);
   $effect(() => void loadAccount()); // ---- IK-4: asked once per page load (lib/account.svelte.ts); quiet when off
   $effect(() => void (account.status?.signed_in && account.me ? checkEditor() : null)); // ---- IO-3: the Write entry
   $effect(() => {
@@ -230,6 +236,9 @@
 </script>
 
 <svelte:window
+  onpointerdown={(e) => {
+    if (menuOpen && !menuBox?.contains(e.target as Node)) menuOpen = false;
+  }}
   onkeydown={(e) => {
     if (e.key === "Escape") {
       menuOpen = false;
@@ -388,7 +397,7 @@
     </div>
 
     <!-- the overflow menu: About the numbers, other leagues, the account, the public site -->
-    <div class="relative order-5 shrink-0">
+    <div class="relative order-5 shrink-0" bind:this={menuBox}>
       <button
         type="button"
         class="grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus {here === 'about' ? 'text-accent' : ''}"

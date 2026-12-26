@@ -52,13 +52,13 @@
 
 {#snippet person(p: { name: string; gsis_id: string | null }, cls: string, tid: string)}
   {@const href = pid(p.gsis_id)}
-  {#if href}<a class="ll-link {cls}" {href} data-testid={tid}><span class="sm:hidden">{short(p.name)}</span><span class="hidden sm:inline">{p.name}</span></a
-    >{:else}<span class={cls} data-testid={tid}><span class="sm:hidden">{short(p.name)}</span><span class="hidden sm:inline">{p.name}</span></span>{/if}
+  {#if href}<a class="ll-link {cls}" {href} data-testid={tid}><span class="@md:hidden">{short(p.name)}</span><span class="hidden @md:inline">{p.name}</span></a
+    >{:else}<span class={cls} data-testid={tid}><span class="@md:hidden">{short(p.name)}</span><span class="hidden @md:inline">{p.name}</span></span>{/if}
 {/snippet}
 
 {#snippet changeRow(r: ChangeRow)}
   <li class="border-b border-line py-1.5 last:border-0" data-testid="decision-row" data-kind={r.kind} data-slot={r.slot} data-locked={String(r.locked)}>
-    <div class="grid items-baseline gap-x-1.5 {dec.known ? 'grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]' : 'grid-cols-[2.75rem_minmax(0,1fr)]'}">
+    <div class="grid items-baseline gap-x-1.5 {dec.known ? 'grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] @md:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]' : 'grid-cols-[2.75rem_minmax(0,1fr)]'}">
       <!-- the column header is visual only (aria-hidden): each cell names its column for a screen reader -->
       <span class="ll-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-ink-2" data-testid="decision-slot" title={r.slot}
         ><span class="sr-only">Slot {r.slot}</span><span aria-hidden="true">{slotShort(r.slot)}</span></span
@@ -68,10 +68,10 @@
         <span class="text-center text-ink-3" aria-hidden="true">{r.kind === "tossup" ? "≈" : "→"}</span>
       {/if}
       <span class="min-w-0 text-sm font-bold break-words text-ink" data-testid="decision-suggested">
-        <span class="sr-only">Suggested: </span>{@render person(r.suggested, "font-bold", "decision-suggested-name")}{#if r.suggested.value !== null}<span class="tabnum ml-1 hidden font-normal text-ink-3 sm:inline">{r.suggested.value.toFixed(1)}</span>{/if}
+        <span class="sr-only">Suggested: </span>{@render person(r.suggested, "font-bold", "decision-suggested-name")}{#if r.suggested.value !== null}<span class="tabnum ml-1 hidden font-normal whitespace-nowrap text-ink-3 @md:inline">{r.suggested.value.toFixed(1)}</span>{/if}
       </span>
     </div>
-    <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-snug pl-[3.1rem] sm:pl-[3.9rem]">
+    <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-snug pl-[3.1rem] @md:pl-[3.9rem]">
       <span class="rounded-sm px-1.5 py-0.5 font-bold {r.kind === 'tossup' ? 'bg-raised text-ink-2' : 'bg-warn-soft text-warn'}" data-testid="decision-kind"
         >{r.kind === "tossup" ? `≈ Toss-up${r.margin !== null ? ` · ${r.margin.toFixed(1)} pts apart` : ""}` : "→ Swap"}</span
       >
@@ -91,7 +91,7 @@
 {/snippet}
 
 <section
-  class="scroll-mt-24 space-y-1.5 rounded-lg border border-t-2 border-line {BORDER[tone]} bg-surface p-inset"
+  class="@container scroll-mt-24 space-y-1.5 rounded-lg border border-t-2 border-line {BORDER[tone]} bg-surface p-inset"
   style="box-shadow:var(--ll-shadow)"
   class:opacity-60={dim}
   id="week-actions"
@@ -121,7 +121,7 @@
     {#if dec.groups.length}
       <div>
         {#if dec.known}
-          <div class="ll-label grid grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] gap-x-1.5 border-b border-line pb-1 text-[0.65rem] text-ink-3 sm:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]" aria-hidden="true">
+          <div class="ll-label grid grid-cols-[2.75rem_minmax(0,1fr)_1.1rem_minmax(0,1.2fr)] gap-x-1.5 border-b border-line pb-1 text-[0.65rem] text-ink-3 @md:grid-cols-[3.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]" aria-hidden="true">
             <span>Slot</span><span>In {dec.platform}</span><span></span><span>Suggested</span>
           </div>
         {/if}

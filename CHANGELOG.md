@@ -2,6 +2,14 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-26 — Fixes: the lineup beside the player card, the league menu on a phone
+
+- **My Week**: with the player card open, the suggested starters broke names one letter per line. The lineup table and
+  the suggested swaps now lay out by their own width (container queries), not the window's.
+- **League and team menu** (and the scoring picker): on a phone it was fixed to the screen and followed the scroll. It
+  now hangs from the top bar and scrolls away with it, closes on a press outside (iOS sends no click there), and closes
+  after a league change when that league's team is known. The ⋯ menu also closes on a press outside.
+
 ## 2026-12-26 — Running backs: the backfield split (bs1.0)
 
 - A running back's **Usage** shows his share of team rushes, RB rushes, credited targets, pass attempts, red-zone rushes

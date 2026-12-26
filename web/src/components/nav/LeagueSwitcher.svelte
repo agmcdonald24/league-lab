@@ -33,7 +33,7 @@
     rules?: LeagueRules | null;
     dynasty?: boolean;
     leagueHref: string; // the standings (another manager's roster is opened from there)
-    onleague: (league: string) => void;
+    onleague: (league: string) => boolean; // true: nothing left to choose here (its team is known), so the sheet closes
     onteam: (team: number | null) => void;
     onopen?: () => void; // the bar reads the league's rules for the open sheet
   } = $props();
@@ -54,7 +54,8 @@
     return t ? t[0].toUpperCase() + t.slice(1).toLowerCase() : "Not known";
   });
 
-  function outside(e: MouseEvent) {
+  // pointerdown, not click: iOS Safari sends no click for a tap on plain page content, so the sheet stayed open
+  function outside(e: PointerEvent) {
     if (open && root && !root.contains(e.target as Node)) open = false;
   }
   function onKey(e: KeyboardEvent) {
@@ -65,9 +66,10 @@
   }
 </script>
 
-<svelte:window onclick={outside} onkeydown={onKey} />
+<svelte:window onpointerdown={outside} onkeydown={onKey} />
 
-<div class="relative flex min-w-0 flex-1" bind:this={root} data-testid="picker">
+<!-- under 768 px the sheet hangs from the bar's row (TopBar: relative), the screen's width, and scrolls away with it -->
+<div class="flex min-w-0 flex-1 md:relative" bind:this={root} data-testid="picker">
   <button
     type="button"
     bind:this={button}
@@ -92,14 +94,16 @@
     id="ll-context-sheet"
     class="{open
       ? 'flex'
-      : 'hidden'} fixed top-[calc(env(safe-area-inset-top)+3.75rem)] right-2 left-2 z-40 max-h-[calc(100vh-8rem)] flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-lg md:absolute md:top-full md:right-0 md:left-auto md:mt-1 md:w-[26rem]"
+      : 'hidden'} absolute top-full right-2 left-2 z-40 max-h-[calc(100vh-8rem)] flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-lg md:right-0 md:left-auto md:mt-1 md:w-[26rem]"
     role="dialog"
     aria-label="League and team"
     data-testid="context-sheet"
   >
     <div class="flex flex-col gap-1">
       <label class="ll-label" for="ll-league">League</label>
-      <select id="ll-league" class={sel} value={league ?? ""} onchange={(e) => onleague(e.currentTarget.value)} data-testid="pick-league">
+      <select id="ll-league" class={sel} value={league ?? ""} onchange={(e) => {
+          if (onleague(e.currentTarget.value)) open = false;
+        }} data-testid="pick-league">
         {#each leagues as l, ix (`${l.league_id}#${ix}`)}
           <option value={l.league_id}>{l.name}</option>
         {/each}

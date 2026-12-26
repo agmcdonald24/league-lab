@@ -36,7 +36,7 @@
   // I0-A: the availability overlay's reason for an OUT / DOUBTFUL / IR chip ("Out (ankle) · ESPN, Oct 2 2:35 PM ET")
   const reason = (r: LineupRow) => (r as LineupRow & { reason?: string | null }).reason ?? "";
   const sitsNow = (r: LineupRow) => (r as LineupRow & { sits?: boolean }).sits === true; // ---- IS-2
-  // IA-1: "J. Jefferson" under 640 px (unique initials within this list; a defense keeps its name), the whole name above
+  // IA-1: "J. Jefferson" in a narrow table (unique initials within this list; a defense keeps its name), the whole name above
   const names = $derived(rows.map((r) => r.player_name));
   // ---- IC-2 (Wave I-C): a team unit (MyFantasyLeague's team QB / kicker) has no face: its team's badge instead
   const UNIT_POSITIONS = new Set(["TMQB", "TMPK"]);
@@ -50,20 +50,23 @@
   }
 </script>
 
+<!-- the columns follow the table's own width (a container query), not the window's: with the player card open beside a
+     two-column screen the table is as narrow as a phone while the window is still wide -->
+<div class="@container">
 <table class="w-full table-fixed border-collapse text-base" data-testid={testid}>
   <thead>
     <tr class="ll-label border-b border-line text-left">
-      <th class="w-[4.25rem] py-1.5 pr-1 font-medium sm:w-[4.75rem]">Slot</th>
+      <th class="w-[4.25rem] py-1.5 pr-1 font-medium @md:w-[4.75rem]">Slot</th>
       <th class="py-1.5 pr-1 font-medium">Player</th>
       <th class="w-[3.25rem] py-1.5 text-right font-medium">Proj</th>
-      {#if showMargin}<th class="hidden w-[7.5rem] py-1.5 text-right font-medium sm:table-cell" title="What your lineup loses without him, and who would come in">Margin</th>{/if}
+      {#if showMargin}<th class="hidden w-[7.5rem] py-1.5 text-right font-medium @md:table-cell" title="What your lineup loses without him, and who would come in">Margin</th>{/if}
     </tr>
   </thead>
   <tbody>
     {#each rows as r, i (i)}
       <tr class="border-b border-line align-middle last:border-0">
         <td class="py-1.5 pr-1 text-sm font-bold whitespace-nowrap" style="color:{posColor(r)}" title={r.slot}
-          ><span class="sm:hidden" aria-hidden={slotShort(r.slot) !== r.slot}>{slotShort(r.slot)}</span>{#if slotShort(r.slot) !== r.slot}<span class="sr-only sm:not-sr-only">{r.slot}</span>{:else}<span class="hidden sm:inline">{r.slot}</span>{/if}</td
+          ><span class="@md:hidden" aria-hidden={slotShort(r.slot) !== r.slot}>{slotShort(r.slot)}</span>{#if slotShort(r.slot) !== r.slot}<span class="sr-only @md:not-sr-only">{r.slot}</span>{:else}<span class="hidden @md:inline">{r.slot}</span>{/if}</td
         >
         <td class="py-1.5 pr-1 leading-snug">
           <div class="flex min-w-0 items-center gap-2">
@@ -78,7 +81,7 @@
                   aria-label={r.player_name}
                   data-testid="lineup-name"
                   {@attach paneLink(pane ? r.gsis_id : null, pane?.(r))}
-                  ><span class="sm:hidden" data-testid="short-name">{shortName(r.player_name, r.position, names)}</span><span class="hidden sm:inline"
+                  ><span class="@md:hidden" data-testid="short-name">{shortName(r.player_name, r.position, names)}</span><span class="hidden @md:inline"
                     >{r.player_name}</span
                   ></a
                 >
@@ -95,7 +98,7 @@
                 >{/if}
               <!-- ---- IG-1: no projection row: the words under the name (a dash in the Proj column; never 0.00) -->
               {#if r.no_projection && !(r.flag ?? "").includes(NO_PROJECTION)}<div class="text-xs leading-snug text-ink-3" data-testid="no-projection">{NO_PROJECTION}</div>{/if}
-              {#if showMargin && r.margin !== null}<div class="tabnum text-xs text-ink-3 sm:hidden" data-testid="margin-line"
+              {#if showMargin && r.margin !== null}<div class="tabnum text-xs text-ink-3 @md:hidden" data-testid="margin-line"
                   >{#if vsWords(r).startsWith("no eligible")}no eligible reserve{:else}margin {r.margin.toFixed(1)}{vsWords(r) ? ` ${vsWords(r)}` : ""}{/if}</div
                 >{/if}
               <!-- ---- IX-4: the row differs from the provider's lineup (words, not colour alone); a starter to check first -->
@@ -109,7 +112,7 @@
         <td class="tabnum py-1.5 text-right font-semibold" title={r.no_projection ? NO_PROJECTION_TITLE : undefined} data-testid="lineup-proj"
           >{num(r.value)}{#if r.no_projection}<span class="sr-only"> ({NO_PROJECTION})</span>{/if}</td
         ><!-- IG-1: the title says why there is no number -->
-        {#if showMargin}<td class="tabnum hidden py-1.5 text-right text-ink-2 sm:table-cell" data-testid="margin-cell"
+        {#if showMargin}<td class="tabnum hidden py-1.5 text-right text-ink-2 @md:table-cell" data-testid="margin-cell"
             >{#if r.margin !== null && vsWords(r).startsWith("no eligible")}<span class="text-xs text-ink-3">no eligible reserve</span>{:else if r.margin !== null}{r.margin.toFixed(
                 1,
               )}{#if vsWords(r)}<span class="block text-xs text-ink-3">{vsWords(r)}</span>{/if}{/if}</td
@@ -122,8 +125,9 @@
       <tr class="border-t border-line-strong">
         <td class="py-1.5 pr-1 text-sm font-semibold text-ink-3" colspan="2" data-testid="lineup-total-label">Projected total</td>
         <td class="tabnum py-1.5 text-right font-bold" data-testid="lineup-total">{total.toFixed(1)}</td>
-        {#if showMargin}<td class="hidden sm:table-cell"></td>{/if}
+        {#if showMargin}<td class="hidden @md:table-cell"></td>{/if}
       </tr>
     </tfoot>
   {/if}
 </table>
+</div>

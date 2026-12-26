@@ -28,16 +28,18 @@
     }
   }
 
-  function onDoc(e: MouseEvent) {
+  // pointerdown, not click: iOS Safari sends no click for a tap on plain page content
+  function onDoc(e: PointerEvent) {
     if (open && box && !box.contains(e.target as Node)) open = false;
   }
 
   const rules = $derived(REF_BASES.find((b) => b.id === shape.base)?.rules ?? "");
 </script>
 
-<svelte:window onkeydown={onKey} onclick={onDoc} />
+<svelte:window onkeydown={onKey} onpointerdown={onDoc} />
 
-<div class="relative flex min-w-0 items-center gap-2" bind:this={box} data-testid="ref-picker">
+<!-- under 1024 px the panel hangs from the bar's row (TopBar: relative) and scrolls away with it -->
+<div class="flex min-w-0 items-center gap-2 wide:relative" bind:this={box} data-testid="ref-picker">
   <button
     type="button"
     bind:this={button}
@@ -62,7 +64,7 @@
       id="ll-scoring-panel"
       role="dialog"
       aria-label="Scoring"
-      class="fixed inset-x-2 top-14 z-50 max-h-[80dvh] overflow-y-auto rounded-lg border border-line bg-surface p-4 shadow-lg wide:absolute wide:inset-x-auto wide:top-full wide:right-0 wide:mt-1 wide:w-[26rem]"
+      class="absolute inset-x-2 top-full z-50 max-h-[80dvh] overflow-y-auto rounded-lg border border-line bg-surface p-4 shadow-lg wide:inset-x-auto wide:right-0 wide:mt-1 wide:w-[26rem]"
       data-testid="ref-panel"
     >
       <fieldset class="space-y-2">

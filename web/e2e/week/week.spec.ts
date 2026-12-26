@@ -393,3 +393,24 @@ test("a Superflex swap: the slot reads SF and never runs into the name", async (
     await noSidewaysScroll(page);
   }
 });
+
+// the reported bug (2026-12-26): the player card beside the two columns left the lineup table a phone's width with a
+// wide window's columns, so the names broke one letter per line
+test("the player card open beside the lineup: the names keep a readable width", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the card is a sheet over the page on a phone");
+  for (const width of [1024, 1075, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "dyn_playoff");
+    await page.getByTestId("lineup").getByTestId("lineup-name").first().click();
+    await expect(page.getByTestId("pane")).toBeVisible();
+    const m = await page.getByTestId("lineup").evaluate((t) => ({
+      over: t.scrollWidth - t.clientWidth,
+      rows: [...t.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect().height),
+      names: [...t.querySelectorAll('[data-testid="lineup-name"]')].map((a) => a.parentElement!.getBoundingClientRect().width),
+    }));
+    expect(m.over, `table wider than its panel at ${width}`).toBeLessThanOrEqual(0);
+    expect(Math.min(...m.names), `name column at ${width}`).toBeGreaterThan(70);
+    expect(Math.max(...m.rows), `tallest row at ${width}`).toBeLessThan(160);
+    await noSidewaysScroll(page);
+  }
+});

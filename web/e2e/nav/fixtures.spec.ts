@@ -216,3 +216,36 @@ test("browsing without a league keeps the public set (Home · Rankings · Resear
   await expect(page.getByTestId("tool-teamfilm")).toHaveCount(0); // needs a team
   await expect(page.getByTestId("tool-film")).toBeVisible();
 });
+
+// the reported bug (2026-12-26): on a phone the open sheet was fixed to the screen, so it rode along with the scroll,
+// and a tap outside did not close it on iOS (no click there for a tap on plain content: pointerdown is what arrives)
+test("the switcher's sheet scrolls away with the bar, closes on a press outside and once the league's team is known", async ({ page }) => {
+  await page.goto(`/?${SCR}`);
+  await expect(page.getByTestId("team-name")).toBeVisible();
+  await page.goto(`/?${DYN}`);
+  await expect(page.getByTestId("team-name")).toBeVisible();
+  const sheet = page.getByTestId("context-sheet");
+  await page.getByTestId("context-open").click();
+  await expect(sheet).toBeVisible();
+  const vw = page.viewportSize()!.width;
+  const before = (await sheet.boundingBox())!;
+  expect(before.x).toBeGreaterThanOrEqual(0);
+  expect(before.x + before.width).toBeLessThanOrEqual(vw);
+  const bar = (await page.getByTestId("context-open").boundingBox())!;
+  expect(before.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(Math.round(before.y - 300));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator("body").dispatchEvent("pointerdown");
+  await expect(sheet).toBeHidden();
+  // a league whose team this device remembers: nothing left to pick
+  await page.getByTestId("context-open").click();
+  await page.getByTestId("pick-league").selectOption(SCRUBS);
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(SCR));
+  // the overflow menu closes on a press outside too
+  await page.getByTestId("overflow").click();
+  await expect(page.getByTestId("overflow-menu")).toBeVisible();
+  await page.locator("body").dispatchEvent("pointerdown");
+  await expect(page.getByTestId("overflow-menu")).toBeHidden();
+});
