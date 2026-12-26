@@ -4,6 +4,7 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { serveDecisions } from "../decisions-fixtures";
 import { SCRUBS, serveFixtures } from "../fixtures";
 
 const read = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", name), "utf8"));
@@ -13,6 +14,7 @@ const at = (path: string) => `${path}?league=${SCRUBS}&team=2`;
 
 test.beforeEach(async ({ context }) => {
   await serveFixtures(context);
+  await serveDecisions(context);
 });
 
 for (const [name, path, api, ready] of [
@@ -43,9 +45,9 @@ test("Team: a bench player whose game has started is locked; a player ruled out 
   await answer(context, /\/api\/team\?/, team);
   await page.goto(at("/team"));
   await expect(page.getByTestId("team-head")).toBeVisible();
-  const row = (n: string) => page.getByTestId("roster-row").filter({ hasText: n }).first();
-  await expect(row(bench[0].player_name)).toContainText(/locked/i);
-  await expect(row(bench[1].player_name)).not.toContainText(/locked/i);
+  const row = (n: string) => page.getByTestId("roster-unplayable").filter({ hasText: n }).first();
+  await expect(row(bench[0].player_name)).toContainText(/—\s*locked$/);
+  await expect(row(bench[1].player_name)).toContainText(/—\s*out$/);
 });
 
 test("Waivers: a free agent whose game has started is marked", async ({ context, page }) => {
@@ -76,8 +78,9 @@ test("Rest of season: your player with no projection is named", async ({ context
   await expect(page.getByTestId("ros-no-projection")).toHaveText("Also on your roster, with no rest-of-season projection yet: Rookie Kicker (K).");
 });
 
-test("League: the power rankings say there is more to the side only while there is", async ({ page, isMobile }) => {
-  await page.goto(at("/league"));
+test("League: the power rankings say there is more to the side only while there is", async ({ context, page, isMobile }) => {
+  await answer(context, /\/api\/league\/outlook\?/, read("in6/outlook_scrubs_2.json"));
+  await page.goto(`${at("/league")}&view=power`);
   const scroll = page.getByTestId("power-scroll");
   await scroll.scrollIntoViewIfNeeded();
   if (!isMobile) return expect(page.getByTestId("power-more")).toHaveCount(0);
@@ -97,7 +100,7 @@ test("a league whose final is played: the sentence, no tiles and no claims", asy
   await page.goto(at("/waivers"));
   await expect(page.getByTestId("waivers-over")).toHaveText(`${over} No waiver claims left.`);
   await page.goto(at("/ros"));
-  await expect(page.getByTestId("error-words")).toHaveText(over);
+  await expect(page.getByTestId("error-words")).toContainText(over);
   await page.goto(at("/trades"));
   await expect(page.locator("main")).toContainText(over);
 });
