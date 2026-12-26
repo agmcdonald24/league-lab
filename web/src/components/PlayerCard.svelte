@@ -69,7 +69,7 @@
   <div class="@container">
   <div class="flex items-start gap-3 {own ? 'flex-wrap @md:flex-nowrap' : ''} {compact ? 'p-3' : 'p-4'}">
     {#if number !== undefined}
-      <div class="shrink-0 text-center">
+      <div class="shrink-0 text-center {own ? 'max-w-[calc(100%-5.5rem)]' : ''}">
         {#if numberLabel}<div class="ll-label">{numberLabel}</div>{/if}
         <div class="{compact ? 'text-3xl' : 'text-num'} mt-0.5 font-extrabold tracking-tight text-ink" data-testid="card-number">{number ?? "—"}</div>
       </div>
