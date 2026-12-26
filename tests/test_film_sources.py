@@ -702,6 +702,27 @@ def test_pg_auto_approvals_off_the_nfl_calendar_go_back_to_pending():
     assert _q("select decision from film.review where video_id = 'future00001'") == [("pending",)]
 
 
+@pg
+def test_pg_talk_already_approved_is_withdrawn():
+    import psycopg
+    S = _scan()
+    _fresh()
+    for vid, title, who in (("talk0000001", "Garrett Wilson on New York's Week 6 Loss vs. Broncos | We Got To Be Better", "auto"),
+                            ("talk0000002", "Garrett Wilson press conference", "andrew"),
+                            ("film0000001", "Garrett Wilson every target Week 6 2026", "auto")):
+        _publish(vid, WILSON.gsis_id, "2026_06_NYJ_DEN", 6, "NYJ", True)
+        _q("update film.video_cache set title = %s where video_id = %s", title, vid)
+        _q("update film.review set reviewer = %s where video_id = %s", who, vid)
+    with psycopg.connect(DSN) as conn:
+        assert S.withdraw_not_film(conn) == 1
+        conn.commit()
+        assert S.withdraw_not_film(conn) == 0
+    got = dict((v, (d, r)) for v, d, r in _q("select video_id, decision, reviewer from film.review"))
+    assert got["talk0000001"] == ("pending", None) and got["film0000001"] == ("approved", "auto")
+    assert got["talk0000002"] == ("approved", "andrew")                              # a person's decision stays
+    assert {v for (v,) in _q("select video_id from film.published_nfl")} == {"talk0000002", "film0000001"}
+
+
 def test_a_college_title_year_ahead_of_the_football_season_stays_pending():
     from tests.test_dy8b_film import SMITH
     cur = F.season_start(F.now().date()).year

@@ -486,6 +486,13 @@ def test_pg_the_backfill_identifies_the_production_uploads_and_never_overrides_a
         S.reconcile_college(conn, targets, S.load_college_games(conn), auto=True)
         conn.commit()
     assert _rows()["jsmichigan1"][9] == date(2026, 11, 27)
+    # a yardage milestone once read as the season 2000: withdrawn, never published again under a season nobody named
+    _cache("milestone01", "Jeremiah Smith | 2000 Career Receiving YDs | Ohio State Football", at(2026, 9, 26))
+    _review("milestone01", season=2000, scope="multi_game", coverage="other")
+    with psycopg.connect(DSN) as conn:
+        S.reconcile_college(conn, targets, S.load_college_games(conn), auto=True)
+        conn.commit()
+    assert _q("select decision, reviewer, hint_season from film.review where video_id = 'milestone01'") == [("pending", None, 2026)]
     # a person editing an auto row through the inbox becomes its reviewer (the scan's flag is per transaction)
     _q("update film.inbox set coverage = 'every_catch' where video_id = 'jsballstate'")
     assert _rows()["jsballstate"][1] not in ("auto", None)

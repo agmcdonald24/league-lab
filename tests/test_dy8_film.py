@@ -96,6 +96,34 @@ def test_not_film_is_skipped():
     assert not F.match(F.Video(video_id="x" * 11, title="Jeremiah Smith highlights", available=False), [SMITH])
 
 
+def test_talk_and_statistics_lists_are_not_film():
+    """Real titles (2026) that were published as a player's game film."""
+    for t in ("Jordan Love on Green Bay's Week 16 Loss vs. Bears | I Thought We Could Have Played A Lot Better",
+              "Jordan Love on Green Bay's Week 6 Win vs. Cowboys | I Want To Make Every Throw",       # the quote claims nothing
+              "Jordan Love, Week 9 Win | We Trust The Game Plan", "Jordan Love press conference",
+              "Packers vs Dolphins Recap: Jordan Love Runs Wild! Green Bay Ground Game Rolls 28-7",
+              "Week 10 Passing Yard Leaders: Another week at No. 1 for Jordan Love",
+              "NFL's MOST DROPPED PASSES Through Week 12! Jordan Love Leads with 25 Drops",
+              "Most Passes Dropped by Target in 2026! (Jordan Love #1 With 33 Drops)",
+              "NFL 2026 QB Rankings: Jordan Love Leads the League in Total Offensive Yards!"):
+        assert F.skip_reason(t), t
+    for t in ("Jordan Love: Every Dropback of 2026 Week 15 | Full Film Compilation", "Jordan Love's best plays from Week 9 win vs. Patriots",
+              "Jordan Love's best plays from 3-TD, 262-yard game vs. Dolphins | Week 15", "Jordan Love 3 TDs in Week 9 win",
+              "Jordan Love Week 9 Win vs. Patriots Highlights", "53-Yard Dime by Jordan Love, No Cap! | Panthers vs Packers Week 8",
+              "Jeremiah Smith 2025 season recap", "The most targets in the NFL | Ja'Marr Chase every target"):
+        assert F.skip_reason(t) is None, t
+
+
+def test_a_milestone_or_an_impossible_year_is_not_a_season():
+    up = datetime(2026, 9, 26, tzinfo=UTC)
+    c = F.classify("Antwan Raymond | 2000 Career Rushing YDs | Rutgers Football", None, up)
+    assert (c.season, c.season_from) == (2026, "upload")
+    assert F.hints("Antwan Raymond | 2000 Career Rushing YDs | Rutgers Football")[0] is None
+    assert F.classify("Jeremiah Smith 2006 throwback highlights", None, up).season == 2026      # not one of his years
+    assert F.classify("Jeremiah Smith 2024 highlights", None, up).season == 2024
+    assert F.hints("Derrick Henry 2020 rushing highlights")[0] == 2020
+
+
 def test_hints_are_words_not_facts():
     assert F.hints("Fernando Mendoza 2025 Regular Season | Every Dropback and Rush") == (2025, None, "dropbacks_and_runs")
     assert F.hints("Fernando Mendoza 2025 | Every Dropback") == (2025, None, "every_dropback")

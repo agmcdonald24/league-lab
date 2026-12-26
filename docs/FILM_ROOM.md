@@ -138,6 +138,13 @@ when the mart has them). Null = unavailable (em dash), 0 = zero.
   `config/film/candidate_channels.json` are resolved and registered by every scan; promotion rule there
   (≥ 5 auto-approved single-player uploads over ≥ 2 teams in 30 days → enabled source, priority 60;
   `LEAGUE_LAB_FILM_PROMOTE=0` turns it off). `config/film/playback_confirmed.json` is the only way to mark `confirmed`.
+* Footage only: `film.skip_reason` leaves out a title that is talk about a game (interviews, press conferences,
+  reactions, recaps, leader lists) unless it claims plays ("every dropback", "best plays"). Every scan applies the rule
+  again to what `auto` approved: a video that fails it leaves the site (pending, nothing for anyone to decide).
+* Coverage `other` has no words (`coverage_words` null). A clip under a minute that claims no coverage is labelled
+  "Clip".
+* `/film/line`: `scoring` is `{league, name, reference}` (with no league, the reference scoring by name). The expected
+  points average is withheld, with words, when it covers fewer games than the fantasy points average beside it.
 * NFL calendar: a title year newer than the newest NFL season, on a Jan–Jul upload, is the season before; an NFL
   non-game row newer than the latest season stays pending; every scan puts back to pending any `auto` NFL row whose
   season is newer than the data or whose game id's season differs (the cause of the 2027 option in the season filter).
