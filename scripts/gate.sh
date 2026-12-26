@@ -37,7 +37,7 @@ ROOT_GATE=(
 )
 API_GATE=(tests/test_ir3.py tests/test_is4.py tests/test_it4.py tests/test_iu4.py tests/test_build_context.py tests/test_ir0.py tests/test_iw0.py
   tests/test_seo_core.py tests/test_seo_dynasty.py tests/test_seo_nfl.py tests/test_seo_prospects.py
-  tests/test_seo_research.py tests/test_seo_publish.py)  # test_ir0: PO, 2026-10-08 (the starter rule on the trade verdict; the readiness probe through the pooler); test_seo_*: SEO-1, the public pages, robots, sitemap, IndexNow — no database
+  tests/test_seo_research.py tests/test_seo_publish.py tests/test_league_not_found.py)  # test_ir0: PO, 2026-10-08 (the starter rule on the trade verdict; the readiness probe through the pooler); test_seo_*: SEO-1, the public pages, robots, sitemap, IndexNow — no database
 API_DESELECT="not on_the_database"          # test_ir3's one database test
 MIN_RAN=750                                  # 798 ran on 2026-10-08; fewer than this: something is not being collected
 

@@ -221,7 +221,11 @@ def rosters_for_league(league_id: str) -> list[dict]:
         sl.league(league_id)                      # 404 for an id Sleeper does not have (before the rosters call)
         rosters, users = sl.rosters(league_id), sl.users(league_id)
     except A.LeagueNotFound as exc:
-        raise NotFound(str(exc) if not A.platforms.is_sleeper(league_id) else f"no Sleeper league {league_id}") from exc  # IK-3
+        if not A.platforms.is_sleeper(league_id):                                                     # IK-3
+            raise NotFound(str(exc)) from exc
+        nf = NotFound(f"no Sleeper league {league_id}")
+        nf.code = "sleeper_league_unknown"        # the setup answer's code (INTERFACES.md § II-5): the web app lets it go
+        raise nf from exc
     except A.SleeperUnavailable as exc:
         raise SleeperDown(str(exc)) from exc
     names = A.team_names(rosters, users)
@@ -1813,7 +1817,7 @@ def provider_error(provider: str, league_id: str | None, exc: Exception) -> Setu
         code = f"{provider}_not_configured"
         if provider == "yahoo" and yahoo_pending() and m is not None and hasattr(m, "YahooAccessPending"):
             words, fix = m.YahooAccessPending.words, m.YahooAccessPending.fix     # PO 2026-10-05: Yahoo's approval, said so
-        fix = fix or "Coming soon. Sleeper and MyFantasyLeague leagues work today."
+        fix = fix or "Coming soon. Sleeper, MyFantasyLeague and ESPN leagues work today."
     elif code not in SETUP_CODES:
         if league_id is None:
             code, words = f"{provider}_link_invalid", f"That is not {'an ESPN' if provider == 'espn' else 'a Yahoo'} league link or id."
@@ -1918,8 +1922,8 @@ def yahoo_league(text: str) -> dict:
 
 YAHOO_NOTES = {"not_configured": "Yahoo sign-in is not set up on this server yet: coming soon.",
                "pending": ("Yahoo leagues are coming soon: Yahoo has not switched on this app's access to fantasy data "
-                           "yet. Nothing is wrong with your league or your Yahoo sign-in. Sleeper and MyFantasyLeague "
-                           "leagues work today."),
+                           "yet. Nothing is wrong with your league or your Yahoo sign-in. Sleeper, MyFantasyLeague "
+                           "and ESPN leagues work today."),
                "not_connected": "Connect with Yahoo to list your leagues here.",
                "expired": "Your Yahoo connection has expired. Connect with Yahoo again.",
                "none": "Yahoo lists no football leagues for you this season.",
