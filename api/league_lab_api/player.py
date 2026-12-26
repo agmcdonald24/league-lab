@@ -100,7 +100,7 @@ PROFILE_SQL = """select dp.gsis_id, coalesce(a.player_name, dp.player_name) as p
               a.avg_offense_snap_pct, a.snap_pct_l3, a.first_read_share_std, a.first_read_share_l3,
               s.red_zone_target_share, s.red_zone_carry_share, s.fg_made, s.fg_att, s.fg_long, s.pat_made, s.pat_att,
               s.games_played as nfl_games, t.tags, t.opportunity_trend,
-              v.ppg, v.expected_per_game, v.diff_per_game, v.position_rank_ppg, v.games_played as league_games,
+              v.ppg, v.expected_per_game, v.diff_per_game, v.position_rank_ppg, v.games_played as league_games, v.games_with_expected,
               pv.ppg as prev_ppg, pv.position_rank_ppg as prev_rank, pv.games_played as prev_games
        from analytics.dim_player dp
        left join analytics.mart_player_availability a on a.gsis_id = dp.gsis_id and a.league_id = %s
@@ -185,7 +185,16 @@ HOWTO = (
 )
 
 
-VALUE_FIELDS = ("ppg", "expected_per_game", "diff_per_game", "position_rank_ppg", "league_games", "prev_ppg", "prev_rank",
+def same_games_words(p) -> str:
+    """The games the expected value and its arrow cover, when they are not all his games (the opportunity model's data comes
+    a day or two after a game); "" when they are."""
+    n, m = p["games_with_expected"], p["league_games"]
+    if not (is_num(n) and is_num(m)) or int(n) >= int(m):
+        return ""
+    return f". Both over his {int(n)} game{'' if int(n) == 1 else 's'} with an expected value, not all {int(m)}"
+
+
+VALUE_FIELDS = ("ppg", "expected_per_game", "diff_per_game", "position_rank_ppg", "league_games", "games_with_expected", "prev_ppg", "prev_rank",
                 "prev_games")
 
 
@@ -431,7 +440,8 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
             vm.append(_metric("Expected", f"{float(p['expected_per_game']):.1f}", delta=f"{d:+.1f}",
                                             trend="up" if d > 0 else "down" if d < 0 else "off",
                                             help="Expected points per game: what his targets and carries were worth on average (depth, field "
-                                                 "position). The arrow is points per game above or below that: above = he beat his opportunity"))
+                                                 "position). The arrow is points per game above or below that: above = he beat his opportunity"
+                                                 + same_games_words(p)))
         if is_num(p["position_rank_ppg"]):
             vm.append(_metric("Rank", f"{pos}{int(p['position_rank_ppg'])}",
                                             help="By points per game among all players at the position"))

@@ -71,12 +71,14 @@ MAX_LIMIT = 500
 PRICED_TTL_S = 600
 
 
-def _limit(limit: int | None, default: int = 50) -> int:
+def _limit(limit: int | None, default: int = 50, most: int | None = None) -> int:
     try:
         n = int(limit if limit is not None else default)
     except (TypeError, ValueError) as exc:
         raise BadRequest("limit must be a number") from exc
-    return max(1, min(n, MAX_LIMIT))
+    if n < 1:
+        raise BadRequest("limit must be 1 or more")
+    return min(n, most or MAX_LIMIT)
 
 
 def _positions(position: str | None, allowed=POSITIONS, default=None) -> list[str]:
@@ -350,6 +352,8 @@ def projections(ctx: Ctx, week: int | None, gsis: list[str]) -> pd.DataFrame:
 
 def _sort(df: pd.DataFrame, sort: str | None, direction: str | None, default: str, default_dir: str = "desc") -> pd.DataFrame:
     col = sort or default
+    if df.empty:                 # nothing to order (a season without games): an empty list, not a complaint about the sort
+        return df
     if col not in df.columns:
         raise BadRequest(f"cannot sort by {col}")
     d = (direction or default_dir).lower()
@@ -449,22 +453,27 @@ def role_alerts(ctx: Ctx, season: int, gsis: list[str] | None = None) -> pd.Data
 
 # ---- IA-1: Trends in plain words — the work per game per row, and the reason in a sentence (Wave I-A)
 NEAR = 0.5            # points per game: closer than this to his work is "about what his work is worth" (web: research.ts)
+# the reason explains the gap, so its counts (work_games, touchdowns, red-zone chances, shares) are over the gap's games:
+# played, with an expected value; targets and carries per game and the snaps stay over every game he played
 WORK_SQL = """
 with g as (
     select p.gsis_id, p.week, p.targets, p.carries, p.offense_snap_pct, p.snaps_known, p.red_zone_targets,
            p.red_zone_carries, coalesce(p.receiving_tds, 0) + coalesce(p.rushing_tds, 0) as tds, p.passing_tds,
-           p.target_share, p.carry_share, row_number() over (partition by p.gsis_id order by p.week desc) as rn
+           p.target_share, p.carry_share, row_number() over (partition by p.gsis_id order by p.week desc) as rn,
+           coalesce(e.expected_known, false) as has_expected
     from analytics.fct_player_game p
+    left join analytics.mart_player_expected_points e on e.gsis_id = p.gsis_id and e.game_id = p.game_id
     where p.season = %s and p.season_type = 'REG' and p.played and p.gsis_id = any(%s)
 )
-select g.gsis_id, count(*) as work_games,
+select g.gsis_id, count(*) filter (where g.has_expected) as work_games,
        avg(g.targets) as targets_pg, avg(g.targets) filter (where g.rn <= 3) as targets_pg_l3,
        avg(g.carries) as carries_pg, avg(g.carries) filter (where g.rn <= 3) as carries_pg_l3,
        avg(g.offense_snap_pct) filter (where g.rn <= 3 and g.snaps_known) as snap_pct_l3,
-       sum(g.red_zone_targets) as rz_targets, sum(g.red_zone_carries) as rz_carries, sum(g.tds) as tds,
-       sum(g.passing_tds) as pass_tds,
-       array_agg(g.target_share::float order by g.week) as target_shares,
-       array_agg(g.carry_share::float order by g.week) as carry_shares,
+       sum(g.red_zone_targets) filter (where g.has_expected) as rz_targets,
+       sum(g.red_zone_carries) filter (where g.has_expected) as rz_carries,
+       sum(g.tds) filter (where g.has_expected) as tds, sum(g.passing_tds) filter (where g.has_expected) as pass_tds,
+       array_agg(g.target_share::float order by g.week) filter (where g.has_expected) as target_shares,
+       array_agg(g.carry_share::float order by g.week) filter (where g.has_expected) as carry_shares,
        bool_or(f.pn_qb_changed = 1) as qb_changed
 from g
 left join analytics.mart_player_week_features f on f.gsis_id = g.gsis_id and f.season = %s and f.week = %s
@@ -531,7 +540,7 @@ def trend_cause(r: dict) -> str | None:
 
 def trend_why(r: dict) -> str | None:
     """'Getting the targets of a 10.5-point player, scoring 3.6: no touchdowns on 4 red-zone targets.'"""
-    ppg, xppg = _f(r.get("ppg")), _f(r.get("xppg"))
+    ppg, xppg = _f(r.get("actual_per_game")), _f(r.get("xppg"))     # the same games on both sides (`same_games_actual`)
     if ppg is None or xppg is None:
         return None
     x = f"{xppg:.1f}"
@@ -539,6 +548,15 @@ def trend_why(r: dict) -> str | None:
     line = f"Getting {WORK_WORDS.get(r.get('position') or '', 'the work')} of {an} {x}-point player, scoring {ppg:.1f}"
     cause = trend_cause(r)
     return f"{line}: {cause}." if cause else f"{line}."
+
+
+def same_games_actual(df: pd.DataFrame) -> pd.Series:
+    """`actual_per_game`: his points per game over the games ``xppg`` and ``gap`` cover (played, with an expected value),
+    so expected + difference = actual. `ppg` is over every game he played: another window once a game has no expected value
+    (AGENTS.md rule 4). From the two columns the mart and the on-demand twin both carry: a mean of differences is the
+    difference of the means over the same games."""
+    x, d = pd.to_numeric(df["xppg"], errors="coerce"), pd.to_numeric(df["gap"], errors="coerce")
+    return (x.astype(float) + d.astype(float)).round(2)
 
 
 def trend_work(season: int, week: int | None, ids: list[str]) -> pd.DataFrame:
@@ -568,13 +586,14 @@ def trends(league_id: str, *, position: str | None = None, limit: int | None = N
     season = int(season or ctx.season)
     pos = _positions(position, SKILL)
     tags = query(f"select {', '.join(TAG_COLS)} from analytics.mart_player_trend_tags where season = %s and position = any(%s)",
-                 (season, pos)).rename(columns=TREND_REF)
+                 (season, pos)).rename(columns={**TREND_REF, "team": "last_game_team"})
     ls = league_season(ctx, season).rename(columns={"expected_per_game": "xppg", "diff_per_game": "gap",
                                                      "games_played": "league_games"})
     df = tags.merge(ls[["gsis_id", "league_games", "ppg", "xppg", "gap", "games_with_expected"]], on="gsis_id", how="left")
     tw = league_trend_windows(ctx, season)
     tw[tw.columns[1:]] = tw[tw.columns[1:]].astype(float).round(2)
     df = df.merge(tw.drop(columns=["games"]), on="gsis_id", how="left")
+    df["actual_per_game"] = same_games_actual(df)
     df["gap_direction"] = np.select([df["gap"] > 0, df["gap"] < 0, df["gap"] == 0], ["over", "under", "even"], default=None)
     df["gap_direction"] = df["gap_direction"].where(df["gap"].notna(), None)
     ro = rostered(ctx)
@@ -586,7 +605,9 @@ def trends(league_id: str, *, position: str | None = None, limit: int | None = N
         df = df[~df["is_free_agent"]]
     elif who == "team":
         df = df[df["rostered_by_roster_id"] == int(team)]
-    df = df[df["games"] >= int(min_games or 1)]
+    need = int(min_games or 1)
+    # the floor holds for the gap's own games too: a difference over one game is not a season's
+    df = df[(df["games"] >= need) & (df["gap"].isna() | (pd.to_numeric(df["games_with_expected"], errors="coerce") >= need))]
     if view == "over":
         df = df[df["gap"] > 0]
     elif view == "under":
@@ -609,7 +630,9 @@ def trends(league_id: str, *, position: str | None = None, limit: int | None = N
     total = int(len(df))
     df = _sort(df, sort, dir, default_sort, default_dir if sort is None else "desc").head(n)
     ids = list(df["gsis_id"])
-    page = decorate(df.drop(columns=["rostered_by_roster_id", "rostered_by_team"]), ctx)
+    page = decorate(df.drop(columns=["rostered_by_roster_id", "rostered_by_team"]), ctx)     # his team now, as on Stats
+    page["team"] = page["team"].where(page["team"].notna(), page["last_game_team"])
+    page = page.drop(columns=["last_game_team"])
     met = query(f"select {', '.join(METRIC_COLS)} from analytics.mart_player_trends where season = %s and gsis_id = any(%s) "
                 "order by direction in ('up', 'down') desc, abs(z) desc nulls last", (season, ids)) if ids else pd.DataFrame()
     if metrics == "none":                    # the screens filter and sort on the phone and never read the metrics (716 KB saved)
@@ -1114,6 +1137,15 @@ STATS_HOWTO = (
     "or a game he did not play, never 0.")
 
 
+def _scored_in(cat: list[dict], ctx: Ctx) -> list[dict]:
+    """The columns' words name the scoring where there is no league to call "this league" (a reference scoring)."""
+    from . import refleague
+    if not refleague.is_reference(ctx.league_id):
+        return cat
+    return [{k: v.replace("this league's scoring", f"{ctx.league_name} scoring") if isinstance(v, str) else v
+             for k, v in c.items()} for c in cat]
+
+
 def stats_frame(ctx: Ctx, *, season: int, season_type: str, position: str | None, window: str, basis: str | None,
                 weeks: str | None, who: str | None, team: int | None, nfl: str | None, q: str | None, min_games: int,
                 sort: str | None, dir: str | None, limit: int | None, offset: int, situation: str | None = None,
@@ -1150,7 +1182,7 @@ def stats_frame(ctx: Ctx, *, season: int, season_type: str, position: str | None
             vk = (vk[0], min(vk[1], through))
     elif vk is not None:
         raise BadRequest("vs: no week of this season has been played yet")
-    cat = ST.catalogue(season, rows)
+    cat = _scored_in(ST.catalogue(season, rows), ctx)
     if by is not None and by != "":                                                         # ---- JA-1: by week
         c = next((c for c in cat if c["id"] == by), None)
         if (c is None or not c.get("available") or not set(c["positions"]) & set(pos) or by in ST.NO_FIELD
@@ -1186,7 +1218,7 @@ def stats_frame(ctx: Ctx, *, season: int, season_type: str, position: str | None
         df = df[df["team"].fillna("").str.upper() == nfl.strip().upper()]
     total = int(len(df))
     off = max(0, int(offset or 0))
-    n = max(1, min(int(limit if limit is not None else ST.STATS_LIMIT), ST.STATS_LIMIT))
+    n = _limit(limit, default=ST.STATS_LIMIT, most=ST.STATS_LIMIT)
     default = next((p["sort"] for p in ST.PRESETS if p["positions"] == pos), "points")
     page = _sort(df, sort, dir, default).iloc[off: off + n]
     keep = ST.fields(pos) + (["situation_plays"] if sit_desc else [])
@@ -1253,6 +1285,9 @@ def summarize(games: pd.DataFrame) -> pd.DataFrame:
            "first_read_targets", "designed_targets", "checkdown_targets"]
     for c in num:
         df[c] = pd.to_numeric(df[c], errors="coerce")
+    # the team's totals over the games he played only, as `games` counts them (AGENTS.md rule 4)
+    for c in ("team_targets", "team_air_yards", "team_dropbacks_with_participation"):
+        df[c] = df[c].where(df["_played"])
     p = df[df["_played"]]
     g = df.groupby("gsis_id")
     out = pd.DataFrame({
@@ -1263,6 +1298,8 @@ def summarize(games: pd.DataFrame) -> pd.DataFrame:
         "yac": g["receiving_yards_after_catch"].sum(min_count=1),
         "points": g["points"].sum(min_count=1),
         "points_ref": g["points_current_scoring"].sum(min_count=1),
+        "_points_played": p.groupby("gsis_id")["points"].sum(min_count=1),
+        "_points_played_ref": p.groupby("gsis_id")["points_current_scoring"].sum(min_count=1),
         "snap_pct": g["_snap"].mean(),
         "team_first_read_targets": p.groupby("gsis_id")["team_first_read_targets"].sum(min_count=1),
         "routes_proxy": pd.to_numeric(df["routes_proxy"], errors="coerce").groupby(df["gsis_id"]).sum(min_count=1),
@@ -1274,8 +1311,8 @@ def summarize(games: pd.DataFrame) -> pd.DataFrame:
     out["adot"] = _div(out["receiving_air_yards"], out["targets"])
     out["yac_per_rec"] = _div(out["yac"], out["receptions"])
     out["targets_per_game"] = _div(out["targets"], out["games"])
-    out["points_per_game"] = _div(out["points"], out["games"])
-    out["points_per_game_ref"] = _div(out["points_ref"], out["games"])
+    out["points_per_game"] = _div(out.pop("_points_played"), out["games"])
+    out["points_per_game_ref"] = _div(out.pop("_points_played_ref"), out["games"])
     out["first_read_target_share"] = _div(out["first_read_targets"], out["team_first_read_targets"])
     out["first_read_rate_of_targets"] = _div(out["first_read_targets"], out["charted_targets"])
     out["route_participation"] = _div(out["routes_proxy"], out["team_dropbacks_with_participation"])

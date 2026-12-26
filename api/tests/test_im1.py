@@ -247,8 +247,8 @@ def test_quarterbacks_on_the_clone(client, sql):
             assert p["pressure_rate"] == pytest.approx(r["press"] / r["db_pfr"], abs=1e-4)
     shares = [p for p in d["players"] if p["rushing_points_share"] is not None]
     assert len(shares) >= 40
-    for p in shares:                 # signed: a passer with negative passing points has a share above 100%
-        assert p["points"] > 0 and p["rushing_points_share"] == pytest.approx(p["rushing_points"] / p["points"], abs=1e-4)
+    for p in shares:                 # a part of his total: a passer with negative passing points has no share (adv1.1)
+        assert p["points"] > 0 and 0 <= p["rushing_points_share"] <= 1 and p["rushing_points_share"] == pytest.approx(p["rushing_points"] / p["points"], abs=1e-4)
     assert all(p["rushing_points_share"] is None for p in d["players"] if (p["points"] or 0) <= 0)
 
 

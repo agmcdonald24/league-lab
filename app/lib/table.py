@@ -54,7 +54,7 @@ COLUMNS: dict[str, Col] = {
     "points_per_game_l3": C("PPG (L3)", "num1", "Points per game over the last three games played"),
     "points_per_game_l5": C("PPG (L5)", "num1", "Points per game over the last five games played"),
     "expected_per_game": C("xPPG", "num1", "Expected points per game: what his targets and carries are usually worth, given where on the field they came, in this league's scoring (passing, rushing and receiving only)"),
-    "diff_per_game": C("PPG − xPPG", "signed1", "Points per game minus expected points per game. Below zero = scoring less than his work is worth (likely to pick up); above zero = scoring more (likely to cool off)"),
+    "diff_per_game": C("PPG − xPPG", "signed1", "Points per game minus expected points per game, both over his games with an expected value (the last day or two may be missing). Below zero = scoring less than his work is worth (likely to pick up); above zero = scoring more (likely to cool off)"),
     "points_std": C("Points", "num1", "Season fantasy points, this league's scoring"), "points_current_scoring": C("Points", "num1"),
     "points": C("Points", "num1"), "points_observed": C("Points", "num1", "Points as Sleeper scored them"), "points_recomputed": C("Recomputed", "num1", "Points recomputed from NFL stats under this season's scoring (blank for DEF)"),
     "points_actual": C("Actual", "num1"), "points_expected": C("Expected", "num1"), "points_diff": C("Diff", "signed1"),

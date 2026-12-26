@@ -188,13 +188,14 @@ def season_table(games: pd.DataFrame) -> pd.DataFrame:
     cnt = g.dropna(subset=["position"]).groupby(["gsis_id", "position"]).size().reset_index(name="n")
     pos = cnt.sort_values(["gsis_id", "n", "position"], ascending=[True, False, True]).drop_duplicates("gsis_id")
     by = g.groupby("gsis_id", sort=False)
-    df = pd.DataFrame({"games_played": by["played"].sum().astype(int), "pts_c": by["pc"].sum(min_count=1)})
+    df = pd.DataFrame({"games_played": by["played"].sum().astype(int), "pts_c": by["pc"].sum(min_count=1),
+                       "ppts_c": g[g["played"]].groupby("gsis_id")["pc"].sum(min_count=1)})
     pl = g[g["played"]].sort_values(["gsis_id", "week"], ascending=[True, False])
     pl["ago"] = pl.groupby("gsis_id").cumcount() + 1
     for k in (3, 5):
         w = pl[pl["ago"] <= k].groupby("gsis_id")["pc"]
         df[f"points_per_game_l{k}"] = _ratio2(w.sum(min_count=1), w.count())
-    df["ppg"] = _ratio2(df["pts_c"], df["games_played"])
+    df["ppg"] = _ratio2(df["ppts_c"], df["games_played"])      # the points of the games it divides by
     df["points"] = df["pts_c"] / 100
     df["games_with_expected"] = by["xsp"].sum().astype("Int64").where(by["skill"].any())
     xs = g[g["xs"]].groupby("gsis_id")["xc"]

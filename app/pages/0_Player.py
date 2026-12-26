@@ -95,7 +95,7 @@ prof = query(                                                                   
               a.avg_offense_snap_pct, a.snap_pct_l3, a.first_read_share_std, a.first_read_share_l3,
               s.red_zone_target_share, s.red_zone_carry_share, s.fg_made, s.fg_att, s.fg_long, s.pat_made, s.pat_att,
               s.games_played as nfl_games, t.tags, t.opportunity_trend,
-              v.ppg, v.expected_per_game, v.diff_per_game, v.position_rank_ppg, v.games_played as league_games,
+              v.ppg, v.expected_per_game, v.diff_per_game, v.position_rank_ppg, v.games_played as league_games, v.games_with_expected,
               pv.ppg as prev_ppg, pv.position_rank_ppg as prev_rank, pv.games_played as prev_games
        from analytics.dim_player dp
        left join analytics.mart_player_availability a on a.gsis_id = dp.gsis_id and a.league_id = %s
@@ -317,10 +317,13 @@ with st.container(border=True):
             st.metric("Points / game", f"{float(p['ppg']):.1f}", width="content",
                       help=f"This season, {int(p['league_games'])} games, {league_name} scoring")
             if is_num(p["expected_per_game"]):
+                n_x = int(p["games_with_expected"]) if is_num(p["games_with_expected"]) else int(p["league_games"])
                 d = float(p["diff_per_game"]) if is_num(p["diff_per_game"]) else float(p["ppg"]) - float(p["expected_per_game"])
                 st.metric("Expected", f"{float(p['expected_per_game']):.1f}", delta=f"{d:+.1f}", width="content",
                           help="Expected points per game: what his targets and carries were worth on average (depth, field "
-                               "position). The arrow is points per game above or below that: above = he beat his opportunity")
+                               "position). The arrow is points per game above or below that: above = he beat his opportunity"
+                               + (f". Both over his {n_x} game{'' if n_x == 1 else 's'} with an expected value, not all {int(p['league_games'])}"
+                                  if n_x < int(p["league_games"]) else ""))
             if is_num(p["position_rank_ppg"]):
                 st.metric("Rank", f"{pos}{int(p['position_rank_ppg'])}", width="content", help="By points per game among all players at the position")
             if is_num(p["prev_ppg"]) and is_num(p["prev_games"]) and int(p["prev_games"]) > 0:
