@@ -68,3 +68,11 @@ def test_the_ignore_file_still_keeps_secrets_and_data_out():
 def test_render_yaml_points_at_the_root_ignore_file():
     text = (ROOT / "render.yaml").read_text(encoding="utf-8")
     assert re.search(r"^\s*-\s*\.dockerignore\s*$", text, re.M), "render.yaml's buildFilter should list .dockerignore"
+
+
+def test_every_workflow_action_is_pinned_to_a_commit():
+    uses = [(f.name, m) for f in sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+            for m in re.findall(r"^\s*(?:-\s*)?uses:\s*(.+)$", f.read_text(encoding="utf-8"), re.M)]
+    assert uses
+    for name, ref in uses:
+        assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40} # v\S+", ref.strip()), f"{name}: {ref} (a commit, then its version)"
