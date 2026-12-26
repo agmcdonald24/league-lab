@@ -19,8 +19,8 @@ chosen after players without a number are dropped, which the brief forbids. Buil
   the built app on production data, 2026-12-26: WR weeks 10–15 (4 games, 25 targets) 51 plotted, 1 missing, Top 12 means
   16.5 / 19.0; RB weeks 10–15 (40 carries) 39; RB weeks 13–15 (20 carries) 45. Both house leagues give their own numbers.
 * Limits: the suggested minimums and the hollow-dot limits for Next Gen Stats, first-read and goal-line shares are
-  judgement calls, not measured. A "last N games" link moves as games are played. A saved chart shows initials when the
-  photo host does not allow its pictures to be drawn.
+  judgement calls, not measured. A "last N games" link moves as games are played. The photo host allows its
+  pictures to be drawn (checked 2026-12-26); if that stops, or a photo fails, a saved chart shows initials.
 * Not built, because the data is not there: unrealized air yards, missed tackles forced per carry, team mode (run and
   pass blocking). Nothing was substituted under those names.
 
