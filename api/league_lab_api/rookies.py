@@ -22,6 +22,7 @@ from fastapi import APIRouter, Response
 from league_lab import anyleague as A
 from league_lab import memo
 from league_lab import rookie_board as RB
+from league_lab.prospect_rankings import player_key
 
 from . import decisions as D
 from . import refleague
@@ -49,8 +50,18 @@ def _source(b: RB.Board) -> dict:
     return {**RB.SOURCE, "scrape_date": b.scrape_date, "date_words": _date_words(b.scrape_date)}
 
 
-def build(league: str, position: str | None) -> dict:
+def board() -> RB.Board:
+    """The class without the players who are back in college: those of the next class's board and rankings."""
     b = RB.table()
+    if b.stage != "post_draft" or b.class_year is None:
+        return b
+    from . import prospects
+    d = prospects.answer(b.class_year + 1)
+    return RB.declared(b, {player_key(r["name"], r["position"]) for r in d.get("rows") or []} if d.get("available") else ())
+
+
+def build(league: str, position: str | None) -> dict:
+    b = board()
     if not b.rookies:
         return {"available": False, "reason": "no_board", "words": NO_BOARD_WORDS, "league_id": league, "source": _source(b)}
     if refleague.is_reference(league):
@@ -81,7 +92,7 @@ def build(league: str, position: str | None) -> dict:
             "class_year": b.class_year, "stage": b.stage, "stage_words": STAGE_WORDS.get(b.stage or "", ""),
             "class_words": class_words, "fa_share": b.fa_share,
             "rows": rows, "total": len(rows), "n_rookies": len(b.rookies), "by_position": by_pos,
-            "unmapped": b.unmapped, "rostered": rostered, "ownership": bool(rosters),
+            "unmapped": b.unmapped, "returned": b.n_returned, "rostered": rostered, "ownership": bool(rosters),
             "source": _source(b), "you": None}
 
 

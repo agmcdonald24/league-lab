@@ -60,6 +60,20 @@ def test_the_board_on_a_league(client):
     assert not any(x["yours"] for x in rows)
 
 
+def test_a_player_back_in_college_is_not_a_rookie_of_this_class(client, monkeypatch):
+    from league_lab_api import prospects
+    before = client.get(ROUTE, params={"league": TEST_LEAGUE}).json()
+    gone = next(x for x in before["rows"] if not x["mapped"] and not x["team"])
+    asked = []
+    monkeypatch.setattr(prospects, "answer", lambda y: asked.append(y) or {
+        "available": True, "rows": [{"name": gone["name"], "position": gone["position"]}]})
+    RK.clear()
+    d = client.get(ROUTE, params={"league": TEST_LEAGUE}).json()
+    assert asked and set(asked) == {2027}
+    assert d["returned"] == 1 and d["n_rookies"] == 145 and d["unmapped"] == 32
+    assert gone["name"] not in {x["name"] for x in d["rows"]} and [x["rank"] for x in d["rows"]] == list(range(1, 146))
+
+
 def test_the_position_filter(client):
     d = client.get(ROUTE, params={"league": TEST_LEAGUE, "position": "te"}).json()
     assert d["position"] == "TE" and d["total"] == 30 and all(x["position"] == "TE" for x in d["rows"])

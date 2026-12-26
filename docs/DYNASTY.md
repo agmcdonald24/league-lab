@@ -75,6 +75,10 @@ What the board holds and when (read from the source's six-year history file):
   pre-draft board, no NFL teams yet" and the class year.
 * **After the NFL draft**: the 2027 class with landing spots; from September, our own weekly numbers on the card.
 
+After the draft the page keeps players who went back to college. A row is left out when it has no NFL team, no id in
+the id table, and its name and position are on the next class's board (`rookie_board.declared`; it only removes a row,
+it gives nobody an identity). `returned` counts them.
+
 The class rule is a count, not a date table: more than half the rows FA → pre-draft board for the scrape year; else
 post-draft, the scrape year's class from May, the year before in January–April. Identity is the FantasyPros id
 through the id table (a prospect usually has none yet: shown by name, no card, no owner); in a league the board says
@@ -109,9 +113,15 @@ use is to actually have analysis with it." So the 2027 board is **ours**, in thr
   sophomores), height and weight, the season in a few words, the points, our tier and note; position, level and
   "ranked by us" filters; the method and the caveats on the screen. Unavailable (no table, no rows) says so.
 
-The caveats the source carries, said on the page: the play file credits a touchdown catch to the passer only, so a
-receiver's touchdowns and yards miss his scoring catches (catches and non-scoring yards are complete); the roster
-file does not say who redshirted; every division is in. When FantasyPros opens the 2027 rookie page (late January–
+**One source a line** (`stats_source`). The season line, points, points per game, production ranks, the public page and
+the caveat all come from the same games: `box` when the box scores of cfbfastR-cfb-data cover every completed game of his team, the newest days aside (`games` = the
+box scores he is in, `team_games` = his team's completed games, `box_games` = those with a box score), else `play`, the
+play file whole, else null. The two are never mixed in a row, and only box lines get a production rank. A play-file line
+shows no touchdowns and no points when the file holds under 95% of the box scores' touchdowns in the games that have both: unknown, not 0. The seed
+reads the box-score files itself, so it does not depend on the game-log load that follows it in the nightly.
+
+The caveats the source carries, said on the page: the roster file does not say who redshirted; every division is in,
+and most teams outside FBS have no box scores. When FantasyPros opens the 2027 rookie page (late January–
 early February) the Rookies tab shows the consensus and this board stays ours; the `fp_id` column is the bridge.
 The board becomes an evaluation only when Andrew fills in the ranks — until then the page says it is in seed order.
 
