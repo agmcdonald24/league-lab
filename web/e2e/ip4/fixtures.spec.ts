@@ -264,6 +264,7 @@ test("a defense: search Denver, pick it, its card (not an error)", async ({ cont
   await pane.getByTestId("pane-full").click();
   await expect(page).toHaveURL(/\/player\/DEN\?/);
   await expect(page.getByTestId("player-header")).toContainText("Broncos", { ignoreCase: true, timeout: 30_000 });
+  await expect(page.getByTestId("card-call")).toHaveText(/^Week \d+ outlook$/); // a team has no "Broncos's role"
   await expect(page.getByTestId("card-number")).toHaveText(/^\d+\.\d$/);
   await expect(page.getByTestId("section-projection")).toBeVisible();
   await expect(page.getByTestId("card-points-chart").getByTestId("chart-readout")).toContainText(/^Week \d+/);
