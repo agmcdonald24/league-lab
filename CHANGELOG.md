@@ -13,6 +13,24 @@ Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in pl
 - New dbt model `mart_player_game_coverage` and its test; it reaches the site with a nightly run. Until then the four
   coverage columns say so.
 
+## 2026-12-26 — QA sweep: the fixes
+
+- **Numbers.** Prospect season lines come from one source per row, box scores first (a quarterback's passing touchdowns
+  were mostly missing). Trends' expected, actual and difference cover the same games. Points per game, target share and
+  rushing-points share use the games they name. An unknown college number is "—", never 0.
+- **Rest of season (ros1.1, Andrew's decision).** A game that is over and a week a player is ruled out of leave his total,
+  games, per-game number and rank. No game left reads so, never 0.
+- **League horizon (Andrew's decision).** Waivers, trades and Team stop at the league's own final week, not week 18.
+- **Players.** A released player shows no team and no next game. One spelling per team code. Reserves gate correctly.
+- **Dynasty.** Position places are places in the list; picks of a class already drafted leave at kickoff.
+- **Links.** Public pages open without a league; an unknown address or player is a 404; a link never replaces your saved
+  team, and a league is saved only once it is known to exist. A league Sleeper does not have is a 404, not an outage.
+- **Phone and keyboard.** The header fits 320 px, the player card is a real dialog on a phone, menus and search work from
+  the keyboard, light-theme contrast is fixed, pages print.
+- **Film.** The box score names its scoring; milestones are no longer seasons; press conferences are not footage.
+- **Server.** The server's operational numbers are for a signed-in editor or `LEAGUE_LAB_OPERATOR_TOKEN`
+  (docs/DEPLOY.md); HEAD answers on pages; workflows pinned to commits; dependencies refreshed.
+
 ## 2026-12-26 — Film: three low-quality channels removed
 
 - Babu Talks Sports, FantasyNow+ - Get Tilted and Sports Scan Production are hidden everywhere and no longer scanned,

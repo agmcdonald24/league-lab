@@ -1,5 +1,6 @@
 // The league / team pick and the Sleeper username, remembered on this phone (localStorage). A shared link
-// (?league=&team=) wins and is then remembered. Storage can be unavailable (private mode): every access is guarded.
+// (?league=&team=) wins for the visit; App.svelte remembers its league once it is known to exist, and its team only when
+// this device has none there yet. Storage can be unavailable (private mode): every access is guarded.
 import type { UserLeagues } from "./api";
 
 const KEY_LEAGUE = "ll.league";
@@ -81,6 +82,13 @@ export const prefs = {
     remote?.leagues([savedFromRemembered(row)]); // ---- IK-4: a league picked on the setup screen → the account too
   },
   // ---- end I0-B
+  /** Take one league off this device: the remembered row, the team picked in it, and "my league" when it was that one.
+   * A username's own leagues stay listed (they are read again), and nothing changes on the platform or in the account. */
+  forgetLeague: (league: string) => {
+    write(KEY_MFL, JSON.stringify(prefs.mflLeagues().filter((x) => x.league_id !== league)));
+    write(keyTeam(league), null);
+    if (read(KEY_LEAGUE) === league) write(KEY_LEAGUE, null);
+  },
   // ---- IK-3 (Wave I-K): every league opened on demand (MFL, a Sleeper link, ESPN, Yahoo) is remembered in the one list
   // above, keyed by its league key — the prefix says the provider (the switcher's "· ESPN" / "· Yahoo")
   rememberLeague: (row: RememberedMfl) => prefs.rememberMfl(row),

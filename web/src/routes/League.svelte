@@ -7,6 +7,8 @@
   import { weekOddsPath, type WeekOdds, type WeekOddsGame } from "../lib/api"; // ---- IH-3
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
+  import { failureOf, type Failure } from "../lib/remote.svelte";
+  import ErrorCard from "../components/ErrorCard.svelte";
   import { allPlayRecord, errorWords, f1, luckLine, moveKind, moveWords, s1 } from "../lib/decisions";
   import { restoreScroll, route } from "../lib/router.svelte";
   import Tabs from "../components/Tabs.svelte";
@@ -33,7 +35,8 @@
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
   let data = $state<LeagueView | null>(null);
-  let error = $state<string | null>(null);
+  let failure = $state<Failure | null>(null);
+  let again = $state(0); // Try again: the fetch below runs anew
   const ctx = $derived({ league, team });
   // ---- IO-2: the share link and the guest strip (the imports above)
   let outlookInfo = $state<LeagueOutlookMoved | null>(null);
@@ -86,7 +89,8 @@
   $effect(() => {
     const l = league;
     const t = team;
-    error = null;
+    void again;
+    failure = null;
     const path = decisionPaths.league(l, t);
     const hit = peek<LeagueView>(path);
     if (hit) {
@@ -104,7 +108,7 @@
       .catch((e) => {
         if (league !== l || team !== t) return;
         if (e instanceof Unauthorized) onauth();
-        else error = errorWords(e);
+        else failure = failureOf(e);
       });
   });
 
@@ -304,10 +308,10 @@
       </select>
     </section>
   {/if}
-  {#if error}
-    <p class="ll-error" data-testid="error">{error}</p>
+  {#if failure}
+    <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-24"></div>
     </div>
   {:else}
@@ -444,6 +448,7 @@
             {#each ownGames as g (g.matchup_id)}
               {@const mine = isMine(g)}
               <li class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 px-3 py-1.5 {mine ? 'bg-accent-soft' : ''}" data-testid="league-game" data-mine={mine ? "1" : undefined}>
+                {#if g.label}<span class="ll-label col-span-3 text-ink-3" data-testid="game-label">{g.label}</span>{/if}
                 {#each [g.a, g.b] as sd, j (j)}
                   {#if j === 1}<span class="text-xs text-ink-3">vs</span>{/if}
                   <span class="min-w-0 {j === 1 ? 'text-right' : ''}">
@@ -551,7 +556,7 @@
           {:else if isRef(league)}
             <p class="ll-empty text-sm">Rosters belong to a real league: open yours to see them.</p>
           {:else if !rosterRows.length}
-            <div class="space-y-2" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div></div>
+            <div class="space-y-2" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div></div>
           {:else}
             <ul class="space-y-1.5">
               {#each rosterRows as r, ix (`${r.roster_id}#${ix}`)}

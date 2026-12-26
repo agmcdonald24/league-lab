@@ -212,11 +212,20 @@ A field a new reader needs goes into `DIRECTORY_FIELDS` (`api/tests/test_il4.py`
 directory that records every field asked for and fails on one outside the list). `/api/status` → `memory.directory`
 says `{loaded, rows, fields, mb, kept}`.
 
-**Seeing it.** `/api/status` → `memory`: `rss_mb` (what Render meters), `cache_mb` of `budget_mb`, `regions` (MB per
+**Seeing it.** `/api/status` answers everyone with what the screens read: the freshness line, `availability`, `nightly`
+and `warm`. The server's own numbers (`memory`, `pool`, `slots`, `ratelimit`, `sleeper`, `news`, `events`,
+`board_source`, `odds_grades`), `/api/usage/summary` and `/api/events` are an operator's: signed in on the site as an
+account in `LEAGUE_LAB_EDITORS`, or with the header `X-League-Lab-Operator: <LEAGUE_LAB_OPERATOR_TOKEN>`:
+`curl -s -H "X-League-Lab-Operator: $LEAGUE_LAB_OPERATOR_TOKEN" https://isuckatfantasy.io/api/status`. The token is
+optional: at least 24 characters (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), on Render →
+**Environment**, and the same value in the Mac's `.env` or the console's Secrets for the Data Status page and
+`scripts/post_deploy_check.py`. Without it only a signed-in editor sees them. To change it, set a new value in each place.
+
+`/api/status` → `memory`: `rss_mb` (what Render meters), `cache_mb` of `budget_mb`, `regions` (MB per
 cache: `sql`, `boards`, `priced`, `ros`, `league_weeks`, `contexts`, `decisions`, `research_priced`, `research_memo`,
 `about`, `stats`, `stats_agg` (IM-1: the Stats window aggregate, ≤ 8 windows), `stats_byweek` (JA-1: one Stats column week by week per window, situation and league, ≤ 24 grids of ≤ ~60 KB, 10 minutes), `scoring_checks`, `rankings` (IP-2: one ranked position per scoring, week and view, ≤ 64 entries of ~0.1 MB, 10 minutes), `starters` (IP-1: the "starter unclear" flags per season-week, ≤ 32 entries of a few KB, 10 minutes), `availability_gate` (IR-1: the nightly's stored "cannot play" record and the previous week's last kickoff per season-week, ≤ 16 entries of a few KB, 10 minutes)), `entries`, `evictions`, `trims`, `outside_mb` (the Sleeper / MFL clients' own
-caches), `malloc_arena_max`. The console's **Data Status** page says it in one line when `LEAGUE_LAB_API_URL` (and,
-with the password gate on, `LEAGUE_LAB_API_TOKEN` from `/api/login`) are set.
+caches), `malloc_arena_max`. The console's **Data Status** page says it in one line when `LEAGUE_LAB_API_URL` and
+`LEAGUE_LAB_OPERATOR_TOKEN` (and, with the password gate on, `LEAGUE_LAB_API_TOKEN` from `/api/login`) are set.
 
 **The switches.**
 * `LEAGUE_LAB_CACHE_MB` (Render → **Environment**; default 64): the caches' budget. Lower = less memory, more

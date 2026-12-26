@@ -114,7 +114,7 @@ test("the drawer is focused on the decision: role words, the ledger and the sche
   await expect(pane.getByTestId("pane-section-projection")).toBeVisible();
   // the week-by-week paragraph and the next four are not in the open section any more
   await expect(pane.getByTestId("pane-section-projection")).not.toContainText("Week by week");
-  await expect(pane.getByTestId("pane-section-projection")).not.toContainText("Next 4:");
+  await expect(pane.getByTestId("pane-section-projection")).not.toContainText(/Next \d+:/);
   // IX-2 (one role vocabulary): the Role section's words only — the signals section neither says "no role change
   // detected" nor rewrites it into "not enough games to say" / "role steady" (a second detector's words)
   await expect(pane.getByTestId("pane-section-signals")).not.toContainText("no role change detected");

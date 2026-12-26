@@ -51,7 +51,7 @@
 <section class="rounded-xl border border-line bg-surface p-4" style="box-shadow:var(--ll-shadow)" data-testid={testid} aria-labelledby="{testid}-title">
   <h2 id="{testid}-title" class="text-lg leading-tight font-bold">His role by week</h2>
   {#if !games}
-    <div class="ll-skel mt-3 h-44" aria-label="Loading"></div>
+    <div class="ll-skel mt-3 h-44" role="status"><span class="sr-only">Loading…</span></div>
   {:else if played.length === 0}
     <p class="mt-2 text-sm text-ink-3" data-testid="card-role-empty">No games in {season} yet.</p>
   {:else}

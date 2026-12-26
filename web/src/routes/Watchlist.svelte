@@ -131,7 +131,7 @@
   {/if}
 
   {#if signedIn && !data && !failed}
-    <div class="space-y-2" aria-label="Loading" data-testid="watchlist-loading"><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div></div>
+    <div class="space-y-2" role="status" data-testid="watchlist-loading"><span class="sr-only">Loading…</span><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div></div>
   {/if}
 
   {#if signedIn && data && !rows.length && !failed}

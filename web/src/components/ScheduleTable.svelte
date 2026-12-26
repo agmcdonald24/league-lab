@@ -10,12 +10,12 @@
   let { rows, position, testid = "schedule-table" }: { rows: ScheduleRow[]; position: string; testid?: string } = $props();
 </script>
 
-<table class="tabnum w-full table-fixed text-sm" data-testid={testid}>
+<table class="tabnum w-full table-fixed text-sm" data-testid={testid} aria-label="The games left: week, opponent, projected points">
   <thead>
     <tr class="ll-label border-b border-line text-left">
-      <th class="w-[3.25rem] py-1 font-semibold">Week</th>
-      <th class="py-1 font-semibold">Opponent</th>
-      <th class="w-[4.5rem] py-1 text-right font-semibold">Projected</th>
+      <th scope="col" class="w-[3.25rem] py-1 font-semibold">Week</th>
+      <th scope="col" class="py-1 font-semibold">Opponent</th>
+      <th scope="col" class="w-[4.5rem] py-1 text-right font-semibold">Projected</th>
     </tr>
   </thead>
   <tbody>

@@ -75,11 +75,11 @@ def test_off_is_untouched():
 
 
 @needs_db
-def test_status_carries_the_slots_beside_the_pool_with_no_ids(client):
+def test_status_carries_the_slots_beside_the_pool_with_no_ids(client, operator):
     R._slots = None
     try:
         client.get("/api/players?league=ref:half&position=RB&limit=5")       # a research request takes a slot
-        body = client.get("/api/status").json()
+        body = client.get("/api/status", headers=operator).json()
     finally:
         R._slots = None
     sl = body["slots"]

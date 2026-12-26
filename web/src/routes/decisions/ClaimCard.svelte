@@ -44,7 +44,7 @@
     week?: number | null; // ---- ISAF C3: the decision week and horizon_last_week: the window said as "Next 4 NFL weeks (15–18)"
     last?: number | null;
   } = $props();
-  // ---- ISAF C3: the claims' window is a fixed run of NFL weeks, not the league's final — say so where the label is it
+  // ---- ISAF C3: the claims' window is a run of NFL weeks (none after the league's final) — say so where the label is it
   const win = (gl: string) => (week != null && last != null && last > week && gl === `weeks ${week}–${last}` ? windowTitle(week, last) : null);
   const total = (gl: string) => win(gl) ?? `${gl} in total`;
 

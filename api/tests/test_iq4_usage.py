@@ -97,7 +97,7 @@ def test_a_connection_error_is_tried_once_more(api, monkeypatch):
     assert len(calls) == 2 and usage.stats["retried"] == 1 and usage.stats["written"] == 1 and usage.stats["failed"] == 0
 
 
-def test_the_failures_kind_is_counted_and_a_refused_row_not_retried(api, monkeypatch):
+def test_the_failures_kind_is_counted_and_a_refused_row_not_retried(api, monkeypatch, operator):
     calls = []
 
     def refused(*_a, **_k):
@@ -111,14 +111,14 @@ def test_the_failures_kind_is_counted_and_a_refused_row_not_retried(api, monkeyp
     assert usage.write(row) is False
     assert usage.stats["failed"] == 2
     assert usage.failed_kinds == {"CheckViolation": 1, "OperationalError": 1}
-    p = api.get("/api/usage/summary").json()["process"]
+    p = api.get("/api/usage/summary", headers=operator).json()["process"]
     assert p["failed"] == 2 and p["failed_kinds"] == {"CheckViolation": 1, "OperationalError": 1}
 
 
 @needs_db
-def test_the_summary_says_how_deep_sessions_went(usage_table, api):
+def test_the_summary_says_how_deep_sessions_went(usage_table, api, operator):
     def depth_today() -> dict:
-        d = api.get("/api/usage/summary?days=1").json()
+        d = api.get("/api/usage/summary?days=1", headers=operator).json()
         assert d["ready"] is True
         return (d["depth"] or [{}])[0]
     before = depth_today()

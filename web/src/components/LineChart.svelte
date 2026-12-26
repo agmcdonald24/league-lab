@@ -150,12 +150,12 @@
   <div class="mt-1 text-xs text-ink-3">Week</div>
   <details class="mt-2 text-sm" data-testid="chart-table">
     <summary class="inline-flex min-h-8 items-center gap-1 text-ink-2"><span class="chev" aria-hidden="true">›</span>Show as a table</summary>
-    <table class="tabnum mt-1 w-full text-sm">
+    <table class="tabnum mt-1 w-full text-sm" aria-label="Points by week">
       <thead
         ><tr class="ll-label text-left"
-          ><th class="py-1 font-semibold">Week</th><th class="py-1 text-right font-semibold">{actualLabel}</th>{#if hasExpected}<th
+          ><th scope="col" class="py-1 font-semibold">Week</th><th scope="col" class="py-1 text-right font-semibold">{actualLabel}</th>{#if hasExpected}<th scope="col"
               class="py-1 text-right font-semibold">{expectedLabel}</th
-            >{/if}{#if rowAction}<th class="py-1 text-right font-semibold"><span class="sr-only">Film</span></th>{/if}</tr
+            >{/if}{#if rowAction}<th scope="col" class="py-1 text-right font-semibold"><span class="sr-only">Film</span></th>{/if}</tr
         ></thead
       >
       <tbody>

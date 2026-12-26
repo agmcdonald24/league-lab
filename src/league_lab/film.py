@@ -27,6 +27,8 @@ from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from urllib.parse import parse_qs, urlparse
 
+from . import teams
+
 CACHE_DAYS = 30            # YouTube's developer policies: refresh or delete cached API data within 30 days
 REFRESH_AFTER_DAYS = 20    # the scan re-checks a cached video once it is this old (featured ones every run)
 WINDOW_OVERLAP = timedelta(days=3)   # a nightly re-reads the last successful window's final days
@@ -193,10 +195,40 @@ SKIP = re.compile(
 )
 
 
+# Talk and lists of statistics: neither shows him playing. A title that also claims film of the player anywhere ("... the
+# most targets in the NFL | every target") still passes.
+TALK = re.compile(
+    r"\b(press ?conference|presser|interviews?|post ?game (comments|speech|remarks|media)|speaks|talks (about|with|to)|"
+    r"locker room|(?<!season )recap|"
+    r"(yards?|yardage|td|touchdown|passing|rushing|receiving|sacks?|interceptions?|league) leaders?|"
+    r"leads the (pack|league|nfl)|(qb|rb|wr|te|quarterback|running back|receiver|tight end|player|power) rankings?|"
+    r"most (dropped |deep )?(passes|interceptions|yards|touchdowns|tds|drops|targets|catches|receptions|carries)"
+    r"[a-z ]* (in (the nfl|20\d\d)|(through|thru|after) week ?\d{1,2}))\b"
+)
+# A player on a result: "Jordan Love on Green Bay's Week 6 Win vs. Cowboys | I Want To Make Every Throw", "Jordan Love,
+# Week 9 Loss | ...". The words after the bar are a quote and may hold anything, so only the part that names the result
+# counts, and only when it names no play of his ("best plays from his Week 9 win", "3 TDs in Week 9 win" are film).
+_ON_RESULT = re.compile(r"\b(week|wk) ?\d{1,2} (win|loss|victory|defeat)\b")
+_PLAYS = re.compile(r"\b(plays?|throws?|pass(es)?|catch(es)?|runs?|carries|targets?|snaps?|drives?|moments?|yards?|yds?|"
+                    r"tds?|touchdowns?|film|tape|cut ?ups?|all 22|full game)\b")
+
+
+def _claims_film(t: str) -> bool:
+    return any(re.search(rf"\b({pat})\b", t) for _, pat in _COVERAGE_WORDS)
+
+
 def skip_reason(title: str | None) -> str | None:
-    """Uploads that are not film of a player: reactions, the video games, previews, podcasts, top-N mixes."""
-    m = SKIP.search(norm(title))
-    return m.group(0) if m else None
+    """Uploads that are not film of a player: reactions, the video games, previews, podcasts, top-N mixes, press
+    conferences and other talk (``TALK``, ``_ON_RESULT``), statistics lists."""
+    t = norm(title)
+    m = SKIP.search(t) or (None if _claims_film(t) else TALK.search(t))
+    if m:
+        return m.group(0)
+    for part in (norm(x) for x in (title or "").split("|")):
+        m = _ON_RESULT.search(part)
+        if m and not _claims_film(part) and not _PLAYS.search(part):
+            return m.group(0)
+    return None
 
 
 @dataclass(frozen=True)
@@ -271,16 +303,12 @@ NFL_TEAMS = {
     "PHI": ("eagles",), "PIT": ("steelers",), "SEA": ("seahawks",), "SF": ("49ers", "niners"),
     "TB": ("buccaneers", "bucs"), "TEN": ("titans",), "WAS": ("commanders",),
 }
-_TEAM_ALIASES = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}
 _POSITIONS = {"QB": ("qb", "quarterback"), "RB": ("rb", "running back"), "WR": ("wr", "wide receiver"),
               "TE": ("te", "tight end")}
 
 
 def team_code(team: str | None) -> str | None:
-    if not team:
-        return None
-    t = team.upper()
-    return _TEAM_ALIASES.get(t, t)
+    return teams.spell(team)
 
 
 def team_mentions(text: str | None) -> set[str]:
@@ -382,6 +410,8 @@ _YEAR = re.compile(r"\b(20\d\d)\b")
 # DY-11: a draft class's year ("2027 NFL Draft", "2027 draft prospect", "class of 2027") is never a season played
 _DRAFT_YEAR = re.compile(r"\b(20\d\d) (nfl )?(draft|mock)\b|\b(20\d\d) (nfl )?(draft )?prospects?\b"
                          r"|\bclass of (20\d\d)\b|\b(nfl )?draft (class )?(of )?(20\d\d)\b")
+# a milestone is not a season either: "2000 career rushing yds", "2000 yards"
+_MILESTONE = re.compile(r"\b20\d\d ((career|total|all purpose|scrimmage|rushing|receiving|passing) ){0,3}(yards?|yds?|yarder)\b")
 _SPAN = re.compile(r"\b(20\d\d) (20\d\d)\b")
 
 
@@ -392,8 +422,8 @@ def draft_years(t: str) -> set[int]:
 
 def playing_years(t: str) -> list[int]:
     """The years a normalised title may mean as a season: every 20xx except a draft class's year; "2025-26" / "2025-2026"
-    is the season 2025."""
-    t = _DRAFT_YEAR.sub(" ", t)
+    is the season 2025; a milestone in yards is not a year."""
+    t = _MILESTONE.sub(" ", _DRAFT_YEAR.sub(" ", t))
     for a, b in _SPAN.findall(t):
         if int(b) == int(a) + 1:
             t = t.replace(f"{a} {b}", a)
@@ -669,8 +699,7 @@ COVERAGE_WORDS = {
     "passes_and_runs": "Passes and runs",
     "every_snap": "Every snap",
     "every_route": "Every route",
-    "other": "Film",
-}
+}                                      # 'other': the uploader claims nothing about the coverage, so no words
 ANGLE_WORDS = {"all22": "All-22", "broadcast": "Broadcast", "endzone": "End zone"}
 TAG_WORDS = {"qb_concepts": "QB passing concepts", "routes": "Routes", "breakdown": "Breakdown"}
 
@@ -709,6 +738,9 @@ _ROUND_WORDS = re.compile(
     r"cure|boca raton|new mexico|frisco|hawaii|camellia|gasparilla|guaranteed rate|famous idaho potato|"
     r"myrtle beach|new orleans|bahamas|salute to veterans|go bowling|68 ventures|lending tree) bowl|bowl game|bowl|"
     r"college football playoff|playoffs?|cfp|quarter ?finals?|semi ?finals?|first round)\b")
+
+
+COLLEGE_YEARS = 7         # the longest a prospect's own seasons reach back (a redshirt, the 2020 year, an injury year)
 
 
 def college_season(published_at: datetime | None) -> int | None:
@@ -763,10 +795,14 @@ def classify(title: str | None, description: str | None = None, published_at: da
       player is not on either side), the title says highlights and claims no player coverage;
     * anything else → ``unresolved``.
 
-    The season: the one year the title writes (a draft class's year never counts; two years → none), else the upload
-    date on the college calendar (``college_season``)."""
+    The season: the one year the title writes (a draft class's year never counts, nor one his college years cannot
+    reach: more than ``COLLEGE_YEARS`` before the upload, or after it; two years → none), else the upload date on the
+    college calendar (``college_season``)."""
     t = norm(title)
     years = playing_years(t)
+    up = college_season(published_at)
+    if up is not None:
+        years = [y for y in years if up - COLLEGE_YEARS <= y <= up + 1]
     drafts = draft_years(t)
     if len(years) == 1:
         season, src = years[0], "title"

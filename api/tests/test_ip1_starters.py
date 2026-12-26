@@ -22,9 +22,9 @@ from .conftest import needs_db
 
 @pytest.fixture(autouse=True)
 def _fresh_cache():
-    S._cache._entries.clear()
+    S._cache.clear()
     yield
-    S._cache._entries.clear()
+    S._cache.clear()
 
 
 @pytest.fixture

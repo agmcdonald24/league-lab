@@ -14,7 +14,7 @@ from .page import Page
 
 SECTIONS: tuple[tuple[str, str, str], ...] = (
     ("/dynasty", "Dynasty rankings", "long-run player values for 1QB and superflex leagues, rookie draft picks"),
-    ("/dynasty/rookie-rankings", "Dynasty rookie rankings", "the incoming NFL rookie class"),
+    ("/dynasty/rookie-rankings", "Dynasty rookie rankings", "the NFL rookie class, in the experts' consensus order"),
     ("/prospects", "College prospects", "the classes still in college, from their college production"),
     ("/nfl", "NFL player stats", "season leaderboards and player profiles, from nflverse"),
     ("/research", "Research", "how rookies turn out by draft capital and college production"),

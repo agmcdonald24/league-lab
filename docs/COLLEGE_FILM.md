@@ -126,7 +126,7 @@ game_date     date  (exists)
   appends it.
 * `scripts/film_report.py`: coverage for the top 50 and the full board separately — prospects with season reels,
   prospects with individual game film, exact game matches, unresolved clips, condensed games, stat discrepancies
-  (season totals in `prospects.board` vs sums of `college_player_game`), indexed vs playback-tested videos.
+  (season totals in `prospects.board` vs sums of `college_player_game`, box-score lines only), indexed vs playback-tested videos.
 
 ### § 2 as built (film worker, 2026-12-19)
 
@@ -144,6 +144,8 @@ game_date     date  (exists)
   reel / part of a season or the schedule resolved its game; a title whose only year is a draft class's stays pending.
 * The trigger `film.review_touch` leaves `reviewer` alone when the transaction set `film.writer = 'scan'` (the scan's
   re-linking of its own `auto` rows); any other edit still stamps the editor.
+* A milestone year ("2,000 yards", "since 1995") is not a season: a title year is his season only when it is
+  at most seven years before the upload. A reel approved by `auto` on a season its title does not name goes back to pending.
 * `film.normalize_school` is the same key as `league_lab.college_games.normalize_school` without its `schools`
   argument (kept in film.py so the film rules import without the pipeline module; one copy at merge).
 * Backfill (`film_scan.reconcile_college`, every scan): scan-owned rows (pending with no reviewer, or approved by
@@ -215,6 +217,10 @@ pagination. Game search stays on `GET /api/film/groups` (`opponent`, `week`).
   latest season with schedule rows, else the latest with film. `?season=` is never switched (`season_explicit`).
   With an explicit season, `featured` is that season's reel or null (then `older_reel`); `?v=<video>` is also accepted
   and always wins (`featured.item` = that video, any kind). `featured` adds `link_only`.
+  When the reel's season has no games in the log, the latest season with games is shown and the reel is offered as
+  `older_reel`.
+* **School**: a season's school comes from that season's rosters and games; a season with neither has none. The board's
+  school (his current one) is never written on an earlier season. The landing's school filter and menu read the same.
 * **Restricted reels**: a restricted / not-embeddable reel leads only when no season has a playable reel; then the
   latest such reel leads with `link_only: true`.
 * **Pins**: "pinned" = the board pin's video when it is one of his approved rows, or `film.published_pin` holds it.

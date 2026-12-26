@@ -10,7 +10,7 @@
   // ---- IM-2 (Wave I-M): two views one tap apart — "Key stats" (the preset's columns) and "Full table" (every column
   // for the position that we have, under group headers; components/stats/) — group toggles, every player ("Showing 50
   // of 291 — Show all"), Download CSV (GET /api/players.csv, or built here when the API has no such route).
-  import { isRef } from "../lib/refleague"; // ---- IN-2
+  import { isRef, refScoringLabel } from "../lib/refleague"; // ---- IN-2
   import { statsCsvPath, statsPath, type StatsColumn, type StatsFrame, type StatsRow } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
@@ -29,6 +29,7 @@
   import { csv, field as fieldOf, fullColumns, groupOf, head as headOf, show as showOf, title as titleOf, why as whyOf, type Mode, type PosGroup } from "../components/stats/columns"; // ---- IM-2
   import { viewsFor, type ViewDef } from "../components/stats/columns"; // ---- IX-3: the named views
   import WeekSlider from "../components/stretch/WeekSlider.svelte"; // ---- JA-1: the weeks you choose
+  import { PLAYER_KEYS, RESEARCH_POSITIONS, weekInPlay } from "../lib/compareResearch";
   import { NOT_COMPARED } from "../components/stats/columns"; // ---- JA-1
   import { rangeName, readStretch, words as stretchWords } from "../lib/stretch"; // ---- JA-1
   import { accountPrefs, type StatsView } from "../lib/prefs"; // ---- IK-4: the saved views through prefs (an account keeps them)
@@ -38,10 +39,10 @@
 
   const params = $derived(route.current.params);
   const ctx = $derived({ league, team });
-  const leagueName = $derived(options.find((o) => o.league_id === league)?.name ?? "this league");
+  const leagueName = $derived(options.find((o) => o.league_id === league)?.name ?? (isRef(league) ? refScoringLabel(league) : "your league's"));
   // ---- the redesign (PDF p. 5): the context line names the area, the league and its scoring; the title is the screen
   const scoringLabel = $derived(options.find((o) => o.league_id === league)?.scoring_label ?? null);
-  const eyebrow = $derived(["Research", isRef(league) ? null : leagueName].filter(Boolean).join(" / "));
+  const eyebrow = $derived(["Research", options.find((o) => o.league_id === league && !isRef(league))?.name].filter(Boolean).join(" / "));
 
   // ---- the URL's state (a shared link reopens the same view)
   type Pos = "ALL" | "WRTE" | "WR" | "TE" | "RB" | "QB";
@@ -240,7 +241,10 @@
 
   // ---- brief B: the pair's column for the other basis sorts as "points" (the same number, one column)
   const sortKey = $derived.by(() => {
-    const s = params.get("sort") ?? preset?.sort ?? "points";
+    const start = preset?.sort ?? "points";
+    const asked = params.get("sort") ?? start;
+    // a column the catalogue does not have (an old or mistyped link) sorts as the view starts, so the headline can name it
+    const s = !cat.size || cat.has(asked) || cat.has(asked.replace(/_per_game$/, "")) ? asked : start;
     return (s === "points_total" && mode === "total") || (s === "points_avg" && mode === "game") ? "points" : s;
   });
   const sortCol = $derived(cat.get(sortKey) ?? cat.get(sortKey.replace(/_per_game$/, "")) ?? null);
@@ -504,15 +508,23 @@
   const through = $derived(Math.max(r.data?.window.through_week ?? 1, 1)); // ---- JA-1: the newest played week
   // ---- JA-1: the slider sits outside the phone's fold whenever a stretch other than the season is in force
   const sliderFolded = $derived(win === "season" && !vsRange);
+  const inPlay = $derived(r.data ? weekInPlay(r.data) : null);
   // ---- JA-2: opening Compare from the side-by-side keeps the weeks (the slider's keys)
   const stretchQs = $derived(["window", "weeks", "vs"].map((k) => (params.get(k) ? `&${k}=${encodeURIComponent(params.get(k)!)}` : "")).join(""));
+  // every ticked player, in the research view (a link without `mode` is an older start / sit link), at the position on screen
+  const researchHref = $derived(
+    withContext(
+      `/compare?mode=research&position=${(RESEARCH_POSITIONS as readonly string[]).includes(position) ? position : "ALL"}${selected.map((p, i) => `&${PLAYER_KEYS[i]}=${encodeURIComponent(p.gsis_id)}`).join("")}${stretchQs}`,
+      ctx,
+    ),
+  );
 </script>
 
 <main class="space-y-4" data-testid="players">
   <ScreenHead {eyebrow} title="Player stats">
     {#if r.data}
       <!-- the season, the scoring and the window (from 640 px: a phone's first screen is the answer and the table) -->
-      <p class="ll-context hidden sm:block" data-testid="players-context">{r.data.season} season{scoringLabel ? ` · ${scoringLabel}` : ""} · {r.data.window.label}{r.data.players.length ? ` · ${r.data.players.length} players` : ""}</p>
+      <p class="ll-context hidden sm:block" data-testid="players-context">{r.data.season} season{scoringLabel ? ` · ${scoringLabel}` : ""} · {r.data.window.label}{r.data.players.length ? ` · ${filtered.length === r.data.players.length ? "" : `${filtered.length} of `}${r.data.players.length} player${r.data.players.length === 1 ? "" : "s"}` : ""}</p>
     {/if}
     {#snippet answer()}
       {#if leader && bwKey && bwCol}
@@ -644,7 +656,7 @@
       <p class="text-sm text-ink-2" data-testid="stats-window-label">
         <strong>{r.data.window.label}</strong>{r.data.window.note ? ` · ${r.data.window.note}` : ""}{r.data.window.through_week
           ? ` · games through week ${r.data.window.through_week}`
-          : ""}
+          : ""}{#if inPlay}<span data-testid="stats-in-play">. Week {inPlay} is this week: some teams may not have finished playing.</span>{/if}
       </p>
     {/if}
     <details class="rounded-md border border-line bg-surface px-3 py-2" data-testid="stats-columns">
@@ -687,7 +699,7 @@
         <span class="ml-auto flex items-center gap-2">
           <button type="button" class="ll-control text-sm" onclick={() => setParams({ sel: null })}>Clear</button>
           {#if selected.length >= 2}
-            <a class="ll-control primary text-sm" href={withContext(`/compare?a=${selected[0].gsis_id}&b=${selected[1].gsis_id}${stretchQs}`, ctx)} data-testid="stats-open-compare"
+            <a class="ll-control primary text-sm" href={researchHref} data-testid="stats-open-compare"
               >Compare players <span aria-hidden="true">›</span></a
             >
           {:else}<span class="text-sm text-ink-2">Pick one to three more.</span>{/if}
@@ -710,10 +722,12 @@
   {#if r.error}
     <!-- ---- IH-1: a card with Try again for the API down / a 500 / Sleeper; a 404's own words stay a plain line -->
     {#if r.failure && r.failure.kind !== "notfound" && r.failure.kind !== "other"}<ErrorCard failure={r.failure} onretry={() => r.retry()} />{:else}<p class="ll-error">{r.error}</p>{/if}
+    <!-- weeks nobody has played yet (a link saved late last season): the slider is not on screen, so the way back is here -->
+    {#if win === "weeks" || vsRange}<button type="button" class="ll-control text-sm" onclick={() => setParams({ window: null, weeks: null, vs: null, sortby: null })} data-testid="stats-reset-weeks">Show the whole season</button>{/if}
   {:else if r.failure?.kind === "slow"}
     <ErrorCard failure={r.failure} onretry={() => r.retry()} /><!-- ---- IH-1: still waiting after 25 s -->
   {:else if !r.data}
-    <div class="space-y-2" aria-label="Loading" data-testid="loading">{#each [0, 1, 2, 3, 4, 5] as i (i)}<div class="ll-skel h-12"></div>{/each}</div>
+    <div class="space-y-2" role="status" data-testid="loading"><span class="sr-only">Loading…</span>{#each [0, 1, 2, 3, 4, 5] as i (i)}<div class="ll-skel h-12"></div>{/each}</div>
   {:else}
     <!-- ---- IM-2: the view (Key stats · Full table), the CSV, the group toggles, the table, every player -->
     <div class="flex items-center gap-2 sm:gap-3" data-testid="stats-toolbar">

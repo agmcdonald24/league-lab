@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 from fastapi import APIRouter, Response
 from league_lab import clock, memo  # ---- IO-4: clock (the board's "Started" / "Final")
+from league_lab.ros_games import game_over
 
 from . import refleague
 from . import research as R
@@ -358,9 +359,6 @@ def league_defense(ctx: R.Ctx, season: int) -> dict[tuple[str, str], dict] | Non
     return out
 
 
-GAME_LENGTH = pd.Timedelta(hours=4)        # a game kicked off this long ago is over even before the data says final
-
-
 def game_state(kickoff, is_final, now: pd.Timestamp) -> str | None:
     """None (still to play) · "started" (kicked off, not over) · "final" — from the one clock; the database's final
     flag counts only for a game that has kicked off by that clock (a pinned clock never sees a future game final)."""
@@ -370,7 +368,7 @@ def game_state(kickoff, is_final, now: pd.Timestamp) -> str | None:
     k = k.tz_localize("UTC") if k.tzinfo is None else k.tz_convert("UTC")
     if k > now:
         return None
-    return "final" if bool(is_final) is True or now >= k + GAME_LENGTH else "started"
+    return "final" if game_over(k, is_final, now) else "started"
 
 
 def _record_words() -> str | None:

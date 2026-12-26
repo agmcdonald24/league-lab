@@ -6,7 +6,7 @@
 * ``GET /<indexnow key>.txt`` the IndexNow key file (the key, nothing else).
 * ``GET /api/public/page?path=``  the page's title, heading and body for the web app's in-app navigation to a page it
                               has no screen of its own for (research); 404 when no public page is there.
-* ``GET /api/public/status``  the layer's own health: pages per family, sitemap size, crawler counts, switches.
+* ``GET /api/public/status``  the layer's own health: pages per family, sitemap size, switches; crawler counts for an operator (operators.py).
 
 ``respond(index, path, params, host, user_agent)`` is called by ``main.web`` for every non-file path.
 """
@@ -21,6 +21,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
+from .. import operators
 from . import config, crawlers, registry, render, spa
 from .page import Page, PageNotFound
 
@@ -145,12 +146,13 @@ def public_status(request: Request) -> JSONResponse:
         f["pages"] += 1
         f["indexable"] += int(e.indexable)
     from . import publish
+    crawled = {"crawlers": crawlers.snapshot()} if operators.is_operator(request) else {}
     return JSONResponse({"origin": config.origin(), "indexing": config.indexing_on(),
                          "host_indexable": config.host_indexable(request.headers.get("host")),
                          "third_party": "index" if config.third_party_indexable() else "noindex",
                          "ai_training": "allow" if config.ai_training_allowed() else "disallow",
                          "families": by_family, "pages": len(es), "indexable": sum(e.indexable for e in es),
-                         "published_records": len(publish.lastmods()), "crawlers": crawlers.snapshot()},
+                         "published_records": len(publish.lastmods()), **crawled},
                         headers={"Cache-Control": "no-store"})
 
 
@@ -202,9 +204,11 @@ def noindex_shell(text: str) -> str:
 def default_shell(text: str, path: str) -> tuple[str, dict[str, str]]:
     """The plain shell for one of the web app's own screens that has no preview of its own. Before SEO-1 every such
     path carried the default block's canonical (the home page), telling search engines /trends or /about was a copy of
-    the home page. Now: a public screen's canonical and og:url are its own path; a private screen is noindex."""
+    the home page. Now: a public screen's canonical and og:url are its own path; a private screen is noindex, and so
+    is a player with neither a public page nor a card (docs/SEO.md § 6: the screen opens, its HTML has nothing of his)."""
+    from . import nfl_pages
     p = registry.normalize(path)
-    if spa.private(p):
+    if spa.private(p) or nfl_pages.unpublished_player(p):
         return noindex_shell(text), {"X-Robots-Tag": "noindex"}
     if p == "/":
         return text, {}

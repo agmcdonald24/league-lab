@@ -76,9 +76,9 @@ def test_the_readers_ask_only_for_the_fields_kept(client, monkeypatch, overlay):
 
 
 @needs_db
-def test_status_says_what_the_directory_holds(client):
+def test_status_says_what_the_directory_holds(client, operator):
     assert client.get(f"/api/search?league={TEST_LEAGUE}&q=jo").status_code == 200       # reads the directory
-    m = client.get("/api/status").json()["memory"]
+    m = client.get("/api/status", headers=operator).json()["memory"]
     d = m["directory"]
     assert d["loaded"] and d["rows"] > 800 and 0 < d["fields"] <= len(SC.DIRECTORY_FIELDS) and d["kept"] == 15
     assert d["mb"] >= 0 and "sleeper" in m["outside_mb"]

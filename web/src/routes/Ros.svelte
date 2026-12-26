@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { APP_NAME } from "../lib/brand";
   // Rest of season (plan F2): the answer first (#1 at the position), then "Yours", then the list
   // (Rank · Player · Points · Games · Playoffs) from GET /api/ros. Position switch: QB RB WR TE, K and DEF only when
   // the league starts them, All = the overall rank. The switch rewrites the URL in place (no Back step).
-  import { ApiError, get, paths, peek, Unauthorized, type MyWeek, type RosList, type RosPlayer } from "../lib/api";
+  import { get, paths, peek, Unauthorized, type MyWeek, type RosList, type RosPlayer } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
   import { answerLine, rankOf, weeksSpan, whole, yoursLine } from "../lib/ros";
@@ -21,6 +20,8 @@
   import { perGameText, PROJECTIONS_VIEW, SEASON_SHORT, SEASON_VIEWS, seasonAnswer, seasonPath, seasonView, UPGRADE_WHO, upgradeWho } from "../lib/ros";
   // ---- end II-4
   import { restoreScroll, route, setParams } from "../lib/router.svelte";
+  import { failureOf, type Failure } from "../lib/remote.svelte";
+  import ErrorCard from "../components/ErrorCard.svelte";
   import Expander from "../components/Expander.svelte";
   import Chips from "../components/Chips.svelte";
   import PosBadge from "../components/PosBadge.svelte";
@@ -45,7 +46,8 @@
   const isUnit = (p: RosPlayer) => !!p.unit || UNITS.includes(p.position ?? "");
   // ---- end IC-4
   let data = $state<RosList | null>(null);
-  let error = $state<string | null>(null);
+  let failure = $state<Failure | null>(null);
+  let again = $state(0); // Try again: the fetch below runs anew
   let slots = $state<string[]>([]); // the league's lineup slots (from My Week): K / DEF tabs only when it has them
   // ---- ISAF C1: My Week's answer for this league and team — its full roster (starters, bench, IR and taxi) is the
   // roster set "Not playing" is scoped to in My roster outlook
@@ -95,7 +97,8 @@
   $effect(() => {
     const l = league;
     const p = position;
-    error = null;
+    void again;
+    failure = null;
     const path = seasonPath(l, p, team, view, who); // ---- II-4 (IB-3: lineupPath / paths.ros)
     const hit = peek<RosList>(path);
     if (hit) {
@@ -113,10 +116,7 @@
       .catch((e) => {
         if (league !== l || position !== p || path !== currentPath()) return;
         if (e instanceof Unauthorized) onauth();
-        else if (e instanceof ApiError && e.status === 404) error = `${APP_NAME} cannot find this league on Sleeper. Pick another above.`;
-        else if (e instanceof ApiError && e.status === 502) error = "Sleeper did not answer. Try again in a minute.";
-        else if (e instanceof ApiError && e.status === 503) error = "The numbers are not ready yet. Try again in a few minutes.";
-        else error = e instanceof Error ? e.message : String(e);
+        else failure = failureOf(e);
       });
   });
 
@@ -202,16 +202,16 @@
     <Chips label="Whose" testid="ros-who" current={who} onpick={pickWho} items={UPGRADE_WHO} />
   {/if}
 
-  {#if error}
-    <p class="ll-error">{error}</p>
+  {#if failure}
+    <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-16"></div>
       {#each [0, 1, 2, 3, 4] as i (i)}<div class="ll-skel h-8"></div>{/each}
     </div>
   {:else if players.length === 0}
     <p class="rounded-lg bg-raised p-4 text-base" data-testid="ros-empty">
-      No weeks left in {leagueName}'s season: rest-of-season totals come back with next season's schedule.
+      No games left in {leagueName}'s season: rest-of-season totals come back with next season's schedule.
     </p>
   {:else}
     <section class="relative space-y-1.5 overflow-hidden rounded-lg border border-line bg-surface p-4 pl-5" style="box-shadow:var(--ll-shadow)" data-testid="ros-answer">
@@ -242,14 +242,14 @@
       <!-- ---- end II-4 -->
       <p class="text-sm leading-snug text-ink-3">
         {span ? `${span[0].toUpperCase()}${span.slice(1)}` : "The weeks left"} in {leagueName} scoring, up to the league's final. A bye
-        is a week with no game: he plays one fewer.{view === "projections" ? " Ranked among everyone at the position, rostered or free agent." : ""}<!-- II-4 -->
+        is a week with no game: he plays one fewer. A game that is over is no longer counted; one in progress is, until it ends.{view === "projections" ? " Ranked among everyone at the position, rostered or free agent." : ""}<!-- II-4 -->
         {#if data?.lines_note}{" " + data.lines_note}{/if}
       </p>
       <span class="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true"></span>
     </section>
 
     {#snippet head(k: SortKey, text: string, cls: string, title?: string)}
-      <th class="py-2 font-semibold {cls}" aria-sort={ariaSort(k)} {title}>
+      <th scope="col" class="py-2 font-semibold {cls}" aria-sort={ariaSort(k)} {title}>
         <button type="button" class="ll-label inline-flex min-h-8 items-center gap-0.5 font-semibold uppercase hover:text-ink" onclick={() => sortBy(k)} data-testid={`ros-sort-${k}`}>
           {text}<span class="text-[9px] text-accent" aria-hidden="true">{arrow(k)}</span>
         </button>
@@ -257,21 +257,21 @@
     {/snippet}
 
     <div class="overflow-hidden rounded-lg border border-line bg-surface" style="box-shadow:var(--ll-shadow)">
-    <table class="w-full table-fixed border-collapse text-base" data-testid="ros-table">
+    <table class="w-full table-fixed border-collapse text-base" data-testid="ros-table" aria-label="Rest-of-season projections, sortable">
       <thead>
         <tr class="border-b border-line bg-raised text-left text-ink-3">
           {@render head("rank", "Rank", "w-[3.75rem] pr-1 pl-3")}
-          <th class="ll-label py-2 pr-1 font-semibold">Player</th>
+          <th scope="col" class="ll-label py-2 pr-1 font-semibold">Player</th>
           {#if isLineup}{@render head("lineup_points", "Value", "w-[3.75rem] text-right", view === "upgrades" ? "What he would add to your lineup over the weeks left, before acquisition cost" : "What your lineup loses without him over the weeks left")}{/if}<!-- II-4 -->
           {@render head("ros_games", "Games", "hidden w-[3.5rem] text-right sm:table-cell", "Games left (byes out)")}
           {@render head("ros_points", "Points", `w-[3.75rem] text-right ${isLineup ? "hidden sm:table-cell" : ""}`, "Rest of season, this league's scoring")}
-          {#if view === "projections"}<th class="ll-label hidden w-[4.5rem] py-2 text-right font-semibold sm:table-cell" title="Points per game over the games left">Per game</th>{/if}<!-- II-4 -->
+          {#if view === "projections"}<th scope="col" class="ll-label hidden w-[4.5rem] py-2 text-right font-semibold sm:table-cell" title="Points per game over the games left">Per game</th>{/if}<!-- II-4 -->
           {@render head("range", "Likely", "hidden w-[7rem] pl-3 text-left sm:table-cell", "Where 8 seasons in 10 would land")}
           {@render head("playoff_points", "Playoffs", "hidden w-[4.5rem] text-right sm:table-cell", "Points in the playoff weeks")}
           {#each pieceCols as c (c)}
             {@render head(`pg:${c}`, PIECE_LABELS[c]?.[0] ?? c, "hidden w-[3.75rem] text-right wide:table-cell", `${PIECE_LABELS[c]?.[1] ?? c} per game, projected`)}
           {/each}
-          <th class="w-[2.25rem] py-2 pr-2"><span class="sr-only">More</span></th>
+          <th scope="col" class="w-[2.25rem] py-2 pr-2"><span class="sr-only">More</span></th>
         </tr>
       </thead>
       <tbody>
@@ -386,6 +386,11 @@
     </table>
     </div>
     <!-- ---- end IA-3 -->
+    {#if view === "outlook" && data.no_projection?.length}
+      <p class="text-sm leading-snug text-ink-3" data-testid="ros-no-projection">
+        Also on your roster, with no rest-of-season projection yet: {data.no_projection.map((p) => `${p.player_name ?? "a player"}${p.position ? ` (${p.position})` : ""}`).join(", ")}.
+      </p>
+    {/if}
     <!-- ---- IR-1; ISAF C1: in the view's scope (My roster outlook: your roster only, IR and taxi included) -->
     {#if notPlaying}
       <NotPlaying rows={notPlaying} words={NP_WORDS[view]} testid="ros-not-playing" />

@@ -8,9 +8,10 @@
   // against the league, the next four weeks, the decision record, the season line and "How to read this". Every
   // roster's lineup value moved to League (its "Rosters" view).
   import { get, peek, Unauthorized, decisionPaths, type Team, type TeamRosterRow } from "../lib/api";
+  import { scrollBehavior } from "../lib/focus";
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
-  import { acquiredLine, closestCall, errorWords, f1, ordinal, slotLabel, teamAnswer } from "../lib/decisions";
+  import { acquiredLine, closestCall, f1, ordinal, slotLabel, teamAnswer } from "../lib/decisions";
   import { restoreScroll, route } from "../lib/router.svelte";
   import { isDynasty } from "../lib/nav"; // ---- ISAF build review §2: the picks module on a dynasty roster only
   import MyPicks from "../components/team/MyPicks.svelte";
@@ -23,7 +24,8 @@
   import StatTile from "../components/StatTile.svelte";
   import TeamBadge from "../components/TeamBadge.svelte"; // ---- IC-4: a team unit's badge
   import { recordTeamPath, type RecordAnswer } from "../lib/api"; // ---- V-2: "Your calls this season"
-  import { Remote } from "../lib/remote.svelte"; // ---- V-2
+  import { failureOf, Remote, type Failure } from "../lib/remote.svelte";
+  import ErrorCard from "../components/ErrorCard.svelte"; // ---- V-2
 
   import { ago } from "../lib/card"; // ---- IH-2: the MFL roster freshness line
   import { waiversFor } from "../lib/week"; // ---- IN-5: an open spot's link to Waivers
@@ -32,7 +34,8 @@
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
   let data = $state<Team | null>(null);
-  let error = $state<string | null>(null);
+  let failure = $state<Failure | null>(null);
+  let again = $state(0); // Try again: the fetch below runs anew
   const ctx = $derived({ league, team });
 
   // ---- PR 1: whose roster — My Team (the app's `team`), or another manager's (`?roster=<id>`, from League's Rosters)
@@ -51,7 +54,8 @@
   $effect(() => {
     const l = league;
     const t = viewed;
-    error = null;
+    void again;
+    failure = null;
     if (t === null) {
       data = null;
       return;
@@ -73,7 +77,7 @@
       .catch((e) => {
         if (league !== l || viewed !== t) return;
         if (e instanceof Unauthorized) onauth();
-        else error = errorWords(e);
+        else failure = failureOf(e);
       });
   });
 
@@ -132,7 +136,7 @@
   function jumpToPicks(e: MouseEvent) {
     e.preventDefault(); // the router's URL stays as it is (no "#" entry); the section scrolls into view and takes focus
     const el = document.getElementById("team-picks");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     el?.focus({ preventScroll: true });
   }
   const REASON: Record<string, string> = {
@@ -163,6 +167,12 @@
     "- **Depth (bench lineup)** is the best legal lineup your bench alone could field this week if every starter sat: usable depth, not raw bench points — a surplus at one position counts only as far as it fits a slot. Low depth means one injury hurts: a trade or a claim for a starter matters more to you than to most.\n" + // ---- II-4
     "- **By slot**: each starting slot apart (RB1 and RB2, each FLEX): the player you start there, his projected points, against the player every other team starts at the same slot — the league's average (the tick) and its best (the end of the scale). An orange bar is below the average: that is where a claim or a trade helps most. Under the bars: each position's starters added up, and usable depth — the best lineup your bench alone could field, not the bench's raw points."; // ---- II-0
 
+  /** Why a bench row has no number, as its label: a healthy player whose game has started is locked, not out. */
+  function cantPlayLabel(r: TeamRosterRow): string {
+    const gate = (r as TeamRosterRow & { availability?: { sits: boolean } | null }).availability ?? null;
+    if (gate?.sits || r.report_status === "Out") return "out";
+    return r.reason === "game started (bench)" ? "locked" : r.reason === "bye" ? "bye" : "out";
+  }
   function rowContext(r: TeamRosterRow): string {
     // ---- ISAF §1: in the submitted view the slot is the provider's; ours is said beside it when it differs
     const where = showSubmitted
@@ -204,13 +214,17 @@
 <main class="space-y-4" data-testid="team" data-viewing={other ? "other" : "mine"}>
   {#if team === null}
     <p class="ll-empty" data-testid="pick-team-first">Pick your team above: this screen then shows where your roster ranks in the league, slot by slot.</p>
-  {:else if error}
-    <p class="ll-error" data-testid="error">{error}</p>
+  {:else if failure}
+    <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-16"></div>
       <div class="ll-skel h-96"></div>
     </div>
+  {:else if !data.value}
+    <!-- nothing ahead (the league's final is played, or no lineups yet): the API's sentence, never empty tiles -->
+    <h1 class="ll-display text-2xl leading-tight text-ink wide:text-3xl">{data.team_name ?? "Your team"}</h1>
+    <p class="ll-empty" data-testid="team-notice">{data.notice ?? "No lineup for the weeks ahead."}</p>
   {:else}
     <!-- ---- PR 1: a compact head that names the team on screen — My Team, or clearly another manager's roster -->
     <header class="space-y-1" data-testid="team-head">
@@ -290,7 +304,7 @@
                           href={r.gsis_id ? withContext(`/player/${r.gsis_id}`, ctx) : r.unit && r.sleeper_id ? withContext(`/player/${encodeURIComponent(r.sleeper_id)}`, ctx) : null}
                           context={rowContext(r)}
                           value={r.role === "unplayable" ? "—" : f1(r.value)}
-                          valueLabel={startsHere(r) ? (showSubmitted ? "starts" : "recommended") : r.role === "unplayable" ? "out" : "bench"}
+                          valueLabel={startsHere(r) ? (showSubmitted ? "starts" : "recommended") : r.role === "unplayable" ? cantPlayLabel(r) : "bench"}
                           testid={`roster-${r.role}`}
                         />
                       {/if}
@@ -333,7 +347,7 @@
             <p class="text-base leading-snug" data-testid="team-answer"><Md text={teamAnswer(data)} {ctx} /></p>
             <div class="grid grid-cols-2 gap-2" data-testid="team-tiles">
               <StatTile label="Lineup value" value={f1(data.value.lineup_value)} caption={rank("lineup_value") ? `${ordinal(rank("lineup_value")!.league_rank)} of ${rank("lineup_value")!.n_rosters} · ${data.value.week_label}` : null} size="lg" />
-              <StatTile label={`Next ${data.value.horizon_weeks} weeks`} value={f1(data.value.horizon_value)} caption={rank("horizon_value") ? `${ordinal(rank("horizon_value")!.league_rank)} of ${rank("horizon_value")!.n_rosters} · ${data.value.horizon_label}` : null} size="lg" />
+              <StatTile label={data.value.horizon_weeks > 1 ? `Next ${data.value.horizon_weeks} weeks` : "This week only"} value={f1(data.value.horizon_value)} caption={rank("horizon_value") ? `${ordinal(rank("horizon_value")!.league_rank)} of ${rank("horizon_value")!.n_rosters} · ${data.value.horizon_label}` : null} size="lg" />
               <!-- ---- II-4: usable depth, defined (the best legal lineup the bench fields; not raw bench points) -->
               <StatTile label="Depth (bench lineup)" value={f1(data.value.bench_value)} caption={rank("bench_value") ? `${ordinal(rank("bench_value")!.league_rank)} of ${rank("bench_value")!.n_rosters} · best legal lineup from the bench` : "best legal lineup from the bench"} size="lg" />
               <StatTile
@@ -450,7 +464,7 @@
             </Card>
             {/if}<!-- ---- II-0 -->
 
-            <Card title={`The next ${data.weekly.length} weeks`} testid="team-horizon">
+            <Card title={data.weekly.length > 1 ? `The next ${data.weekly.length} weeks` : "This week"} testid="team-horizon">
               <div class="space-y-3">
                 {#each data.weekly as w, ix (`${w.week}#${ix}`)}
                   {@const mid = w.league?.median ?? null}

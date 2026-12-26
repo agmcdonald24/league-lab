@@ -87,6 +87,21 @@ def test_reconcile_proposes_and_never_guesses():
     assert m["Brendan Sorsby"].status == "unmatched" and m["Nick Marsh"].status == "ambiguous"
 
 
+def test_a_decided_link_is_one_id_at_one_position():
+    rows = [r for r in R.read_snapshot(SNAP) if r.player_name in ("Giovanni Lopez", "Easton Messer", "Jambres Dubar")]
+    cands = [R.Candidate("4920227", "Gio Lopez", "QB", "Wake Forest", 3), R.Candidate("9", "Gio Lopez", "QB", "Wake Forest", 3),
+             R.Candidate("4914830", "Easton Messer", "WR", "Florida Atlantic", 4),
+             R.Candidate("5383063", "Breezy Dubar", "WR", "Missouri State", 4)]                 # another position now
+    m = {x.player_name: x for x in R.reconcile(rows, cands)}
+    assert (m["Giovanni Lopez"].status, m["Giovanni Lopez"].athlete_id) == ("auto", "4920227")
+    assert (m["Easton Messer"].status, m["Easton Messer"].athlete_id) == ("auto", "4914830")
+    assert m["Jambres Dubar"].status == "unmatched"
+    # without the link's id on the roster: proposed in words for a person, never linked
+    m = {x.player_name: x for x in R.reconcile(rows, cands[1:2])}
+    assert m["Giovanni Lopez"].athlete_id is None and "same surname, position and school: 9 (Gio Lopez)" in m["Giovanni Lopez"].note
+    assert {k[0] for k in R.LINKS} == {2027} and len(set(R.LINKS.values())) == len(R.LINKS)
+
+
 # ------------------------------------------------------------------------------------------------ against Postgres
 
 DSN = os.environ.get("LEAGUE_LAB_FILM_TEST_DSN")

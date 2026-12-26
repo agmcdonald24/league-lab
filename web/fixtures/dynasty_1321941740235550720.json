@@ -30,6 +30,7 @@
    "ecr": 1.5,
    "flavour": "sf",
    "rank": 1,
+   "pos_rank": 1,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -56,6 +57,7 @@
    "ecr": 4.0,
    "flavour": "sf",
    "rank": 2,
+   "pos_rank": 1,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -82,6 +84,7 @@
    "ecr": 5.9,
    "flavour": "sf",
    "rank": 3,
+   "pos_rank": 2,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -108,6 +111,7 @@
    "ecr": 8.1,
    "flavour": "sf",
    "rank": 4,
+   "pos_rank": 2,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -134,6 +138,7 @@
    "ecr": 9.0,
    "flavour": "sf",
    "rank": 5,
+   "pos_rank": 1,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -160,6 +165,7 @@
    "ecr": 9.6,
    "flavour": "sf",
    "rank": 6,
+   "pos_rank": 3,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -186,6 +192,7 @@
    "ecr": 10.0,
    "flavour": "sf",
    "rank": 7,
+   "pos_rank": 3,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -212,6 +219,7 @@
    "ecr": 10.5,
    "flavour": "sf",
    "rank": 8,
+   "pos_rank": 4,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -238,6 +246,7 @@
    "ecr": 11.0,
    "flavour": "sf",
    "rank": 9,
+   "pos_rank": 4,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -264,6 +273,7 @@
    "ecr": 11.3,
    "flavour": "sf",
    "rank": 10,
+   "pos_rank": 2,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -290,6 +300,7 @@
    "ecr": 13.7,
    "flavour": "sf",
    "rank": 11,
+   "pos_rank": 5,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -316,6 +327,7 @@
    "ecr": 13.9,
    "flavour": "sf",
    "rank": 12,
+   "pos_rank": 5,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -324,7 +336,7 @@
    "fp_id": "23180",
    "name": "Puka Nacua",
    "position": "WR",
-   "team": "LAR",
+   "team": "LA",
    "age": 25.5,
    "draft_year": 2023,
    "ecr_1qb": 9.3,
@@ -342,6 +354,7 @@
    "ecr": 16.1,
    "flavour": "sf",
    "rank": 13,
+   "pos_rank": 6,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -368,6 +381,7 @@
    "ecr": 16.7,
    "flavour": "sf",
    "rank": 14,
+   "pos_rank": 3,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -394,6 +408,7 @@
    "ecr": 19.0,
    "flavour": "sf",
    "rank": 15,
+   "pos_rank": 6,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -420,6 +435,7 @@
    "ecr": 19.3,
    "flavour": "sf",
    "rank": 16,
+   "pos_rank": 7,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -446,6 +462,7 @@
    "ecr": 19.4,
    "flavour": "sf",
    "rank": 17,
+   "pos_rank": 7,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -454,7 +471,7 @@
    "fp_id": "19780",
    "name": "Trevor Lawrence",
    "position": "QB",
-   "team": "JAC",
+   "team": "JAX",
    "age": 27.2,
    "draft_year": 2021,
    "ecr_1qb": 47.0,
@@ -472,6 +489,7 @@
    "ecr": 20.2,
    "flavour": "sf",
    "rank": 18,
+   "pos_rank": 8,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -498,6 +516,7 @@
    "ecr": 20.4,
    "flavour": "sf",
    "rank": 19,
+   "pos_rank": 9,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -524,6 +543,7 @@
    "ecr": 20.7,
    "flavour": "sf",
    "rank": 20,
+   "pos_rank": 10,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -550,6 +570,7 @@
    "ecr": 20.8,
    "flavour": "sf",
    "rank": 21,
+   "pos_rank": 4,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -576,6 +597,7 @@
    "ecr": 21.5,
    "flavour": "sf",
    "rank": 22,
+   "pos_rank": 5,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -602,6 +624,7 @@
    "ecr": 22.1,
    "flavour": "sf",
    "rank": 23,
+   "pos_rank": 11,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -628,6 +651,7 @@
    "ecr": 22.3,
    "flavour": "sf",
    "rank": 24,
+   "pos_rank": 12,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -654,6 +678,7 @@
    "ecr": 23.0,
    "flavour": "sf",
    "rank": 25,
+   "pos_rank": 6,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -680,6 +705,7 @@
    "ecr": 23.7,
    "flavour": "sf",
    "rank": 26,
+   "pos_rank": 8,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -706,6 +732,7 @@
    "ecr": 30.5,
    "flavour": "sf",
    "rank": 27,
+   "pos_rank": 9,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -732,6 +759,7 @@
    "ecr": 30.6,
    "flavour": "sf",
    "rank": 28,
+   "pos_rank": 10,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -758,6 +786,7 @@
    "ecr": 31.9,
    "flavour": "sf",
    "rank": 29,
+   "pos_rank": 1,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -784,6 +813,7 @@
    "ecr": 32.2,
    "flavour": "sf",
    "rank": 30,
+   "pos_rank": 13,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -810,6 +840,7 @@
    "ecr": 34.4,
    "flavour": "sf",
    "rank": 31,
+   "pos_rank": 2,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -836,6 +867,7 @@
    "ecr": 35.0,
    "flavour": "sf",
    "rank": 32,
+   "pos_rank": 11,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -862,6 +894,7 @@
    "ecr": 35.4,
    "flavour": "sf",
    "rank": 33,
+   "pos_rank": 14,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -888,6 +921,7 @@
    "ecr": 35.8,
    "flavour": "sf",
    "rank": 34,
+   "pos_rank": 12,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -914,6 +948,7 @@
    "ecr": 37.7,
    "flavour": "sf",
    "rank": 35,
+   "pos_rank": 13,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -940,6 +975,7 @@
    "ecr": 37.8,
    "flavour": "sf",
    "rank": 36,
+   "pos_rank": 7,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -966,6 +1002,7 @@
    "ecr": 38.6,
    "flavour": "sf",
    "rank": 37,
+   "pos_rank": 8,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -992,6 +1029,7 @@
    "ecr": 39.4,
    "flavour": "sf",
    "rank": 38,
+   "pos_rank": 14,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -1018,6 +1056,7 @@
    "ecr": 40.7,
    "flavour": "sf",
    "rank": 39,
+   "pos_rank": 15,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -1026,7 +1065,7 @@
    "fp_id": "23106",
    "name": "Parker Washington",
    "position": "WR",
-   "team": "JAC",
+   "team": "JAX",
    "age": 24.7,
    "draft_year": 2023,
    "ecr_1qb": 29.2,
@@ -1044,6 +1083,7 @@
    "ecr": 40.7,
    "flavour": "sf",
    "rank": 40,
+   "pos_rank": 16,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -1070,6 +1110,7 @@
    "ecr": 40.8,
    "flavour": "sf",
    "rank": 41,
+   "pos_rank": 17,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -1096,6 +1137,7 @@
    "ecr": 41.0,
    "flavour": "sf",
    "rank": 42,
+   "pos_rank": 18,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -1122,6 +1164,7 @@
    "ecr": 41.5,
    "flavour": "sf",
    "rank": 43,
+   "pos_rank": 9,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -1148,6 +1191,7 @@
    "ecr": 42.2,
    "flavour": "sf",
    "rank": 44,
+   "pos_rank": 15,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -1174,6 +1218,7 @@
    "ecr": 44.0,
    "flavour": "sf",
    "rank": 45,
+   "pos_rank": 16,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -1200,6 +1245,7 @@
    "ecr": 44.5,
    "flavour": "sf",
    "rank": 46,
+   "pos_rank": 17,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -1226,6 +1272,7 @@
    "ecr": 46.2,
    "flavour": "sf",
    "rank": 47,
+   "pos_rank": 19,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -1252,6 +1299,7 @@
    "ecr": 46.5,
    "flavour": "sf",
    "rank": 48,
+   "pos_rank": 18,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -1278,6 +1326,7 @@
    "ecr": 46.7,
    "flavour": "sf",
    "rank": 49,
+   "pos_rank": 10,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -1304,6 +1353,7 @@
    "ecr": 46.8,
    "flavour": "sf",
    "rank": 50,
+   "pos_rank": 20,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -1330,6 +1380,7 @@
    "ecr": 47.3,
    "flavour": "sf",
    "rank": 51,
+   "pos_rank": 3,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -1356,6 +1407,7 @@
    "ecr": 47.5,
    "flavour": "sf",
    "rank": 52,
+   "pos_rank": 11,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -1382,6 +1434,7 @@
    "ecr": 47.6,
    "flavour": "sf",
    "rank": 53,
+   "pos_rank": 21,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -1390,7 +1443,7 @@
    "fp_id": "27297",
    "name": "Bhayshul Tuten",
    "position": "RB",
-   "team": "JAC",
+   "team": "JAX",
    "age": 23.8,
    "draft_year": 2025,
    "ecr_1qb": 35.5,
@@ -1408,6 +1461,7 @@
    "ecr": 48.2,
    "flavour": "sf",
    "rank": 54,
+   "pos_rank": 12,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -1434,6 +1488,7 @@
    "ecr": 50.2,
    "flavour": "sf",
    "rank": 55,
+   "pos_rank": 19,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -1460,6 +1515,7 @@
    "ecr": 52.5,
    "flavour": "sf",
    "rank": 56,
+   "pos_rank": 4,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -1486,6 +1542,7 @@
    "ecr": 54.4,
    "flavour": "sf",
    "rank": 57,
+   "pos_rank": 22,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -1512,6 +1569,7 @@
    "ecr": 55.8,
    "flavour": "sf",
    "rank": 58,
+   "pos_rank": 23,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -1538,6 +1596,7 @@
    "ecr": 57.8,
    "flavour": "sf",
    "rank": 59,
+   "pos_rank": 24,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -1564,6 +1623,7 @@
    "ecr": 58.8,
    "flavour": "sf",
    "rank": 60,
+   "pos_rank": 20,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -1590,6 +1650,7 @@
    "ecr": 62.2,
    "flavour": "sf",
    "rank": 61,
+   "pos_rank": 25,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -1616,6 +1677,7 @@
    "ecr": 62.2,
    "flavour": "sf",
    "rank": 62,
+   "pos_rank": 26,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -1642,6 +1704,7 @@
    "ecr": 64.2,
    "flavour": "sf",
    "rank": 63,
+   "pos_rank": 27,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -1668,6 +1731,7 @@
    "ecr": 64.5,
    "flavour": "sf",
    "rank": 64,
+   "pos_rank": 13,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -1694,6 +1758,7 @@
    "ecr": 65.0,
    "flavour": "sf",
    "rank": 65,
+   "pos_rank": 5,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -1720,6 +1785,7 @@
    "ecr": 65.3,
    "flavour": "sf",
    "rank": 66,
+   "pos_rank": 6,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -1746,6 +1812,7 @@
    "ecr": 65.3,
    "flavour": "sf",
    "rank": 67,
+   "pos_rank": 14,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -1772,6 +1839,7 @@
    "ecr": 67.4,
    "flavour": "sf",
    "rank": 68,
+   "pos_rank": 28,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -1798,6 +1866,7 @@
    "ecr": 68.5,
    "flavour": "sf",
    "rank": 69,
+   "pos_rank": 15,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -1824,6 +1893,7 @@
    "ecr": 68.5,
    "flavour": "sf",
    "rank": 70,
+   "pos_rank": 7,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -1850,6 +1920,7 @@
    "ecr": 68.7,
    "flavour": "sf",
    "rank": 71,
+   "pos_rank": 8,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -1876,6 +1947,7 @@
    "ecr": 71.2,
    "flavour": "sf",
    "rank": 72,
+   "pos_rank": 29,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -1902,6 +1974,7 @@
    "ecr": 71.7,
    "flavour": "sf",
    "rank": 73,
+   "pos_rank": 30,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -1910,7 +1983,7 @@
    "fp_id": "23059",
    "name": "Kyren Williams",
    "position": "RB",
-   "team": "LAR",
+   "team": "LA",
    "age": 26.3,
    "draft_year": 2022,
    "ecr_1qb": 55.5,
@@ -1928,6 +2001,7 @@
    "ecr": 72.2,
    "flavour": "sf",
    "rank": 74,
+   "pos_rank": 16,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -1954,6 +2028,7 @@
    "ecr": 73.5,
    "flavour": "sf",
    "rank": 75,
+   "pos_rank": 9,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -1980,6 +2055,7 @@
    "ecr": 74.7,
    "flavour": "sf",
    "rank": 76,
+   "pos_rank": 31,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -2006,6 +2082,7 @@
    "ecr": 75.2,
    "flavour": "sf",
    "rank": 77,
+   "pos_rank": 32,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -2032,6 +2109,7 @@
    "ecr": 76.7,
    "flavour": "sf",
    "rank": 78,
+   "pos_rank": 17,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -2058,6 +2136,7 @@
    "ecr": 77.3,
    "flavour": "sf",
    "rank": 79,
+   "pos_rank": 18,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -2084,6 +2163,7 @@
    "ecr": 80.3,
    "flavour": "sf",
    "rank": 80,
+   "pos_rank": 19,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -2110,6 +2190,7 @@
    "ecr": 84.7,
    "flavour": "sf",
    "rank": 81,
+   "pos_rank": 21,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -2136,6 +2217,7 @@
    "ecr": 85.8,
    "flavour": "sf",
    "rank": 82,
+   "pos_rank": 20,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -2162,6 +2244,7 @@
    "ecr": 86.2,
    "flavour": "sf",
    "rank": 83,
+   "pos_rank": 33,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -2188,6 +2271,7 @@
    "ecr": 87.5,
    "flavour": "sf",
    "rank": 84,
+   "pos_rank": 21,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -2196,7 +2280,7 @@
    "fp_id": "23013",
    "name": "Blake Corum",
    "position": "RB",
-   "team": "LAR",
+   "team": "LA",
    "age": 26.0,
    "draft_year": 2024,
    "ecr_1qb": 75.3,
@@ -2214,6 +2298,7 @@
    "ecr": 87.7,
    "flavour": "sf",
    "rank": 85,
+   "pos_rank": 22,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -2240,6 +2325,7 @@
    "ecr": 88.2,
    "flavour": "sf",
    "rank": 86,
+   "pos_rank": 34,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -2266,6 +2352,7 @@
    "ecr": 88.5,
    "flavour": "sf",
    "rank": 87,
+   "pos_rank": 10,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -2292,6 +2379,7 @@
    "ecr": 89.2,
    "flavour": "sf",
    "rank": 88,
+   "pos_rank": 11,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -2318,6 +2406,7 @@
    "ecr": 91.0,
    "flavour": "sf",
    "rank": 89,
+   "pos_rank": 23,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -2344,6 +2433,7 @@
    "ecr": 91.1,
    "flavour": "sf",
    "rank": 90,
+   "pos_rank": 22,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -2370,6 +2460,7 @@
    "ecr": 91.7,
    "flavour": "sf",
    "rank": 91,
+   "pos_rank": 35,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -2396,6 +2487,7 @@
    "ecr": 93.2,
    "flavour": "sf",
    "rank": 92,
+   "pos_rank": 24,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -2422,6 +2514,7 @@
    "ecr": 93.7,
    "flavour": "sf",
    "rank": 93,
+   "pos_rank": 12,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -2448,6 +2541,7 @@
    "ecr": 94.8,
    "flavour": "sf",
    "rank": 94,
+   "pos_rank": 25,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -2474,6 +2568,7 @@
    "ecr": 96.2,
    "flavour": "sf",
    "rank": 95,
+   "pos_rank": 36,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -2500,6 +2595,7 @@
    "ecr": 96.7,
    "flavour": "sf",
    "rank": 96,
+   "pos_rank": 37,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -2508,7 +2604,7 @@
    "fp_id": "9451",
    "name": "Matthew Stafford",
    "position": "QB",
-   "team": "LAR",
+   "team": "LA",
    "age": 38.8,
    "draft_year": 2009,
    "ecr_1qb": 148.3,
@@ -2526,6 +2622,7 @@
    "ecr": 98.8,
    "flavour": "sf",
    "rank": 97,
+   "pos_rank": 23,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -2552,6 +2649,7 @@
    "ecr": 102.3,
    "flavour": "sf",
    "rank": 98,
+   "pos_rank": 26,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -2560,7 +2658,7 @@
    "fp_id": "23000",
    "name": "Brian Thomas Jr.",
    "position": "WR",
-   "team": "JAC",
+   "team": "JAX",
    "age": 24.2,
    "draft_year": 2024,
    "ecr_1qb": 93.2,
@@ -2578,6 +2676,7 @@
    "ecr": 104.8,
    "flavour": "sf",
    "rank": 99,
+   "pos_rank": 38,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -2604,6 +2703,7 @@
    "ecr": 105.0,
    "flavour": "sf",
    "rank": 100,
+   "pos_rank": 39,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -2630,6 +2730,7 @@
    "ecr": 105.2,
    "flavour": "sf",
    "rank": 101,
+   "pos_rank": 40,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -2656,6 +2757,7 @@
    "ecr": 105.7,
    "flavour": "sf",
    "rank": 102,
+   "pos_rank": 27,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -2682,6 +2784,7 @@
    "ecr": 106.2,
    "flavour": "sf",
    "rank": 103,
+   "pos_rank": 41,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -2708,6 +2811,7 @@
    "ecr": 109.8,
    "flavour": "sf",
    "rank": 104,
+   "pos_rank": 28,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -2734,6 +2838,7 @@
    "ecr": 110.5,
    "flavour": "sf",
    "rank": 105,
+   "pos_rank": 42,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -2760,6 +2865,7 @@
    "ecr": 111.3,
    "flavour": "sf",
    "rank": 106,
+   "pos_rank": 43,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -2786,6 +2892,7 @@
    "ecr": 112.2,
    "flavour": "sf",
    "rank": 107,
+   "pos_rank": 44,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -2794,7 +2901,7 @@
    "fp_id": "12123",
    "name": "Davante Adams",
    "position": "WR",
-   "team": "LAR",
+   "team": "LA",
    "age": 34.0,
    "draft_year": 2014,
    "ecr_1qb": 100.8,
@@ -2812,6 +2919,7 @@
    "ecr": 112.5,
    "flavour": "sf",
    "rank": 108,
+   "pos_rank": 45,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -2838,6 +2946,7 @@
    "ecr": 113.0,
    "flavour": "sf",
    "rank": 109,
+   "pos_rank": 46,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -2864,6 +2973,7 @@
    "ecr": 113.2,
    "flavour": "sf",
    "rank": 110,
+   "pos_rank": 29,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -2890,6 +3000,7 @@
    "ecr": 117.3,
    "flavour": "sf",
    "rank": 111,
+   "pos_rank": 47,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -2898,7 +3009,7 @@
    "fp_id": "25345",
    "name": "Brenton Strange",
    "position": "TE",
-   "team": "JAC",
+   "team": "JAX",
    "age": 26.0,
    "draft_year": 2023,
    "ecr_1qb": 106.0,
@@ -2916,6 +3027,7 @@
    "ecr": 117.7,
    "flavour": "sf",
    "rank": 112,
+   "pos_rank": 13,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -2942,6 +3054,7 @@
    "ecr": 118.2,
    "flavour": "sf",
    "rank": 113,
+   "pos_rank": 30,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -2968,6 +3081,7 @@
    "ecr": 121.5,
    "flavour": "sf",
    "rank": 114,
+   "pos_rank": 14,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -2994,6 +3108,7 @@
    "ecr": 124.3,
    "flavour": "sf",
    "rank": 115,
+   "pos_rank": 24,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -3020,6 +3135,7 @@
    "ecr": 128.2,
    "flavour": "sf",
    "rank": 116,
+   "pos_rank": 31,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -3028,7 +3144,7 @@
    "fp_id": "23091",
    "name": "Terrance Ferguson",
    "position": "TE",
-   "team": "LAR",
+   "team": "LA",
    "age": 23.8,
    "draft_year": 2025,
    "ecr_1qb": 116.5,
@@ -3046,6 +3162,7 @@
    "ecr": 128.2,
    "flavour": "sf",
    "rank": 117,
+   "pos_rank": 15,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -3072,6 +3189,7 @@
    "ecr": 128.5,
    "flavour": "sf",
    "rank": 118,
+   "pos_rank": 32,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -3098,6 +3216,7 @@
    "ecr": 130.0,
    "flavour": "sf",
    "rank": 119,
+   "pos_rank": 33,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -3124,6 +3243,7 @@
    "ecr": 130.2,
    "flavour": "sf",
    "rank": 120,
+   "pos_rank": 48,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -3150,6 +3270,7 @@
    "ecr": 130.5,
    "flavour": "sf",
    "rank": 121,
+   "pos_rank": 49,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -3176,6 +3297,7 @@
    "ecr": 132.2,
    "flavour": "sf",
    "rank": 122,
+   "pos_rank": 50,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -3202,6 +3324,7 @@
    "ecr": 136.8,
    "flavour": "sf",
    "rank": 123,
+   "pos_rank": 34,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -3228,6 +3351,7 @@
    "ecr": 143.0,
    "flavour": "sf",
    "rank": 124,
+   "pos_rank": 35,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -3254,6 +3378,7 @@
    "ecr": 143.5,
    "flavour": "sf",
    "rank": 125,
+   "pos_rank": 51,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -3280,6 +3405,7 @@
    "ecr": 146.8,
    "flavour": "sf",
    "rank": 126,
+   "pos_rank": 52,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -3306,6 +3432,7 @@
    "ecr": 147.0,
    "flavour": "sf",
    "rank": 127,
+   "pos_rank": 53,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -3332,6 +3459,7 @@
    "ecr": 149.3,
    "flavour": "sf",
    "rank": 128,
+   "pos_rank": 54,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -3358,6 +3486,7 @@
    "ecr": 150.7,
    "flavour": "sf",
    "rank": 129,
+   "pos_rank": 36,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -3384,6 +3513,7 @@
    "ecr": 155.7,
    "flavour": "sf",
    "rank": 130,
+   "pos_rank": 37,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -3410,6 +3540,7 @@
    "ecr": 156.5,
    "flavour": "sf",
    "rank": 131,
+   "pos_rank": 55,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -3436,6 +3567,7 @@
    "ecr": 157.0,
    "flavour": "sf",
    "rank": 132,
+   "pos_rank": 56,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -3462,6 +3594,7 @@
    "ecr": 160.0,
    "flavour": "sf",
    "rank": 133,
+   "pos_rank": 16,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -3488,6 +3621,7 @@
    "ecr": 161.2,
    "flavour": "sf",
    "rank": 134,
+   "pos_rank": 17,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -3514,6 +3648,7 @@
    "ecr": 161.5,
    "flavour": "sf",
    "rank": 135,
+   "pos_rank": 38,
    "rostered_by_roster_id": 7,
    "rostered_by_team": "Team 2",
    "yours": false
@@ -3540,6 +3675,7 @@
    "ecr": 161.7,
    "flavour": "sf",
    "rank": 136,
+   "pos_rank": 39,
    "rostered_by_roster_id": 5,
    "rostered_by_team": "Team 10",
    "yours": false
@@ -3566,6 +3702,7 @@
    "ecr": 163.8,
    "flavour": "sf",
    "rank": 137,
+   "pos_rank": 40,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -3592,6 +3729,7 @@
    "ecr": 167.2,
    "flavour": "sf",
    "rank": 138,
+   "pos_rank": 57,
    "rostered_by_roster_id": 3,
    "rostered_by_team": "Team 1",
    "yours": false
@@ -3618,6 +3756,7 @@
    "ecr": 170.0,
    "flavour": "sf",
    "rank": 139,
+   "pos_rank": 41,
    "rostered_by_roster_id": 6,
    "rostered_by_team": "Team 12",
    "yours": false
@@ -3644,6 +3783,7 @@
    "ecr": 171.5,
    "flavour": "sf",
    "rank": 140,
+   "pos_rank": 58,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -3670,6 +3810,7 @@
    "ecr": 173.8,
    "flavour": "sf",
    "rank": 141,
+   "pos_rank": 42,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -3696,6 +3837,7 @@
    "ecr": 174.8,
    "flavour": "sf",
    "rank": 142,
+   "pos_rank": 59,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -3722,6 +3864,7 @@
    "ecr": 175.8,
    "flavour": "sf",
    "rank": 143,
+   "pos_rank": 18,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -3748,6 +3891,7 @@
    "ecr": 177.0,
    "flavour": "sf",
    "rank": 144,
+   "pos_rank": 60,
    "rostered_by_roster_id": 9,
    "rostered_by_team": "Team 6",
    "yours": false
@@ -3774,6 +3918,7 @@
    "ecr": 183.2,
    "flavour": "sf",
    "rank": 145,
+   "pos_rank": 19,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -3800,6 +3945,7 @@
    "ecr": 186.3,
    "flavour": "sf",
    "rank": 146,
+   "pos_rank": 43,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -3826,6 +3972,7 @@
    "ecr": 190.3,
    "flavour": "sf",
    "rank": 147,
+   "pos_rank": 44,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -3852,6 +3999,7 @@
    "ecr": 193.7,
    "flavour": "sf",
    "rank": 148,
+   "pos_rank": 20,
    "rostered_by_roster_id": 2,
    "rostered_by_team": "Team 3",
    "yours": false
@@ -3878,6 +4026,7 @@
    "ecr": 201.6,
    "flavour": "sf",
    "rank": 149,
+   "pos_rank": 21,
    "rostered_by_roster_id": 10,
    "rostered_by_team": "Team 13",
    "yours": false
@@ -3904,6 +4053,7 @@
    "ecr": 202.2,
    "flavour": "sf",
    "rank": 150,
+   "pos_rank": 61,
    "rostered_by_roster_id": 1,
    "rostered_by_team": "Team 4",
    "yours": false
@@ -3930,6 +4080,7 @@
    "ecr": 205.4,
    "flavour": "sf",
    "rank": 151,
+   "pos_rank": 62,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -3938,7 +4089,7 @@
    "fp_id": "19245",
    "name": "J.K. Dobbins",
    "position": "RB",
-   "team": "JAC",
+   "team": "JAX",
    "age": null,
    "draft_year": null,
    "ecr_1qb": 217.2,
@@ -3956,6 +4107,7 @@
    "ecr": 212.7,
    "flavour": "sf",
    "rank": 152,
+   "pos_rank": 45,
    "rostered_by_roster_id": 8,
    "rostered_by_team": "Team 7",
    "yours": false
@@ -3982,6 +4134,7 @@
    "ecr": 216.8,
    "flavour": "sf",
    "rank": 153,
+   "pos_rank": 63,
    "rostered_by_roster_id": 4,
    "rostered_by_team": "Team 5",
    "yours": false
@@ -4008,6 +4161,7 @@
    "ecr": 241.2,
    "flavour": "sf",
    "rank": 154,
+   "pos_rank": 46,
    "rostered_by_roster_id": 11,
    "rostered_by_team": "Team 8",
    "yours": false
@@ -4034,6 +4188,7 @@
    "ecr": 259.4,
    "flavour": "sf",
    "rank": 155,
+   "pos_rank": 47,
    "rostered_by_roster_id": 12,
    "rostered_by_team": "Team 11",
    "yours": true
@@ -4225,38 +4380,6 @@
  "ownership": true,
  "picks": [
   {
-   "label": "2026 Pick 1.01",
-   "season": 2026,
-   "round": 1,
-   "slot": 1,
-   "tier": null,
-   "ecr_1qb": 21.4925,
-   "ecr_sf": 13.065,
-   "value_1qb": 6336,
-   "value_sf": 7724,
-   "scrape_date": "2026-12-11",
-   "value": 7724,
-   "ecr": 13.065,
-   "flavour": "sf",
-   "rank": 1
-  },
-  {
-   "label": "2026 Pick 1.02",
-   "season": 2026,
-   "round": 1,
-   "slot": 2,
-   "tier": null,
-   "ecr_1qb": 26.64,
-   "ecr_sf": 21.705,
-   "value_1qb": 5614,
-   "value_sf": 6305,
-   "scrape_date": "2026-12-11",
-   "value": 6305,
-   "ecr": 21.705,
-   "flavour": "sf",
-   "rank": 2
-  },
-  {
    "label": "2027 Early 1st",
    "season": 2027,
    "round": 1,
@@ -4270,71 +4393,7 @@
    "value": 5428,
    "ecr": 28.0764433781936,
    "flavour": "sf",
-   "rank": 3
-  },
-  {
-   "label": "2026 Pick 1.03",
-   "season": 2026,
-   "round": 1,
-   "slot": 3,
-   "tier": null,
-   "ecr_1qb": 35.57,
-   "ecr_sf": 30.2125,
-   "value_1qb": 4552,
-   "value_sf": 5162,
-   "scrape_date": "2026-12-11",
-   "value": 5162,
-   "ecr": 30.2125,
-   "flavour": "sf",
-   "rank": 4
-  },
-  {
-   "label": "2026 Pick 1.04",
-   "season": 2026,
-   "round": 1,
-   "slot": 4,
-   "tier": null,
-   "ecr_1qb": 44.35,
-   "ecr_sf": 38.5925,
-   "value_1qb": 3703,
-   "value_sf": 4240,
-   "scrape_date": "2026-12-11",
-   "value": 4240,
-   "ecr": 38.5925,
-   "flavour": "sf",
-   "rank": 5
-  },
-  {
-   "label": "2026 Pick 1.05",
-   "season": 2026,
-   "round": 1,
-   "slot": 5,
-   "tier": null,
-   "ecr_1qb": 52.99,
-   "ecr_sf": 46.83,
-   "value_1qb": 3023,
-   "value_sf": 3493,
-   "scrape_date": "2026-12-11",
-   "value": 3493,
-   "ecr": 46.83,
-   "flavour": "sf",
-   "rank": 6
-  },
-  {
-   "label": "2026 Pick 1.06",
-   "season": 2026,
-   "round": 1,
-   "slot": 6,
-   "tier": null,
-   "ecr_1qb": 61.485,
-   "ecr_sf": 54.945,
-   "value_1qb": 2476,
-   "value_sf": 2887,
-   "scrape_date": "2026-12-11",
-   "value": 2887,
-   "ecr": 54.945,
-   "flavour": "sf",
-   "rank": 7
+   "rank": 1
   },
   {
    "label": "2027 1st",
@@ -4350,7 +4409,7 @@
    "value": 2542,
    "ecr": 60.355401711527,
    "flavour": "sf",
-   "rank": 8
+   "rank": 2
   },
   {
    "label": "2027 Mid 1st",
@@ -4366,23 +4425,7 @@
    "value": 2501,
    "ecr": 61.0520683781936,
    "flavour": "sf",
-   "rank": 9
-  },
-  {
-   "label": "2026 Pick 1.07",
-   "season": 2026,
-   "round": 1,
-   "slot": 7,
-   "tier": null,
-   "ecr_1qb": 69.845,
-   "ecr_sf": 62.925,
-   "value_1qb": 2034,
-   "value_sf": 2393,
-   "scrape_date": "2026-12-11",
-   "value": 2393,
-   "ecr": 62.925,
-   "flavour": "sf",
-   "rank": 10
+   "rank": 3
   },
   {
    "label": "2028 1st",
@@ -4398,55 +4441,7 @@
    "value": 2034,
    "ecr": 69.8508719802168,
    "flavour": "sf",
-   "rank": 11
-  },
-  {
-   "label": "2026 Pick 1.08",
-   "season": 2026,
-   "round": 1,
-   "slot": 8,
-   "tier": null,
-   "ecr_1qb": 78.07,
-   "ecr_sf": 70.7775,
-   "value_1qb": 1677,
-   "value_sf": 1990,
-   "scrape_date": "2026-12-11",
-   "value": 1990,
-   "ecr": 70.7775,
-   "flavour": "sf",
-   "rank": 12
-  },
-  {
-   "label": "2026 Pick 1.09",
-   "season": 2026,
-   "round": 1,
-   "slot": 9,
-   "tier": null,
-   "ecr_1qb": 86.15,
-   "ecr_sf": 78.4975,
-   "value_1qb": 1387,
-   "value_sf": 1660,
-   "scrape_date": "2026-12-11",
-   "value": 1660,
-   "ecr": 78.4975,
-   "flavour": "sf",
-   "rank": 13
-  },
-  {
-   "label": "2026 Pick 1.10",
-   "season": 2026,
-   "round": 1,
-   "slot": 10,
-   "tier": null,
-   "ecr_1qb": 94.095,
-   "ecr_sf": 86.0875,
-   "value_1qb": 1150,
-   "value_sf": 1389,
-   "scrape_date": "2026-12-11",
-   "value": 1389,
-   "ecr": 86.0875,
-   "flavour": "sf",
-   "rank": 14
+   "rank": 4
   },
   {
    "label": "2027 Late 1st",
@@ -4462,71 +4457,7 @@
    "value": 1210,
    "ecr": 91.9376933781936,
    "flavour": "sf",
-   "rank": 15
-  },
-  {
-   "label": "2026 Pick 1.11",
-   "season": 2026,
-   "round": 1,
-   "slot": 11,
-   "tier": null,
-   "ecr_1qb": 101.905,
-   "ecr_sf": 93.5525,
-   "value_1qb": 958,
-   "value_sf": 1165,
-   "scrape_date": "2026-12-11",
-   "value": 1165,
-   "ecr": 93.5525,
-   "flavour": "sf",
-   "rank": 16
-  },
-  {
-   "label": "2026 Pick 1.12",
-   "season": 2026,
-   "round": 1,
-   "slot": 12,
-   "tier": null,
-   "ecr_1qb": 109.575,
-   "ecr_sf": 100.8825,
-   "value_1qb": 800,
-   "value_sf": 981,
-   "scrape_date": "2026-12-11",
-   "value": 981,
-   "ecr": 100.8825,
-   "flavour": "sf",
-   "rank": 17
-  },
-  {
-   "label": "2026 Pick 2.01",
-   "season": 2026,
-   "round": 2,
-   "slot": 1,
-   "tier": null,
-   "ecr_1qb": 117.11,
-   "ecr_sf": 108.095,
-   "value_1qb": 670,
-   "value_sf": 828,
-   "scrape_date": "2026-12-11",
-   "value": 828,
-   "ecr": 108.095,
-   "flavour": "sf",
-   "rank": 18
-  },
-  {
-   "label": "2026 Pick 2.02",
-   "season": 2026,
-   "round": 2,
-   "slot": 2,
-   "tier": null,
-   "ecr_1qb": 124.51,
-   "ecr_sf": 115.17,
-   "value_1qb": 563,
-   "value_sf": 701,
-   "scrape_date": "2026-12-11",
-   "value": 701,
-   "ecr": 115.17,
-   "flavour": "sf",
-   "rank": 19
+   "rank": 5
   },
   {
    "label": "2027 Early 2nd",
@@ -4542,71 +4473,7 @@
    "value": 615,
    "ecr": 120.767693378194,
    "flavour": "sf",
-   "rank": 20
-  },
-  {
-   "label": "2026 Pick 2.03",
-   "season": 2026,
-   "round": 2,
-   "slot": 3,
-   "tier": null,
-   "ecr_1qb": 131.78,
-   "ecr_sf": 122.125,
-   "value_1qb": 475,
-   "value_sf": 595,
-   "scrape_date": "2026-12-11",
-   "value": 595,
-   "ecr": 122.125,
-   "flavour": "sf",
-   "rank": 21
-  },
-  {
-   "label": "2026 Pick 2.04",
-   "season": 2026,
-   "round": 2,
-   "slot": 4,
-   "tier": null,
-   "ecr_1qb": 138.915,
-   "ecr_sf": 128.95,
-   "value_1qb": 401,
-   "value_sf": 507,
-   "scrape_date": "2026-12-11",
-   "value": 507,
-   "ecr": 128.95,
-   "flavour": "sf",
-   "rank": 22
-  },
-  {
-   "label": "2026 Pick 2.05",
-   "season": 2026,
-   "round": 2,
-   "slot": 5,
-   "tier": null,
-   "ecr_1qb": 145.92,
-   "ecr_sf": 135.65,
-   "value_1qb": 340,
-   "value_sf": 433,
-   "scrape_date": "2026-12-11",
-   "value": 433,
-   "ecr": 135.65,
-   "flavour": "sf",
-   "rank": 23
-  },
-  {
-   "label": "2026 Pick 2.06",
-   "season": 2026,
-   "round": 2,
-   "slot": 6,
-   "tier": null,
-   "ecr_1qb": 152.795,
-   "ecr_sf": 142.2275,
-   "value_1qb": 290,
-   "value_sf": 371,
-   "scrape_date": "2026-12-11",
-   "value": 371,
-   "ecr": 142.2275,
-   "flavour": "sf",
-   "rank": 24
+   "rank": 6
   },
   {
    "label": "2027 2nd",
@@ -4622,7 +4489,7 @@
    "value": 332,
    "ecr": 146.93686004486,
    "flavour": "sf",
-   "rank": 25
+   "rank": 7
   },
   {
    "label": "2027 Mid 2nd",
@@ -4638,39 +4505,7 @@
    "value": 327,
    "ecr": 147.575193378194,
    "flavour": "sf",
-   "rank": 26
-  },
-  {
-   "label": "2026 Pick 2.07",
-   "season": 2026,
-   "round": 2,
-   "slot": 7,
-   "tier": null,
-   "ecr_1qb": 159.535,
-   "ecr_sf": 148.6825,
-   "value_1qb": 247,
-   "value_sf": 319,
-   "scrape_date": "2026-12-11",
-   "value": 319,
-   "ecr": 148.6825,
-   "flavour": "sf",
-   "rank": 27
-  },
-  {
-   "label": "2026 Pick 2.08",
-   "season": 2026,
-   "round": 2,
-   "slot": 8,
-   "tier": null,
-   "ecr_1qb": 166.145,
-   "ecr_sf": 155.01,
-   "value_1qb": 212,
-   "value_sf": 275,
-   "scrape_date": "2026-12-11",
-   "value": 275,
-   "ecr": 155.01,
-   "flavour": "sf",
-   "rank": 28
+   "rank": 8
   },
   {
    "label": "2028 2nd",
@@ -4686,39 +4521,7 @@
    "value": 266,
    "ecr": 156.43233031355,
    "flavour": "sf",
-   "rank": 29
-  },
-  {
-   "label": "2026 Pick 2.09",
-   "season": 2026,
-   "round": 2,
-   "slot": 9,
-   "tier": null,
-   "ecr_1qb": 172.625,
-   "ecr_sf": 161.23,
-   "value_1qb": 182,
-   "value_sf": 238,
-   "scrape_date": "2026-12-11",
-   "value": 238,
-   "ecr": 161.23,
-   "flavour": "sf",
-   "rank": 30
-  },
-  {
-   "label": "2026 Pick 2.10",
-   "season": 2026,
-   "round": 2,
-   "slot": 10,
-   "tier": null,
-   "ecr_1qb": 178.98,
-   "ecr_sf": 167.34,
-   "value_1qb": 157,
-   "value_sf": 206,
-   "scrape_date": "2026-12-11",
-   "value": 206,
-   "ecr": 167.34,
-   "flavour": "sf",
-   "rank": 31
+   "rank": 9
   },
   {
    "label": "2027 Late 2nd",
@@ -4734,71 +4537,7 @@
    "value": 182,
    "ecr": 172.467693378194,
    "flavour": "sf",
-   "rank": 32
-  },
-  {
-   "label": "2026 Pick 2.11",
-   "season": 2026,
-   "round": 2,
-   "slot": 11,
-   "tier": null,
-   "ecr_1qb": 185.21,
-   "ecr_sf": 173.345,
-   "value_1qb": 135,
-   "value_sf": 179,
-   "scrape_date": "2026-12-11",
-   "value": 179,
-   "ecr": 173.345,
-   "flavour": "sf",
-   "rank": 33
-  },
-  {
-   "label": "2026 Pick 2.12",
-   "season": 2026,
-   "round": 2,
-   "slot": 12,
-   "tier": null,
-   "ecr_1qb": 191.315,
-   "ecr_sf": 179.225,
-   "value_1qb": 117,
-   "value_sf": 156,
-   "scrape_date": "2026-12-11",
-   "value": 156,
-   "ecr": 179.225,
-   "flavour": "sf",
-   "rank": 34
-  },
-  {
-   "label": "2026 Pick 3.01",
-   "season": 2026,
-   "round": 3,
-   "slot": 1,
-   "tier": null,
-   "ecr_1qb": 197.29,
-   "ecr_sf": 184.9925,
-   "value_1qb": 102,
-   "value_sf": 136,
-   "scrape_date": "2026-12-11",
-   "value": 136,
-   "ecr": 184.9925,
-   "flavour": "sf",
-   "rank": 35
-  },
-  {
-   "label": "2026 Pick 3.02",
-   "season": 2026,
-   "round": 3,
-   "slot": 2,
-   "tier": null,
-   "ecr_1qb": 203.135,
-   "ecr_sf": 190.6175,
-   "value_1qb": 89,
-   "value_sf": 119,
-   "scrape_date": "2026-12-11",
-   "value": 119,
-   "ecr": 190.6175,
-   "flavour": "sf",
-   "rank": 36
+   "rank": 10
   },
   {
    "label": "2027 Early 3rd",
@@ -4814,71 +4553,7 @@
    "value": 106,
    "ecr": 195.485193378194,
    "flavour": "sf",
-   "rank": 37
-  },
-  {
-   "label": "2026 Pick 3.03",
-   "season": 2026,
-   "round": 3,
-   "slot": 3,
-   "tier": null,
-   "ecr_1qb": 208.87,
-   "ecr_sf": 196.115,
-   "value_1qb": 78,
-   "value_sf": 105,
-   "scrape_date": "2026-12-11",
-   "value": 105,
-   "ecr": 196.115,
-   "flavour": "sf",
-   "rank": 38
-  },
-  {
-   "label": "2026 Pick 3.04",
-   "season": 2026,
-   "round": 3,
-   "slot": 4,
-   "tier": null,
-   "ecr_1qb": 214.495,
-   "ecr_sf": 201.485,
-   "value_1qb": 68,
-   "value_sf": 92,
-   "scrape_date": "2026-12-11",
-   "value": 92,
-   "ecr": 201.485,
-   "flavour": "sf",
-   "rank": 39
-  },
-  {
-   "label": "2026 Pick 3.05",
-   "season": 2026,
-   "round": 3,
-   "slot": 5,
-   "tier": null,
-   "ecr_1qb": 220.02,
-   "ecr_sf": 206.735,
-   "value_1qb": 60,
-   "value_sf": 82,
-   "scrape_date": "2026-12-11",
-   "value": 82,
-   "ecr": 206.735,
-   "flavour": "sf",
-   "rank": 40
-  },
-  {
-   "label": "2026 Pick 3.06",
-   "season": 2026,
-   "round": 3,
-   "slot": 6,
-   "tier": null,
-   "ecr_1qb": 225.43,
-   "ecr_sf": 211.875,
-   "value_1qb": 53,
-   "value_sf": 72,
-   "scrape_date": "2026-12-11",
-   "value": 72,
-   "ecr": 211.875,
-   "flavour": "sf",
-   "rank": 41
+   "rank": 11
   },
   {
    "label": "2027 3rd",
@@ -4894,7 +4569,7 @@
    "value": 66,
    "ecr": 215.897068378194,
    "flavour": "sf",
-   "rank": 42
+   "rank": 12
   },
   {
    "label": "2027 Mid 3rd",
@@ -4910,39 +4585,7 @@
    "value": 65,
    "ecr": 216.522068378194,
    "flavour": "sf",
-   "rank": 43
-  },
-  {
-   "label": "2026 Pick 3.07",
-   "season": 2026,
-   "round": 3,
-   "slot": 7,
-   "tier": null,
-   "ecr_1qb": 230.715,
-   "ecr_sf": 216.9075,
-   "value_1qb": 46,
-   "value_sf": 64,
-   "scrape_date": "2026-12-11",
-   "value": 64,
-   "ecr": 216.9075,
-   "flavour": "sf",
-   "rank": 44
-  },
-  {
-   "label": "2026 Pick 3.08",
-   "season": 2026,
-   "round": 3,
-   "slot": 8,
-   "tier": null,
-   "ecr_1qb": 235.885,
-   "ecr_sf": 221.84,
-   "value_1qb": 41,
-   "value_sf": 57,
-   "scrape_date": "2026-12-11",
-   "value": 57,
-   "ecr": 221.84,
-   "flavour": "sf",
-   "rank": 45
+   "rank": 13
   },
   {
    "label": "2028 3rd",
@@ -4958,55 +4601,7 @@
    "value": 53,
    "ecr": 225.392538646883,
    "flavour": "sf",
-   "rank": 46
-  },
-  {
-   "label": "2026 Pick 3.09",
-   "season": 2026,
-   "round": 3,
-   "slot": 9,
-   "tier": null,
-   "ecr_1qb": 240.92,
-   "ecr_sf": 226.65,
-   "value_1qb": 37,
-   "value_sf": 51,
-   "scrape_date": "2026-12-11",
-   "value": 51,
-   "ecr": 226.65,
-   "flavour": "sf",
-   "rank": 47
-  },
-  {
-   "label": "2026 Pick 3.10",
-   "season": 2026,
-   "round": 3,
-   "slot": 10,
-   "tier": null,
-   "ecr_1qb": 245.85,
-   "ecr_sf": 231.3175,
-   "value_1qb": 33,
-   "value_sf": 46,
-   "scrape_date": "2026-12-11",
-   "value": 46,
-   "ecr": 231.3175,
-   "flavour": "sf",
-   "rank": 48
-  },
-  {
-   "label": "2026 Pick 3.11",
-   "season": 2026,
-   "round": 3,
-   "slot": 11,
-   "tier": null,
-   "ecr_1qb": 250.68,
-   "ecr_sf": 235.8275,
-   "value_1qb": 29,
-   "value_sf": 41,
-   "scrape_date": "2026-12-11",
-   "value": 41,
-   "ecr": 235.8275,
-   "flavour": "sf",
-   "rank": 49
+   "rank": 14
   },
   {
    "label": "2027 Late 3rd",
@@ -5022,71 +4617,7 @@
    "value": 41,
    "ecr": 235.683943378194,
    "flavour": "sf",
-   "rank": 50
-  },
-  {
-   "label": "2026 Pick 3.12",
-   "season": 2026,
-   "round": 3,
-   "slot": 12,
-   "tier": null,
-   "ecr_1qb": 255.39,
-   "ecr_sf": 240.21,
-   "value_1qb": 26,
-   "value_sf": 37,
-   "scrape_date": "2026-12-11",
-   "value": 37,
-   "ecr": 240.21,
-   "flavour": "sf",
-   "rank": 51
-  },
-  {
-   "label": "2026 Pick 4.01",
-   "season": 2026,
-   "round": 4,
-   "slot": 1,
-   "tier": null,
-   "ecr_1qb": 259.965,
-   "ecr_sf": 244.4875,
-   "value_1qb": 23,
-   "value_sf": 34,
-   "scrape_date": "2026-12-11",
-   "value": 34,
-   "ecr": 244.4875,
-   "flavour": "sf",
-   "rank": 52
-  },
-  {
-   "label": "2026 Pick 4.02",
-   "season": 2026,
-   "round": 4,
-   "slot": 2,
-   "tier": null,
-   "ecr_1qb": 264.395,
-   "ecr_sf": 248.7,
-   "value_1qb": 21,
-   "value_sf": 30,
-   "scrape_date": "2026-12-11",
-   "value": 30,
-   "ecr": 248.7,
-   "flavour": "sf",
-   "rank": 53
-  },
-  {
-   "label": "2026 Pick 4.03",
-   "season": 2026,
-   "round": 4,
-   "slot": 3,
-   "tier": null,
-   "ecr_1qb": 268.645,
-   "ecr_sf": 252.6925,
-   "value_1qb": 19,
-   "value_sf": 28,
-   "scrape_date": "2026-12-11",
-   "value": 28,
-   "ecr": 252.6925,
-   "flavour": "sf",
-   "rank": 54
+   "rank": 15
   },
   {
    "label": "2027 Early 4th",
@@ -5102,71 +4633,7 @@
    "value": 28,
    "ecr": 252.769568378194,
    "flavour": "sf",
-   "rank": 55
-  },
-  {
-   "label": "2026 Pick 4.04",
-   "season": 2026,
-   "round": 4,
-   "slot": 4,
-   "tier": null,
-   "ecr_1qb": 272.765,
-   "ecr_sf": 256.4675,
-   "value_1qb": 17,
-   "value_sf": 25,
-   "scrape_date": "2026-12-11",
-   "value": 25,
-   "ecr": 256.4675,
-   "flavour": "sf",
-   "rank": 56
-  },
-  {
-   "label": "2026 Pick 4.05",
-   "season": 2026,
-   "round": 4,
-   "slot": 5,
-   "tier": null,
-   "ecr_1qb": 276.785,
-   "ecr_sf": 260.155,
-   "value_1qb": 16,
-   "value_sf": 23,
-   "scrape_date": "2026-12-11",
-   "value": 23,
-   "ecr": 260.155,
-   "flavour": "sf",
-   "rank": 57
-  },
-  {
-   "label": "2026 Pick 4.06",
-   "season": 2026,
-   "round": 4,
-   "slot": 6,
-   "tier": null,
-   "ecr_1qb": 280.695,
-   "ecr_sf": 263.76,
-   "value_1qb": 14,
-   "value_sf": 21,
-   "scrape_date": "2026-12-11",
-   "value": 21,
-   "ecr": 263.76,
-   "flavour": "sf",
-   "rank": 58
-  },
-  {
-   "label": "2026 Pick 4.07",
-   "season": 2026,
-   "round": 4,
-   "slot": 7,
-   "tier": null,
-   "ecr_1qb": 284.475,
-   "ecr_sf": 267.285,
-   "value_1qb": 13,
-   "value_sf": 20,
-   "scrape_date": "2026-12-11",
-   "value": 20,
-   "ecr": 267.285,
-   "flavour": "sf",
-   "rank": 59
+   "rank": 16
   },
   {
    "label": "2027 4th",
@@ -5182,7 +4649,7 @@
    "value": 20,
    "ecr": 267.180818378194,
    "flavour": "sf",
-   "rank": 60
+   "rank": 17
   },
   {
    "label": "2027 Mid 4th",
@@ -5198,55 +4665,7 @@
    "value": 19,
    "ecr": 267.664568378194,
    "flavour": "sf",
-   "rank": 61
-  },
-  {
-   "label": "2026 Pick 4.08",
-   "season": 2026,
-   "round": 4,
-   "slot": 8,
-   "tier": null,
-   "ecr_1qb": 288.1,
-   "ecr_sf": 270.7275,
-   "value_1qb": 12,
-   "value_sf": 18,
-   "scrape_date": "2026-12-11",
-   "value": 18,
-   "ecr": 270.7275,
-   "flavour": "sf",
-   "rank": 62
-  },
-  {
-   "label": "2026 Pick 4.09",
-   "season": 2026,
-   "round": 4,
-   "slot": 9,
-   "tier": null,
-   "ecr_1qb": 291.55,
-   "ecr_sf": 274.085,
-   "value_1qb": 11,
-   "value_sf": 17,
-   "scrape_date": "2026-12-11",
-   "value": 17,
-   "ecr": 274.085,
-   "flavour": "sf",
-   "rank": 63
-  },
-  {
-   "label": "2026 Pick 4.10",
-   "season": 2026,
-   "round": 4,
-   "slot": 10,
-   "tier": null,
-   "ecr_1qb": 294.825,
-   "ecr_sf": 277.3675,
-   "value_1qb": 10,
-   "value_sf": 16,
-   "scrape_date": "2026-12-11",
-   "value": 16,
-   "ecr": 277.3675,
-   "flavour": "sf",
-   "rank": 64
+   "rank": 18
   },
   {
    "label": "2028 4th",
@@ -5262,23 +4681,7 @@
    "value": 16,
    "ecr": 276.676288646884,
    "flavour": "sf",
-   "rank": 65
-  },
-  {
-   "label": "2026 Pick 4.11",
-   "season": 2026,
-   "round": 4,
-   "slot": 11,
-   "tier": null,
-   "ecr_1qb": 297.935,
-   "ecr_sf": 280.565,
-   "value_1qb": 10,
-   "value_sf": 14,
-   "scrape_date": "2026-12-11",
-   "value": 14,
-   "ecr": 280.565,
-   "flavour": "sf",
-   "rank": 66
+   "rank": 19
   },
   {
    "label": "2027 Late 4th",
@@ -5294,71 +4697,7 @@
    "value": 14,
    "ecr": 281.108318378194,
    "flavour": "sf",
-   "rank": 67
-  },
-  {
-   "label": "2026 Pick 4.12",
-   "season": 2026,
-   "round": 4,
-   "slot": 12,
-   "tier": null,
-   "ecr_1qb": 300.93,
-   "ecr_sf": 283.685,
-   "value_1qb": 9,
-   "value_sf": 13,
-   "scrape_date": "2026-12-11",
-   "value": 13,
-   "ecr": 283.685,
-   "flavour": "sf",
-   "rank": 68
-  },
-  {
-   "label": "2026 Pick 5.01",
-   "season": 2026,
-   "round": 5,
-   "slot": 1,
-   "tier": null,
-   "ecr_1qb": 303.825,
-   "ecr_sf": 286.73,
-   "value_1qb": 8,
-   "value_sf": 12,
-   "scrape_date": "2026-12-11",
-   "value": 12,
-   "ecr": 286.73,
-   "flavour": "sf",
-   "rank": 69
-  },
-  {
-   "label": "2026 Pick 5.02",
-   "season": 2026,
-   "round": 5,
-   "slot": 2,
-   "tier": null,
-   "ecr_1qb": 306.655,
-   "ecr_sf": 289.7,
-   "value_1qb": 8,
-   "value_sf": 12,
-   "scrape_date": "2026-12-11",
-   "value": 12,
-   "ecr": 289.7,
-   "flavour": "sf",
-   "rank": 70
-  },
-  {
-   "label": "2026 Pick 5.03",
-   "season": 2026,
-   "round": 5,
-   "slot": 3,
-   "tier": null,
-   "ecr_1qb": 309.36,
-   "ecr_sf": 292.5725,
-   "value_1qb": 7,
-   "value_sf": 11,
-   "scrape_date": "2026-12-11",
-   "value": 11,
-   "ecr": 292.5725,
-   "flavour": "sf",
-   "rank": 71
+   "rank": 20
   },
   {
    "label": "2027 Early 5th",
@@ -5374,87 +4713,7 @@
    "value": 11,
    "ecr": 293.267068378194,
    "flavour": "sf",
-   "rank": 72
-  },
-  {
-   "label": "2026 Pick 5.04",
-   "season": 2026,
-   "round": 5,
-   "slot": 4,
-   "tier": null,
-   "ecr_1qb": 311.875,
-   "ecr_sf": 295.335,
-   "value_1qb": 7,
-   "value_sf": 10,
-   "scrape_date": "2026-12-11",
-   "value": 10,
-   "ecr": 295.335,
-   "flavour": "sf",
-   "rank": 73
-  },
-  {
-   "label": "2026 Pick 5.05",
-   "season": 2026,
-   "round": 5,
-   "slot": 5,
-   "tier": null,
-   "ecr_1qb": 314.23,
-   "ecr_sf": 298.015,
-   "value_1qb": 7,
-   "value_sf": 10,
-   "scrape_date": "2026-12-11",
-   "value": 10,
-   "ecr": 298.015,
-   "flavour": "sf",
-   "rank": 74
-  },
-  {
-   "label": "2026 Pick 5.06",
-   "season": 2026,
-   "round": 5,
-   "slot": 6,
-   "tier": null,
-   "ecr_1qb": 316.485,
-   "ecr_sf": 300.64,
-   "value_1qb": 6,
-   "value_sf": 9,
-   "scrape_date": "2026-12-11",
-   "value": 9,
-   "ecr": 300.64,
-   "flavour": "sf",
-   "rank": 75
-  },
-  {
-   "label": "2026 Pick 5.07",
-   "season": 2026,
-   "round": 5,
-   "slot": 7,
-   "tier": null,
-   "ecr_1qb": 318.68,
-   "ecr_sf": 303.2275,
-   "value_1qb": 6,
-   "value_sf": 8,
-   "scrape_date": "2026-12-11",
-   "value": 8,
-   "ecr": 303.2275,
-   "flavour": "sf",
-   "rank": 76
-  },
-  {
-   "label": "2026 Pick 5.08",
-   "season": 2026,
-   "round": 5,
-   "slot": 8,
-   "tier": null,
-   "ecr_1qb": 320.87,
-   "ecr_sf": 305.7925,
-   "value_1qb": 6,
-   "value_sf": 8,
-   "scrape_date": "2026-12-11",
-   "value": 8,
-   "ecr": 305.7925,
-   "flavour": "sf",
-   "rank": 77
+   "rank": 21
   },
   {
    "label": "2027 5th",
@@ -5470,7 +4729,7 @@
    "value": 8,
    "ecr": 303.80248504486,
    "flavour": "sf",
-   "rank": 78
+   "rank": 22
   },
   {
    "label": "2027 Mid 5th",
@@ -5486,55 +4745,7 @@
    "value": 8,
    "ecr": 304.101443378194,
    "flavour": "sf",
-   "rank": 79
-  },
-  {
-   "label": "2026 Pick 5.09",
-   "season": 2026,
-   "round": 5,
-   "slot": 9,
-   "tier": null,
-   "ecr_1qb": 323.005,
-   "ecr_sf": 308.2975,
-   "value_1qb": 5,
-   "value_sf": 7,
-   "scrape_date": "2026-12-11",
-   "value": 7,
-   "ecr": 308.2975,
-   "flavour": "sf",
-   "rank": 80
-  },
-  {
-   "label": "2026 Pick 5.10",
-   "season": 2026,
-   "round": 5,
-   "slot": 10,
-   "tier": null,
-   "ecr_1qb": 325.02,
-   "ecr_sf": 310.72,
-   "value_1qb": 5,
-   "value_sf": 7,
-   "scrape_date": "2026-12-11",
-   "value": 7,
-   "ecr": 310.72,
-   "flavour": "sf",
-   "rank": 81
-  },
-  {
-   "label": "2026 Pick 5.11",
-   "season": 2026,
-   "round": 5,
-   "slot": 11,
-   "tier": null,
-   "ecr_1qb": 326.92,
-   "ecr_sf": 313.065,
-   "value_1qb": 5,
-   "value_sf": 7,
-   "scrape_date": "2026-12-11",
-   "value": 7,
-   "ecr": 313.065,
-   "flavour": "sf",
-   "rank": 82
+   "rank": 23
   },
   {
    "label": "2027 Late 5th",
@@ -5550,7 +4761,7 @@
    "value": 7,
    "ecr": 314.038943378194,
    "flavour": "sf",
-   "rank": 83
+   "rank": 24
   },
   {
    "label": "2028 5th",
@@ -5566,23 +4777,7 @@
    "value": 7,
    "ecr": 313.29795531355,
    "flavour": "sf",
-   "rank": 84
-  },
-  {
-   "label": "2026 Pick 5.12",
-   "season": 2026,
-   "round": 5,
-   "slot": 12,
-   "tier": null,
-   "ecr_1qb": 328.715,
-   "ecr_sf": 315.3425,
-   "value_1qb": 5,
-   "value_sf": 6,
-   "scrape_date": "2026-12-11",
-   "value": 6,
-   "ecr": 315.3425,
-   "flavour": "sf",
-   "rank": 85
+   "rank": 25
   }
  ],
  "unmapped": 3,
@@ -5632,6 +4827,7 @@
     "ecr": 10.0,
     "flavour": "sf",
     "rank": 7,
+    "pos_rank": 3,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5640,7 +4836,7 @@
     "fp_id": "23106",
     "name": "Parker Washington",
     "position": "WR",
-    "team": "JAC",
+    "team": "JAX",
     "age": 24.7,
     "draft_year": 2023,
     "ecr_1qb": 29.2,
@@ -5658,6 +4854,7 @@
     "ecr": 40.7,
     "flavour": "sf",
     "rank": 40,
+    "pos_rank": 16,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5684,6 +4881,7 @@
     "ecr": 46.5,
     "flavour": "sf",
     "rank": 48,
+    "pos_rank": 18,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5710,6 +4908,7 @@
     "ecr": 68.7,
     "flavour": "sf",
     "rank": 71,
+    "pos_rank": 8,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5736,6 +4935,7 @@
     "ecr": 71.7,
     "flavour": "sf",
     "rank": 73,
+    "pos_rank": 30,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5762,6 +4962,7 @@
     "ecr": 74.7,
     "flavour": "sf",
     "rank": 76,
+    "pos_rank": 31,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5788,6 +4989,7 @@
     "ecr": 76.7,
     "flavour": "sf",
     "rank": 78,
+    "pos_rank": 17,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5814,6 +5016,7 @@
     "ecr": 89.2,
     "flavour": "sf",
     "rank": 88,
+    "pos_rank": 11,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5840,6 +5043,7 @@
     "ecr": 112.2,
     "flavour": "sf",
     "rank": 107,
+    "pos_rank": 44,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5866,6 +5070,7 @@
     "ecr": 117.3,
     "flavour": "sf",
     "rank": 111,
+    "pos_rank": 47,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5892,6 +5097,7 @@
     "ecr": 155.7,
     "flavour": "sf",
     "rank": 130,
+    "pos_rank": 37,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5918,6 +5124,7 @@
     "ecr": 174.8,
     "flavour": "sf",
     "rank": 142,
+    "pos_rank": 59,
     "rostered_by_roster_id": 12,
     "rostered_by_team": "Team 11",
     "yours": true
@@ -5925,6 +5132,6 @@
   ]
  },
  "on_demand": {
-  "seconds": 0.003
+  "seconds": 0.007
  }
 }

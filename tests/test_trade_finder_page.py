@@ -76,8 +76,16 @@ def sim_state(at) -> dict:
 
 
 def board_for(conn, league_id):
+    from league_lab.league_window import LAST_WEEK_SQL, cap
     from league_lab.roster_value import RosterBoard
-    from league_lab.trades import MARKET_SQL, REPLACEMENT_SQL, market_by_player, price_by_player
+    from league_lab.trades import (
+        MARKET_SQL,
+        REPLACEMENT_SQL,
+        market_by_player,
+        market_params,
+        price_by_player,
+        replacement_params,
+    )
 
     rows = _frame(conn, """select roster_id, week, this_week, role, slot, slot_type, sleeper_player_id, gsis_id, player_name, position,
                                  fantasy_positions, player_value, value_source, lineup_margin, is_locked, reason
@@ -85,8 +93,9 @@ def board_for(conn, league_id):
     slots, season = conn.execute("select roster_positions, season from analytics.dim_league_season where league_id = %s",
                                  (league_id,)).fetchone()
     week = int(rows["this_week"].iloc[0])
-    mk = _frame(conn, MARKET_SQL, (league_id, season, week))
-    repl = _frame(conn, REPLACEMENT_SQL, (league_id, season, week, league_id))
+    final = cap(_frame(conn, LAST_WEEK_SQL, (league_id,))["last_week"].iloc[0])
+    mk = _frame(conn, MARKET_SQL, market_params(league_id, season, week, final))
+    repl = _frame(conn, REPLACEMENT_SQL, replacement_params(league_id, season, week, final))
     b = RosterBoard(rows.to_dict("records"), list(slots))
     market = market_by_player(b, dict(zip(mk["player_key"], mk["season_points"], strict=True)))
     prices = price_by_player(b, market, dict(zip(repl["position"], repl["replacement"], strict=True)))
@@ -115,7 +124,7 @@ def test_simulation_is_the_evaluator_and_the_link_reproduces_it(conn, league_id,
     b, market, prices = board_for(conn, league_id)
     give, get = _qs(first["qp"]["give"]), _qs(first["qp"]["get"])
     t = T.evaluate(b, give, get, market=market, prices=prices)
-    span = f"weeks {t.weeks[0]}–{t.weeks[-1]}"
+    span = f"weeks {t.weeks[0]}–{t.weeks[-1]}" if len(t.weeks) > 1 else f"week {t.weeks[0]}"   # one week left: the final
     assert b.owner(get[0]) == int(first["qp"]["partner"])
     # the partner card's trade is the one the simulator opens on, and it raises both lineups over the horizon
     best = next(p.best for p in T.partners(b, roster_id) if p.best is not None)
@@ -132,7 +141,7 @@ def test_simulation_is_the_evaluator_and_the_link_reproduces_it(conn, league_id,
     mine_head, theirs_head = first["heads"]
     assert f"({t.mine.gain_week:+.1f})" in mine_head and f"({t.theirs.gain_week:+.1f})" in theirs_head
     assert f"{t.mine.before[0]:.2f} → {t.mine.after[0]:.2f}" in mine_head
-    horizon_caps = [c for c in first["caps"] if c.startswith("Weeks")]
+    horizon_caps = [c for c in first["caps"] if c.startswith("Week")]
     assert f"({t.mine.gain_horizon:+.1f})" in horizon_caps[0] and f"({t.theirs.gain_horizon:+.1f})" in horizon_caps[1]
     assert f"Depth (the bench's own lineup): {t.mine.bench_before:.2f} → {t.mine.bench_after:.2f}" in horizon_caps[0]
     # the lineup table's changes add up to the lineup's change

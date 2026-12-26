@@ -381,6 +381,16 @@ PAGES: dict[str, tuple[str, str]] = {
                     "Weigh a trade in your scoring: each side's value, the difference in words, and how sure the numbers are."),
     "/dfs": (f"Daily fantasy values · {APP_NAME}",
              "This week's projections in DraftKings and FanDuel scoring, with the context the projection does not hold."),
+    # the other public screens: their own title and description (they had the home page's)
+    "/about": (f"About the numbers · {APP_NAME}",
+               "Where the projections come from, what they lean on, and how they have graded against what players scored."),
+    "/trends": (f"Player trends · {APP_NAME}",
+                "Which players' roles are growing or shrinking: snaps, targets and carries over the last weeks."),
+    "/compare": (f"Compare players · {APP_NAME}",
+                 "Two players side by side: this week's projection and range, their usage and the rest of their season."),
+    "/receivers": (f"Receivers and tight ends · {APP_NAME}",
+                   "Target share, air yards and receiving production for every wide receiver and tight end."),
+    "/film": (f"Film Room · {APP_NAME}", "Game film of NFL players and college prospects, by player, season and week."),
 }
 SITEMAP_PATHS = ("/blog", "/players", "/matchups", "/trade-calc", "/dfs")   # SEO-1: "/home" canonicalises to "/"
 
@@ -406,10 +416,16 @@ def preview(path: str) -> dict[str, Any] | None:
             # ---- IY-3: the store could not be read: 503 (main.py adds Retry-After and no-store), never 404
             return {"title": title, "description": desc, "url": f"{ORIGIN}/blog", "image": DEFAULT_IMAGE, "type": "website",
                     "status": 503 if blog_store.unread() else 404}
-        return {"title": f"{post['title']} · {APP_NAME}", "description": post["summary"] or BLOG_DESCRIPTION,
+        return {"title": f"{post['title']} · {APP_NAME}", "description": short(post["summary"]) or BLOG_DESCRIPTION,
                 "url": f"{ORIGIN}/blog/{post['slug']}", "image": ORIGIN + post["image"] if post["image"] else DEFAULT_IMAGE,
                 "type": "article", "published": post["date"], "author": post["author"], "status": 200}
     return None
+
+
+def short(text: str, most: int = 200) -> str:
+    """A description for a head: whole words, an ellipsis when it was cut."""
+    t = " ".join(str(text).split())
+    return t if len(t) <= most else t[: most - 1].rsplit(" ", 1)[0].rstrip(" ,;:—-") + "…"
 
 
 SEO_START, SEO_END = "<!-- ll:seo -->", "<!-- /ll:seo -->"
@@ -482,8 +498,10 @@ def sitemap() -> str:
             urls += [(pc.url(e.path), known_dates.get(e.path) or e.updated) for e in reg.entries() if e.indexable]
     except Exception:  # noqa: BLE001 - the sitemap stands without them
         pass
-    seen: set[str] = set()
-    urls = [(u, d) for u, d in urls if not (u in seen or seen.add(u))]
+    dated: dict[str, str | None] = {}                     # one entry per address, with the first date any source has for it
+    for u, d in urls:
+        dated[u] = dated.get(u) or d
+    urls = list(dated.items())
     # ---- end SEO-1
     body = "".join(f"<url><loc>{html.escape(u)}</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>" for u, d in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'

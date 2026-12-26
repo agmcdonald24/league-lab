@@ -54,6 +54,8 @@ def test_touchdown_points_are_the_leagues_price_of_his_touchdowns_alone():
     assert out["touchdown_points_share"] == pytest.approx(0.36)
     qb = _games(dict(position="QB", passing_tds=3, pass_tds_40p=1, passing_yards=350))
     assert _points(qb, [30.0], {**PPR, "pass_td_40p": 2.0, "bonus_pass_yd_300": 5.0})["touchdown_points"] == pytest.approx(14.0)
+    picked = _points(qb, [9.0], PPR)                                      # interceptions: 12 from touchdowns, 9 in all
+    assert picked["touchdown_points"] == 12 and pd.isna(picked["touchdown_points_share"])
     # none scored is a real 0; a scoring nobody can read, or none given, is unknown
     assert _points(_games({}), [5.0], PPR)["touchdown_points"] == 0
     assert pd.isna(_points(g, [40.0, 10.0, None], None)["touchdown_points"])

@@ -12,6 +12,14 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   must carry both; `fieldOf` picks the Top 10 / 12 before it drops players without a number, keep that order;
   `sceneOf` lays out both the page and the PNG, so change it there, never in one painter; `who` and `own` are
   this-screen-only and must stay out of `copyLink`, the PNG and the CSV.
+* **QA-1, the QA sweep's fixes (2026-12-26)**: STATUS § "QA-1" (what is partly done or left). Traps:
+  `analytics.mart_player_ros_projection.ros_points` can be NULL (no games left), so a `desc` needs `nulls last`; a game is over
+  when final or 4 h past kickoff, in `ros_games.py` and again in `trades.MARKET_SQL`; the trade routes answer 409 for a
+  league whose season is over; `/api/status` gives its operational blocks only to an operator (`operators.py`); a played
+  game can have no expected value, so partial windows are normal; the rookies class drops a player with no NFL team and no
+  id whose name and position are on the next class's board (it removes, it never identifies). A fresh database has no
+  frozen board, so `scenario_lives_after_the_alert_until_expiry` fails there in mid-week. Owner's open calls:
+  the class `/dynasty/rookie-rankings` shows (now 2026), PlayerWire, passkey user verification for editors.
 * **Backfield split, bs1.0 (2026-12-26)**: STATUS § "Backfield split". Traps: his own table counts the games he played,
   the all-backs table every team game (both labelled), so the two differ by design; snap share is summed snaps, not
   the mean of weekly shares that Stats shows. No return offered for a back: check `player_team_history.roster_status`.

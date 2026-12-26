@@ -93,10 +93,13 @@ def test_cards_are_the_closest_replaceable_calls(client, sql, league):
     cand = [m for m in rows if not m["is_empty_slot"] and m["lineup_margin"] is not None and not m["locked"]
             and m["value_source"] != "unvalued" and float(m["lineup_margin"]) < float(m["player_value"]) - 0.011]
     cand.sort(key=lambda m: (float(m["lineup_margin"]), not m["is_weakest_slot"], float(m["player_value"]), m["slot_order"]))
-    assert [c["slot"] for c in d["cards"]] == [m["slot"] for m in cand[:3]]
-    by_slot = {m["slot"]: m for m in rows}
+    assert [c["gsis_id"] for c in d["cards"]] == [m["gsis_id"] for m in cand[:3]]
+    # a card names the slot the lineup table on the screen puts him in (two slots he may fill are interchangeable)
+    shown = {r["gsis_id"]: r["slot"] for r in (d.get("recommended") or {}).get("rows") or [] if r.get("gsis_id")}
+    by_id = {m["gsis_id"]: m for m in rows}
+    assert [label(c["slot"]) for c in d["cards"]] == [label(shown.get(c["gsis_id"], by_id[c["gsis_id"]]["slot"])) for c in d["cards"]]
     for c in d["cards"]:
-        m = by_slot[c["slot"]]
+        m = by_id[c["gsis_id"]]
         assert c["value"] == pytest.approx(float(m["player_value"]))
         assert c["margin"] == pytest.approx(float(m["lineup_margin"]))
         assert c["alt_value"] == pytest.approx(c["value"] - c["margin"], abs=0.011)
@@ -113,7 +116,7 @@ def test_cards_are_the_closest_replaceable_calls(client, sql, league):
         assert f"[{c['player_name']}](/player/{c['gsis_id']})" in text      # one-tap link to the card, in the app
     weakest = [m for m in rows if m["is_weakest_slot"]]
     if weakest and not weakest[0]["locked"] and d["cards"]:
-        assert d["cards"][0]["slot"] == weakest[0]["slot"]
+        assert d["cards"][0]["gsis_id"] == weakest[0]["gsis_id"]
 
 
 def test_worked_example_dynasty_12(client):

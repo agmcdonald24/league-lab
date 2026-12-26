@@ -15,6 +15,8 @@ from lib.ui import (
     setup,
 )
 
+from league_lab import league_window
+
 setup("Waiver Wire")
 freshness_banner()
 league_id, roster_id, members = perspective(require_team=False)
@@ -164,7 +166,10 @@ elif not have_moves:
 else:
     mv = query(MOVES_SQL, (league_id, roster_id, league_id))
     if mv.empty:
-        st.caption("No waiver moves for this team yet: they are computed with the nightly update (after the projections).")
+        _last = query(league_window.LAST_WEEK_SQL, (league_id,))
+        final = _last["last_week"].iloc[0] if not _last.empty else None
+        st.caption(f"{league_window.over_words(final)} No waiver claims left." if league_window.is_over(next_week, final) else
+                   "No waiver moves for this team yet: they are computed with the nightly update (after the projections).")
     else:
         decision_week = int(mv["week"].iloc[0])
         team = members.set_index("roster_id").loc[roster_id, "team_name"]

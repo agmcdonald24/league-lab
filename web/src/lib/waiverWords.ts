@@ -1,5 +1,5 @@
-// ISAF brief C2 / C3 (Waivers): the claims' window said as what it is — a fixed run of NFL weeks from the decision week
-// (src/league_lab/waivers.py HORIZON = 4: the decision week and the next three), never the league's final — and the
+// ISAF brief C2 / C3 (Waivers): the claims' window said as what it is — a run of NFL weeks from the decision week
+// (src/league_lab/waivers.py HORIZON = 4: the decision week and the next three, none after the league's final) — and the
 // intro above the top claims in those words. Labels only: every number comes from GET /api/waivers as sent.
 import type { WaiverCard } from "./api";
 import { horizonOf } from "./feed";
@@ -23,7 +23,7 @@ export function kickerOf(c: WaiverCard, week: number): { key: string; label: str
   return { key: h.key, label: c.guide ? `${label}: a rough guide` : label };
 }
 
-/** The intro above the top claims (lib/feed.ts topIntro's rule, the window said as NFL weeks, not the league's final). */
+/** The intro above the top claims (lib/feed.ts topIntro's rule, the window said as NFL weeks). */
 export function claimsIntro(cards: WaiverCard[], week: number, last: number): string {
   if (!cards.length) return "";
   const kd = cards.filter((c) => !!c.guide).length; // kickers and defenses are judged on this week, after

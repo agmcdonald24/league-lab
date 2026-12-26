@@ -36,6 +36,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 from http.cookies import SimpleCookie
@@ -45,7 +46,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from league_lab import yahoo_client as Y
 
-from . import auth
+from . import auth, operators
 from .settings import env
 
 COOKIE = "ll_yahoo"
@@ -264,9 +265,10 @@ def disconnect(request: Request):
 
 @router.get("/api/yahoo/status", dependencies=[Depends(_gate)], include_in_schema=False)
 def status(request: Request, probe: int = 0):
-    """``open``: the setup screen offers Connect; ``access``: the switch and Yahoo's last refusal of a Fantasy call
-    (status, oauth_problem, the resource, the description's first words — never a token). ``?probe=1`` (the operator,
-    connected): one Fantasy call (this season's game) as this manager, and what Yahoo said."""
+    """``open``: the setup screen offers Connect; ``access``: the switch and when Yahoo last answered. ``?probe=1`` (the
+    operator, connected): one Fantasy call (this season's game) as this manager, and what Yahoo said. A probe Yahoo
+    refused, or an operator (operators.py), also sees ``access.last_refusal`` (status, oauth_problem, the kind of
+    resource): never a league's key, a token or Yahoo's own text (the log has that)."""
     session = Y.request_session.get()
     out = {"configured": configured(), "open": open_for_users(),
            "connected": session is not None or session_from_cookie(request.cookies.get(COOKIE)) is not None,
@@ -279,7 +281,13 @@ def status(request: Request, probe: int = 0):
                 out["probe"] = {"ok": True, "game_key": _client().game_key("nfl")}
             except Exception as exc:  # noqa: BLE001 - the probe reports, never fails
                 out["probe"] = {"ok": False, "error": type(exc).__name__, "code": getattr(exc, "code", None)}
-    out["access"] = Y.access_report()
+    access = Y.access_report()
+    last = access.pop("last_refusal", None)
+    if operators.is_operator(request) or (out.get("probe") or {}).get("ok") is False and session is not None:
+        access["last_refusal"] = None if last is None else {
+            **{k: last.get(k) for k in ("at", "status", "problem", "access_pending")},
+            "resource": re.sub(r"\d+(?:\.[lt]\.\d+)+", "*", str(last.get("resource") or ""))}
+    out["access"] = access
     return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
 

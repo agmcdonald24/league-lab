@@ -81,7 +81,7 @@ def test_markup_escapes_every_value_and_shows_missing_as_a_dash():
     assert markup.num(float("nan")) == markup.DASH and markup.num(0) == "0"
     assert markup.attr('"><x') == "&quot;&gt;&lt;x"
     assert markup.slug("Ja'Marr Chase Jr.") == "jamarr-chase-jr" and markup.slug("José Núñez") == "jose-nunez"
-    assert '<th scope="row"' in html and '<th scope="col"' in html and "<caption>Top</caption>" in html
+    assert '<th scope="row"' in html and '<th scope="col"' in html and "<caption><span>Top</span></caption>" in html
 
 
 def test_content_hash_is_stable_and_follows_the_content():
@@ -191,10 +191,11 @@ def test_sitemap_lists_the_published_pages_with_their_dates(family, client):
     assert "test-page" not in client.get("/sitemap.xml").text
 
 
-def test_status_and_crawler_counts(dist, family, client):
+def test_status_and_crawler_counts(dist, family, client, operator):
     crawlers.reset()
     client.get("/research/test-page", headers={**CANON, "user-agent": "Mozilla/5.0 (compatible; bingbot/2.0)"})
-    s = client.get("/api/public/status", headers=CANON).json()
+    assert "crawlers" not in client.get("/api/public/status", headers=CANON).json()
+    s = client.get("/api/public/status", headers={**CANON, **operator}).json()
     assert s["host_indexable"] is True and s["families"]["research"]["pages"] == 1
     assert s["crawlers"]["requests"] == {"Bingbot": 1}
     assert crawlers.family("Mozilla/5.0 (compatible; GPTBot/1.3)") == "GPTBot"
@@ -234,6 +235,17 @@ def test_the_web_apps_own_screens_carry_their_own_canonical(dist, family, client
     assert '<link rel="canonical" href="https://isuckatfantasy.io/" />' in t
 
 
+@pytest.mark.parametrize("path", ["/about", "/trends", "/compare", "/receivers", "/film"])
+def test_the_public_screens_have_their_own_title_and_description(dist, family, client, path):
+    def head(p):
+        t = client.get(p, headers=CANON).text
+        return re.search(r"<title>([^<]*)</title>", t).group(1), re.search(r'<meta name="description" content="([^"]*)"', t).group(1)
+    title, desc = head(path)
+    home = head("/")
+    assert title != home[0] and desc != home[1]
+    assert f'<link rel="canonical" href="https://isuckatfantasy.io{path}" />' in client.get(path, headers=CANON).text
+
+
 def test_home_is_the_same_page_as_root_for_search_engines(dist, family, client):
     t = client.get("/home", headers=CANON).text
     assert '<link rel="canonical" href="https://isuckatfantasy.io/" />' in t
@@ -257,3 +269,97 @@ def test_breadcrumb_structured_data_names_the_canonical_home():
              breadcrumbs=[("Home", "/home"), ("Research", "/research")])
     items = [b for b in p.structured() if b["@type"] == "BreadcrumbList"][0]["itemListElement"]
     assert items[0]["item"] == "https://isuckatfantasy.io/" and items[1]["item"].endswith("/research")
+
+
+# ---------------------------------------------------------------- the platform's own answers
+def test_head_answers_as_get_without_the_body(dist, family, client):
+    for path in ("/", "/research/test-page", "/robots.txt", "/sitemap.xml", "/nope-xyz"):
+        got, head = client.get(path, headers=CANON), client.head(path, headers=CANON)
+        assert head.status_code == got.status_code and head.content == b"", path
+        assert head.headers["content-type"] == got.headers["content-type"], path
+    assert client.head("/api/yahoo/connect").status_code == 405              # a route that does something keeps its method
+
+
+def test_pictures_are_kept_a_day_and_the_default_icon_paths_answer(dist, client):
+    (dist / "icons").mkdir()
+    for f in ("icons/favicon-64.png", "icons/apple-touch-icon.png", "og.png"):
+        (dist / f).write_bytes(b"\x89PNG\r\n\x1a\n" + f.encode())
+    (dist / "sw.js").write_text("//")
+    for path, end in (("/icons/favicon-64.png", b"favicon-64.png"), ("/og.png", b"og.png"), ("/favicon.ico", b"favicon-64.png"),
+                      ("/apple-touch-icon.png", b"apple-touch-icon.png")):
+        r = client.get(path)
+        assert r.status_code == 200 and r.content.endswith(end) and r.headers["content-type"] == "image/png", path
+        assert r.headers["cache-control"] == "public, max-age=86400", path
+    assert client.get("/sw.js").headers["cache-control"] == "no-cache"
+
+
+def test_the_sitemap_keeps_a_date_whichever_source_knows_it(family, client, monkeypatch):
+    from league_lab_api import player_share
+    gsis = "00-0036900"
+    monkeypatch.setattr(player_share, "top", lambda: [gsis])                 # held players come first, without a date
+    fam = registry.families()[0]
+    monkeypatch.setattr(fam, "entries", lambda: [registry.Entry(f"/player/{gsis}", "nfl", "2026-12-11", True)])
+    registry.reset()
+    text = client.get("/sitemap.xml").text
+    assert text.count(f"/player/{gsis}<") == 1 and f"/player/{gsis}</loc><lastmod>2026-12-11</lastmod>" in text
+
+
+@pytest.fixture
+def posts(tmp_path, monkeypatch):
+    from league_lab_api import blog
+    d = tmp_path / "blog"
+    d.mkdir()
+    (d / "2026-10-06-new-york-backs.md").write_text(
+        "---\ntitle: New York <backs>\ndate: 2026-10-06\nsummary: " + "Many words here " * 20 + "\n---\n\nHe **ran** well, "
+        "[his page](/player/00-0036900), [bad](javascript:alert(1)).\n\n## Next\n\n- one\n- two <script>x</script>\n\n"
+        "```players\n00-0036900\n```\n\n| A | B |\n|---|---|\n| 1 | 2 |\n")
+    monkeypatch.setenv("LEAGUE_LAB_BLOG_DIR", str(d))
+    blog.reset()
+    yield
+    blog.reset()
+
+
+def test_a_post_reads_without_javascript(dist, posts, client):
+    r = client.get("/blog/new-york-backs", headers=CANON)                    # "/blog/new…" is a post, not the editor
+    app = r.text.split('<div id="app">', 1)[1]
+    assert r.status_code == 200 and "x-robots-tag" not in r.headers
+    assert app.count("<h1>") == 1 and "<h1>New York &lt;backs&gt;</h1>" in app and "He ran well" in app
+    assert 'href="/player/00-0036900">his page</a>' in app and "<h2>Next</h2>" in app and "<td" in app
+    assert "javascript:" not in app and "<script>x" not in app and "```" not in app
+    ld = json.loads(re.search(r'ld\+json">(\{"@context":"https://schema.org","@type":"BlogPosting".*?)</script>', r.text).group(1))
+    assert ld["headline"] == "New York <backs>" and ld["datePublished"] == "2026-10-06"
+    desc = re.search(r'name="description" content="([^"]*)"', r.text).group(1)
+    assert len(desc) <= 200 and desc.endswith("…")
+    assert 'href="/blog/new-york-backs"' in client.get("/blog", headers=CANON).text
+
+
+def test_the_editor_and_an_unknown_post_are_not_for_search_engines(dist, posts, client, monkeypatch):
+    from league_lab_api import blog_store
+    monkeypatch.setattr(blog_store, "unread", lambda: False)                 # the store answered: "unknown" is a 404
+    for path, status in (("/blog/new", 200), ("/blog/edit/11111111-2222-3333-4444-555555555555", 200), ("/blog/nope", 404)):
+        r = client.get(path, headers=CANON)
+        assert r.status_code == status and r.headers["x-robots-tag"] == "noindex", path
+        assert 'rel="canonical"' not in r.text and 'name="robots"' in r.text, path
+
+
+def test_rankings_reads_without_javascript(dist, client, monkeypatch):
+    import pandas as pd
+
+    from league_lab_api import player_share
+    df = pd.DataFrame([{"gsis_id": "00-0036900", "player_name": "A <b>", "position": "WR", "team": "CIN", "proj_points": 18.2},
+                       {"gsis_id": "00-0036901", "player_name": "B", "position": "RB", "team": None, "proj_points": 20.0},
+                       {"gsis_id": "00-0036902", "player_name": "C", "position": "WR", "team": "CIN", "proj_points": None}])
+    monkeypatch.setattr(player_share, "held", lambda: (df, 2026, 5))
+    monkeypatch.setattr(player_share, "_sitting", lambda *_a: set())
+    t = client.get("/rankings", headers=CANON).text
+    assert t.count("<h1>") == 1 and t.index(">B</a>") < t.index("A &lt;b&gt;</a>") and ">C</a>" not in t
+    assert ">B</a>" not in client.get("/rankings?position=WR", headers=CANON).text
+    assert "Projected points" not in client.get("/rankings?view=season", headers=CANON).text     # another list: not this one
+    monkeypatch.setattr(player_share, "held", lambda: None)
+    assert "<h1>Fantasy rankings this week</h1>" in client.get("/rankings", headers=CANON).text
+
+
+def test_the_service_worker_keeps_only_the_bare_shell():
+    sw = (ROOT / "web" / "public" / "sw.js").read_text()
+    assert 'const SHELL = "/index.html"' in sw and "if (res.ok)" in sw
+    assert not re.search(r'\.put\("/"', sw) and 'caches.match("/")' not in sw

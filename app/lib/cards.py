@@ -170,7 +170,12 @@ with lr as (
 ),
 tm as (
     select lr.*,
+           -- a rostered player with no gsis id (a rookie not mapped yet) has no NFL row of ours: his team is Sleeper's
+           -- own, by his Sleeper id, so his game, his kickoff and his points are found like everyone else's
            coalesce(pr.team, dp.latest_team,
+                    (select case m.nfl_team when 'LAR' then 'LA' else m.nfl_team end
+                     from analytics.mart_league_roster_membership m
+                     where m.league_id = %s and m.sleeper_player_id = lr.sleeper_player_id limit 1),
                     case when lr.position = 'DEF' then case lr.sleeper_player_id when 'LAR' then 'LA' else lr.sleeper_player_id end end) as team,
            -- plan D6: his calibrated range this week (p25 / p75 NULL on weeks frozen before they existed)
            pr.p10, pr.p25, pr.p50, pr.p75, pr.p90
@@ -196,7 +201,7 @@ def lineup_rows(league_id: str, season: int, week: int, roster_id: int) -> pd.Da
     """Every player of one roster-week of the proposed lineup: role starter (incl. empty slots) / bench /
     unplayable, value, margin, lock, injury, kickoff, opponent and its rank vs his position. One query."""
     s, w, r = int(season), int(week), int(roster_id)
-    df = query(LINEUP_SQL, (league_id, s, w, r, league_id, s, w, r, league_id, s, w, league_clock.now_floored(), s, w))  # ---- INF-1: the league's now
+    df = query(LINEUP_SQL, (league_id, s, w, r, league_id, s, w, r, league_id, league_id, s, w, league_clock.now_floored(), s, w))  # ---- INF-1: the league's now
     if not df.empty:
         for c in ("is_locked", "is_empty_slot", "kicked_off", "is_weakest_slot"):
             df[c] = df[c].fillna(False).astype(bool)

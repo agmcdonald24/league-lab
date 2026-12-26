@@ -42,7 +42,7 @@
     return t ? plain(t) : null;
   });
   const headline = $derived(
-    dec?.call?.headline ?? (ref ? `${d.player_name.split(" ").slice(-1)[0]}'s role${week ? ` · Week ${week}` : ""}` : week ? `Week ${week} outlook` : "This week"),
+    dec?.call?.headline ?? (ref && d.position !== "DEF" ? `${d.player_name.split(" ").slice(-1)[0]}'s role${week ? ` · Week ${week}` : ""}` : week ? `Week ${week} outlook` : "This week"),
   );
   const reason = $derived(dec?.call ? dec.call.reason : ref ? (d.evidence?.takeaway ?? roleSummary) : neutralRosterWords(d.roster_line?.words));
 

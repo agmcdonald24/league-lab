@@ -4,6 +4,7 @@
 // denominator), so nothing here averages a percentage. Unknown stays null and reads "—"; it is never 0.
 import type { StatsByWeek, StatsColumn, StatsFrame, StatsRow } from "./api";
 import { isRef, refLabel } from "./refleague";
+import { teamLabel } from "./theme";
 import { weeksOf, type Range, type Stretch } from "./stretch";
 
 export const ACTUAL = "points_per_game";
@@ -218,7 +219,7 @@ export function chartRows(f: StatsFrame, picked: StatsRow[], cols: Map<string, M
     return {
       id: p.gsis_id,
       name: p.player_name,
-      detail: [p.team ?? "FA", gp, r ? `${p.position}${r.rank} of ${r.of}` : ""].filter(Boolean).join(" · "),
+      detail: [teamLabel(p.team) ?? "FA", gp, r ? `${p.position}${r.rank} of ${r.of}` : ""].filter(Boolean).join(" · "),
       a,
       b,
       text: [paired ? show(a, cols.get(first)) : "", show(b, m), paired ? show(change, m, true) : ""],
@@ -264,7 +265,7 @@ export function csvOf(o: { frame: StatsFrame; picked: StatsRow[]; cols: Map<stri
   const unit = (c: StatsColumn) => (c.format === "pct" ? "percent" : "number");
   const out: unknown[][] = [["Season", "Scoring", "Window", "Player", "Player ID", "Position", "Team", "Games", "Metric", "Value", "Unit", "Games with expected points"]];
   for (const p of picked) {
-    const who = [p.player_name, p.gsis_id, p.position, p.team];
+    const who = [p.player_name, p.gsis_id, p.position, teamLabel(p.team)];
     for (const [label, row] of [[windows[0], p], [windows[1], frame.vs?.players[p.gsis_id]]] as [string, Row][]) {
       if (!row) continue;
       for (const [k, c] of cols) {

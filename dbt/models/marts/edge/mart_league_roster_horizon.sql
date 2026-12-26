@@ -6,7 +6,9 @@
 -- "This week" is the first regular-season week with a kickoff still ahead (now(); the same rule as
 -- `league-lab lineups`' next week): during a week in progress (Thursday played, Sunday not yet) it stays
 -- that week. The horizon is this week and the next three that have a proposed lineup (fewer at the end of
--- the season). Proposed lineups for every remaining week are solved by `league-lab lineups` on projection
+-- the season), none after the league's own final (owner decision, 2026-12-26; the week mart_player_ros_projection stops
+-- at; once that is played, dim_league_season's playoff start + rounds - 1: no rows, the league is over; a final that is
+-- not known caps nothing). `league_lab.league_window` is the same rule for the engine and the API. Proposed lineups for every remaining week are solved by `league-lab lineups` on projection
 -- v2 priced in this league's scoring (frozen at each week's first kickoff); byes, Out / IR and taxi are
 -- already in them, so nothing is re-solved here.
 --
@@ -36,6 +38,15 @@ this_week as (
     group by 1, 2
 ),
 
+final as (
+    select c.league_id,
+           coalesce((select max(r.last_week) from {{ ref('mart_player_ros_projection') }} as r where r.league_id = c.league_id),
+                    nullif(l.playoff_week_start, 0) - 1 + ceil(ln(greatest(coalesce(l.playoff_teams, 2), 2)) / ln(2))::integer,
+                    99) as last_week
+    from cur as c
+    join {{ ref('dim_league_season') }} as l using (league_id)
+),
+
 horizon as (
     -- equality joins on generated weeks (not a range join): the planner then estimates the row counts
     -- and hash-joins the replacement lookup below instead of nesting loops
@@ -44,6 +55,7 @@ horizon as (
     cross join generate_series(0, 3) as k(k)
     join {{ source('ops', 'lineup_totals') }} as lt
       on lt.league_id = t.league_id and lt.season = t.season and lt.week = t.this_week + k.k and not lt.is_realised
+    join final as f on f.league_id = t.league_id and lt.week <= f.last_week
 ),
 
 bounds as (

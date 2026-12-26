@@ -3,6 +3,7 @@
 // shared link to any Sleeper league works: the API serves it on demand).
 import type { League, Roster, UserLeagues } from "./api";
 import { prefs } from "./prefs";
+import { isRef, refScoringLabel } from "./refleague";
 
 export interface LeagueOption {
   league_id: string;
@@ -47,7 +48,7 @@ export function leagueOptions(
     out.push({ league_id: m.league_id, name: `${m.name}${suffixOf(m.league_id)}`, scoring_label: m.scoring_label, total_rosters: m.total_rosters, roster_id: m.roster_id, team_name: m.team_name, mine: true });
   }
   if (current && !out.some((o) => o.league_id === current)) {
-    out.push({ league_id: current, name: names[current] ?? "This league", scoring_label: null, total_rosters: null, roster_id: null, team_name: null, mine: false });
+    out.push({ league_id: current, name: names[current] ?? (isRef(current) ? refScoringLabel(current) : "This league"), scoring_label: null, total_rosters: null, roster_id: null, team_name: null, mine: false });
   }
   return out;
 }

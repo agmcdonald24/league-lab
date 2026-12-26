@@ -44,7 +44,9 @@ from league_lab import (
     provider_trouble,  # ---- IP-5: a refused read is never kept
 )
 from league_lab import league_status as LS  # ---- IS-2
+from league_lab import league_window as LWIN
 from league_lab import memo as budget  # ---- INF-2: the memory budget
+from league_lab import ros_games as RG
 from league_lab import trades as T
 from league_lab import waivers as W
 from league_lab.lineup import UNVALUED, Player
@@ -55,7 +57,7 @@ from . import league_gate as LG  # ---- IS-2: the league readers' one status rea
 from .applib import _StreamlitStandIn, blocks, capture, cards, links, ui
 from .applib import ros as ROS
 from .db import query
-from .myweek import NotFound, _num, _str, known_league
+from .myweek import NotFound, SeasonOver, _num, _str, known_league
 from .ondemand import SleeperDown, ros_on_demand
 from .settings import APP_NAME, ROOT
 
@@ -122,12 +124,37 @@ def house(league_id: str, source: str | None) -> bool:
     return source != "sleeper" and known_league(str(league_id))
 
 
-def _season_week(league_id: str, sleeper_league: dict | None = None) -> tuple[int, int | None]:
+def final_week(league_id: str, sleeper_league: dict | None = None) -> int | None:
+    """The last week the league plays (`league_window`: the week /ros stops at); None = not known, no cap."""
+    if sleeper_league is not None:
+        return A.league_last_week(query, sleeper_league)
+    df = query(LWIN.LAST_WEEK_SQL, (str(league_id),))
+    return None if df.empty else _int(df["last_week"].iloc[0])
+
+
+def house_horizon(league_id: str, last_week: int | None, team: int | None = None) -> pd.DataFrame:
+    """mart_league_roster_horizon's rows for a league (one roster's with `team`), none after the league's own final."""
+    last = LWIN.cap(last_week)
+    if team is None:
+        return query(HORIZON_SQL, (last, league_id, last))
+    return query(HORIZON_SQL + " and roster_id = %s", (last, league_id, last, int(team)))
+
+
+def _over(league_id: str, sleeper_league: dict | None = None) -> str | None:
+    """"This league's season is over: its final was week 16." once the week to decide is after the league's final."""
     season = int(sleeper_league["season"]) if sleeper_league is not None else int(cards.league_season(league_id))
-    return season, cards.decision_week(season)
+    last = final_week(league_id, sleeper_league)
+    return LWIN.over_words(last) if LWIN.is_over(cards.decision_week(season), last) else None
 
 
-BIO_SQL = "select gsis_id, headshot_url, latest_team, position from analytics.dim_player where gsis_id = any(%s)"
+def _season_week(league_id: str, sleeper_league: dict | None = None) -> tuple[int, int | None]:
+    """The season and the week to decide; no week once the regular season, or the league's own final, is played."""
+    season = int(sleeper_league["season"]) if sleeper_league is not None else int(cards.league_season(league_id))
+    week = cards.decision_week(season)
+    return season, None if LWIN.is_over(week, final_week(league_id, sleeper_league)) else week
+
+
+BIO_SQL = "select gsis_id, headshot_url, latest_team, position, player_name from analytics.dim_player where gsis_id = any(%s)"
 
 
 def bio(gsis_ids) -> dict[str, dict]:
@@ -136,7 +163,8 @@ def bio(gsis_ids) -> dict[str, dict]:
     if not gs:
         return {}
     df = query(BIO_SQL, (gs,))
-    return {r.gsis_id: {"headshot_url": _str(r.headshot_url), "team": _str(r.latest_team), "position": _str(r.position)}
+    return {r.gsis_id: {"headshot_url": _str(r.headshot_url), "team": _str(r.latest_team), "position": _str(r.position),
+                        "player_name": _str(r.player_name)}
             for r in df.itertuples()}
 
 
@@ -232,8 +260,6 @@ WEAKEST_SQL = """select weakest_slot, weakest_player_name, weakest_gsis_id, weak
                  from analytics.mart_league_roster_value where league_id = %s and roster_id = %s"""
 WEEK_PROJ_SQL = """select gsis_id, proj_points, p10, p25, p75, p90 from analytics.mart_player_week_projections
                    where league_id = %s and season = %s and week = %s and gsis_id = any(%s)"""
-ROS_SQL = """select player_key, ros_points, ros_games, ros_rank_pos, position, from_week, last_week
-             from analytics.mart_player_ros_projection where league_id = %s"""
 # the Waiver Wire page's "Browse every free agent" (its columns that make the free agent's card), priced this week
 FA_SQL = """select a.sleeper_id, a.gsis_id, a.player_name, a.position, a.nfl_team, a.roster_status, a.injury_status,
                    a.games_played, a.ppg_std, a.expected_per_game, a.diff_per_game, a.target_share_l3, a.snap_pct_l3,
@@ -251,7 +277,7 @@ KD_WEEK_SQL = """select gsis_id as unit_id, round(proj_points::numeric, 2)::doub
 
 def _ros_frame(league_id: str, is_house: bool) -> pd.DataFrame:
     if is_house:
-        return query(ROS_SQL, (league_id,))
+        return ROS.board(query, str(league_id))
     return _memo(("ros", str(league_id)), False, lambda: ros_on_demand(league_id)[1])
 
 
@@ -326,7 +352,7 @@ def _waiver_cards(best: pd.DataFrame, mv: pd.DataFrame, week: int) -> tuple[list
                and int(r["open_roster_spots"]) < 0 else "")
         n = int(r["horizon_last_week"]) - week + 1
         return [], (f"**Nothing beats what you have.**  \nNo free agent improves your lineup this week or over the next "
-                    f"{n} weeks (week-{week} lineup {lineup_now:.1f}).{why}")
+                    f"{f'{n} weeks' if n > 1 else 'week'} (week-{week} lineup {lineup_now:.1f}).{why}")
     start, cover = best[best["list_kind"] == "start_now"], best[best["list_kind"] == "cover"]
     out, notice = [], None
     if not start.empty:
@@ -400,12 +426,13 @@ def _moves_on_demand(league_id: str, team: int, *, as_of: datetime | None = None
            "horizon_last_week": lw.weeks[-1], "inputs_fingerprint": None}
     stats: dict = {}
     # ---- IF-1: the drop's season value against the Trade Finder's replacement (market_points / replacement_level)
-    points = market_points(lw)
+    gone = RG.over(query, lw.season)               # a game that is over adds nothing, as in MARKET_SQL
+    points = market_points(lw, gone)
     repl, _ = replacement_level(lw, fa, points)
     # ---- IH-2 (Wave I-H): a dropped team unit's season value (IG-1's `unit_market`: its priced weeks over the market's
     # window, above the best FREE unit of its kind) — `market_points` has no unit rows, so a unit's drop cost had no
     # season-value piece and its future starts were measured against a free unit worth 0
-    u_pts, u_repl, _ = unit_market(lw, fa)
+    u_pts, u_repl, _ = unit_market(lw, fa, gone)
     points.update(u_pts)
     repl.update(u_repl)
     # ---- end IH-2
@@ -451,7 +478,7 @@ def waivers(league_id: str, team: int | None = None, position: str | None = None
         season, week = _season_week(league_id)
         members = _members(league_id)
         _team_check(members, team)
-        mv = query(MOVES_SQL, (league_id, int(team), league_id)) if team is not None else pd.DataFrame()
+        mv = query(MOVES_SQL, (league_id, int(team), league_id)) if team is not None and week is not None else pd.DataFrame()
         if not mv.empty:
             week = int(mv["week"].iloc[0])
         out["team_name"] = members.get(int(team), {}).get("team_name") if team is not None else None
@@ -472,7 +499,7 @@ def waivers(league_id: str, team: int | None = None, position: str | None = None
     out["week"] = week
     out["deadline"] = None                                                                      # ---- IG-3
     if week is None:
-        out["notice"] = "The regular season is over: no waiver claims left."
+        out["notice"] = f"{_over(league_id, None if is_house else league) or 'The regular season is over.'} No waiver claims left."
         return out
     # the weakest starter: what a claim has to beat
     if team is not None:
@@ -607,6 +634,16 @@ def _week_ranges(league_id: str, season: int, week: int, page: pd.DataFrame, is_
     return out
 
 
+STARTED_SQL = """select home_team, away_team from analytics.dim_game
+                 where season = %s and week = %s and season_type = 'REG' and kickoff_at <= %s::timestamptz"""
+
+
+def _teams_started(season: int, week: int) -> set[str]:
+    """The NFL teams whose game this week has kicked off by the league's clock."""
+    df = query(STARTED_SQL, (int(season), int(week), clock.now_floored()))
+    return set() if df.empty else {str(t) for c in ("home_team", "away_team") for t in df[c]}
+
+
 def _free_agents(league_id: str, season: int, week: int, position: str, limit: int, is_house: bool, od_info: dict,
                  ros: dict) -> list[dict]:
     """The priced free-agent list for the position (all the league starts when ALL), best projection first."""
@@ -670,6 +707,7 @@ def _free_agents(league_id: str, season: int, week: int, position: str, limit: i
     df = df.assign(_p=pd.to_numeric(df["proj_points"], errors="coerce")).sort_values(["_p", "player_name"], ascending=[False, True],
                                                                                     na_position="last").head(limit)
     b = bio(df["gsis_id"])
+    started = _teams_started(season, week)
     out = []
     for _, r in df.iterrows():
         k = r["gsis_id"] if isinstance(r["gsis_id"], str) else r["sleeper_id"]
@@ -678,7 +716,8 @@ def _free_agents(league_id: str, season: int, week: int, position: str, limit: i
                   "p75": _num(r.get("p75")), "p90": _num(r.get("p90")), "injury_status": _str(r.get("injury_status")),
                   "games_played": _int(r.get("games_played")), "ros_points": (ros.get(k) or {}).get("ros_points"),
                   "ros_rank_pos": (ros.get(k) or {}).get("ros_rank_pos"),
-                  "availability": LG.note(r.get("_blk"))})                                           # ---- IS-2
+                  "availability": LG.note(r.get("_blk")),                                            # ---- IS-2
+                  "game_started": A.LU._team(p["team"]) in started})     # his game has kicked off: no help this week
         for c in ("ppg_std", "expected_per_game", "diff_per_game", "target_share_l3", "snap_pct_l3"):
             if c in r:
                 p[c] = _num(r.get(c))
@@ -687,9 +726,9 @@ def _free_agents(league_id: str, season: int, week: int, position: str, limit: i
 
 
 # ================================================================================== trades
-HORIZON_SQL = """select roster_id, week, this_week, horizon_first_week, horizon_last_week, role, slot, slot_type, sleeper_player_id,
-                        gsis_id, player_name, position, fantasy_positions, player_value, value_source, lineup_margin, is_locked, reason
-                 from analytics.mart_league_roster_horizon where league_id = %s"""
+HORIZON_SQL = """select roster_id, week, this_week, horizon_first_week, least(horizon_last_week, %s) as horizon_last_week, role, slot, slot_type,
+                        sleeper_player_id, gsis_id, player_name, position, fantasy_positions, player_value, value_source, lineup_margin, is_locked, reason
+                 from analytics.mart_league_roster_horizon where league_id = %s and week <= %s"""
 RANKS_SQL = """select roster_id, measure, value from analytics.mart_league_roster_rankings
                where league_id = %s and measure in ('lineup_value', 'horizon_value', 'bench_value')"""
 # copied from app/pages/6_Trade_Finder.py free_agent_pool(): the open-spot fill's free agents (house leagues)
@@ -717,8 +756,12 @@ class TradeContext:
         if self.is_house:
             members = _members(self.league_id)
             self.names = members
-            horizon = query(HORIZON_SQL, (self.league_id,))
+            final = LWIN.cap(final_week(self.league_id))            # nothing after the league's final counts
+            horizon = house_horizon(self.league_id, final)
             if horizon.empty:
+                over = _over(self.league_id)
+                if over:
+                    raise SeasonOver(over)
                 raise NotFound("no lineups for the weeks ahead yet (the season is over, or the nightly has not run)")
             ls = ui.league_seasons(self.league_id)
             lrow = ls.loc[ls["league_id"] == self.league_id].iloc[0]
@@ -729,9 +772,9 @@ class TradeContext:
             first, last = int(horizon["horizon_first_week"].iloc[0]), int(horizon["horizon_last_week"].iloc[0])
             self.points = self.replacement = self.repl_name = {}
             if market:
-                mr = query(T.MARKET_SQL, (self.league_id, self.season, self.this_week))
+                mr = query(T.MARKET_SQL, T.market_params(self.league_id, self.season, self.this_week, final))
                 self.points = dict(zip(mr["player_key"], mr["season_points"], strict=True)) if not mr.empty else {}
-                rr = query(T.REPLACEMENT_SQL, (self.league_id, self.season, self.this_week, self.league_id))
+                rr = query(T.REPLACEMENT_SQL, T.replacement_params(self.league_id, self.season, self.this_week, final))
                 self.replacement = dict(zip(rr["position"], rr["replacement"], strict=True)) if not rr.empty else {}
                 self.repl_name = dict(zip(rr["position"], rr["replacement_name"], strict=True)) if not rr.empty else {}
             self.lw = None
@@ -740,7 +783,7 @@ class TradeContext:
             self.names = A.team_names(rosters, users)
             self.season, week = _season_week(self.league_id, league)
             if week is None:
-                raise NotFound("the regular season is over: no trades to evaluate")
+                raise SeasonOver(_over(self.league_id, league) or "The regular season is over.")
             players = _od(A.sleeper().players)
             self.directory = players                     # ---- IE-0: a unit's team, an unknown key's name
             fa = il4_free_agents(league, rosters, players, A.league_scoring(league)[1]) if market else None  # ---- IL-4
@@ -752,11 +795,12 @@ class TradeContext:
             first, last = self.lw.weeks[0], self.lw.weeks[-1]
             self.points, self.replacement, self.repl_name = {}, {}, {}
             if market:
-                self.points = market_points(self.lw)
+                gone = RG.over(query, self.season)       # a game that is over adds nothing, as in MARKET_SQL
+                self.points = market_points(self.lw, gone)
                 self.replacement, self.repl_name = replacement_level(self.lw, fa, self.points)
                 # ---- IG-1: team units' season value (IC-4's per-week unit rows summed; the best free unit of the same
                 # kind is the baseline, never a player)
-                up, ur, un = unit_market(self.lw, fa)
+                up, ur, un = unit_market(self.lw, fa, gone)
                 self.points.update(up)
                 self.replacement.update(ur)
                 self.repl_name.update(un)
@@ -959,20 +1003,16 @@ def _house_fa_pool(league_id: str, season: int, weeks: tuple[int, ...]) -> tuple
     return pool, meta
 
 
-def market_points(lw: A.LeagueWeeks) -> dict[str, float]:
-    """MARKET_SQL on demand: per player key (gsis; a defense's Sleeper id) Σ over this week to the last regular-season
-    week of his projection rounded to the cent (every projected week, injured or benched)."""
+def market_points(lw: A.LeagueWeeks, gone: RG.Over = frozenset()) -> dict[str, float]:
+    """MARKET_SQL on demand: per player key (gsis; a defense's Sleeper id) Σ over this week to the league's final
+    of his projection rounded to the cent (every projected week, injured or benched). ``gone``: the (week, team) games
+    that are over (`ros_games.over`), which add nothing; a player with no game left has no key."""
     pts: dict[str, float] = {}
     for w in lw.rest_weeks:
-        pr = lw.priced[w]
-        for g, v in pr.proj.round(2).items():
-            if pd.notna(v):
-                pts[g] = pts.get(g, 0.0) + float(v)
-        for kd in pr.kd.values():
-            for r in kd.itertuples():
-                v = _num(r.proj_points)
-                if v is not None:
-                    pts[str(r.unit_id)] = pts.get(str(r.unit_id), 0.0) + round(v, 2)
+        for f in A.week_rows(lw.priced[w], w):
+            for k, team, v in zip(f["player_key"], f["team"], f["proj_points"], strict=True):
+                if pd.notna(v) and (w, team) not in gone:
+                    pts[str(k)] = pts.get(str(k), 0.0) + round(float(v), 2)
     return {k: round(v, 2) for k, v in pts.items()}
 
 
@@ -999,7 +1039,8 @@ def replacement_level(lw: A.LeagueWeeks, fa: pd.DataFrame | None, points: dict[s
 # regular-season week) - `lw.priced[w].units`, the rows IC-4's rest of season reads (`anyleague.units_priced_frame`);
 # its replacement = the most season points of a FREE unit of the same kind (`anyleague.free_agents` keeps one free unit
 # per team), never a player. INTERFACES.md § IG-1.
-def unit_market(lw: A.LeagueWeeks | None, fa: pd.DataFrame | None) -> tuple[dict[str, float], dict[str, float], dict[str, str]]:
+def unit_market(lw: A.LeagueWeeks | None, fa: pd.DataFrame | None,
+                gone: RG.Over = frozenset()) -> tuple[dict[str, float], dict[str, float], dict[str, str]]:
     """(points: key -> season points, replacement: unit position -> the best free unit's, its name) for the league's
     team units. Key = the key the board carries (a rostered unit's MFL id ``mfl:0656``; a free unit's ``free_agents``
     id). A bye week has no row and adds nothing (a player's bye likewise); a unit with no priced week has no points
@@ -1029,7 +1070,7 @@ def unit_market(lw: A.LeagueWeeks | None, fa: pd.DataFrame | None) -> tuple[dict
               if pd.notna(v)}
         for k, pt in units.items():
             v = by.get(pt)
-            if v is not None:
+            if v is not None and (w, pt[1]) not in gone:
                 pts[k] = pts.get(k, 0.0) + round(v, 2)
     pts = {k: round(v, 2) for k, v in pts.items()}
     best: dict[str, tuple[float, str, str]] = {}
@@ -1103,7 +1144,7 @@ def _ros_package(ctx: TradeContext, give: list[str], get: list[str]) -> dict | N
         return None
     if rows is None or rows.empty:
         return None
-    window = ROS.weeks_span(rows["from_week"].iloc[0], rows["last_week"].iloc[0])
+    window = ROS.weeks_span(rows["from_week"].min(), rows["last_week"].iloc[0])
 
     def key(pid) -> str:
         return str(ctx.gsis(pid) or pid)
@@ -1138,8 +1179,6 @@ WINDOW_WHY = {"week": "this week only: the lineup you set for Sunday",
               "ros": "every week left to this league's final, playoffs included: the longest view, the least sure",
               "playoffs": "the weeks of this league's playoffs: what the trade does when it counts most"}
 CARRY_REASONS = frozenset({"IR slot", "taxi squad", "NFL injured reserve", "no NFL team"})
-ROS_WEEKS_SQL = """select player_key, ros_points, weeks_json, from_week, last_week, playoff_week_start
-                   from analytics.mart_player_ros_projection where league_id = %s"""
 
 
 def check_window(window: str | None) -> str:
@@ -1162,13 +1201,13 @@ def ros_weeks(ctx: TradeContext) -> dict:
     if "ros_weeks" in ctx.window_cache:
         return ctx.window_cache["ros_weeks"]
     try:
-        df = query(ROS_WEEKS_SQL, (ctx.league_id,)) if ctx.is_house else _ros_frame(ctx.league_id, False)
+        df = _ros_frame(ctx.league_id, ctx.is_house)
     except Exception:  # noqa: BLE001 - no rest-of-season board: the longer windows say so, the others carry on
         df = pd.DataFrame()
     out: dict = {"points": {}, "weeks": {}, "first": None, "last": None, "playoff_start": None}
     if df is not None and not df.empty:
         head = df.iloc[0]
-        out["first"], out["last"] = _int(head.get("from_week")), _int(head.get("last_week"))
+        out["first"], out["last"] = _int(df["from_week"].min()), _int(head.get("last_week"))
         out["playoff_start"] = _int(head.get("playoff_week_start"))
         for r in df.itertuples():
             k = str(r.player_key)
@@ -3489,6 +3528,10 @@ def team(league_id: str, team_id: int, *, source: str | None = None, as_of: date
         members = _members(league_id)
         _team_check(members, team_id)
         season = int(cards.league_season(league_id))
+        if (over := _over(league_id)) is not None:
+            return {"league_id": str(league_id), "source": "database", "roster_id": int(team_id),
+                    "team_name": members.get(int(team_id), {}).get("team_name"),
+                    "week": None, "notice": f"{over} No lineups ahead."}
         value, rankings, slots = query(VALUE_SQL, (league_id,)), query(RANKINGS_SQL, (league_id,)), query(SLOT_SQL, (league_id,))
         rows = query(TEAM_ROWS_SQL, (league_id, int(team_id)))
         prof = query(PROFILE_SQL, (league_id,))
@@ -3501,8 +3544,9 @@ def team(league_id: str, team_id: int, *, source: str | None = None, as_of: date
         _team_check(names, team_id)
         season, week = _season_week(league_id, league)
         if week is None:
-            return {"league_id": str(league_id), "source": "sleeper", "roster_id": int(team_id), "week": None,
-                    "notice": "The regular season is over: no lineups ahead."}
+            return {"league_id": str(league_id), "source": "sleeper", "roster_id": int(team_id),
+                    "team_name": names.get(int(team_id), {}).get("team_name"), "week": None,
+                    "notice": f"{_over(league_id, league) or 'The regular season is over.'} No lineups ahead."}
         lw = _od(A.league_weeks, query, league["league_id"], week, as_of=as_of)
         if "team_marts" not in lw.cache:
             lw.cache["team_marts"] = od_team_marts(lw)
@@ -3570,6 +3614,12 @@ def team(league_id: str, team_id: int, *, source: str | None = None, as_of: date
                       "is_locked": _bool(r["is_locked"]), "report_status": _str(r["report_status"]), "reason": _str(r["reason"]),
                       "acquired": _str(r["acquired_label"]), "acquired_how": _str(r["acquired_how_by_manager"])}
                      for _, r in rows.iterrows()]
+    # a player with no gsis id has no row in dim_player: his team is the roster context's (Sleeper's, by his Sleeper id)
+    rc = ctxs.get(int(team_id))
+    if rc is not None and "team" in rc.rows:
+        team_of = dict(zip(rc.rows["sleeper_player_id"], rc.rows["team"], strict=True))
+        for x in out["roster"]:
+            x["team"] = x["team"] or _str(team_of.get(x["sleeper_id"]))
     # ---- IS-2: each roster row carries the one definition's status and its reason (league_gate), beside his number
     gate = LG.blocks([x.get("gsis_id") for x in out["roster"]])
     for x in out["roster"]:
@@ -4287,6 +4337,7 @@ def league(league_id: str, team: int | None = None, limit: int = 50, offset: int
             r = {k: (v.item() if hasattr(v, "item") else v) for k, v in r.items()}
             info = b.get(r.get("gsis_id")) or {}
             r["headshot_url"] = info.get("headshot_url")
+            r["player_name"] = info.get("player_name") or r.get("player_name")          # the name his card has
             r["team"] = info.get("team") or (r.get("sleeper_player_id") if r.get("position") == "DEF" else None)
             tx_rows.append(r)
     else:
@@ -4506,9 +4557,9 @@ def _trade_lists(league_id: str, team: int, is_house: bool, od_info: dict) -> di
     """roster_value.trade_candidates for the roster: buy low (other rosters, PPG - xPPG < 0) and sell high (his own, > 0),
     each with the lineup gain / loss this week and over the horizon and the fit; the best per position."""
     if is_house:
-        hz = query(HORIZON_SQL, (league_id,))
+        hz = house_horizon(league_id, final_week(league_id))
         if hz.empty:
-            return {"buy_low": [], "sell_high": [], "why": "No lineups for the weeks ahead yet."}
+            return {"buy_low": [], "sell_high": [], "why": _over(league_id) or "No lineups for the weeks ahead yet."}
         slots = list(ui.league_seasons(league_id).set_index("league_id").loc[league_id, "roster_positions"] or [])
         cands = query(CANDIDATES_SQL, (league_id,))
         names = _members(league_id)
@@ -4716,7 +4767,7 @@ def _horizon_rows(league_id: str, team: int, is_house: bool, od_info: dict) -> p
     """The roster's solved lineup for this week and the next three (mart_league_roster_horizon; on demand the same
     rows from the league solve): who starts, who is on a bye, which slot is left empty."""
     if is_house:
-        return query(HORIZON_SQL + " and roster_id = %s", (league_id, int(team)))
+        return house_horizon(league_id, final_week(league_id), team)
     lw = od_info.get("lw")
     if lw is None:
         return pd.DataFrame(columns=["week", "role", "slot", "sleeper_player_id", "player_name", "reason"])
@@ -5241,9 +5292,10 @@ def if1_choose(mv: pd.DataFrame, league_id: str, is_house: bool, season: int, we
     recs = mv.to_dict("records")
     drops = [r for r in recs if isinstance(r.get("drop_sleeper_id"), str)]
     if drops and is_house and all(W._f(r.get("drop_season_value")) is None for r in drops):
-        mr = query(T.MARKET_SQL, (league_id, season, week))
+        final = LWIN.cap(final_week(league_id))
+        mr = query(T.MARKET_SQL, T.market_params(league_id, season, week, final))
         market = dict(zip(mr["player_key"], mr["season_points"], strict=True)) if not mr.empty else {}
-        rr = query(T.REPLACEMENT_SQL, (league_id, season, week, league_id))
+        rr = query(T.REPLACEMENT_SQL, T.replacement_params(league_id, season, week, final))
         repl = dict(zip(rr["position"], rr["replacement"], strict=True)) if not rr.empty else {}
         has = query("select to_regclass('ops.player_scenarios') is not null as ok", ())
         up = {}

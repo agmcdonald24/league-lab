@@ -223,9 +223,9 @@ def test_the_shell_previews_each_public_path(folder, dist, api):
         t = api.get(path, params={"league": "ref:half"}).text
         assert f"<title>{title}" in t.replace("&#x27;", "'"), path
         assert t.count("<title>") == 1 and t.count('property="og:title"') == 1, path
-    other = api.get("/trends").text                                                      # everything else: the default
+    other = api.get("/record").text                                                      # everything else: the default
     # SEO-1: ... with its own canonical and og:url, never the home page's (public/routes.default_shell)
-    assert _meta(other, "og:title") == "isuckatfantasy" and _meta(other, "og:url") == "https://isuckatfantasy.io/trends"
+    assert _meta(other, "og:title") == "isuckatfantasy" and _meta(other, "og:url") == "https://isuckatfantasy.io/record"
     nope = api.get("/blog/no-such-post")
     assert nope.status_code == 404 and "<title>Blog · isuckatfantasy</title>" in nope.text and '<div id="app">' in nope.text
 

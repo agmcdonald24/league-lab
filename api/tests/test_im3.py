@@ -315,8 +315,10 @@ def test_response_headers(api):
     assert h["x-frame-options"] == "DENY" and "camera=()" in h["permissions-policy"]
     csp = h["content-security-policy"]
     for part in ("default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'",
-                 "https://*.googletagmanager.com", "https://*.google-analytics.com"):
+                 "https://*.google-analytics.com"):
         assert part in csp, part
+    script = next(d for d in csp.split("; ") if d.startswith("script-src "))
+    assert "https://www.googletagmanager.com" in script.split() and "*" not in script        # one named script host
     assert "strict-transport-security" not in h
     assert "max-age" in api.get("/api/health", headers={"X-Forwarded-Proto": "https"}).headers["strict-transport-security"]
 

@@ -302,6 +302,9 @@ def directory_statuses(df: pd.DataFrame) -> dict[str, dict]:
     """{gsis: Sleeper's entry} from the directory's rows (``DIRECTORY_SQL``'s columns); a gsis id held by two Sleeper
     entries keeps the newer word."""
     out: dict[str, dict] = {}
+    # a text column read from the database holds NaN for a NULL (pandas 3), and "nan" is no status: with it a healthy
+    # player, an inactive one and one without a team all came out as nothing usable
+    df = df.astype(object).where(df.notna(), None)
     for r in df.to_dict("records"):
         g = r.get("gsis_id")
         if not isinstance(g, str) or not g:
@@ -326,11 +329,24 @@ def prev_week_end(conn, season: int, week: int) -> datetime | None:
         return None
 
 
+def _roster_file(roster_status: Mapping[str, str] | None) -> dict[str, dict]:
+    """{gsis: entry} of the players the week's NFL roster file has on a reserve or suspended list."""
+    out = {}
+    for g, s in (roster_status or {}).items():
+        code = NFLVERSE_ROSTER.get(str(s or "").upper())
+        if code and isinstance(g, str):
+            out[g] = entry(code, "NFL roster file")
+    return out
+
+
 def stored(conn, season: int, week: int, roster_status: Mapping[str, str] | None = None) -> tuple[dict[str, dict], dict]:
     """({gsis: the stored word}, meta) for the week ``week`` of ``season`` from the Sleeper directory the nightly has
     just loaded (``raw.sleeper_player``: when tonight's fetch failed it still holds the last good copy, and meta says
     its date). No copy at all: the week's nflverse roster status (``roster_status`` {gsis: ACT / RES / ...}) — never
-    "everyone is healthy". meta = {source, fetched_at, rows, fallback}."""
+    "everyone is healthy". A player NO entry of the copy maps to (Sleeper lists some reserves without any id we can join
+    on; a name is never the join) is read from the roster file the same way: with no directory word at all he would
+    otherwise pass for healthy while his club has him on injured reserve. One the directory knows is never touched.
+    meta = {source, fetched_at, rows, fallback, roster_file: how many the file decided}."""
     meta: dict = {"source": "Sleeper directory", "fetched_at": None, "rows": 0, "fallback": False}
     try:
         d = _rows(conn, DIRECTORY_SQL)
@@ -346,13 +362,12 @@ def stored(conn, season: int, week: int, roster_status: Mapping[str, str] | None
             if stale_game_status(e["code"], e.get("as_of"), pwe):
                 continue
             out[g] = e
-        return out, meta
+        known = {g for g in d["gsis_id"] if isinstance(g, str) and g}
+        file = _roster_file({g: s for g, s in (roster_status or {}).items() if g not in known})
+        meta["roster_file"] = len(file)
+        return {**file, **out}, meta
     meta.update(source="nflverse weekly roster", fallback=True)
-    out = {}
-    for g, s in (roster_status or {}).items():
-        code = NFLVERSE_ROSTER.get(str(s or "").upper())
-        if code and isinstance(g, str):
-            out[g] = entry(code, "NFL roster file")
+    out = _roster_file(roster_status)
     log.warning("availability gate: no Sleeper directory copy in raw.sleeper_player — the week's NFL roster status "
                 "decides (%s players on a reserve list)", len(out))
     return out, meta

@@ -9,6 +9,7 @@ and the account are deleted afterwards. The blog's files come from a temporary f
 from __future__ import annotations
 
 import io
+import json
 import re
 import xml.etree.ElementTree as ET
 import zipfile
@@ -358,6 +359,10 @@ def test_hostile_fields_are_stored_as_text_and_served_escaped(editor, folder):
         del os.environ["LEAGUE_LAB_WEB_DIST"]
     assert page.status_code == 200
     head = page.text.split("</head>")[0]
+    # the post's structured data: JSON that no text of the post can close or open a tag in (every < is \\u003c)
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', head, re.S)
+    assert blocks and all("<" not in b and json.loads(b) for b in blocks)
+    head = re.sub(r'<script type="application/ld\+json">.*?</script>', "", head, flags=re.S)
     assert "<script>alert" not in head and "onerror=" not in head.replace("onerror=alert(2)&gt;", "")
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in head and "&lt;/description&gt;" in head
     assert head.count("<title>") == 1 and head.count('property="og:title"') == 1

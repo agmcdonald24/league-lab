@@ -125,7 +125,7 @@ jobs:
           --health-retries 30
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
@@ -157,7 +157,7 @@ jobs:
       # from last season's archive). Empty on the first run: nightly.sh then downloads the history.
       - name: Restore the raw archive
         id: restore
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: data/raw
           key: league-lab-raw-v1-${{ steps.season.outputs.season }}-${{ github.run_id }}
@@ -306,14 +306,14 @@ jobs:
 
       - name: Save the raw archive
         if: ${{ !cancelled() && steps.fingerprint.outputs.key != '' && steps.fingerprint.outputs.key != steps.restore.outputs.cache-matched-key }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: data/raw
           key: ${{ steps.fingerprint.outputs.key }}
 
       - name: Upload logs
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nightly-logs
           path: logs/
@@ -324,7 +324,7 @@ jobs:
       # (dbt-build is the full build, projection-marts the rebuild after `project`)
       - name: Upload dbt run results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dbt-run-results
           path: |

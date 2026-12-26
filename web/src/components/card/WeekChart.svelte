@@ -177,8 +177,8 @@
   <details class="mt-1 text-sm" data-testid="chart-numbers">
     <summary class="inline-flex min-h-9 items-center gap-1 text-ink-2"><span class="chev" aria-hidden="true">›</span>Show the numbers</summary>
     <div class="mt-1 overflow-x-auto">
-      <table class="tabnum w-full text-sm">
-        <thead><tr class="text-left text-xs text-ink-3"><th class="py-1 pr-2 font-semibold">Week</th>{#each columns as c (c.label)}<th class="py-1 pl-2 text-right font-semibold">{c.label}</th>{/each}</tr></thead>
+      <table class="tabnum w-full text-sm" aria-label="The chart's numbers, week by week">
+        <thead><tr class="text-left text-xs text-ink-3"><th scope="col" class="py-1 pr-2 font-semibold">Week</th>{#each columns as c (c.label)}<th scope="col" class="py-1 pl-2 text-right font-semibold">{c.label}</th>{/each}</tr></thead>
         <tbody>
           {#each weeks as w, i (`${w}#${i}`)}
             <tr class="border-t border-line"><td class="py-1 pr-2">{w}</td>{#each columns as c (c.label)}<td class="py-1 pl-2 text-right">{c.cell(i)}</td>{/each}</tr>

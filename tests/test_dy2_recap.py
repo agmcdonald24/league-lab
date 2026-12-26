@@ -276,3 +276,18 @@ def test_champion_is_the_seasons_own_never_the_next_seasons():
     assert R.champion_of(br) == 1                                          # the bracket wins when there is no metadata
     unplayed = {"league": {"season": "2026", "status": "post_season", "metadata": None}, "winners_bracket": [{"p": 1, "w": None}]}
     assert R.champion_of(unplayed) is None
+
+
+def test_a_traded_players_points_name_every_team_he_scored_for():
+    """His season is one total; the teams share it (`split`), the biggest share first: never all credited to one."""
+    top = {t["sleeper_player_id"]: t for t in R.mvp(LEAGUE, ROSTERS, USERS, {w: WEEKS[w] for w in (1, 2, 3)}, PLAYERS)["top"]}
+    w1 = top["w1"]
+    assert w1["points"] == 280.0 and w1["team_name"] == "Anvils"
+    assert [(x["team_name"], x["points"]) for x in w1["split"]] == [("Anvils", 240.0), ("Cyclones", 40.0)]
+    assert top["w2"]["split"] is None
+
+
+def test_a_player_with_no_points_does_not_break_the_top_list():
+    weeks = {1: [_m(1, 1, 10.0, {"q1": 10.0, "r1": 0.0}, ["q1", "r1"]), _m(2, 1, 0.0, {}, [])]}
+    top = R.mvp(LEAGUE, ROSTERS, USERS, weeks, PLAYERS)["top"]
+    assert top[0]["sleeper_player_id"] == "q1" and all(t["split"] is None for t in top)

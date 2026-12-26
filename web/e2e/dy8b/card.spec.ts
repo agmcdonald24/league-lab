@@ -117,7 +117,8 @@ test("Week 12 + SUT1M56jxsc + a chapter survive Usage → Game log → Film; All
   await expect(row("expected_points").getByTestId("pane-film-line-game")).toHaveText("—");
   await expect(row("expected_points").getByTestId("pane-film-line-avg")).not.toHaveText("—");
   await expect(page.getByTestId("pane-film-line-sample")).toContainText("13 games (this one included)");
-  await expect(page.getByTestId("pane-film-line-sample")).toContainText("Test League scoring");
+  await expect(page.getByTestId("pane-film-line-sample")).toContainText("points in Test League scoring");
+  await expect(page.getByTestId("pane-film-line")).not.toContainText("[object");
   await expect(page.getByTestId("pane-film-line")).not.toContainText("Uploaded by"); // apart from the credit
   await shot(page, "film-tab", info);
 

@@ -71,3 +71,10 @@ def test_the_registry_is_well_formed():
     assert rows and all(len(r) == 7 for r in rows)
     assert len({r["metric"] for r in rows}) == len(rows)                       # the seed's unique test, without dbt
     assert {"week_win_probability", "week_odds_brier", "range_coverage_record"} <= {r["metric"] for r in rows}
+
+
+def test_every_registry_row_has_the_headers_columns():
+    """An unquoted comma in a note is one column too many: dbt refuses the seed."""
+    with REGISTRY.open(newline="") as f:
+        header, *rows = list(csv.reader(f))
+    assert [r[0] for r in rows if len(r) != len(header)] == []

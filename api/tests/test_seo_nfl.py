@@ -34,6 +34,7 @@ WR1 = "00-0036900"
 EVIL = "00-0036901"
 QB1 = "00-0034796"
 OLD = "00-0030000"           # only 2024: not eligible
+VET = "00-0020531"           # a player with no season here (dim_player only)
 FEW = "00-0039999"           # 3 games in 2026 and none in 2025: not eligible
 
 
@@ -66,6 +67,7 @@ def frame() -> pd.DataFrame:
 def fed(monkeypatch):
     calls = []
     monkeypatch.setattr(N, "_fetch", lambda: calls.append(1) or frame())
+    monkeypatch.setattr(N, "_fetch_known", lambda: pd.DataFrame({"gsis_id": [WR1, EVIL, QB1, OLD, FEW, VET, None, "XYZ"]}))
     N.reset()
     yield calls
     N.reset()
@@ -88,7 +90,9 @@ def test_eligibility_and_entries(fed):
     assert {e.updated for e in N.entries() if e.path == f"/player/{WR1}"} == {"2026-12-15"}
     # not published here → None: the IP-5 share shell answers, never a 404 for /player
     assert N.resolve(f"/player/{OLD}", {}) is None and N.resolve(f"/player/{FEW}", {}) is None
-    assert N.resolve("/player/00-0000000", {}) is None and N.resolve("/player/4046", {}) is None
+    assert N.resolve(f"/player/{VET}", {}) is None
+    # a team defense's card, an MFL team unit: the web app's own
+    assert N.resolve("/player/KC", {}) is None and N.resolve("/player/mfl:0656", {}) is None
     assert len(fed) == 1                                               # one bulk read, then the memo
 
 
@@ -139,15 +143,27 @@ def test_escaping(fed):
 
 def test_leaderboard(fed):
     p = N.resolve("/nfl/2026/wr", {})
-    assert p.title == "2026 Wide Receiver Stats & Fantasy Leaders — Targets, Target Share, YPRR | isuckatfantasy"
+    assert p.title == "2026 Wide Receiver Stats & Fantasy Leaders | isuckatfantasy"
     names = re.findall(r'<th scope="row" class="text">(.*?)</th>', p.body)
     assert "Chase" in names[0] and "O'Neil" in names[1]                # by PPR points
     assert f'href="/player/{WR1}"' in p.body
     items = p.jsonld[0]["itemListElement"]
     assert p.jsonld[0]["@type"] == "ItemList" and items[0]["position"] == 1
     assert items[0]["url"] == f"https://isuckatfantasy.io/player/{WR1}"
+    assert len(p.title) <= 70                                          # a search result shows all of it
+    # the words around the count read as a sentence, played or over; no file of ours is named to a reader
+    text = re.sub(r"<[^>]+>", "", p.body)
+    assert "fantasy points through week 15 of the 2026 regular season" in text
+    assert N._in_words(N.Data(seasons=[2025], through={}), 2025) == "in the 2025 regular season"
+    assert "METRICS.md" not in p.body
+    # the points come first (the first screen of a phone), and the player's column is marked to stay in view
+    heads = re.findall(r'<th scope="col" class="([^"]*)">([^<]*)</th>', p.body)
+    assert [h for _, h in heads][:6] == ["Rank", "Player", "Team", "G", "PPR pts", "PPR/G"]
+    assert [h for c, h in heads if "rh" in c.split()] == ["Player"]
+    # the box that scrolls sideways can be reached and named from the keyboard
+    assert re.search(r'<div class="tw" role="region" aria-label="2026 [^"]+" tabindex="0"><table>', p.body)
     # 2025 WR: no YPRR anywhere → the title does not promise it
-    assert "aDOT" in N.resolve("/nfl/2025/wr", {}).title
+    assert "YPRR" not in N.resolve("/nfl/2025/wr", {}).title
     # a season with only an ineligible player: the name is plain text, no profile link
     te = N.resolve("/nfl/2024/te", {})
     assert "Old Timer" in te.body and f"/player/{OLD}" not in te.body and "url" not in te.jsonld[0]["itemListElement"][0]
@@ -229,3 +245,39 @@ def test_http_profile_is_server_rendered(client, dist, fed):
     # a player this family does not publish: not a 404 (the web app may still show him)
     assert client.get(f"/player/{OLD}", headers={"host": "isuckatfantasy.io"}).status_code == 200
     registry.reset()
+
+
+@pytest.mark.parametrize("who", ["00-0000000", "00-9999999", "4046", "doesnotexist", "QQ", "mfl:"])
+def test_an_id_that_is_no_players_is_a_404(client, dist, fed, who):
+    with pytest.raises(PageNotFound):
+        N.resolve(f"/player/{who}", {})
+    r = client.get(f"/player/{who}", headers={"host": "isuckatfantasy.io"})
+    assert r.status_code == 404 and r.headers["x-robots-tag"] == "noindex" and 'rel="canonical"' not in r.text
+    assert len(fed) <= 1                                               # the ids come with the pages' one load, if at all
+
+
+def test_a_player_is_never_called_unknown_when_the_ids_cannot_be_read(monkeypatch, fed):
+    def boom():
+        raise RuntimeError("no database")
+    monkeypatch.setattr(N, "_fetch_known", boom)
+    N.reset()
+    assert N.resolve("/player/00-9999999", {}) is None and N.resolve(f"/player/{WR1}", {}) is not None
+    monkeypatch.setattr(N, "_fetch", boom)
+    N.reset()
+    assert N.resolve("/player/00-9999999", {}) is None
+
+
+def test_a_player_without_a_page_or_a_card_is_not_for_an_index(client, dist, fed):
+    r = client.get(f"/player/{OLD}", headers={"host": "isuckatfantasy.io"})
+    assert r.status_code == 200 and r.headers["x-robots-tag"] == "noindex"
+    assert "x-robots-tag" not in client.get(f"/player/{WR1}", headers={"host": "isuckatfantasy.io"}).headers
+
+
+def test_a_released_player_has_a_last_team_and_no_affiliation(monkeypatch):
+    monkeypatch.setattr(N, "_fetch", lambda: frame().assign(roster_status=lambda d: ["CUT" if g == QB1 else "ACT" for g in d["gsis_id"]]))
+    N.reset()
+    cut, on = N.resolve(f"/player/{QB1}", {}), N.resolve(f"/player/{EVIL}", {})
+    N.reset()
+    assert "Last team" in cut.body and cut.h1 == "Lamar Jackson — QB" and "BAL" not in cut.title
+    assert "affiliation" not in str(cut.jsonld) and "affiliation" in str(on.jsonld)
+    assert "LAR" in on.h1 and "Last team" not in on.body

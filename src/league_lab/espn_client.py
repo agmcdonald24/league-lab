@@ -819,7 +819,7 @@ class ESPN:
                     headers["Cookie"] = f"espn_s2={auth[0]}; SWID={auth[1]}"
                 status, text = self._http(url, headers)
         except ESPNUnavailable as exc:
-            self.last_error = f"{VIEW_OF[kind]}: {str(exc).rsplit(': ', 1)[-1]}"
+            self.last_error = f"{VIEW_OF[kind]}: {type(exc.__cause__ or exc).__name__}"
             if provider_trouble.serve_held(self, "espn", hit, kind, now):          # ---- IP-5 fix round
                 return hit[3]
             if not str(exc).startswith("no fixture"):

@@ -2,6 +2,26 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## QA-1 · the 2026-12-26 QA sweep, fixed — 2026-12-26
+
+The sweep's files are on `claude/gracious-knuth-uj599m` (`docs/handbacks/QA_SWEEP_2026-12-26/`); the ids below are theirs.
+Seven work areas, merged on `claude/quirky-newton-n1htjc`. Metric versions: `ros_projection` ros1.1, `cannot_play` av1.3,
+`expected_points` 1.1, `rushing_points_share` adv1.1, on-field share lf1.2, `league_points_per_game` 1.1 (METRICS.md).
+
+* **Andrew's decisions**: finished games leave the rest-of-season totals (D4); a league's waiver, trade and Team horizon
+  stops at its own final (LF-04). The finality rule is `src/league_lab/ros_games.py`; `trades.MARKET_SQL` restates it in
+  SQL, so change both.
+* **Not a defect, unchanged**: D13 (`tough_rank` is a documented mirror no screen prints).
+* **Partly done**: PH-11 (some names still cut at 320 px), A11Y-17 (some small targets), SL-04, SL-17 (the full board is
+  still a large answer), LF-14 (house leagues' playoff games are labelled; no bracket or semifinal results), PF-18.
+* **Not done**: LF-13's "Not you?" (keeps the league, as its comment intends), SL-09 (`/dfs` stays in the sitemap).
+* Evidence: on the merged code, a local warehouse at 2026 week 16: dbt 790 pass, 5 warn, 0 error (without the
+  frozen-board test, see HANDOFF); fixtures e2e 1,183 passed, 0 failed, 77 skipped; `scripts/gate.sh` python and web pass; root
+  tests 2,171 passed, 2 failed (`test_m4`, `test_projections_ev`: both fail on d1f72c9 too). The API suite has 145
+  failures that d1f72c9 has as well on this warehouse (154 there): pinned earlier weeks, provider hosts closed here; none is new.
+* Limits: no Safari, real phone or screen reader; no YouTube, so film changes were tested on fixtures. The rookie model is
+  not refitted: its rates use play-file touchdowns, so a board line must not go into them (docs/ROOKIE_MODEL.md).
+
 ## DY-8b · three low-quality film channels removed — 2026-12-26
 
 Andrew's call: Babu Talks Sports, FantasyNow+ - Get Tilted, Sports Scan Production. None was in `config/film`; search

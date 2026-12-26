@@ -5,6 +5,7 @@
 //   projections  this week's top projections and their ranges, by position (the board's projection, 10th–90th)
 //   roles        players whose role is changing (the DFS board's role trend: his last two games against the ones before)
 import { boardPath, get, type BoardRow, type MatchupBoard } from "../../lib/api";
+import { teamLabel } from "../../lib/theme";
 import { REF_DEFAULT } from "../../lib/refleague";
 import { projectionsPath, type Projections } from "../dfs/dfs";
 import type { Draft } from "./editor.svelte";
@@ -44,7 +45,7 @@ export function asOf(today: Date, week: number | null): string {
 }
 
 function vs(r: BoardRow): string {
-  return `${r.team ?? "–"} ${r.is_home === false ? "at" : "vs"} ${r.opponent}`;
+  return `${teamLabel(r.team) ?? "–"} ${r.is_home === false ? "at" : "vs"} ${teamLabel(r.opponent)}`;
 }
 
 async function board(position: string, tone: string, limit: number, sort = "projection"): Promise<MatchupBoard> {
@@ -130,7 +131,7 @@ async function roles(today: Date): Promise<Draft> {
   for (const r of p.players) {
     const s = r.context?.find((c) => c.signal === "role");
     if (!s || !s.trend) continue;
-    const line = `- **${link(r)}** (${mdText(r.position)}, ${mdText(r.team)}): ${mdText(s.words)}`;
+    const line = `- **${link(r)}** (${mdText(r.position)}, ${mdText(teamLabel(r.team))}): ${mdText(s.words)}`;
     if (s.trend === "up" && up.length < 10) up.push(line);
     if (s.trend === "down" && down.length < 10) down.push(line);
   }

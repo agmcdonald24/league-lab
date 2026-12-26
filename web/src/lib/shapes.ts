@@ -59,10 +59,16 @@ function roleAlert(a: unknown): RoleAlert | null {
   return { ...(r as unknown as RoleAlert), label: (r.kind_label as string | null) ?? (r.label as string | null) ?? null };
 }
 
+/** An answer without `actual_per_game` (an older one): expected + difference, which cover the same games. */
+const sameGames = (p: Raw): number | null => {
+  const x = num(p.xppg);
+  const g = num(p.gap);
+  return x === null || g === null ? null : x + g;
+};
 export const toTrends = memo<Trends>((r) => ({
   ...(r as unknown as Trends),
   players: rows(r.players).map(
-    (p) => ({ ...p, direction: (p.gap_direction ?? p.direction ?? "even") as TrendRow["direction"], role_alert: roleAlert(p.role_alert) }) as unknown as TrendRow,
+    (p) => ({ ...p, actual_per_game: num(p.actual_per_game) ?? sameGames(p), direction: (p.gap_direction ?? p.direction ?? "even") as TrendRow["direction"], role_alert: roleAlert(p.role_alert) }) as unknown as TrendRow,
   ),
 }));
 

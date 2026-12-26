@@ -21,6 +21,21 @@
 
   let data = $state<LeagueOutlookMoved | null>(null);
   let error = $state<string | null>(null);
+  // a table wider than its card says so (a line above it, a shaded edge) until it is scrolled to its end
+  let powerMore = $state(false);
+  let seasonMore = $state(false);
+  const overflow = (set: (more: boolean) => void) => (node: HTMLElement) => {
+    const read = () => set(node.scrollWidth - node.clientWidth - node.scrollLeft > 4);
+    const ro = new ResizeObserver(read);
+    ro.observe(node);
+    if (node.firstElementChild) ro.observe(node.firstElementChild);
+    node.addEventListener("scroll", read, { passive: true });
+    read();
+    return () => {
+      ro.disconnect();
+      node.removeEventListener("scroll", read);
+    };
+  };
   let seasonError = $state<string | null>(null); // ---- IO-2: the season block's own failure (the rankings stay)
   $effect(() => {
     const l = league;
@@ -136,7 +151,7 @@
 {#if error}
   <p class="ll-empty text-sm" data-testid="outlook-error">No power rankings for this league right now: {error}</p>
 {:else if !data}
-  <div class="grid grid-cols-1 gap-4" aria-label="Loading the power rankings" data-testid="outlook-loading">
+  <div class="grid grid-cols-1 gap-4" role="status" data-testid="outlook-loading"><span class="sr-only">Loading the power rankings…</span>
     <div class="ll-skel h-48"></div>
   </div>
 {:else}
@@ -147,7 +162,9 @@
         {#if data.power.note}<p class="text-ink-3">{data.power.note}</p>{/if}
         {#if defPower}<p class="rounded-md bg-raised px-3 py-2 text-ink" data-testid="league-def">{data.definitions[defPower]}</p>{/if}
       </div>
-      <div class="ll-scroll overflow-x-auto" data-testid="power-scroll">
+      {#if powerMore}<p class="px-4 pb-1 text-xs text-ink-3" data-testid="power-more">Scroll the table sideways for the rest of its columns ›</p>{/if}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="ll-scroll overflow-x-auto {powerMore ? 'll-more' : ''}" data-testid="power-scroll" role="region" aria-label="Power rankings table" tabindex="0" {@attach overflow((m) => (powerMore = m))}>
         <table class="w-full border-collapse text-sm">
           <thead class="border-b border-line text-left text-ink-3">
             <tr>
@@ -214,7 +231,9 @@
           {#if ol.playoff_reason}<p class="text-ink-3" data-testid="no-playoff">No playoff odds: {ol.playoff_reason}.</p>{/if}
           {#if defSeason}<p class="rounded-md bg-raised px-3 py-2 text-ink" data-testid="league-def">{data.definitions[defSeason]}</p>{/if}
         </div>
-        <div class="ll-scroll overflow-x-auto" data-testid="season-scroll">
+        {#if seasonMore}<p class="px-4 pb-1 text-xs text-ink-3" data-testid="season-more">Scroll the table sideways for the rest of its columns ›</p>{/if}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="ll-scroll overflow-x-auto {seasonMore ? 'll-more' : ''}" data-testid="season-scroll" role="region" aria-label="Rest of season table" tabindex="0" {@attach overflow((m) => (seasonMore = m))}>
           <table class="w-full border-collapse text-sm">
             <thead class="border-b border-line text-left text-ink-3">
               <tr>
@@ -293,6 +312,9 @@
   }
   .ll-scroll {
     overscroll-behavior-x: contain;
+  }
+  .ll-more {
+    mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
   }
   :global(.bg-accent-row) {
     background: color-mix(in srgb, var(--ll-accent) 12%, var(--ll-surface));

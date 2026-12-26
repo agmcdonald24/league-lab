@@ -180,9 +180,11 @@ def test_ranked_players_without_a_board_row_are_kept(client, monkeypatch):
     _use(monkeypatch, RankedDB())
     d = _get(client)
     off = [x for x in d["rows"] if not x["on_board"]]
-    assert d["rankings"]["off_board"] == len(off) == 5                       # Sorsby, Lopez, Dubar, Messer, Osborne
+    assert d["rankings"]["off_board"] == len(off) == 4                       # Lopez is linked by id (PRK.LINKS)
     names = {x["name"] for x in off}
-    assert names == {"Brendan Sorsby", "Giovanni Lopez", "Jambres Dubar", "Easton Messer", "Kalieb Osborne"}
+    assert names == {"Brendan Sorsby", "Easton Messer", "Jambres Dubar", "Kalieb Osborne"}
+    lopez = next(x for x in d["rows"] if x["name"] == "Gio Lopez")             # the snapshot's "Giovanni Lopez"
+    assert lopez["on_board"] and lopez["rk"]["superflex"]["rank"] == 67
     sorsby = next(x for x in off if x["name"] == "Brendan Sorsby")
     assert sorsby["id"].startswith("rk:") and sorsby["athlete_id"] is None and sorsby["rk"]["superflex"]["rank"] == 55
     assert sorsby["points"] is None and sorsby["our_rank"] is None and sorsby["ranked"] is False

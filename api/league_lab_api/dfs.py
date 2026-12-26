@@ -33,6 +33,7 @@ from fastapi.responses import JSONResponse
 from league_lab import anyleague as A
 from league_lab import dfs as D
 from league_lab import memo
+from league_lab.teams import team_label
 from starlette.concurrency import run_in_threadpool
 
 from . import availability
@@ -262,7 +263,7 @@ def _matchup(r: dict, ranks: dict) -> str | None:
         return None
     k = ranks.get((opp, pos))
     words = cards.rank_words(k, pos) if k is not None else ""
-    return f"vs {opp}" + (f" ({words})" if words else "")
+    return f"vs {team_label(opp)}" + (f" ({words})" if words else "")
 
 
 # ------------------------------------------------------------------------------------------------ projections (no file)

@@ -28,6 +28,10 @@ class NotFound(LookupError):
     pass
 
 
+class SeasonOver(NotFound):
+    """The league has no week left to decide (its final is played): the sentence is the answer, not a missing league."""
+
+
 def _num(v) -> float | None:
     if v is None:
         return None
@@ -1388,6 +1392,9 @@ RECAP_WORDS = re.compile(r"\b(caught|hauled in|rushed|carried|completed|threw fo
                          r"Sunday|Monday|Thursday|Saturday|game|week \d+)\b", re.IGNORECASE)
 
 
+BEST_LINEUP_WORDS = "in your best lineup this week"
+
+
 def _why_here(g: str | None, rows: pd.DataFrame | None, current: dict[str, str] | None) -> str:
     if not g or rows is None or rows.empty or "gsis_id" not in rows:
         return "Your lineup this week"
@@ -1397,7 +1404,7 @@ def _why_here(g: str | None, rows: pd.DataFrame | None, current: dict[str, str] 
     r = r.iloc[0]
     sid = r.get("sleeper_player_id")
     if r.get("role") == "starter":
-        return f"Starts at {cards.slot_label(r.get('slot'))} in your best lineup this week"
+        return f"Starts at {cards.slot_label(r.get('slot'))} {BEST_LINEUP_WORDS}"
     if isinstance(sid, str) and sid in (current or {}):
         if r.get("role") == "unplayable":
             return "In the lineup you submitted, and he cannot play this week"
@@ -1963,9 +1970,11 @@ def week_odds(league_id: str, *, house: bool | None = None) -> dict:
         c = ctxs.get(r)
         starters[r] = win_starters(c.rows if c is not None else None)
         live_ok = with_actuals(starters[r], scored, points) and live_ok
+    from .week_context import playoff_labels
+    labels = playoff_labels(league_id, week) if house else {}
     for mid, (a, b) in pairs:
         side = {"a": {"roster_id": a, "team_name": names.get(a)}, "b": {"roster_id": b, "team_name": names.get(b)}}
-        g = {"matchup_id": mid, **side, "p": None, "words": None, "note": None}
+        g = {"matchup_id": mid, **side, "p": None, "words": None, "note": None, "label": labels.get(frozenset((a, b)))}
         if not live_ok:
             g["note"] = WIN_NO_LIVE
         else:
@@ -2243,9 +2252,64 @@ def _rows_legal(starters: list[dict], slots: list[tuple[str, str, str | None]], 
     return all(k in seen for k in fixed)
 
 
+def _seat_words(out: dict, rows: pd.DataFrame | None) -> None:
+    """One slot per player on the screen: the calls and the news lines name the slot the suggested-starters table shows
+    him in. The best lineup and the table can seat the same players differently (a WR at WR1 or FLEX1 is worth the
+    same), so a call's slot is the table's, and who comes in for him is seated again from there (`assign_lineup`:
+    everyone else stays where he is shown, else the shortest legal slide, said in words). No number moves."""
+    slots = lineup_slots(rows)
+    starters = (out.get("recommended") or {}).get("rows") or []
+    if not slots or len(slots) != len(starters):
+        return
+    from league_lab import lineup as LU
+    info = {_str(r.get("sleeper_player_id")): r for r in rows.to_dict("records") if _str(r.get("sleeper_player_id"))}
+    at = {r["key"]: lab for r, (lab, _, _) in zip(starters, slots, strict=True) if r.get("key") and r.get("player_name")}
+    code = {lab: c for lab, c, _ in slots}
+
+    def pos(k) -> str | None:
+        return _str((info.get(k) or {}).get("position"))
+
+    for line in (out.get("changed") or {}).get("lines") or []:
+        k = next((k for k in at if line.get("gsis_id") and _str((info.get(k) or {}).get("gsis_id")) == line["gsis_id"]), None)
+        if k and str(line.get("why_here") or "").endswith(BEST_LINEUP_WORDS):
+            line["why_here"] = f"Starts at {cards.slot_label(_slot_name(at[k]))} {BEST_LINEUP_WORDS}"
+    for c in out.get("cards") or []:
+        k, alt = c.get("key"), c.get("alt_key")
+        if k not in at or alt in at or _slot_name(at[k]) == c.get("slot"):
+            continue
+        slot = _slot_name(at[k])
+        if not alt:
+            c.update({"slot": slot, "slot_label": cards.slot_label(slot)})
+            continue
+        fixed = {x: lab for x, lab in at.items() if x != k and bool((info.get(x) or {}).get("locked_now"))}
+        new = assign_lineup(slots, [x for x in at if x != k] + [alt], pos, fixed=fixed,
+                            prefer_code={x: code[lab] for x, lab in at.items()}, prefer_label=at)
+        if new is None:
+            continue                                         # no legal seat for him from here: the call as it was
+        chain, lab, seen = [], at[k], set()
+        while lab not in seen:                               # from the slot he leaves to the bench player's
+            seen.add(lab)
+            who = next((x for x, y in new.items() if y == lab), None)
+            if who is None:                                  # he takes an open slot elsewhere: nobody slides
+                chain = [{"kind": "enters", "player_id": alt, "position": pos(alt), "to_slot": _slot_name(new[alt])}]
+                break
+            chain.append({"kind": "enters" if who == alt else "slides", "player_id": who, "position": pos(who),
+                          "from_slot": _slot_name(at.get(who)), "to_slot": _slot_name(lab)})
+            if who == alt:
+                break
+            lab = at[who]
+        alt_slot = _slot_name(new[alt])
+        moved = alt_slot != slot
+        c.update({"slot": slot, "slot_label": cards.slot_label(slot), "alt_slot": alt_slot,
+                  "alt_slot_label": cards.slot_label(alt_slot) if moved else None,
+                  "chain_words": LU.chain_words(chain, {x: _str((info.get(x) or {}).get("player_name")) or "a player"
+                                                        for x in new}) if moved else None})
+
+
 def finish(out: dict, rows: pd.DataFrame | None, current: dict[str, str] | None) -> dict:
     """IX-4's fields on a My Week answer (both paths): `recommended`, `matchup`."""
     out["recommended"] = recommend(out, rows, current)
+    _seat_words(out, rows)
     out["matchup"] = matchup_summary(out)
     from . import decision_news  # ---- IZ-4: a news line sits on the decision it touches
     return decision_news.attach(out, rows)
@@ -2288,6 +2352,7 @@ def rule_calls(ans: dict) -> dict:
                 close = cv["effect"] == WITHHOLD or c.get("strength") != "clear"
                 c["caveat"] = {"effect": cv["effect"], "words": cv.get("words"), "check_first": close}
         pname = ans.get("platform_name") or "Sleeper"
+        rec_rows = (ans.get("recommended") or {}).get("rows") or []
         for a in (ans.get("actions") or []) + (ans.get("more_actions") or []):
             keys = [p.get("key") for p in (a.get("start") or []) + (a.get("sit") or [])]
             cv = _caveat_of(keys, by_key, cvs)
@@ -2311,7 +2376,7 @@ def rule_calls(ans: dict) -> dict:
                 a["reason"] = f"{cv.get('words') or ''}{ahead}".strip()
                 a["kind"], a["urgency"] = "close", 2
                 if a.get("submitted") is False:
-                    a["submitted_words"] = f"Your {pname} lineup has {_and(outs) or 'another player'} there now."
+                    a["submitted_words"] = _there_now(a, rec_rows, pname)
             else:
                 a["reason"] = f"{a.get('reason') or ''} Read it as a lean. {cv.get('words') or ''}".strip()
         for r in ans.get("review") or []:
@@ -2328,6 +2393,19 @@ def rule_calls(ans: dict) -> dict:
         import logging
         logging.getLogger(__name__).warning("myweek.rule_calls failed", exc_info=True)
     return ans
+
+
+def _there_now(a: dict, rec_rows: list[dict], pname: str) -> str:
+    """Who is in the call's slot in the submitted lineup, from the recommendation's own comparison (`now_in`): a plain
+    name, never the call's bench player (he can sit on the bench, or start at another slot)."""
+    starts = {p.get("key") for p in a.get("start") or [] if p.get("key")}
+    rows = [r for r in rec_rows if r.get("key") in starts and r.get("now_in")]
+    here = set(str(a.get("slot_label") or "").split(" · ")) - {""}
+    rows = [r for r in rows if not here or r.get("slot") in here]
+    if not rows:
+        return f"Not in your {pname} lineup yet."
+    names = [r["now_in"]["name"] for r in rows if r["now_in"].get("name")]
+    return f"Your {pname} lineup has {_and(names)} there now." if names else f"That spot is open in your {pname} lineup now."
 
 
 def _team_words(cv: dict) -> str:

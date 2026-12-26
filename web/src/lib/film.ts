@@ -1,6 +1,7 @@
 // ---- DY-8b: the film pieces' arithmetic (docs/FILM_ROOM.md, the display rules). Every YouTube URL on the site is built
 // here from a validated video id — never taken as is from an answer — so a bad id draws nothing; text is never HTML.
 import { ApiError, Unauthorized, type FilmCounts, type FilmFacetOption, type FilmGroup, type FilmGroups, type FilmItem, type FilmMarker, type FilmPlayerRef, type FilmRoomItem } from "./api";
+import { teamLabel } from "./theme";
 
 export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
@@ -47,7 +48,7 @@ export function gameWords(f: FilmItem): string {
   if (f.scope !== "game" && f.week == null && !f.opponent) return f.section === "highlights" ? "Season highlights" : "Season";
   const post = f.phase === "post" ? "Postseason " : "";
   const wk = f.week != null ? `${post}Week ${f.week}` : post.trim();
-  return [wk, f.opponent ? `vs ${f.opponent}` : null].filter(Boolean).join(" ");
+  return [wk, f.opponent ? `vs ${teamLabel(f.opponent)}` : null].filter(Boolean).join(" ");
 }
 
 /** One row's when: "2026 · Week 12 vs HOU". */
@@ -87,10 +88,7 @@ export async function getFilm<T>(path: string, signal?: AbortSignal, opts: { fre
 }
 export const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
-/** Smooth only when the reader has not asked for less motion. */
-export function scrollBehavior(): ScrollBehavior {
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-}
+export { scrollBehavior } from "./focus";
 
 // ---- DY-8b round 3: the Film Room by player-game (GET /api/film/groups; docs/FILM_ROOM.md § "Round 3 contract")
 
@@ -123,19 +121,21 @@ export const coverageName = (c: string | null | undefined) => (c ? (COVERAGE[c] 
 
 /** How much of the game the upload shows: checked, or the uploader's word (a neutral label), never more. */
 export function coverageLabel(f: FilmItem): string | null {
+  if (f.coverage === "other") return null; // the uploader claims nothing
   const name = coverageName(f.coverage) ?? (f.coverage_words ? f.coverage_words.split(",")[0].trim() : null);
   if (!name || f.coverage === "highlights") return null;
   return f.verified ? `${name} (checked)` : `Uploader says: ${name.toLowerCase()}`;
 }
 
-/** The kind of material, kept apart: Highlights · Individual cutup · Game film · Season reel · Multi-game reel · Analysis. */
+/** The kind of material, kept apart: Highlights · Individual cutup · Clip · Game film · Season reel · Multi-game reel · Analysis. */
 export function materialLabel(f: FilmRoomItem, kind?: FilmGroup["kind"]): string {
   if ((f.tags ?? []).some((t) => t === "qb_concepts" || t === "analysis")) return "Analysis";
   if (kind === "condensed" || f.section === "condensed") return "Condensed game";
   if (kind === "multi_game" || f.scope === "multi_game") return "Multi-game reel";
   if (kind === "season" || f.scope === "season" || f.section === "season") return f.section === "highlights" ? "Season highlights" : "Season reel";
   if (f.section === "highlights") return "Highlights";
-  if (f.coverage && f.coverage !== "highlights") return "Individual cutup";
+  if (f.coverage && f.coverage !== "highlights" && f.coverage !== "other") return "Individual cutup"; // the uploader claims a kind of play
+  if (/^0:/.test(f.length ?? "")) return "Clip"; // under a minute and no claim: one play or a few
   return "Game film";
 }
 export const angleLabel = (f: FilmRoomItem) => (f.angle === "all22" ? "All-22" : f.angle === "endzone" ? "End zone" : f.angle === "broadcast" ? "Broadcast" : null);
@@ -149,9 +149,9 @@ export function groupGameWords(g: FilmGroup): string {
   if (g.kind === "season" || g.kind === "multi_game") return `${g.season ?? ""} ${g.kind === "multi_game" ? "multi-game reel" : "season"}`.trim();
   const ph = g.phase === "post" ? "Postseason " : g.phase === "pre" ? "Preseason " : "";
   const wk = g.week != null ? `${ph}Week ${g.week}` : ph.trim();
-  return [wk, g.opponent ? `vs ${g.opponent}` : null].filter(Boolean).join(" ") || (g.kind === "video" ? "Game not identified" : "");
+  return [wk, g.opponent ? `vs ${teamLabel(g.opponent)}` : null].filter(Boolean).join(" ") || (g.kind === "video" ? "Game not identified" : "");
 }
-export const groupWhen = (g: FilmGroup) => [g.season, groupGameWords(g)].filter((v) => v !== null && v !== "").join(" · ");
+export const groupWhen = (g: FilmGroup) => [g.kind === "season" || g.kind === "multi_game" ? null : g.season, groupGameWords(g)].filter((v) => v !== null && v !== "").join(" · ");
 
 /** A title cut to tell two uploads of one channel apart. */
 export const snip = (t: string | null | undefined, n = 70) => (!t ? "" : t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);

@@ -35,7 +35,7 @@ DEFAULT_HOSTS = ("isuckatfantasy.io", "www.isuckatfantasy.io", "league-lab.onren
 CROSS_SITE = "This request came from another site, so it was refused."
 TOO_BIG = "That is more than this server takes in one request."
 
-GA_SCRIPT = "https://*.googletagmanager.com"
+GA_SCRIPT = "https://www.googletagmanager.com"      # the one script host: gtag.js (web/src/lib/analytics.ts), and what it loads
 GA_CONNECT = "https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
 _INLINE = re.compile(rb"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
 _hashes: dict[str, tuple[float, list[str]]] = {}
@@ -188,3 +188,27 @@ class Guard:
 
                 return await self.app(scope, replay, send_with_headers)
         return await self.app(scope, receive, send_with_headers)
+
+
+class Head:
+    """A HEAD of a page, a file or a text route (robots.txt, the sitemap, the health check) answers as its GET does,
+    without the body: link checkers and uptime monitors ask this way. The other /api/ routes keep their own methods."""
+
+    HEALTH = ("/api/health", "/api/ready")
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        path = str(scope.get("path", ""))
+        if scope.get("type") != "http" or scope.get("method") != "HEAD" or (path.startswith("/api/") and path not in self.HEALTH):
+            return await self.app(scope, receive, send)
+
+        async def send_head(message):
+            if message.get("type") == "http.response.body":
+                if message.get("more_body"):
+                    return
+                message = {"type": "http.response.body", "body": b""}
+            await send(message)
+
+        await self.app({**scope, "method": "GET"}, receive, send_head)

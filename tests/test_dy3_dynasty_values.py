@@ -64,6 +64,14 @@ def test_ranked_by_flavour_and_position():
     assert t.ranked("nonsense") == one                                                   # an unknown flavour is 1QB
 
 
+def test_a_season_of_picks_closes_at_kickoff():
+    from datetime import UTC, date, datetime
+    assert DV.kickoff_day(2025) == date(2025, 9, 4) and DV.kickoff_day(2026) == date(2026, 9, 10)
+    assert DV.pick_season(datetime(2026, 9, 9, 23, tzinfo=UTC)) == 2026
+    assert DV.pick_season(datetime(2026, 9, 10, tzinfo=UTC)) == 2027 == DV.pick_season(datetime(2026, 12, 25, tzinfo=UTC))
+    assert DV.pick_season(datetime(2027, 1, 2, tzinfo=UTC)) == 2027
+
+
 def test_pick_labels():
     assert DV.parse_pick("2026 Pick 1.01") == (2026, 1, 1, None)
     assert DV.parse_pick("2026 Pick 3.12") == (2026, 3, 12, None)
@@ -76,7 +84,7 @@ def test_pick_labels():
     p = t.pick(2026, 1, 1)
     assert p is not None and p.value_1qb == 6336 and p.value_sf == 7724 and p.label == "2026 Pick 1.01"
     assert t.pick(2027, 1, None, "early") is not None and t.pick(2028, 4) is not None and t.pick(2030, 1) is None
-    ranked = t.picks_ranked("sf")
+    ranked = t.picks_ranked("sf", first_season=2026)
     assert ranked[0].label == "2026 Pick 1.01" and [x.value_sf for x in ranked] == sorted((x.value_sf for x in ranked), reverse=True)
 
 

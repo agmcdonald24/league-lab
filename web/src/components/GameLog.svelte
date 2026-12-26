@@ -76,7 +76,13 @@
   const estimated = $derived(marked.some((g) => g.on_field_basis === "snaps"));
   // ---- end IX-2
   const ppg = $derived(avg(played.map((g) => g.points)));
-  const xppg = $derived(avg(played.map((g) => g.expected_points)));
+  // a game without a target, carry or throw has no expected points, and a new game's arrive a day or two later: the gap and both its sides are over the games that have them
+  const valued = $derived(played.filter((g) => g.expected_points !== null && g.points !== null));
+  const xppg = $derived(avg(valued.map((g) => g.expected_points)));
+  const same = $derived(avg(valued.map((g) => g.points)));
+  // the difference of the two numbers as printed, so a reader who subtracts gets it
+  const gap = $derived(xppg === null || same === null ? null : Math.round(10 * (Number(pts1(same)) - Number(pts1(xppg)))) / 10);
+  const n = (k: number) => `${k} game${k === 1 ? "" : "s"}`;
 </script>
 
 {#snippet watch(p: { week: number; label?: string; key?: string | null }, testid: string)}
@@ -109,16 +115,16 @@
   {#if r.error}
     <p class="text-sm text-ink-3">{r.error}</p>
   {:else if !r.data}
-    <div class="ll-skel h-48" aria-label="Loading"></div>
+    <div class="ll-skel h-48" role="status"><span class="sr-only">Loading…</span></div>
   {:else if points.length === 0}
     <p class="text-sm text-ink-3" data-testid="game-log-empty">No games played in {shown} yet.</p>
   {:else}
     <p class="mb-3 text-base leading-snug" data-testid="game-log-answer">
-      <strong>{pts1(ppg)} points per game</strong> over {points.length} game{points.length === 1 ? "" : "s"}{#if xppg !== null}
+      <strong>{pts1(ppg)} points per game</strong> over {n(points.length)}{#if gap !== null}{#if valued.length < points.length}. In the {n(valued.length)} with an expected value he scored <strong>{pts1(same)}</strong>{/if}
         &nbsp;on work worth <strong>{pts1(xppg)}</strong>
         <!-- ---- IF-4 (the decision-quality review: '"Expect him to pick up" follows below-expected historical scoring'): the
              observed gap and its uncertainty, no promise of regression -->
-        ({pts1(Math.abs(ppg! - xppg))} {ppg! - xppg >= 0 ? "above" : "below"} what his opportunities suggest over {points.length} game{points.length === 1 ? "" : "s"}:
+        ({pts1(Math.abs(gap))} {gap >= 0 ? "above" : "below"} what his opportunities suggest over {n(valued.length)}:
         an observed gap, not a forecast){/if}, in {leagueName} scoring.
     </p>
     <LineChart {points} actualLabel="Points" expectedLabel="Expected points" bind:focus rowAction={onwatch ? watchCell : undefined} />

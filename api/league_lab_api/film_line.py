@@ -145,13 +145,9 @@ def _rows(gsis: str, game_id: str) -> tuple[pd.DataFrame, bool]:
 def _scoring(league: str | None, season: int, gsis: str) -> tuple[dict, dict[str, tuple]]:
     """(the scoring label, {game_id: (points, expected)}) in the league's scoring; {} without a league (the reference
     scoring's points ride on the rows)."""
-    from . import research
+    from . import refleague, research
     if not league:
-        try:
-            name = research.reference_name()
-        except Exception:  # noqa: BLE001 - the label only
-            name = None
-        return {"league": None, "name": name, "reference": True}, {}
+        return {"league": None, "name": refleague.label(refleague.DEFAULT), "reference": True}, {}
     ctx = research.context(league)
     lg = research.league_games(ctx, int(season), [gsis])
     pts: dict[str, tuple] = {}
@@ -160,7 +156,8 @@ def _scoring(league: str | None, season: int, gsis: str) -> tuple[dict, dict[str
         if not bool(r.get("expected_known")) and not FI._missing(r.get("expected_known")):
             exp = None
         pts[str(r["game_id"])] = (_num(r.get("points")), exp)
-    return {"league": ctx.league_id, "name": ctx.league_name, "reference": False}, pts
+    ref = refleague.is_reference(league)
+    return {"league": ctx.league_id, "name": refleague.label(league) if ref else ctx.league_name, "reference": ref}, pts
 
 
 def line_build(gsis: str, game_id: str, league: str | None) -> dict:
@@ -201,9 +198,15 @@ def line_build(gsis: str, game_id: str, league: str | None) -> dict:
     span = (f"week {weeks[0]}" if len(weeks) == 1 else f"weeks {weeks[0]}–{weeks[-1]}") if weeks else ""
     words = (f"Season average: {n} game{'s' if n != 1 else ''} played"
              f"{' in the postseason' if phase == 'post' else ''}{f' ({span})' if span else ''}, this game included")
+    metrics = metrics_for(FI.s(sel.get("position")), sel, sample, has_expected)
+    by_key = {m["key"]: m for m in metrics}
+    exp, points = by_key.get("expected_points"), by_key["fantasy_points"]
+    if exp is not None and exp["n"] < points["n"]:      # Compare's rule: never beside an average over other games
+        exp["season_avg"] = None
+        words += f". Expected points are known for {exp['n']} of the {points['n']}, so their average is left out"
     return {**base, "available": True, "position": FI.s(sel.get("position")), "scoring": scoring, "season": season,
             "phase": phase, "week": FI.i(sel.get("week")), "sample_n": n, "sample_words": words,
-            "metrics": metrics_for(FI.s(sel.get("position")), sel, sample, has_expected), "words": None}
+            "metrics": metrics, "words": None}
 
 
 def line_answer(gsis: str, game_id: str, league: str | None = None) -> dict:

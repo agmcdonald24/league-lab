@@ -2,7 +2,7 @@
 
 Reads usage.events on the database this console points at (hosted: the Neon copy the API writes to). One row per
 screen view: which screen, which league and team number, when, and a random id the browser keeps for one day —
-nothing about a person. The API's GET /api/usage/summary answers the same questions.
+nothing about a person. The API's GET /api/usage/summary answers the same questions (to an operator).
 """
 
 import pandas as pd

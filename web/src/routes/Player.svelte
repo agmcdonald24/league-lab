@@ -173,7 +173,7 @@
   {#if error}
     <p class="ll-error">{error}</p>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-32"></div>
       {#each [0, 1, 2] as i (i)}<div class="ll-skel h-28"></div>{/each}
     </div>

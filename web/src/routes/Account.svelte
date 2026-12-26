@@ -147,7 +147,7 @@
   </header>
 
   {#if st === null}
-    <div class="ll-skel h-32" aria-label="Loading"></div>
+    <div class="ll-skel h-32" role="status"><span class="sr-only">Loading…</span></div>
   {:else if !st.enabled}
     <p class="text-base text-ink-2" data-testid="account-off">
       Accounts are not on yet. {APP_NAME} remembers your leagues on this device; <a class="ll-link" href="/leagues">pick a league</a> to start.

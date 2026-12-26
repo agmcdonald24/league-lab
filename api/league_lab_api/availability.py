@@ -44,6 +44,7 @@ from league_lab import anyleague as A
 from league_lab import injury_feed as F
 from league_lab import lineup as LU
 from league_lab import memo, player_ids, provider_trouble  # ---- IP-5: provider_trouble
+from league_lab import teams as TEAMS
 
 from .db import query
 
@@ -309,6 +310,27 @@ def now(gsis_ids: Iterable[str] | None = None, sleeper_of: Mapping[str, str] | N
         if c is not None:
             out[g] = _public(g, c)
     return out
+
+
+def current_team(gsis: str, stored, roster_status) -> str | None:
+    """The NFL team he is on now (nflverse's code), None when he is on none. ``stored``: the last team the warehouse
+    has for him — a player a club let go keeps it. Sleeper's directory (read once a day) says he has no team: none.
+    The week's roster file says he was let go: the team Sleeper has signed him to since, else none. Neither says
+    anything: the stored team."""
+    team = stored if isinstance(stored, str) and stored else None
+    off = isinstance(roster_status, str) and roster_status.upper() in TEAMS.OFF_ROSTER
+    s = snapshot()
+    entry = None
+    if s is not None:
+        try:
+            ids = query("select sleeper_id from analytics.player_id_map where gsis_id = %s and sleeper_id is not null", (gsis,))
+            entry = next((p for sid in ids["sleeper_id"] if (p := getattr(s, "_players", {}).get(str(sid)))), None)
+        except Exception:  # noqa: BLE001 - the roster file decides alone
+            entry = None
+    if entry is None:
+        return None if off else team
+    now_on = TEAMS.team_code(entry.get("team"))
+    return now_on if off or now_on is None else team
 
 
 def checked_at() -> datetime | None:

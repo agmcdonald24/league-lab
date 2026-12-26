@@ -58,22 +58,25 @@
   data-gsis={player.gsis_id ?? undefined}
   data-yours={yours ? "1" : undefined}
 >
+  <!-- the pick for the keyboard and a screen reader: a button the size of the row (its click bubbles to the row's
+       handler); a pointer goes through it to the row itself -->
+  {#if onselect}<button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3" aria-pressed={selected} aria-label={`Show ${player.player_name}'s details`} data-testid="row-pick"></button>{/if}
   {#if yours || selected}<span class="absolute inset-y-1 left-0 w-1 rounded-r bg-accent" aria-hidden="true"></span>{/if}
   {#if rank !== undefined && rank !== null}<span class="tabnum w-6 shrink-0 text-right text-sm font-semibold text-ink-3">{rank}</span>{/if}
   <Headshot url={player.headshot_url} name={player.player_name} team={player.team} size={40} />
   <div class="min-w-0 flex-1">
     <div class="flex min-w-0 items-center gap-1.5">
       {#if href}
-        <a class="ll-name truncate text-base font-semibold" {href} {@attach paneLink(pane ? player.gsis_id : null, pane)}>{player.player_name}</a>
+        <a class="ll-name text-base leading-snug font-semibold sm:truncate" {href} {@attach paneLink(pane ? player.gsis_id : null, pane)}>{player.player_name}</a>
       {:else}
-        <span class="truncate text-base font-semibold">{player.player_name}</span>
+        <span class="text-base leading-snug font-semibold sm:truncate">{player.player_name}</span>
       {/if}
       {#if yours}<span class="shrink-0 rounded-sm bg-accent-soft px-1 text-[10px] font-bold tracking-wide text-accent uppercase">yours</span>{/if}
     </div>
     <div class="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-ink-3">
       <PosBadge pos={player.position} />
       {#if player.position !== "DEF"}<TeamBadge team={player.team} />{/if}
-      <span class="min-w-0 truncate">{#if contextSnippet}{@render contextSnippet()}{:else}{context ?? ""}{/if}</span>
+      <span class="min-w-0 sm:truncate">{#if contextSnippet}{@render contextSnippet()}{:else}{context ?? ""}{/if}</span>
     </div>
   </div>
   {#if trailing}

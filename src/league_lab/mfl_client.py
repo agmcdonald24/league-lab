@@ -464,7 +464,7 @@ class MFL:
             k["fresh"] += int(exp > now)
             k["oldest_s"] = round(max(k["oldest_s"], now - fetched), 1)
         return {"mode": "fixtures" if self.fixtures is not None else "live", "year": self.year, "calls": self.calls,
-                "stale_served": self.stale_served, "hosts": dict(self.hosts),
+                "stale_served": self.stale_served, "hosts": len(self.hosts),
                 "bucket": {"tokens": round(self.bucket.tokens(), 1), "capacity": self.bucket.capacity,
                            "per_minute": self.bucket.per_minute, "refused": self.bucket.refused},
                 "cache": kinds}

@@ -1,8 +1,9 @@
-"""DY-7 (Iteration 39): a small, fictional cfbfastR-shaped pair of files for the prospect seed's tests —
+"""DY-7 (Iteration 39): small, fictional cfbfastR-shaped files for the prospect seed's tests —
 ``rosters_2026.parquet`` (the roster columns the seed reads) and ``player_stats_2026.csv`` (play-level stat rows in the
 real file's shape: the passer and the receiver on a completion row, the rusher on a rush row, the scorer in
-``touchdown_player_id``; a touchdown catch names the passer only, as the real file does). Nothing here is a real
-player. Run from the repository root: ``uv run python tests/fixtures/cfb/make_cfb_fixtures.py``."""
+``touchdown_player_id``; a touchdown pass names one scorer, the passer or the receiver, as the real file does) — and
+the schedule and box scores beside them (``seed_schedule_2026.parquet``, ``seed_box_2026.parquet``): every Cedar Tech
+game has a box score, only the first of Harbor State's does. Nothing here is a real player. Run from the repository root: ``uv run python tests/fixtures/cfb/make_cfb_fixtures.py``."""
 
 from __future__ import annotations
 
@@ -37,7 +38,8 @@ def rows() -> list[dict]:
     def play(game, team, **kw):
         nonlocal pid
         pid += 1
-        base = {"game_id": game, "season": "2026", "week": str(game), "team": team, "conference": CONF[team],
+        game += 100 if team == "Harbor State" else 0
+        base = {"game_id": game, "season": "2026", "week": str(game % 100), "team": team, "conference": CONF[team],
                 "opponent": "Someone", "play_id": str(pid)}
         base.update(kw)
         out.append(base)
@@ -51,9 +53,9 @@ def rows() -> list[dict]:
              reception_yds="15")
         play(g, "Cedar Tech", incompletion_player_id="1001", incompletion_stat="1")
         play(g, "Cedar Tech", incompletion_player_id="1001", incompletion_stat="1")
-        # a touchdown catch: the passer is the scorer on the row, the receiver is not named (the real file's shape)
-        play(g, "Cedar Tech", completion_player_id="1001", completion_yds="9", touchdown_player_id="1001",
-             touchdown_stat="1")
+        # a touchdown pass: both are on the row, one of them is the scorer (the real file's shape)
+        play(g, "Cedar Tech", completion_player_id="1001", completion_yds="9", reception_player_id="1002",
+             reception_yds="9", touchdown_player_id="1001" if g < 3 else "1002", touchdown_stat="1")
         for yds in (6, 4, 31, -2):
             play(g, "Cedar Tech", rush_player_id="1003", rush_yds=str(yds))
         play(g, "Cedar Tech", rush_player_id="1003", rush_yds="3", touchdown_player_id="1003", touchdown_stat="1")
@@ -70,7 +72,56 @@ def rows() -> list[dict]:
     return out
 
 
+TEAMS = {"Cedar Tech": 10, "Harbor State": 20, "Someone": 30}
+
+
+def schedule() -> pl.DataFrame:
+    out = []
+    for i, team in enumerate(("Cedar Tech", "Harbor State")):
+        for g in (1, 2, 3):
+            out.append({"game_id": 100 * i + g, "season": 2026, "week": g, "season_type": "regular",
+                        "start_date": f"2026-09-{5 + 7 * g:02d}T19:00:00.000Z", "completed": True, "neutral_site": False,
+                        "home_id": TEAMS[team], "home_team": team, "away_id": 30, "away_team": "Someone",
+                        "home_points": 28, "away_points": 7, "notes": None})
+    return pl.DataFrame(out)
+
+
+def box() -> pl.DataFrame:
+    """Per game: Stone 8/10, 170 yds, 1 TD and 3 carries for -5; Rowan 6 catches, 125 yds, 1 TD; Marsh 5 for 42 and 1 TD;
+    and Harbor State's first game (101): Ashby 2/2, Pine 2 for 29 and 1 TD, Hollis 7 for 58 and 1 TD."""
+    cols = ["game_id", "season", "athlete_id", "team_id", "category", "completions/passingAttempts", "passingYards",
+            "passingTouchdowns", "interceptions", "rushingAttempts", "rushingYards", "rushingTouchdowns", "longRushing",
+            "receptions", "receivingYards", "receivingTouchdowns", "longReception"]
+    out = []
+
+    def line(game, athlete, team, category, **kw):
+        out.append({**dict.fromkeys(cols), "game_id": game, "season": 2026, "athlete_id": athlete, "team_id": team,
+                    "category": category, **{k: str(v) for k, v in kw.items()}})
+
+    def passing(game, athlete, team, ca, yds, td, picks):
+        line(game, athlete, team, "passing", **{"completions/passingAttempts": ca}, passingYards=yds, passingTouchdowns=td,
+             interceptions=picks)
+
+    def rushing(game, athlete, team, att, yds, td):
+        line(game, athlete, team, "rushing", rushingAttempts=att, rushingYards=yds, rushingTouchdowns=td, longRushing=9)
+
+    def receiving(game, athlete, team, n, yds, td):
+        line(game, athlete, team, "receiving", receptions=n, receivingYards=yds, receivingTouchdowns=td, longReception=9)
+
+    for g in (1, 2, 3):
+        passing(g, 1001, 10, "8/10", 170, 1, 1 if g < 3 else 0)
+        rushing(g, 1001, 10, 3, -5, 0)
+        receiving(g, 1002, 10, 6, 125, 1)
+        rushing(g, 1003, 10, 5, 42, 1)
+    passing(101, 1007, 20, "2/2", 29, 1, 0)
+    receiving(101, 1005, 20, 2, 29, 1)
+    rushing(101, 1006, 20, 7, 58, 1)
+    return pl.DataFrame(out, schema={c: pl.Int64 if c.endswith("_id") or c == "season" else pl.Utf8 for c in cols})
+
+
 def main() -> None:
+    schedule().write_parquet(HERE / "seed_schedule_2026.parquet")
+    box().write_parquet(HERE / "seed_box_2026.parquet")
     pl.DataFrame({
         "athlete_id": [r[0] for r in ROSTER], "first_name": [r[1] for r in ROSTER], "last_name": [r[2] for r in ROSTER],
         "team": [r[3] for r in ROSTER], "weight": [r[7] for r in ROSTER], "height": [r[6] for r in ROSTER],

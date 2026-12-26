@@ -113,14 +113,17 @@ and season in the reference league's scoring* (the first id in `LEAGUE_LAB_SLEEP
 | Rankings — projection v2 | the selected league's scoring | `mart_player_week_projections` |
 | NFL research — Players, Trends, Receivers, defense vs position (and the **Opp rank** columns derived from it), the baseline projection formula, the projection features | reference scoring | `fct_player_game.points_current_scoring`, `mart_player_season`, `mart_player_recent_form`, `mart_player_expected_*`, `mart_defense_*`, `mart_player_week_features/_rankings` |
 
-The per-league marts reuse the NFL-wide arithmetic unchanged — points over every stat row, PPG per
-appearance game, L3/L5 = the last 3/5 appearance games of the season, xPPG over QB/RB/WR/TE game rows
-with an expected row and an appearance, ranks over every NFL player at the position — so the reference
+The per-league marts reuse the NFL-wide arithmetic — points over every stat row; PPG (1.1, 2026-12-26) = the
+points of his appearance games ÷ those games (a touchdown or a fumble in a game he only played on special teams is in the
+total and not in PPG; `mart_player_season.points_current_scoring_per_game`, a projection input, keeps every row's points on
+top); L3/L5 = the last 3/5 appearance games of the season, xPPG and the difference over QB/RB/WR/TE game rows
+with an expected row and an appearance (`games_with_expected`; no row for a game without a target, carry or throw, nor yet for a
+new one), ranks over every NFL player at the position — so the reference
 league's pages did not move by a cent (`assert_reference_league_matches_nfl_marts`), and
 `assert_league_points_match_recomputed` holds every current league's per-game points equal to
 `league_player_week.points_recomputed` for rostered players. Expected points stay without bonus keys
-in every league. The metric-registry versions for `expected_points` and `positional_strength` still
-read 1.0: the seed was out of bounds for S-01a (see `docs/STATUS.md`). `scoring_diff_vs_reference`
+in every league. The metric-registry version for `positional_strength` still
+reads 1.0: the seed was out of bounds for S-01a (see `docs/STATUS.md`). `scoring_diff_vs_reference`
 still lists the keys where a league differs; the sidebar shows it under a one-line notice.
 
 ## Scoring spec (Wave I-C, IC-1, 2026-10-03; `league_lab.scoring.ScoringSpec`, `league_lab.scoring_audit`)
@@ -887,7 +890,8 @@ priced in each league's scoring, one per league × roster × remaining week. Not
 
 **This week** = the first regular-season week with a kickoff after `now()` (the rule `league-lab lineups` uses
 for its next week); a week in progress (Thursday played) stays this week until its last kickoff. **Horizon** =
-this week and the next three with a proposed lineup (fewer at the end of the season); every page names it
+this week and the next three with a proposed lineup (fewer at the end of the season, none after the league's own
+final: § The last week that counts); every page names it
 ("week 4", "weeks 4–7").
 
 | Metric | Definition | Grain |
@@ -1186,7 +1190,7 @@ moves). The fill is reported, never added to the gain.
 
 **Market (the fairness score), kept apart from fit.** Per player:
 
-    season points = Σ ops.projections.proj_points (this league's scoring, each week rounded to the cent) from this week to week 18
+    season points = Σ ops.projections.proj_points (this league's scoring, each week rounded to the cent) from this week to the league's final
     market score  = max(0, season points − replacement(position))
     replacement   = the most season points of a free agent at that position (active NFL roster, not Out / IR); 0 if none
 
@@ -1617,6 +1621,11 @@ availability overlay through the board), each week solved with the waiver engine
 * **anyone else** (free agent or another roster's): what he adds if he were on your roster, nobody dropped (a bench
   spot is assumed): Σ max(0, his value − the entry bar of the slots he can play). A free agent's weeks are his
   rest-of-season projection; Out / Doubtful this week (the overlay) → nothing this week; IR / PUP / suspended → nothing.
+* **A starter whose game has started** (1.1, 2026-12-26): his slot is opened and the week solved again with every other
+  lock kept, so he is worth what the lineup would lose without him (1.0 left him out of the solve and said 0). A value of
+  0 names a free agent only when no player on your own bench does as well.
+* **A rostered player with no projection** because he has no gsis id yet is listed by name (`no_projection` on
+  `view=outlook`), never left out and never 0.
 * `lineup_points` (≥ 0), `lineup_weeks` (weeks he starts, or would), `lineup_kind` (mine / fa / others), `lineup_why`
   (one sentence). Ranked by `lineup_points`, then `lineup_weeks`, then rest-of-season points. A backup QB in a one-QB
   league is 0 except in his starter's bye week (and 0 then too when a free agent would outscore him).
@@ -1626,7 +1635,7 @@ availability overlay through the board), each week solved with the waiver engine
 * **A team unit's season value** (MyFantasyLeague's team QB / team kicker, TMQB / TMPK): the trade context's market
   (`TradeContext.points` → `trades.market_by_player` / `price_by_player`) had no row for a unit, so the verdict's season
   value, the calculator's warning and the Finder's rule left it out ("Not counted (no season projection): Houston Texans
-  QB"). Now: **season points** = Σ over the market's window (this week to the last regular-season week —
+  QB"). Now: **season points** = Σ over the market's window (this week to the league's final —
   `market_points`' window, the season every player is priced over) of the unit's priced week (`lw.priced[w].units`: IC-4's
   per-week unit rows — the team's best-projected quarterback who can play that week, priced as TMQB; the team's kicker
   for TMPK), each week rounded to the cent; a bye week has no row and adds nothing (a player's bye likewise). **The
@@ -2681,20 +2690,34 @@ points (Scrubs) and 0.82 (the dynasty).
   weeks (the dynasty: 9,500 seasons, was 10,000).
 <!-- ---- end IO-2 -->
 
-## Rest of season (ros1.0, plan E2, Wave E, 2026-10-01; `mart_player_ros_projection`, `app/lib/ros.py`)
+## Rest of season (ros1.1, plan E2, Wave E, 2026-10-01; finished games dropped 2026-12-26; `mart_player_ros_projection`, `app/lib/ros.py`, `league_lab.ros_games`)
 
-One row per league × player (current season): the projection added up over the weeks left in **the league's**
+**ros1.1 (the owner's decision, 2026-12-26: "drop finished games").** A game that is over leaves the rest of the
+season: his points, his games, his points per game and his rank are over the games he has **left**, decided per team,
+not per week. One rule, `league_lab.ros_games.game_over`: the schedule has the final score, or four hours have passed
+since kickoff (`matchup_board`'s rule: the score reaches the schedule with the nightly). **A game in progress is not
+over**: it still counts whole, at the projection it had before kickoff. (Unchanged: a table built after the week's **last**
+game has kicked off starts at the next week, `lib.ui.current_week`'s rule, so that one game leaves at its kickoff.) A bye week leaves once every game of that week
+is over. The mart applies the rule when it is built; every reader applies it again at request time (`ros_games.over`,
+`drop_over`; stored rows through `lib.ros.board`), so a game that ended since the nightly is out at once. No games
+left: the total and the rank are NULL and the pages say "no games left", never 0. The frozen, graded projection
+records are not touched. **A week he is ruled out of is not a game either**: its stored 0 stays out of `ros_games` as
+its points do, and `weeks_out` names it.
+
+One row per league × player (current season): the projection added up over the games left in **the league's**
 season. Read by the Player card (one line + the week-by-week list), Rankings ("Rest of season" section under the
 weekly board) and Trade Finder (the package's totals next to the engine's fit and market). One row, one number
 and one rank on all three pages.
 
 | Column | Definition |
 |---|---|
-| `from_week` | the first regular-season week whose **last** game has not kicked off (`lib.ui.current_week`'s rule, evaluated at build time; the nightly rebuilds daily, so between Monday night's kickoff and the next build the page's week can be one ahead: the pages print the mart's window) |
+| `from_week` | the first week left for him: the first regular-season week whose last game has not kicked off, or the one after it when his own game that week is over |
 | `last_week` | the league's championship week: `playoff_week_start` − 1 + rounds × weeks per round (+ 1 for a two-week final). Rounds = the winners bracket's rounds (`stg_sleeper__brackets`), else ⌈log₂ playoff_teams⌉; weeks per round from Sleeper's `settings.playoff_round_type` (0 one week, 1 two-week final, 2 two weeks per round — values 1 and 2 unverified, both leagues use 0). Never past the board's last week. **League of Scrubs: 16** (4 playoff teams, 2 rounds), **Forever Unclean Dynasty: 17** (6 teams, 3 rounds) |
-| window | `from_week` … `last_week`; a week with no regular-season `dim_game` row for his team is a **bye**: 0 games and no points, not a projection (`bye_weeks` lists them). The current week counts whole until its last game kicks off (a Thursday player's week stays in until Monday night, as in the trade engine's market) |
+| window | `from_week` … `last_week`; a week with no regular-season `dim_game` row for his team is a **bye**: 0 games and no points, not a projection (`bye_weeks` lists them). The current week counts until his own game is over (ros1.1) |
 | `ros_points` | Σ `proj_points` (each week as the board rounds it, to the cent) over his weeks with a game in the window, whatever the board holds per week (a frozen kickoff board, refit values or the live board; a week held twice keeps the frozen row) |
-| `ros_games` | the weeks summed; `ros_points_per_game` = `ros_points / ros_games` |
+| `ros_games` | the weeks summed, without those he is ruled out of; `ros_points_per_game` = `ros_points / ros_games` (NULL with no games) |
+| `weeks_out` | the weeks of the window he is ruled out of (the board holds a 0 with its reason in `availability`): no game, no points |
+| `weeks_sd` | `[[week, sd], …]`: each week's own spread, so a reader that drops a finished game can take it out of the range too |
 | `playoff_points`, `playoff_games` | the same over `greatest(from_week, playoff_week_start)` … `last_week` (0 once the playoffs are past) |
 | `ros_sd` | √Σ sd_week², sd_week = (p90 − p10) / 2.563 — each week's calibrated 80% range read as a normal (P10 and P90 sit 1.2816 sd either side of the middle) |
 | `ros_p10`, `ros_p90` | `ros_points` ∓ 1.2816 · `ros_sd` (floored at 0); NULL when any week in the window has no range (unknown is not zero). Centred on the projection, not on the quantiles' median, so the range always brackets the total the pages print |
@@ -2715,12 +2738,31 @@ and, if it under-covers, inflate `ros_sd` by the measured factor (one number per
 applied to the sum.
 
 **Against the trade engine.** `league_lab.trades.MARKET_SQL` (the market's "Season pts") sums the same
-`ops.projections` rows from this week **to week 18**; on the same weeks it equals `ros_points` exactly (all 1,226
-rows, `tests/test_ros.py::test_mart_matches_the_trade_engines_sum_on_the_same_weeks`). The two windows differ on
-purpose: weeks after the league's final count for nobody in the league (League of Scrubs plays to week 16, the
-dynasty to 17), so the market carries on average 14% (Scrubs, weeks 17–18) and 7% (dynasty, week 18) more points
-than the league will play. Trade Finder shows both, labelled: the plain rest-of-season total (this mart) next to the
-market price (the engine). Whether the market should stop at the league's final is the PO's call.
+`ops.projections` rows over the same weeks, and since ros1.1 it leaves out the same games (a player's game that is
+over: `league_lab.ros_games`'s rule, by the league's clock), so it equals `ros_points` exactly
+(`tests/test_ros.py::test_mart_matches_the_trade_engines_sum_on_the_same_weeks`). A player with no game left has no market
+price (unknown), never 0; the replacement level drops the same games. Until 2026-12-26 the market ran to week
+18 whatever the league's final (on average 14% more points than League of Scrubs plays, 7% for the dynasty).
+
+### The last week that counts (lw1.0, owner decision 2026-12-26; `league_lab.league_window`)
+
+The owner's decision: weeks after a league's own final are dropped (a league whose final is week 16 does not count weeks
+17 and 18; a week-17 final keeps week 17). One window for everything a league decides over more than a week:
+
+* **which week**: `mart_player_ros_projection.last_week`, the week `/api/ros` stops at. Once the final is played that mart
+  has no row: `dim_league_season`'s playoff start + ⌈log₂ playoff teams⌉ − 1. A league solved on request:
+  `anyleague.ros_window` on the provider's settings. No playoff start: not known, nothing is capped.
+* **what it caps**: the four-week horizon (`mart_league_roster_horizon`, so roster value, rankings and slot strength; the
+  waiver sweep; the on-demand solve), the drop's cost (later starts, season value), the add's rest-of-season points, the
+  trade market **and its replacement level** (`MARKET_SQL` / `REPLACEMENT_SQL` take the same first and last week, so both
+  sides of a trade and the free agent they are measured against are summed over one window).
+* **what it does not cap**: the reference scorings and the free calculator (no league, no final: they keep the last
+  regular-season week), and the weekly lineups (My Week).
+* **after the final**: no horizon and no market; Waivers, Trades and Team say "This league's season is over: its final was
+  week 16." instead of a number.
+* **thresholds** (a claim worth ≥ 3 over the horizon, a fair price within 10 points or 10%) are unchanged: nothing is
+  fitted or normalised over the weeks to 18. A shorter horizon adds up to less, as it already did in weeks 16–18, so fewer
+  claims pass the horizon bar in a league's last weeks; the one-week bar (≥ 1) is the same.
 
 Size: 645 + 581 rows (Scrubs incl. 32 K + 32 DEF, dynasty), ~1.1 MB with indexes. Tests:
 `dbt/models/marts/edge/mart_player_ros_projection.yml` (key unique, games fit the window and its byes, playoffs inside
@@ -4663,8 +4705,8 @@ never reads as five observed games. An appearance is an offensive snap or a pass
 
 **Per game** divides the window's total by the games he played in it; shares and rates keep their own denominators
 (target share = targets / team targets in his games; yards per target = yards / targets). Points are this league's
-scoring (the league mart for a house league, priced on request otherwise); points per game divides by the games with a
-points row, as `mart_league_player_season` does.
+scoring (the league mart for a house league, priced on request otherwise); points per game is the points of the games he
+played ÷ those games, as `mart_league_player_season` does (the total beside it counts every point he scored).
 
 **Carry share** includes quarterback scrambles and kneel-downs in the team's carries (nflverse `carries`; two-point
 tries excluded) — the card's number. **Backfield carry share** (`rb_carry_share`) divides by the carries of his team's
@@ -4698,7 +4740,8 @@ Every rate is a summed numerator over a summed denominator for the window; a zer
 * All five are estimates (on the field for a dropback is not a route run) and exist for completed seasons only.
 * `touchdown_points` = the league's price of his passing, rushing and receiving touchdowns with its long-touchdown
   bonuses, over games with points. Not in it: the yards and the catch on the same play, two-point tries, return and
-  fumble-recovery touchdowns. `touchdown_points_share` = that ÷ his points in the same games; null at zero points or less.
+  fumble-recovery touchdowns. `touchdown_points_share` = that ÷ his points in the same games; null when his
+  points are zero or less, or less than the touchdown points (a share is a part of a whole).
 * `separation_man` is unavailable: Next Gen Stats publishes one weekly separation with no coverage split.
 
 ### Next Gen Stats (ngs1.0, IL-1, Wave I-L, 2026-10-05; `analytics.mart_player_ngs_week`, `stats.py` § IL-1)
@@ -4781,7 +4824,7 @@ catch percentage over expected; no column claims one.
 | `yards_per_reception`, `yards_per_touch` | receiving yards / receptions; rushing + receiving yards / carries + receptions | |
 | `adjusted_yards_per_attempt`, `td_rate`, `int_rate`, `sack_rate` | (yards + 20 × TD − 45 × INT) / attempts; TD / attempts; INT / attempts; sacks / (attempts + sacks) | PFR's AY/A formula; the official sack rate's denominator (scrambles out) |
 | `scramble_yards` | rushing yards on his scrambles | play-by-play |
-| `rushing_points_share` | his rushing line priced in this league's scoring / his fantasy points, the games he played with a points row | the same pricer as the league's points (`research.price_games`); rushing bonuses in, fumbles out; signed (above 100% when passing points are below zero); null when his points are not above 0 |
+| `rushing_points_share` | his rushing line priced in this league's scoring / his fantasy points, the games he played with a points row | the same pricer as the league's points (`research.price_games`); rushing bonuses in, fumbles out; adv1.1: null unless his total is above 0 and the rushing points are between 0 and the total (with passing points below zero they are not a part of it; adv1.0 printed 150%) |
 | `expected_points`, `points_over_expected` (+ per game) | expected points over his games with an expected value; his points − expected points on those same games | per game divides by those games |
 | `cushion`, `ngs_intended_air_yards` (WR / TE), `rush_efficiency`, `stacked_box_rate`, `time_to_los` (RB), `aggressiveness`, `ngs_pass_intended_air_yards` (QB) | NGS's weekly value × NGS's weight / the weight, NGS-published weeks only | `aggressiveness` and `stacked_box_rate` are kept as fractions (NGS states percent) |
 | `drops`, `drop_rate`, `broken_tackles`, `broken_tackle_rate`, `yards_before_contact_per_carry`, `yards_after_contact_per_carry`, `bad_throw_rate`, `times_pressured`, `pressure_rate` | PFR's counts / targets, touches, PFR carries, attempts, dropbacks **in the games PFR covered** | `bad_throw_rate` keeps spikes and throwaways in the attempts (PFR's own rate leaves them out, so ours reads a little lower); `pressure_rate` divides by the play-by-play's dropbacks (attempts + sacks + scrambles) |
@@ -4999,7 +5042,8 @@ flag is not graded (2025 kept no forecasts).
 Two more things the app says imply something about next week and had never been graded: **Trends' "below / above
 expectation"** (`GET /api/trends`: his points per game minus his expected points per game — what his targets and
 carries are usually worth, ffverse's per-game expected stats priced in the scoring — over the season so far;
-`mart_league_player_season.diff_per_game`; the screen calls it below / above past 0.5 per game, `research.NEAR`) and
+`mart_league_player_season.diff_per_game`, both sides over the games with an expected value (`games_with_expected`: the row's
+`actual_per_game`, not `ppg`, which is over every game he played); the screen calls it below / above past 0.5 per game, `research.NEAR`) and
 the **role chips' "role up / down"** (`role_trend.role_trend`: his last two games against his games before them; DFS and
 the Stats Explorer's "Role change"). Method = cx1.0's: as-of inputs, the miss against the projection made before the
 game, intervals from bootstraps, every group against the rest and never against 50%.
@@ -5560,7 +5604,7 @@ dropback leader (`truth_qb_id`, the leader `mart_starter_check` reads) and wheth
 team (`record_games`, `record_projected_right`, `record_listed_right`, `record_s4_right`, `record_s7_right`); About
 says "Our projected starter was the game's quarterback in N of M games since week 5" and nothing while M is 0.
 
-## Who cannot play (av1.0, IR-1, Wave I-R, 2026-10-08; `src/league_lab/availability_gate.py`, `api/league_lab_api/availability.py` § IR-1)
+## Who cannot play (av1.3, IR-1, Wave I-R, 2026-10-08; reserves without a directory entry 2026-12-26; `src/league_lab/availability_gate.py`, `api/league_lab_api/availability.py` § IR-1)
 
 Andrew, 2026-10-08: De'Von Achane (IR, torn ACL) was the 21st running back on Rankings at 10.93 while his card said
 "IR (knee - acl) · Sleeper, Sep 28". One definition now, read by `project`, every list and the audit.
@@ -5573,7 +5617,10 @@ Andrew, 2026-10-08: De'Von Achane (IR, torn ACL) was the 21st running back on Ra
   wins (ESPN before Sleeper on an equal time; an undated word loses to a dated one). A game status (Out / Doubtful /
   Questionable) dated before the previous week's last kickoff is that week's and rules nothing. nflverse's weekly
   injury report is never a source here (midweek its newest row is last week's game status); nflverse's weekly roster
-  status of the projected week (`RES`, `SUS`) only when no Sleeper directory copy exists at all.
+  status of the projected week (`RES`, `SUS`) when no Sleeper directory copy exists at all and, since av1.3, for a
+  player no directory entry maps to by id (never by name): with no word at all a reserve was ranked as if healthy.
+  A player the directory knows keeps the directory's word. av1.3 also reads an empty directory field as empty: it had
+  come back as "nan", which hid the no-team, inactive and named-reserve words from the nightly.
 * **The stored board** (`project`, before anything is written; the live week = the first regular-season week whose
   first game has not kicked off): a player who cannot play keeps his row of the live week with every number 0 (he
   scores nothing if he does not play: a known 0, so lineups, waiver gains, trade weeks and the outlook sum the same
@@ -6059,7 +6106,7 @@ chart) is not measured here. The hand-back recommends `game` after one weekend o
 * Not graded: a drop's starts after the window and its upside (the waiver sweep's other two pieces).
 <!-- ---- end IU-1 -->
 
-## A game left early (lf1.0, IX-1, Wave I-X, 2026-10-11) — the definitions and the grade's rule, written before any number
+## A game left early (lf1.2, IX-1, Wave I-X, 2026-10-11) — the definitions and the grade's rule, written before any number
 
 Andrew, 2026-10-11 00:31: a receiver who leaves early in the second quarter (Ja'Marr Chase, a concussion) shows an
 artificially low target share for that game. Written at 00:55 ET, before any number of this section was read.
@@ -6077,7 +6124,9 @@ a rusher (no two-point tries). Numerator and denominator both from play-by-play.
 offensive snaps, `offense_snap_pct`); NULL when his snaps are unknown or zero; never above 1 (capped). The same for
 carries. The shipped columns (`on_field_target_share`, `on_field_carry_share`) use the exact share where it exists and
 the estimate otherwise, and say which (`on_field_basis`). Windows: summed on-field numerators ÷ summed on-field
-denominators (rule 1), over the games where the denominator is known.
+denominators (rule 1), over the games where the denominator is known. lf1.2 (2026-12-26): a window's share above 1 is
+unknown (—), not 100%: his own count is above the estimate of his team's plays with him on the field, so the estimate failed.
+One game's stored share keeps its cap.
 
 **Left early** (`left_early`, `left_early_reason`; knowable when the game ends — nothing from a later week; every
 season with snap counts, 2026 included; no hand list). For a player-game he played:

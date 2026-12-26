@@ -1,8 +1,8 @@
 """Rest of season (plan E2, Wave E): the words and the one query the Player card, Rankings and Trade Finder share.
 
 The numbers come from ``analytics.mart_player_ros_projection`` (one row per league x player): the projected points
-over the weeks left in the league's season (from this week to the league's final), byes excluded, the playoff
-subtotal, a range (the weeks combined as if independent: docs/METRICS.md § Rest of season) and the rank by position
+over the games he has left in the league's season (from this week to the league's final; a game that is over is out,
+``league_lab.ros_games``), byes excluded, the playoff subtotal, a range (the weeks combined as if independent: docs/METRICS.md § Rest of season) and the rank by position
 and overall within the league. Every page reads the same row, so a player's total and rank are the same everywhere.
 The page code stays thin: the sentences are built here, pure, and tested in tests/test_ros.py.
 """
@@ -14,6 +14,8 @@ import math
 
 import pandas as pd
 
+from league_lab import ros_games as RG
+
 RELATION = "mart_player_ros_projection"
 
 # the columns every surface reads (player_key = gsis_id; a team defense's Sleeper id). The pages spell out
@@ -21,6 +23,26 @@ RELATION = "mart_player_ros_projection"
 ROS_COLUMNS = ("player_key, gsis_id, player_name, position, team, is_ranked, roster_status, from_week, last_week, "
                "playoff_week_start, ros_games, ros_points, ros_points_per_game, ros_p10, ros_p90, playoff_games, "
                "playoff_points, ros_rank_pos, ros_rank_all, bye_weeks, weeks_with_lines, weeks_json")
+
+# weeks_sd / weeks_out through to_jsonb: a copy published before the mart had them still answers
+BOARD_SQL = f"""select {ROS_COLUMNS}, season, to_jsonb(r) -> 'weeks_sd' as weeks_sd, to_jsonb(r) -> 'weeks_out' as weeks_out
+                from analytics.mart_player_ros_projection as r where league_id = %s
+                order by ros_points desc nulls last, player_key"""
+
+
+def board(query, league_id: str) -> pd.DataFrame:
+    """A league's stored rest-of-season rows as they stand NOW: the games that ended since the nightly are out of every
+    number and rank (``ros_games.drop_over``). Every reader of the stored table goes through here."""
+    rows = query(BOARD_SQL, (league_id,))
+    if rows.empty:
+        return rows
+    d = RG.drop_over(rows, RG.over(query, int(rows["season"].iloc[0])))
+    return d if d is rows else d.sort_values(["ros_points", "player_key"], ascending=[False, True], na_position="last")
+
+
+def window_row(rows: pd.DataFrame):
+    """The row that says a list's window: one still in its first week (a team whose game is over is a week further on)."""
+    return rows.loc[pd.to_numeric(rows["from_week"]).idxmin()]
 
 
 def _num(v) -> float | None:
@@ -67,11 +89,18 @@ def playoff_window(r) -> str | None:
 
 
 def card_line(r) -> str:
-    """The Player card's one line: 'Rest of season: **142 points** over 13 games (likely 118–166), **RB8** in this
-    league · playoffs (weeks 15–17): 31'."""
+    """The Player card's one line: 'Rest of season (weeks 4–17): **142 points** over 13 games (likely 118–166), **RB8**
+    in this league · playoffs (weeks 15–17): 31'. No game left, or ruled out of every one: said so, never '0 points'."""
     pts, games = whole(r.get("ros_points")), int(_num(r.get("ros_games")) or 0)
+    if not weeks_list(r) and games == 0:
+        return "Rest of season: no games left."
+    sits = [int(w) for w in (r.get("weeks_out") if isinstance(r.get("weeks_out"), list | tuple) else [])]
+    miss = f"week{'s' if len(sits) > 1 else ''} {', '.join(str(w) for w in sits)}"
+    if games == 0 and sits:
+        return f"Rest of season: ruled out of the games he has left ({miss})."
     rng = range_words(r)
-    out = f"Rest of season: **{pts} points** over {games} game{'s' if games != 1 else ''}"
+    out = (f"Rest of season ({weeks_span(r['from_week'], r['last_week'])}): **{pts} points** over {games} "
+           f"game{'s' if games != 1 else ''}" + (f", out {miss}" if sits else ""))
     if rng:
         out += f" (likely {rng})"
     rk = rank_label(r)

@@ -53,23 +53,24 @@ _cache = memo.region("prospects", ttl=300, max_entries=16)
 RETRY_S = 60.0
 POSITIONS = ("ALL",) + P.POSITIONS
 NO_TABLE_WORDS = "Our prospect board is not available right now."
-EMPTY_WORDS = "Our board for the {year} class has no rows yet: the seed has not been written."
+EMPTY_WORDS = "We have no board for the {year} class."
 METHOD_WORDS = ("Seeded from the {season} college season: every junior, senior and sophomore quarterback, back, receiver and "
-                "tight end with at least {floor:g} half-PPR points, in production order. Our ranks, tiers and notes are "
-                "added by hand on top; a player without one sits below the ranked, in seed order.")
+                "tight end with at least {floor:g} half-PPR points, in production order (players with box scores first). Our "
+                "ranks, tiers and notes are added by hand on top; a player without one sits below the ranked, in seed order.")
 
 ROWS_SQL = """
 select athlete_id, name, first_name, last_name, position, school, conference, level, year, year_word, eligible,
        height_in, weight_lb, headshot_url, season, games, pass_cmp, pass_att, pass_yds, pass_td, pass_int,
        rush_att, rush_yds, rush_td, rec, rec_yds, rec_td, points, ppg, seed_rank, seed_pos_rank, seeded_at,
-       our_rank, tier, notes, fp_id, sleeper_id, highlight_url, updated_at
+       our_rank, tier, notes, fp_id, sleeper_id, highlight_url, updated_at, stats_source, team_games, box_games, play_line
   from prospects.board
  where class_year = %s and not hidden
  order by our_rank nulls last, seed_rank
 """
 # the board as it shipped (2026-12-16, before the tapes): read when the table on Neon has no highlight_url yet — the
 # nightly's hosted_prospects.sql adds it; until then the page is right without the tapes rather than "not available"
-ROWS_SQL_BEFORE_TAPES = ROWS_SQL.replace(", highlight_url, updated_at", ", updated_at")
+ROWS_SQL_BEFORE_BOX = ROWS_SQL.replace(", stats_source, team_games, box_games, play_line", "")   # before 2026-12-26
+ROWS_SQL_BEFORE_TAPES = ROWS_SQL_BEFORE_BOX.replace(", highlight_url, updated_at", ", updated_at")
 CLASS_SQL = "select max(class_year) as class_year from prospects.board"
 CLASSES_SQL = "select distinct class_year from prospects.board order by class_year desc"  # the class picker
 RUN_SQL = """
@@ -176,7 +177,7 @@ RK_PUBLICATION_SQL = "select consensus_public from prospects.ranking_publication
 RK_LINKED = ("auto", "confirmed")
 # ---- end DY-9
 db.not_kept(RK_PUBLICATION_SQL, RK_SOURCES_SQL, RK_CONSENSUS_SQL, RK_SOURCE_RANKS_SQL, RK_IDENTITY_SQL, RK_HIDDEN_SQL,
-            ROWS_SQL, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, CLASSES_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL,
+            ROWS_SQL, ROWS_SQL_BEFORE_BOX, ROWS_SQL_BEFORE_TAPES, CLASS_SQL, CLASSES_SQL, RUN_SQL, FILM_COUNT_SQL, PIN_SQL, FILM_SQL,
             FILM_SQL_BEFORE_NFL, PIN_COUNT_SQL, PIN_FILM_SQL, CLASS_FILM_SQL)       # the memo below is the cache (five minutes); the SQL cache would double it
 
 
@@ -213,30 +214,45 @@ def _ts(v) -> str | None:
 
 
 def _line(r: dict) -> str:
-    """The season in a few words, by position: what a scout would say first."""
-    pos = r["position"]
-    g = r["games"]
+    """The season in a few words, by position: what a scout would say first. A number we do not have is left out."""
+    pos, g = r["position"], r["games"]
+    if g is None:
+        return "No stat line in the season's files"
+
+    def words(*parts) -> str:
+        return ", ".join(f"{v:,} {w}" for v, w in parts if v is not None)
+
+    td = r["pass_td"] if pos == "QB" else r["rush_td"] if pos == "RB" else r["rec_td"]
     if pos == "QB":
-        s = f"{r['pass_yds']:,} yds, {r['pass_td']} TD, {r['pass_int']} INT passing"
-        if r["rush_yds"] >= 200 or r["rush_td"] >= 3:
-            s += f"; {r['rush_yds']:,} yds, {r['rush_td']} TD rushing"
+        s = words((r["pass_yds"], "yds"), (td, "TD"), (r["pass_int"], "INT")) + " passing"
+        if (r["rush_yds"] or 0) >= 200 or (r["rush_td"] or 0) >= 3:
+            s += "; " + words((r["rush_yds"], "yds"), (r["rush_td"], "TD")) + " rushing"
     elif pos == "RB":
-        s = f"{r['rush_att']} carries, {r['rush_yds']:,} yds, {r['rush_td']} TD"
-        if r["rec"] >= 10:
-            s += f"; {r['rec']} catches, {r['rec_yds']:,} yds"
+        s = words((r["rush_att"], "carries"), (r["rush_yds"], "yds"), (td, "TD"))
+        if (r["rec"] or 0) >= 10:
+            s += "; " + words((r["rec"], "catches"), (r["rec_yds"], "yds"))
     else:
-        s = f"{r['rec']} catches, {r['rec_yds']:,} yds, {r['rec_td']} TD"
-        if r["rush_yds"] >= 100:
-            s += f"; {r['rush_yds']:,} yds rushing"
-    return f"{s} in {g} games"
+        s = words((r["rec"], "catch" if r["rec"] == 1 else "catches"), (r["rec_yds"], "yds"), (td, "TD"))
+        if (r["rush_yds"] or 0) >= 100:
+            s += "; " + words((r["rush_yds"], "yds rushing"))
+    return f"{s} in {g} game{'' if g == 1 else 's'}{coverage_words(r)}"
+
+
+def coverage_words(r: dict) -> str:
+    """What the line rests on, when it is not every game's box score: '' | ' (play-by-play)' | ' (box scores …)'."""
+    if r.get("stats_source") == "play":
+        return " (from play-by-play" + ("; touchdowns not known)" if r.get("points") is None else ")")
+    n, of = r.get("box_games"), r.get("team_games")
+    if r.get("stats_source") == "box" and n is not None and of is not None and n < of:
+        return f" (box scores for {n} of the team's {of} games)"
+    return ""
 
 
 youtube_id = F.youtube_id      # the 11-character id out of a link; only the id reaches the page (moved to league_lab.film, DY-8)
 
 
-def _row(d: dict, rank: int, pos_rank: int, film: int = 0, reel: dict | None = None) -> dict:
-    counts = {k: _int(d.get(k)) or 0 for k in ("games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int",
-                                                 "rush_att", "rush_yds", "rush_td", "rec", "rec_yds", "rec_td")}
+def _row(d: dict, rank: int | None, pos_rank: int | None, film: int = 0, reel: dict | None = None) -> dict:
+    counts = {k: _int(d.get(k)) for k in ("games", *P.COUNTS)}          # null = unknown, never 0 (AGENTS.md rule 5)
     r = {"athlete_id": _str(d["athlete_id"]), "name": _str(d["name"]), "position": _str(d["position"]),
          "school": _str(d["school"]), "conference": _str(d.get("conference")), "level": _str(d.get("level")),
          "year": _int(d.get("year")), "year_word": _str(d.get("year_word")), "eligible": _str(d.get("eligible")),
@@ -250,10 +266,22 @@ def _row(d: dict, rank: int, pos_rank: int, film: int = 0, reel: dict | None = N
          "youtube_id": youtube_id(_str(d.get("highlight_url"))),
          "film": film,
          "reel": (reel or {}).get("reel"), "film_games": (reel or {}).get("film_games", 0),
-         "updated": _ts(d.get("updated_at")), "rank": rank, "pos_rank": pos_rank}
+         "updated": _ts(d.get("updated_at")), "rank": rank, "pos_rank": pos_rank,
+         "stats_source": _str(d.get("stats_source")), "team_games": _int(d.get("team_games")),
+         "box_games": _int(d.get("box_games"))}
     r["ranked"] = r["our_rank"] is not None
     r["line"] = _line(r)
     return r
+
+
+def _board_rows(class_year: int):
+    """The class's rows; an older table (the sync's hosted_prospects.sql adds the columns) is read without them."""
+    for sql in (ROWS_SQL, ROWS_SQL_BEFORE_BOX):
+        try:
+            return db.query(sql, (class_year,))
+        except psycopg.errors.UndefinedColumn as exc:
+            log.warning("prospects: an older board table (%s)", str(exc).splitlines()[0])
+    return db.query(ROWS_SQL_BEFORE_TAPES, (class_year,))
 
 
 def build(class_year: int | None) -> dict:
@@ -264,11 +292,7 @@ def build(class_year: int | None) -> dict:
             if class_year is None:
                 return {"available": False, "reason": "empty", "class_year": None, "words": EMPTY_WORDS.format(year="next"),
                         "source": P.SOURCE}
-        try:
-            df = db.query(ROWS_SQL, (class_year,))
-        except psycopg.errors.UndefinedColumn:
-            log.warning("prospects: the board has no highlight_url column yet (the sync's hosted_prospects.sql adds it); read without the tapes")
-            df = db.query(ROWS_SQL_BEFORE_TAPES, (class_year,))
+        df = _board_rows(class_year)
         run = db.query(RUN_SQL, (class_year,))
         classes = [c for c in (_int(x) for x in db.query(CLASSES_SQL)["class_year"]) if c is not None]
     except (psycopg.Error, db.DataNotReady) as exc:
@@ -284,24 +308,29 @@ def build(class_year: int | None) -> dict:
     rows: list[dict] = []
     pos_n: dict[str, int] = {}
     for i, d in enumerate(df.to_dict("records"), 1):
-        pos_n[d["position"]] = pos_n.get(d["position"], 0) + 1
-        rows.append(_row(d, i, pos_n[d["position"]], films.get(str(d["athlete_id"]), 0),
+        placed = _int(d.get("seed_rank")) is not None or _int(d.get("our_rank")) is not None     # else no order to claim
+        if placed:
+            pos_n[d["position"]] = pos_n.get(d["position"], 0) + 1
+        rows.append(_row(d, i if placed else None, pos_n[d["position"]] if placed else None, films.get(str(d["athlete_id"]), 0),
                          reels.get(str(d["athlete_id"]))))
+    # the play file's own line per athlete, for the public profile's comparisons; never sent to the page
+    play_lines = {str(d["athlete_id"]): d["play_line"] for d in df.to_dict("records") if isinstance(d.get("play_line"), dict)}
     rankings = _rankings(class_year, rows)
     seeded = _ts(run.iloc[0]["seeded_at"]) if not run.empty else _ts(df["seeded_at"].max())
     season = _int(run.iloc[0]["season"]) if not run.empty else _int(df["season"].max())
     ranked_at = _ts(df["updated_at"].dropna().max()) if df["updated_at"].notna().any() else None
     n_ranked = sum(1 for r in rows if r["ranked"])
     by_pos = {p: sum(1 for r in rows if r["position"] == p) for p in P.POSITIONS}
+    by_pos_ranked = {p: sum(1 for r in rows if r["position"] == p and r["seed_pos_rank"] is not None) for p in P.POSITIONS}
     by_level = {lvl: sum(1 for r in rows if r["level"] == lvl) for lvl in ("FBS", "FCS", "other")}
     return {"available": True, "class_year": class_year, "season": season, "rows": rows, "total": len(rows),
             "classes": classes or [class_year],
-            "n_ranked": n_ranked, "by_position": by_pos, "by_level": by_level,
+            "n_ranked": n_ranked, "by_position": by_pos, "by_position_ranked": by_pos_ranked, "by_level": by_level,
             "seeded_at": seeded, "seeded_words": _date_words(seeded), "ranked_at": ranked_at,
             "ranked_words": _date_words(ranked_at),
             "method_words": METHOD_WORDS.format(season=season or "last", floor=P.MIN_POINTS),
             "scoring_words": P.SCORING_WORDS, "caveats": list(P.CAVEATS),
-            "rankings": rankings,
+            "rankings": rankings, "play_lines": play_lines,
             "source": {**P.SOURCE, "season": season}}
 
 
@@ -384,8 +413,7 @@ def _rankings(class_year: int, rows: list[dict]) -> dict:
                       "position": _str(d["position"]), "school": _str(d.get("school")), "conference": None, "level": None,
                       "year": None, "year_word": None, "eligible": None, "height_in": None, "height_words": None,
                       "weight_lb": None, "headshot_url": None, "season": None,
-                      **{c: 0 for c in ("games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int", "rush_att",
-                                        "rush_yds", "rush_td", "rec", "rec_yds", "rec_td")},
+                      **dict.fromkeys(("games", *P.COUNTS, "stats_source", "team_games", "box_games")),
                       "points": None, "ppg": None, "seed_rank": None, "seed_pos_rank": None, "our_rank": None,
                       "tier": None, "notes": None, "fp_id": None, "sleeper_id": None, "youtube_id": None, "film": 0,
                       "reel": None, "film_games": 0,
@@ -397,7 +425,7 @@ def _rankings(class_year: int, rows: list[dict]) -> dict:
     snap_s = _ts(snap)
     return {"available": True, "snapshot_date": snap_s, "snapshot_words": _date_words(snap_s),
             "methodology": PRK.METHODOLOGY, "players": len(per), "ranked": n, "off_board": len(extra),
-            "sources": sources, "disclosure": PRK.DISCLOSURE,
+            "sources": sources, "disclosure": PRK.disclosure(any(s["shown"] for s in sources)),
             "method_words": [
                 "1QB: the mean of Draft Sharks, The Big Board and FantasyTrade Pro. Superflex: the same three and FreeGM. "
                 "Each source counts the same.",
@@ -550,8 +578,20 @@ def clear() -> None:
 
 
 @router.get(PATH)
-def prospects(response: Response, class_year: int | None = None, position: str | None = None):
-    return _json(answer(class_year, position), response)
+def prospects(response: Response, class_year: int | None = None, position: str | None = None, player: str | None = None):
+    """``player`` (a row's ``id``): that row alone, for a profile opened directly; ``total`` still counts the class."""
+    out = {k: v for k, v in answer(class_year, position).items() if k != "play_lines"}
+    if player and out.get("available"):
+        out["rows"] = [r for r in out["rows"] if r["id"] == player]
+    return _json(out, response)
+
+
+@router.get(PATH + "/classes")
+def prospect_classes(response: Response):
+    """The classes we have a board for, newest first (the class menu): the board's cached answer without its rows."""
+    out = answer()
+    return _json({"available": bool(out.get("available")), "class_year": out.get("class_year"),
+                  "classes": out.get("classes") or []}, response)
 
 
 @router.get(PATH + "/{class_year}/{athlete_id}/film")

@@ -81,7 +81,7 @@
     {#if failed}
       <p class="mt-3 text-sm text-ink-3" data-testid="ratings-error">{failed}</p>
     {:else if !data}
-      <div class="mt-3 space-y-2" aria-label="Loading">{#each [0, 1, 2, 3, 4, 5] as i (i)}<div class="ll-skel h-5"></div>{/each}</div>
+      <div class="mt-3 space-y-2" role="status"><span class="sr-only">Loading…</span>{#each [0, 1, 2, 3, 4, 5] as i (i)}<div class="ll-skel h-5"></div>{/each}</div>
     {:else}
       {#if data.qualified === false}
         <!-- not in the ranked group at all: one reason for every row (the rows keep their raw numbers) -->

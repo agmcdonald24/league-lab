@@ -347,18 +347,27 @@ def mvp(league: Mapping, rosters: list, users: list, weeks: Mapping[int, list], 
                                                       "position": player_position(players, sid), "points": _round(v),
                                                       "share": _round(v / team_tot[rid], 4) if team_tot[rid] else None}})
     rows.sort(key=lambda r: -((r["player"] or {}).get("points") or 0))
-    # the league's top players: where he scored the most (a traded player is split; the biggest share names the team)
-    where: dict[str, tuple[int, float]] = {}
+    # the league's top players: his total, and the team he scored it for; a player who moved carries every team's share
+    # (`split`, the biggest first), so his season is never credited to one team
+    where: dict[str, list[tuple[int, float]]] = defaultdict(list)
     for (rid, sid), v in per_roster.items():
-        if sid not in where or v > where[sid][1]:
-            where[sid] = (rid, v)
+        where[sid].append((rid, v))
+    for sid, w in where.items():
+        w.sort(key=lambda x: (-x[1], x[0]))
+        where[sid] = w[:1] + [x for x in w[1:] if x[1]]          # a team he never scored for is not a share
+
+    def team_of(rid: int) -> str | None:
+        return names.get(rid, {}).get("team_name")
     top = [{"sleeper_player_id": sid, "player_name": player_name(players, sid), "position": player_position(players, sid),
-            "points": _round(v), "roster_id": where[sid][0], "team_name": names.get(where[sid][0], {}).get("team_name")}
+            "points": _round(v), "roster_id": where[sid][0][0], "team_name": team_of(where[sid][0][0]),
+            "split": [{"roster_id": r, "team_name": team_of(r), "points": _round(p)} for r, p in where[sid]]
+            if len(where[sid]) > 1 else None}
            for sid, v in sorted(per_player.items(), key=lambda x: -x[1])[:TOP_N]]
     out = {"available": True, "rows": rows, "top": top, "basis_words": "every rostered player's points, regular season"}
     if top:
         t = top[0]
-        out["words"] = f"The league's MVP by points: {t['player_name']} ({t['position']}, {t['team_name']}), {t['points']:.1f}."
+        out["words"] = (f"The league's MVP by points: {t['player_name']} ({t['position']}, "
+                        f"{' and '.join(str(x['team_name']) for x in t['split'] or [t])}), {t['points']:.1f}.")
         lead = rows[0]
         if lead.get("player") and lead["player"]["share"]:
             out["words"] += f" The most carried team: {lead['team_name']}, {lead['player']['share'] * 100:.0f}% of its points from {lead['player']['player_name']}."

@@ -29,6 +29,7 @@ from league_lab import memo, platforms
 from league_lab import recap as RC
 
 from . import decisions as D
+from .db import query
 from .myweek import NotFound
 
 PATH = "/api/recap"
@@ -88,6 +89,24 @@ def _value_of(league: dict):
     return value_of, {**DV.SOURCE, "scrape_date": t.scrape_date, "flavour": fl}
 
 
+CARD_NAMES_SQL = """select m.sleeper_id, p.player_name from analytics.player_id_map m
+                    join analytics.dim_player p on p.gsis_id = m.gsis_id where p.player_name is not null"""
+
+
+def _card_names(players: dict) -> dict:
+    """The directory with each mapped player under the name the rest of the site uses ("James Cook", Sleeper's is
+    "James Cook III"). Without the database: Sleeper's names."""
+    try:
+        df = query(CARD_NAMES_SQL)
+    except Exception:  # noqa: BLE001 - a name's form is never worth the recap
+        return players
+    out = dict(players)
+    for sid, name in zip(df["sleeper_id"], df["player_name"], strict=True) if not df.empty else ():
+        if sid in out:
+            out[sid] = {**out[sid], "full_name": name}
+    return out
+
+
 def _build(league: str) -> dict:
     client = A.sleeper().serving(league)
     lid = A.check_id(league)
@@ -103,7 +122,7 @@ def _build(league: str) -> dict:
     transactions: list[dict] = []
     for rnd in range(1, rounds + 1):
         transactions.extend(D._od(client.transactions, lid, rnd))
-    players = D._od(client.players)
+    players = _card_names(D._od(client.players))
     chain = D._od(DI.fetch_chain, client, lid)
     _attach_brackets(client, chain)
     prior = _prior_weeks(client, chain)

@@ -28,11 +28,12 @@ Who can call what, with the door open (everyone, anonymously, unless the route s
 | research: `/api/players`, `/trends`, `/matchups/*`, `/compare`, `/player/{id}` (+ `/games`), `/search`, `/receivers`, `/about`, `/record`, `/ros` | cached SQL + pricing (10 min memo, the memory budget) | — | read |
 | setup: `/api/leagues?username= | sleeper= | mfl= | mfl_search= | espn= | yahoo= | yahoo_me=`, `/api/leagues/{id}/rosters` | **outbound calls to the provider** (each client's token bucket: Sleeper's, MFL's) | — | heavy |
 | decisions: `/api/my-week`, `/waivers`, `/trades/partners`, `/trades/lists`, `/team`, `/league`, `/league/week-odds`, `/league/scoring-check`, `/ros?view=lineup`, `POST /api/trades/evaluate` | lineup solves, provider reads, 1–3 s cold | — | heavy |
-| `GET /api/usage/summary`, `/api/events` (the PO's QA) | uncached queries | — | heavy |
+| `GET /api/usage/summary`, `/api/events`, and the server's own numbers in `/api/status`: an operator's (`operators.py`: a signed-in account in `LEAGUE_LAB_EDITORS`, or the `LEAGUE_LAB_OPERATOR_TOKEN` header; neither set = 403 for everyone) | uncached queries | — | heavy |
 | `POST /api/usage` | a queued insert (dropped when the queue is full) | one `usage.events` row per screen view (per-session 1/s) | write |
 | `POST /api/login`, `/api/logout` | — | a cookie | write |
 | `POST /api/espn/connect`, `/disconnect` (off unless `LEAGUE_LAB_ESPN_PRIVATE=on`) | — | a sealed cookie (the account's row when signed in) | write |
 | `GET /api/yahoo/connect`, `/callback`, `/leagues`; `POST /disconnect` | a token exchange with Yahoo | a sealed cookie | heavy / write |
+| every league route with a `yahoo:` key | one read of the league's settings as this request's manager (kept 1 per manager), before any shared cache answers | — | the route's own |
 | `/api/account/*` (IM-4; off until the accounts switch) | database | the account's rows | write (reads: read) |
 | `POST /api/dfs/*` (IM-5) | parse + solve | nothing stored | heavy |
 
@@ -62,7 +63,7 @@ Switches: `LEAGUE_LAB_RATE_LIMIT=off`; `LEAGUE_LAB_RATE_READ` / `_RESEARCH` / `_
 `LEAGUE_LAB_RATE_HEAVY_48` / `_WRITE_48` (an IPv6 /48); `LEAGUE_LAB_RATE_HEAVY_ALL` / `_RESEARCH_ALL` / `_WRITE_ALL`
 (every client together); `LEAGUE_LAB_RATE_CLIENTS` (default 5,000 per bucket); `LEAGUE_LAB_CLIENT_IP`;
 `LEAGUE_LAB_PROXY_HOPS`; `LEAGUE_LAB_CPU_SLOTS` / `LEAGUE_LAB_CPU_WAIT_S`. The full table is § 11.
-`/api/status` → `ratelimit` (buckets, clients held, refusals, evictions, how requests were keyed).
+`/api/status` (an operator's part) → `ratelimit` (buckets, clients held, refusals, evictions, how requests were keyed).
 
 **Memory.** Each bucket keeps one number per client — the moment its bucket is full again (the token bucket in its
 "virtual scheduling" form) — keyed by a 60-bit HMAC of the address with a random per-process key; a client whose bucket
@@ -151,7 +152,7 @@ payment=(), usb=()` (WebAuthn is left alone for IM-4's passkeys), `Strict-Transp
 https, and:
 
 ```
-default-src 'self'; script-src 'self' 'sha256-<the inline prefetch in index.html>' https://*.googletagmanager.com;
+default-src 'self'; script-src 'self' 'sha256-<the inline prefetch in index.html>' https://www.googletagmanager.com;
 style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.google-analytics.com
 https://*.analytics.google.com https://*.googletagmanager.com; font-src 'self' data:; manifest-src 'self';
 worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
@@ -171,7 +172,9 @@ league is read with one visitor's cookies: IK-1's `require_access` runs in `requ
 `espn:` key **before** any route or memo answers, and that dependency still runs with the door open (`auth.valid` is
 true, `provider_gate` is called after it). Re-verified: `test_private_espn_league_stays_gated_with_the_door_open`
 (`LEAGUE_LAB_GATE=open` with a password set: My Week, Waivers, Stats and Trends all answer `espn_league_private` for a
-visitor without the cookies). Yahoo's caches are per manager (IK-2). The JSON answers are `Cache-Control: private` (no
+visitor without the cookies). A `yahoo:` key passes the same gate: Yahoo's own answers are kept per manager (IK-2),
+and `YahooLeagues.require_access` reads the league's settings as this request's manager before a per-league memo
+answers (`test_a_league_kept_for_its_manager_answers_nobody_else`). The JSON answers are `Cache-Control: private` (no
 shared cache stores them; Cloudflare does not cache JSON by default), the session / account / provider answers
 `no-store`.
 
@@ -212,7 +215,7 @@ New environment variables (all optional; defaults in brackets): `LEAGUE_LAB_RATE
 `LEAGUE_LAB_RATE_HEAVY_48` [`60,60`] · `LEAGUE_LAB_RATE_WRITE_48` [`180,90`] · `LEAGUE_LAB_RATE_HEAVY_ALL` [`300,150`] ·
 `LEAGUE_LAB_RATE_RESEARCH_ALL` [`1200,600`] · `LEAGUE_LAB_RATE_WRITE_ALL` [`3000,1000`] · `LEAGUE_LAB_CPU_SLOTS` [4; 0 =
 off] · `LEAGUE_LAB_CPU_WAIT_S` [20] · `LEAGUE_LAB_USAGE_PER_HOUR` [1200] · `LEAGUE_LAB_USAGE_PER_CLIENT_HOUR` [120] ·
-`LEAGUE_LAB_PROVIDER_CACHE_MAX` [1500] · `LEAGUE_LAB_API_DOCS` [off]. Earlier: `LEAGUE_LAB_GATE`, `LEAGUE_LAB_RATE_LIMIT`
+`LEAGUE_LAB_PROVIDER_CACHE_MAX` [1500] · `LEAGUE_LAB_API_DOCS` [off]. Later: `LEAGUE_LAB_OPERATOR_TOKEN` [none: closed]. Earlier: `LEAGUE_LAB_GATE`, `LEAGUE_LAB_RATE_LIMIT`
 [on], `LEAGUE_LAB_RATE_READ` [`300,150`], `_HEAVY` [`20,20`], `_WRITE` [`60,30`], `LEAGUE_LAB_RATE_CLIENTS` [5000],
 `LEAGUE_LAB_CLIENT_IP` [auto], `LEAGUE_LAB_PROXY_HOPS` [1], `LEAGUE_LAB_ALLOWED_HOSTS`, `LEAGUE_LAB_MAX_BODY_KB` [256],
 `LEAGUE_LAB_MAX_UPLOAD_KB` [2048], `LEAGUE_LAB_CSP` [on]. `/api/status` → `ratelimit` adds `coarse`, `all_clients`,
@@ -499,6 +502,6 @@ found no new step that stops the night under v3.4 (`backtest-v2` once, as a hard
 | Low | `--forwarded-allow-ips='*'` makes `request.client` client-written on Render; nothing in the app trusts it now, but a future reader would | `api/Dockerfile` (the PO): keep, and say so in the Dockerfile's comment, or set Render's proxy range if Render publishes one |
 | Low | Other clients follow redirects anywhere (only their fixed hosts could send one) | `sleeper_client`, `espn_client`, `yahoo_client`, `news_feed`, `injury_feed` |
 | Low | When **everyone's** budget is spent (Sleeper's 300 a minute, not one client's share), every on-demand build is stale-only and kept for nobody (§ 15 fix round): each request rebuilds — CPU on a busy Sunday. Noting `stale` only for a client's own share refusal would keep those builds (everyone gets the same held answer then); the PO's call | `provider_trouble`, the clients (§ 15) |
-| Low | `/api/status` and `/api/usage/summary` are public: operational numbers (memory, cache ages, counts) — no secret, no league id | consider a token for them later |
+| Info | `/api/status` is public for what the screens read (freshness, the injury feed's stamp, the nightly's age, the warm-up's progress); the rest needs an operator (§ 1) | `operators.py`; a new block goes in the operator's part unless a screen reads it (`test_operators.py`) |
 | Low | 422 answers echo the requester's own input | FastAPI default |
 | Info | GA: no cookie banner (PO call 2026-10-04); About says GA is used and what is sent — still true with no password. A public launch to EU / UK visitors needs Consent Mode first (HOSTING § Google Analytics) | Andrew's call |

@@ -60,6 +60,10 @@ services:
       # files in blog/.
       - key: LEAGUE_LAB_EDITORS
         sync: false
+      # optional: opens the server's own numbers (/api/status in full, /api/usage/summary, /api/events) to a request that
+      # sends it in X-League-Lab-Operator; an editor above, signed in, reads them without it. Unset: nobody else does
+      - key: LEAGUE_LAB_OPERATOR_TOKEN
+        sync: false     # 24 characters or more: python -c "import secrets; print(secrets.token_urlsafe(32))"
       - key: LEAGUE_LAB_API_SECRET
         generateValue: true   # signs the sign-in cookie; Render makes one up (a new password then keeps people signed in)
       - key: LEAGUE_LAB_CACHE_DIR

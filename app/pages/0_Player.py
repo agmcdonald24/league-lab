@@ -95,7 +95,7 @@ prof = query(                                                                   
               a.avg_offense_snap_pct, a.snap_pct_l3, a.first_read_share_std, a.first_read_share_l3,
               s.red_zone_target_share, s.red_zone_carry_share, s.fg_made, s.fg_att, s.fg_long, s.pat_made, s.pat_att,
               s.games_played as nfl_games, t.tags, t.opportunity_trend,
-              v.ppg, v.expected_per_game, v.diff_per_game, v.position_rank_ppg, v.games_played as league_games,
+              v.ppg, v.expected_per_game, v.diff_per_game, v.position_rank_ppg, v.games_played as league_games, v.games_with_expected,
               pv.ppg as prev_ppg, pv.position_rank_ppg as prev_rank, pv.games_played as prev_games
        from analytics.dim_player dp
        left join analytics.mart_player_availability a on a.gsis_id = dp.gsis_id and a.league_id = %s
@@ -243,8 +243,8 @@ with st.container(border=True):
     # plan E2: rest of season, one line after the stat line (the same row Rankings and Trade Finder read). Its own
     # query, skipped on a copy published before the mart existed.
     if week is not None and not missing_relations((ROS.RELATION,)):
-        ros = query(f"select {ROS.ROS_COLUMNS} from analytics.mart_player_ros_projection where league_id = %s and gsis_id = %s",
-                    (league_id, gsis))
+        ros = ROS.board(query, league_id)
+        ros = ros[ros["gsis_id"] == gsis] if not ros.empty else ros
         if not ros.empty:
             rr = ros.iloc[0]
             st.markdown(ROS.card_line(rr))
@@ -266,7 +266,7 @@ with st.container(border=True):
                 g = gw.iloc[0]
                 rk = f" (#{int(g['opp_rank'])})" if is_num(g["opp_rank"]) else ""
                 nxt.append(f"wk {w} {'vs' if g['is_home'] else '@'} {g['opponent']}{rk}")
-        st.caption("Next 4: " + " · ".join(x for x in nxt if x))
+        st.caption(f"Next {len([x for x in nxt if x])}: " + " · ".join(x for x in nxt if x))
     elif week is not None:
         unavailable("no schedule for his team.")
 
@@ -317,10 +317,13 @@ with st.container(border=True):
             st.metric("Points / game", f"{float(p['ppg']):.1f}", width="content",
                       help=f"This season, {int(p['league_games'])} games, {league_name} scoring")
             if is_num(p["expected_per_game"]):
+                n_x = int(p["games_with_expected"]) if is_num(p["games_with_expected"]) else int(p["league_games"])
                 d = float(p["diff_per_game"]) if is_num(p["diff_per_game"]) else float(p["ppg"]) - float(p["expected_per_game"])
                 st.metric("Expected", f"{float(p['expected_per_game']):.1f}", delta=f"{d:+.1f}", width="content",
                           help="Expected points per game: what his targets and carries were worth on average (depth, field "
-                               "position). The arrow is points per game above or below that: above = he beat his opportunity")
+                               "position). The arrow is points per game above or below that: above = he beat his opportunity"
+                               + (f". Both over his {n_x} game{'' if n_x == 1 else 's'} with an expected value, not all {int(p['league_games'])}"
+                                  if n_x < int(p["league_games"]) else ""))
             if is_num(p["position_rank_ppg"]):
                 st.metric("Rank", f"{pos}{int(p['position_rank_ppg'])}", width="content", help="By points per game among all players at the position")
             if is_num(p["prev_ppg"]) and is_num(p["prev_games"]) and int(p["prev_games"]) > 0:
@@ -434,8 +437,8 @@ with st.expander("How to read this"):
         "his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good "
         "week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the "
         "defense that gives up the most to his position.\n"
-        "- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it "
-        "for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a "
+        "- **Rest of season** adds up his projection for every game he has left in this league's season, up to its final (a "
+        "game that is over is out): use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a "
         "low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role "
         "change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his "
         "position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage "

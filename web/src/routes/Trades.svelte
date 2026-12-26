@@ -211,7 +211,7 @@
     <ScreenHead eyebrow={best ? `Trades · ${best.span}` : "Trades"} title="Trade Finder">
       {#snippet answer()}
         {#if !best}
-          <div class="ll-skel h-12" aria-label="Loading" data-testid="loading"></div>
+          <div class="ll-skel h-12" role="status" data-testid="loading"><span class="sr-only">Loading…</span></div>
         {:else if top}
           <p data-testid="best-partner"><Md text={best.words?.headline ?? `**Best partner: ${top.partner_team}.** ${partnerLine(top, best.span)}`} {ctx} /></p>
           <!-- ---- IF-2: the trade against the best alternative (standing pat, the best waiver move) -->
@@ -253,7 +253,7 @@
       </div>
       <Tabs items={wantTabs} current={want} onpick={(w) => setParams({ want: w === "ALL" ? null : w })} size="sm" label="You want" testid="want" />
       {#if !finder}
-        <div class="ll-skel h-32" aria-label="Loading"></div>
+        <div class="ll-skel h-32" role="status"><span class="sr-only">Loading…</span></div>
       {:else if !finder.partners.length}
         <p class="ll-empty" data-testid="finder-empty">No trade that raises both lineups brings you {want === "ALL" ? "anyone" : `a ${want}`}. Try one you have in mind in the <a class="ll-name" href={calcHref}>trade calculator</a>.</p>
       {:else}

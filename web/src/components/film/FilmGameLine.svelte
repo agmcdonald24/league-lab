@@ -6,6 +6,7 @@
   // over his completed appearances with this game included, the sample said). Null = unavailable → "—"; 0 → "0".
   // Joined by the actual game id only: an upload that is not one game has no box score.
   import { Unauthorized, filmLinePath, type FilmItem, type FilmLine, type FilmLineMetric } from "../../lib/api";
+  import { teamLabel } from "../../lib/theme";
   import { pts1 } from "../../lib/card";
   import { getFilm, isAbort } from "../../lib/film";
   import { isGameId } from "../../lib/film-selection.svelte";
@@ -57,9 +58,15 @@
     return avg ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v * 10) / 10);
   }
   const head = $derived(
-    `ISAF data · ${item.week != null ? `${item.phase === "post" ? "Postseason " : ""}Week ${item.week}` : "this game"}${item.opponent ? ` vs ${item.opponent}` : ""}`,
+    `ISAF data · ${item.week != null ? `${item.phase === "post" ? "Postseason " : ""}Week ${item.week}` : "this game"}${item.opponent ? ` vs ${teamLabel(item.opponent)}` : ""}`,
   );
-  const scoringWords = $derived(line?.scoring ?? scoring);
+  // the API leaves out an average over fewer games than the points beside it (Compare's rule); say which games
+  const short = $derived.by(() => {
+    const n = (k: string) => line?.metrics.find((m) => m.key === k)?.n;
+    const [e, p] = [n("expected_points"), n("fantasy_points")];
+    return e !== undefined && p !== undefined && e < p ? { n: e, of: p } : null;
+  });
+  const scoringWords = $derived(line?.scoring?.name ?? scoring);
 </script>
 
 {#if game || item.scope === "game"}
@@ -70,7 +77,7 @@
     {:else if !game}
       <p class="text-ink-3" data-testid={`${testid}-none`}>No line for this upload: it is not tied to one game in our files.</p>
     {:else if status === "loading"}
-      <div class="ll-skel h-5" aria-label="Loading"></div>
+      <div class="ll-skel h-5" role="status"><span class="sr-only">Loading…</span></div>
     {:else if status !== "ok" || !line}
       <p class="text-ink-3" data-testid={`${testid}-none`}>No line for this game in our files.</p>
     {:else}
@@ -95,7 +102,8 @@
       <p class="mt-1 text-xs text-ink-3" data-testid={`${testid}-sample`}>
         Season average over {line.sample_n ?? "—"} game{line.sample_n === 1 ? "" : "s"} (this one included){line.season ? `, ${line.season}${line.phase === "post" ? " postseason" : ""}` : ""}{scoringWords
           ? `; points in ${scoringWords} scoring`
-          : ""}. — means unavailable.
+          : ""}.{#if short}
+          Expected points are known for {short.n} of the {short.of}, so their average is left out.{/if} — means unavailable.
       </p>
     {/if}
     <p class="mt-1 text-xs text-ink-3">Our numbers from the play-by-play, not from the video.</p>

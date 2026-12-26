@@ -117,7 +117,7 @@
       {#if d.reason === "no_weeks"}<p class="mt-1 text-sm text-ink-3">Come back after the first scored week: the recap is read from Sleeper when you open it.</p>{/if}
     </Card>
   {:else if !ready}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="recap-tiles">
       <StatTile label="Weeks scored" value={d.weeks_scored?.length ?? 0} caption={d.playoff_week_start ? `playoffs from week ${d.playoff_week_start}` : null} testid="tile-weeks" />
@@ -268,7 +268,7 @@
                 <li class="flex items-center gap-2" data-testid="mvp-row">
                   <span class="w-5 shrink-0 text-right text-xs text-ink-3">{i + 1}</span>
                   <span class="shrink-0 text-xs font-bold" style="color:{positionColor(p.position)}">{p.position}</span>
-                  <span class="min-w-0 flex-1 truncate {isYou(p.roster_id) ? 'font-semibold text-accent' : 'text-ink'}">{p.player_name} <span class="text-ink-3">· {p.team_name}</span></span>
+                  <span class="min-w-0 flex-1 truncate {isYou(p.roster_id) ? 'font-semibold text-accent' : 'text-ink'}">{p.player_name}{#if p.split}<span class="block text-xs font-normal whitespace-normal text-ink-3" data-testid="mvp-split">{p.split.map((x) => `${x.team_name} ${n1(x.points)}`).join(" · ")}</span>{:else}<span class="text-ink-3"> · {p.team_name}</span>{/if}</span>
                   <span class="tabnum shrink-0 text-ink-2">{n1(p.points)}</span>
                 </li>
               {/each}

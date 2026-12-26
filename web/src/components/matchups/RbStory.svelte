@@ -84,7 +84,7 @@
       <button type="button" class="ll-control" onclick={() => r.retry()}>Try again</button>
     </div>
   {:else if !d}
-    <div class="space-y-2" aria-label="Loading the evidence" data-testid="rbstory-loading">
+    <div class="space-y-2" role="status" data-testid="rbstory-loading"><span class="sr-only">Loading the evidence…</span>
       <div class="ll-skel h-24"></div>
       <div class="ll-skel h-40"></div>
     </div>
@@ -306,7 +306,7 @@
                               <span class="pb-1 text-center text-[11px] text-ink-3">no data</span>
                             {:else}
                               <span class="text-center text-[11px] leading-tight text-ink-2 tabnum">{pct(v)}</span>
-                              <span class="block rounded-t-sm bg-series-1" style:height={`${(v / yMax) * 100}%`} title={`Week ${g.week}${g.opponent ? ` vs ${g.opponent}` : ""}: ${metric === "success" ? g.success_n : g.stuff_n} of ${g.n}`}></span>
+                              <span class="block rounded-t-sm bg-series-1" style:height={`${(v / yMax) * 100}%`} title={`Week ${g.week}${g.opponent ? ` vs ${teamLabel(g.opponent)}` : ""}: ${metric === "success" ? g.success_n : g.stuff_n} of ${g.n}`}></span>
                             {/if}
                           </li>
                         {/each}

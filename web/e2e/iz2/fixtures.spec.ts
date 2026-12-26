@@ -71,7 +71,7 @@ test("the Folk trade: five questions in order, the lineup panel, keep / claim / 
   // three things kept apart, by name, each with its unit; the market price's source and date
   await expect(page.getByTestId("apart-lineup")).toContainText(`Lineup points (your best lineup each week): you ${sgn(d.mine.gain_window)} over ${d.span}`);
   await expect(page.getByTestId("apart-market")).toContainText(`Market price (season value above replacement, in season points): you give ${ev.market.give}, you get ${ev.market.get}`);
-  await expect(page.getByTestId("apart-market")).toContainText(/From League Lab's rest-of-season projections, data published \d+ \w{3}, \d+:\d\d (am|pm) ET\./);
+  await expect(page.getByTestId("apart-market")).toContainText(/From our own rest-of-season projections, data published \d+ \w{3}, \d+:\d\d (am|pm) ET\./);
   await expect(page.getByTestId("five-plausibility")).toHaveText("Implausible");
   await expect(page.getByTestId("trade-result")).not.toContainText(/\bfree\b(?! (agent|pool))/i); // a low lineup value is never "free"
   // 1. your starters: the panel's rows are the decision's changes, the displaced player named, before → after

@@ -48,7 +48,9 @@ export type RouteName =
   | "film" // ---- DY-8b: the Film Room (/film)
   // ---- SEO-1: a server-rendered public page shown in the frame ("/nfl…", "/research…", a rookie ranking per format,
   // any other "/dynasty/…" or "/prospects/…" page the app has no screen for): routes/PublicPage.svelte
-  | "public";
+  | "public"
+  // a path that is none of the above (the server answers it 404: api/league_lab_api/public/spa.py)
+  | "notfound";
 
 const NAMED: Record<string, RouteName> = {
   "/leagues": "leagues",
@@ -127,7 +129,7 @@ function parse(): Route {
   const home = path === "/" && !params.get("league") && !rememberedLeague();
   // ---- IO-3: "/blog/new" and "/blog/edit/<id>" are the editor, ahead of the post pattern ("new" is never a slug)
   const write = path === "/blog/new" ? "new" : (path.match(/^\/blog\/edit\/([0-9a-f-]{36})$/)?.[1] ?? null);
-  const name: RouteName = m ? "player" : write ? "write" : post ? "post" : home ? "home" : (NAMED[path] ?? canon?.name ?? "week");
+  const name: RouteName = m ? "player" : write ? "write" : post ? "post" : home ? "home" : (NAMED[path] ?? canon?.name ?? (path === "/" ? "week" : "notfound"));
   return { name, gsis: m ? decodeURIComponent(m[1]) : null, params, depth, slug: write ?? (post ? post[1] : null), path };
 }
 

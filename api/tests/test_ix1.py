@@ -42,6 +42,13 @@ def test_a_window_sums_the_on_field_parts_and_says_its_basis():
     assert a["on_field_participation_games"] == 1 and a["on_field_snap_games"] == 1
 
 
+def test_a_window_whose_estimate_is_under_his_own_count_is_unknown_never_100_percent():
+    a = ST.aggregate(_games(on_field_basis="snaps", on_field_team_targets=2.0, on_field_carries=1)).iloc[0]
+    assert a["on_field_targets"] == 12 and pd.isna(a["on_field_target_share"])           # 12 of an estimated 4
+    assert a["on_field_carry_share"] <= 1
+    assert "estimate" in ST.CAT["on_field_target_share"]["reason"]
+
+
 def test_a_frame_without_the_columns_is_unknown_never_zero():
     a = ST.aggregate(_games().drop(columns=[*ST.ON_FIELD_COLS])).iloc[0]
     assert pd.isna(a["on_field_target_share"]) and a["on_field_basis"] is None and a["left_early_games"] == 0

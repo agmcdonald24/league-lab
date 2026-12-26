@@ -172,7 +172,7 @@ test("sticky player column and header on a phone; 2–4 side by side; saved view
   const picks = page.getByTestId("stats-select");
   for (const i of [0, 1, 2]) await tap(page, picks.nth(i), isMobile);
   await expect(page.getByTestId("stats-compare")).toContainText("Side by side (3 of 4)");
-  await expect(page.getByTestId("stats-open-compare")).toHaveAttribute("href", /\/compare\?a=.+&b=.+/);
+  await expect(page.getByTestId("stats-open-compare")).toHaveAttribute("href", /\/compare\?mode=research&position=\w+&a=.+&b=.+&c=.+/);
   await shot(page, "side-by-side", info.project.name);
   // a saved view comes back after a reload (this browser only)
   await openFilters(page); // IX-3 round 2
