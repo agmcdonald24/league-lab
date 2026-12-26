@@ -2684,20 +2684,34 @@ points (Scrubs) and 0.82 (the dynasty).
   weeks (the dynasty: 9,500 seasons, was 10,000).
 <!-- ---- end IO-2 -->
 
-## Rest of season (ros1.0, plan E2, Wave E, 2026-10-01; `mart_player_ros_projection`, `app/lib/ros.py`)
+## Rest of season (ros1.1, plan E2, Wave E, 2026-10-01; finished games dropped 2026-12-26; `mart_player_ros_projection`, `app/lib/ros.py`, `league_lab.ros_games`)
 
-One row per league × player (current season): the projection added up over the weeks left in **the league's**
+**ros1.1 (the owner's decision, 2026-12-26: "drop finished games").** A game that is over leaves the rest of the
+season: his points, his games, his points per game and his rank are over the games he has **left**, decided per team,
+not per week. One rule, `league_lab.ros_games.game_over`: the schedule has the final score, or four hours have passed
+since kickoff (`matchup_board`'s rule: the score reaches the schedule with the nightly). **A game in progress is not
+over**: it still counts whole, at the projection it had before kickoff. (Unchanged: a table built after the week's **last**
+game has kicked off starts at the next week, `lib.ui.current_week`'s rule, so that one game leaves at its kickoff.) A bye week leaves once every game of that week
+is over. The mart applies the rule when it is built; every reader applies it again at request time (`ros_games.over`,
+`drop_over`; stored rows through `lib.ros.board`), so a game that ended since the nightly is out at once. No games
+left: the total and the rank are NULL and the pages say "no games left", never 0. The frozen, graded projection
+records are not touched. **A week he is ruled out of is not a game either**: its stored 0 stays out of `ros_games` as
+its points do, and `weeks_out` names it.
+
+One row per league × player (current season): the projection added up over the games left in **the league's**
 season. Read by the Player card (one line + the week-by-week list), Rankings ("Rest of season" section under the
 weekly board) and Trade Finder (the package's totals next to the engine's fit and market). One row, one number
 and one rank on all three pages.
 
 | Column | Definition |
 |---|---|
-| `from_week` | the first regular-season week whose **last** game has not kicked off (`lib.ui.current_week`'s rule, evaluated at build time; the nightly rebuilds daily, so between Monday night's kickoff and the next build the page's week can be one ahead: the pages print the mart's window) |
+| `from_week` | the first week left for him: the first regular-season week whose last game has not kicked off, or the one after it when his own game that week is over |
 | `last_week` | the league's championship week: `playoff_week_start` − 1 + rounds × weeks per round (+ 1 for a two-week final). Rounds = the winners bracket's rounds (`stg_sleeper__brackets`), else ⌈log₂ playoff_teams⌉; weeks per round from Sleeper's `settings.playoff_round_type` (0 one week, 1 two-week final, 2 two weeks per round — values 1 and 2 unverified, both leagues use 0). Never past the board's last week. **League of Scrubs: 16** (4 playoff teams, 2 rounds), **Forever Unclean Dynasty: 17** (6 teams, 3 rounds) |
-| window | `from_week` … `last_week`; a week with no regular-season `dim_game` row for his team is a **bye**: 0 games and no points, not a projection (`bye_weeks` lists them). The current week counts whole until its last game kicks off (a Thursday player's week stays in until Monday night, as in the trade engine's market) |
+| window | `from_week` … `last_week`; a week with no regular-season `dim_game` row for his team is a **bye**: 0 games and no points, not a projection (`bye_weeks` lists them). The current week counts until his own game is over (ros1.1) |
 | `ros_points` | Σ `proj_points` (each week as the board rounds it, to the cent) over his weeks with a game in the window, whatever the board holds per week (a frozen kickoff board, refit values or the live board; a week held twice keeps the frozen row) |
-| `ros_games` | the weeks summed; `ros_points_per_game` = `ros_points / ros_games` |
+| `ros_games` | the weeks summed, without those he is ruled out of; `ros_points_per_game` = `ros_points / ros_games` (NULL with no games) |
+| `weeks_out` | the weeks of the window he is ruled out of (the board holds a 0 with its reason in `availability`): no game, no points |
+| `weeks_sd` | `[[week, sd], …]`: each week's own spread, so a reader that drops a finished game can take it out of the range too |
 | `playoff_points`, `playoff_games` | the same over `greatest(from_week, playoff_week_start)` … `last_week` (0 once the playoffs are past) |
 | `ros_sd` | √Σ sd_week², sd_week = (p90 − p10) / 2.563 — each week's calibrated 80% range read as a normal (P10 and P90 sit 1.2816 sd either side of the middle) |
 | `ros_p10`, `ros_p90` | `ros_points` ∓ 1.2816 · `ros_sd` (floored at 0); NULL when any week in the window has no range (unknown is not zero). Centred on the projection, not on the quantiles' median, so the range always brackets the total the pages print |
@@ -2719,7 +2733,8 @@ applied to the sum.
 
 **Against the trade engine.** `league_lab.trades.MARKET_SQL` (the market's "Season pts") sums the same
 `ops.projections` rows from this week **to week 18**; on the same weeks it equals `ros_points` exactly (all 1,226
-rows, `tests/test_ros.py::test_mart_matches_the_trade_engines_sum_on_the_same_weeks`). The two windows differ on
+rows, `tests/test_ros.py::test_mart_matches_the_trade_engines_sum_on_the_same_weeks`). Since ros1.1 the
+weeks compared are those of players none of whose games in the window is over. The two windows differ on
 purpose: weeks after the league's final count for nobody in the league (League of Scrubs plays to week 16, the
 dynasty to 17), so the market carries on average 14% (Scrubs, weeks 17–18) and 7% (dynasty, week 18) more points
 than the league will play. Trade Finder shows both, labelled: the plain rest-of-season total (this mart) next to the
@@ -5550,7 +5565,7 @@ dropback leader (`truth_qb_id`, the leader `mart_starter_check` reads) and wheth
 team (`record_games`, `record_projected_right`, `record_listed_right`, `record_s4_right`, `record_s7_right`); About
 says "Our projected starter was the game's quarterback in N of M games since week 5" and nothing while M is 0.
 
-## Who cannot play (av1.0, IR-1, Wave I-R, 2026-10-08; `src/league_lab/availability_gate.py`, `api/league_lab_api/availability.py` § IR-1)
+## Who cannot play (av1.3, IR-1, Wave I-R, 2026-10-08; reserves without a directory entry 2026-12-26; `src/league_lab/availability_gate.py`, `api/league_lab_api/availability.py` § IR-1)
 
 Andrew, 2026-10-08: De'Von Achane (IR, torn ACL) was the 21st running back on Rankings at 10.93 while his card said
 "IR (knee - acl) · Sleeper, Sep 28". One definition now, read by `project`, every list and the audit.
@@ -5563,7 +5578,10 @@ Andrew, 2026-10-08: De'Von Achane (IR, torn ACL) was the 21st running back on Ra
   wins (ESPN before Sleeper on an equal time; an undated word loses to a dated one). A game status (Out / Doubtful /
   Questionable) dated before the previous week's last kickoff is that week's and rules nothing. nflverse's weekly
   injury report is never a source here (midweek its newest row is last week's game status); nflverse's weekly roster
-  status of the projected week (`RES`, `SUS`) only when no Sleeper directory copy exists at all.
+  status of the projected week (`RES`, `SUS`) when no Sleeper directory copy exists at all and, since av1.3, for a
+  player no directory entry maps to by id (never by name): with no word at all a reserve was ranked as if healthy.
+  A player the directory knows keeps the directory's word. av1.3 also reads an empty directory field as empty: it had
+  come back as "nan", which hid the no-team, inactive and named-reserve words from the nightly.
 * **The stored board** (`project`, before anything is written; the live week = the first regular-season week whose
   first game has not kicked off): a player who cannot play keeps his row of the live week with every number 0 (he
   scores nothing if he does not play: a known 0, so lineups, waiver gains, trade weeks and the outlook sum the same

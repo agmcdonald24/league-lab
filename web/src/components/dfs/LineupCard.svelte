@@ -1,6 +1,6 @@
 <script lang="ts">
   // ---- IM-5: one built lineup — its players by slot, the salary left, the projected total and its range, Copy.
-  import { fmt } from "../../lib/theme";
+  import { fmt, teamLabel } from "../../lib/theme";
   import { withContext } from "../../lib/md";
   import { money, type Lineup, type Signal } from "./dfs";
   import Context from "./Context.svelte";
@@ -19,7 +19,7 @@
 
   const slotWord = (s: string, pos: string) => (s === "DST" || s === "DEF" ? (site === "dk" ? "DST" : "DEF") : s === "FLEX" && pos ? `FLEX` : s);
   function text(): string {
-    const rows = lineup.slots.map((s) => `${s.slot}\t${s.name ?? s.key}\t${s.team ?? ""}\t${money(s.salary)}\t${fmt.pts(s.proj)}`);
+    const rows = lineup.slots.map((s) => `${s.slot}\t${s.name ?? s.key}\t${teamLabel(s.team) ?? ""}\t${money(s.salary)}\t${fmt.pts(s.proj)}`);
     return [`Lineup ${index + 1}: ${fmt.pts(lineup.proj)} projected, ${money(lineup.salary)} of ${money(cap)}`, ...rows].join("\n");
   }
   async function copy() {
@@ -51,7 +51,7 @@
           {:else}
             <span class="font-semibold">{s.name}</span>
           {/if}
-          <span class="text-ink-3"> · {s.team ?? ""}{s.multiplier !== 1 ? " · ×1.5" : ""}</span>
+          <span class="text-ink-3"> · {teamLabel(s.team) ?? ""}{s.multiplier !== 1 ? " · ×1.5" : ""}</span>
         </span>
         <span class="tabnum w-16 shrink-0 text-right text-ink-2">{money(s.salary)}</span>
         <span class="tabnum w-10 shrink-0 text-right font-semibold">{fmt.pts(s.proj)}</span>

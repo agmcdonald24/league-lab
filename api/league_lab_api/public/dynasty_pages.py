@@ -28,6 +28,7 @@ from typing import Any
 
 from league_lab import dynasty_values as DV
 from league_lab import rookie_board as RB
+from league_lab.teams import team_label
 
 from .. import blog
 from . import config
@@ -142,7 +143,7 @@ def _related(t: DV.ValueTable, b: RB.Board, here: str) -> str:
     items: list[tuple[str, str]] = [(HUB, "Dynasty rankings hub")]
     if t.players:
         items += [(RANKINGS["1qb"], "Dynasty 1QB rankings"), (RANKINGS["sf"], "Dynasty superflex rankings")]
-    if t.picks:
+    if t.open_picks():
         items.append((PICKS, "Rookie draft pick values"))
     d = _isaf()                                       # SEO-1: our own rankings of the next class, when they exist
     isaf_year = _isaf_year(d)
@@ -185,8 +186,8 @@ def _hub(t: DV.ValueTable, b: RB.Board) -> Page:
     facts: list[tuple[str, str]] = []
     if have:
         facts.append(("Players with a value", M.num(len(t.players))))
-    if t.picks:
-        facts.append(("Draft picks with a value", M.num(len(t.picks))))
+    if t.open_picks():
+        facts.append(("Draft picks with a value", M.num(len(t.open_picks()))))
     if year is not None:
         facts.append(("Rookie class on the board", M.esc(f"{year} ({STAGE_SHORT.get(b.stage or '', 'stage unknown')})")))
         facts.append(("Rookies ranked", M.num(len(b.rookies))))
@@ -196,7 +197,7 @@ def _hub(t: DV.ValueTable, b: RB.Board) -> Page:
     if have:
         pages += [M.link(RANKINGS["1qb"], "Dynasty 1QB rankings") + M.esc(" — every valued player, one-quarterback leagues"),
                   M.link(RANKINGS["sf"], "Dynasty superflex rankings") + M.esc(" — the same players, superflex leagues")]
-    if t.picks:
+    if t.open_picks():
         pages.append(M.link(PICKS, "Rookie draft pick values") + M.esc(" — picks by season and round, both formats"))
     if year is not None:
         pages.append(M.link(_rookie_path(year), f"{year} dynasty rookie rankings")
@@ -222,7 +223,7 @@ def _hub(t: DV.ValueTable, b: RB.Board) -> Page:
         for fl in DV.FLAVOURS:
             rows = []
             for i, p in enumerate(t.ranked(fl)[:PREVIEW_ROWS], 1):
-                rows.append([M.num(i), _player_cell(p.name, p.gsis_id), M.esc(p.position), _text(p.team),
+                rows.append([M.num(i), _player_cell(p.name, p.gsis_id), M.esc(p.position), _text(team_label(p.team)),
                              M.num(p.value(fl))])
             tbl = M.table([("Rank", "num"), ("Player", "text"), ("Pos", "text"), ("Team", "text"), ("Value", "num")],
                           rows, caption=f"Top {PREVIEW_ROWS} dynasty {LABEL[fl]} values")
@@ -272,7 +273,7 @@ def _rankings(t: DV.ValueTable, b: RB.Board, fl: str) -> Page:
         if i > MAX_ROWS:
             continue
         rows.append([M.num(i), _player_cell(p.name, p.gsis_id), M.esc(p.position), M.esc(f"{p.position}{counts[p.position]}"),
-                     _text(p.team), M.num(p.age, 1), M.num(p.value(fl)), M.num(p.ecr(fl), 1)])
+                     _text(team_label(p.team)), M.num(p.age, 1), M.num(p.value(fl)), M.num(p.ecr(fl), 1)])
     other = "sf" if fl == "1qb" else "1qb"
     intro = (f"Every player DynastyProcess values for {WORDS[fl]} dynasty leagues, ordered by that value. "
              f"{_plural(len(ranked), 'player')} have a value; the top {len(shown)} are shown here and the full list is "
@@ -302,10 +303,10 @@ def _picks(t: DV.ValueTable, b: RB.Board) -> Page:
     crumbs = _crumbs(("Draft pick values", PICKS))
     title = "Dynasty Rookie Draft Pick Values — 1QB and Superflex"
     h1 = "Dynasty rookie draft pick values, 1QB and superflex"
-    if not t.picks:
+    if not t.open_picks():
         return _unavailable(PICKS, title, h1, "Draft pick values are not available right now.", t, b, crumbs)
     rank = {fl: {id(p): i for i, p in enumerate(t.picks_ranked(fl), 1)} for fl in DV.FLAVOURS}
-    picks = sorted(t.picks, key=lambda p: (p.season, p.round, p.slot or 0, TIER_ORDER.get(p.tier, 3), p.label))
+    picks = sorted(t.open_picks(), key=lambda p: (p.season, p.round, p.slot or 0, TIER_ORDER.get(p.tier, 3), p.label))
     seasons = sorted({p.season for p in picks})
     sections = []
     for s in seasons:
@@ -318,7 +319,8 @@ def _picks(t: DV.ValueTable, b: RB.Board) -> Page:
         sections.append(M.section(f"{s} picks", tbl, f"season-{s}"))
     intro = (f"DynastyProcess's values for {_plural(len(picks), 'rookie draft pick')} across "
              f"{_plural(len(seasons), 'season')} ({seasons[0]}–{seasons[-1]}), in one-quarterback and superflex "
-             f"leagues side by side.")
+             f"leagues side by side. A season's picks leave this page once that season has kicked off: they are players by "
+             f"then.")
     method = ("A pick is valued on the same 0 to 10,000 scale as the players. \"Pick 1.01\" is a known slot; \"Early\", "
               "\"Mid\" and \"Late\" are a third of a round; a round alone (\"1st\") is the round as a whole. The pick "
               "rank orders every pick on this page by value in that format. A dash means the source has no value.")
@@ -346,7 +348,7 @@ def _rookie_class(t: DV.ValueTable, b: RB.Board, year: int) -> Page:
     shown = b.rookies[:MAX_ROWS]
     for r in shown:
         rows.append([M.num(r.rank), _player_cell(r.name, r.gsis_id), M.esc(r.position), M.esc(f"{r.position}{r.pos_rank}"),
-                     _text(r.team), M.num(r.ecr, 1), M.num(r.best), M.num(r.worst), M.num(r.sd, 1)])
+                     _text(team_label(r.team)), M.num(r.ecr, 1), M.num(r.best), M.num(r.worst), M.num(r.sd, 1)])
     n = len(b.rookies)
     by_pos = ", ".join(f"{pos} {sum(1 for r in b.rookies if r.position == pos)}" for pos in RB.POSITIONS)
     intro = (f"The FantasyPros dynasty rookie expert consensus for the {year} class: {_plural(n, 'rookie')} ({by_pos}), "
@@ -394,7 +396,7 @@ def _rookie_values(t: DV.ValueTable, b: RB.Board, year: int, fl: str) -> Page:
         if i > MAX_ROWS:
             continue
         rows.append([M.num(i), _player_cell(p.name, p.gsis_id), M.esc(p.position), M.esc(f"{p.position}{counts[p.position]}"),
-                     _text(p.team), M.num(p.age, 1), M.num(p.value(fl)), M.num(board_rank.get(p.fp_id))])
+                     _text(team_label(p.team)), M.num(p.age, 1), M.num(p.value(fl)), M.num(board_rank.get(p.fp_id))])
     shown = ranked[:MAX_ROWS]
     other = "sf" if fl == "1qb" else "1qb"
     variants = [M.link(_rookie_path(year), f"the {year} expert consensus")]
@@ -633,7 +635,7 @@ def entries() -> list[Entry]:
     out = [Entry(HUB, FAMILY, _latest(t.scrape_date, b.scrape_date if _class(b) else None), ok and bool(t.players))]
     if t.players:
         out += [Entry(RANKINGS[fl], FAMILY, t.scrape_date, ok) for fl in DV.FLAVOURS if t.ranked(fl)]
-    if t.picks:
+    if t.open_picks():
         out.append(Entry(PICKS, FAMILY, t.scrape_date, ok))
     fp_year, isaf_year, d = _rookie_years(t, b)
     if fp_year is not None:

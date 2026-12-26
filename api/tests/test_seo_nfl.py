@@ -271,3 +271,13 @@ def test_a_player_without_a_page_or_a_card_is_not_for_an_index(client, dist, fed
     r = client.get(f"/player/{OLD}", headers={"host": "isuckatfantasy.io"})
     assert r.status_code == 200 and r.headers["x-robots-tag"] == "noindex"
     assert "x-robots-tag" not in client.get(f"/player/{WR1}", headers={"host": "isuckatfantasy.io"}).headers
+
+
+def test_a_released_player_has_a_last_team_and_no_affiliation(monkeypatch):
+    monkeypatch.setattr(N, "_fetch", lambda: frame().assign(roster_status=lambda d: ["CUT" if g == QB1 else "ACT" for g in d["gsis_id"]]))
+    N.reset()
+    cut, on = N.resolve(f"/player/{QB1}", {}), N.resolve(f"/player/{EVIL}", {})
+    N.reset()
+    assert "Last team" in cut.body and cut.h1 == "Lamar Jackson — QB" and "BAL" not in cut.title
+    assert "affiliation" not in str(cut.jsonld) and "affiliation" in str(on.jsonld)
+    assert "LAR" in on.h1 and "Last team" not in on.body

@@ -363,7 +363,7 @@ def season_boards(query: Query, key: str, label: str, scoring: Mapping[str, floa
         first, last, pws = A.ros_window(lg, week, last_week)
     else:
         first, last, pws = week, last_week, None
-    df = A.ros_table(query, key, lg, first, last, pws)
+    df = A.ros_table(query, key, lg, first, last, pws, over=frozenset())   # the projections, whatever has kicked off
     if df.empty:
         return [Board(key, label, view, p, pd.DataFrame(columns=["player_key", "team", "rank"]), (first, last))
                 for p in POSITIONS]

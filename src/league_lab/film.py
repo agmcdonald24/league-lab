@@ -27,6 +27,8 @@ from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from urllib.parse import parse_qs, urlparse
 
+from . import teams
+
 CACHE_DAYS = 30            # YouTube's developer policies: refresh or delete cached API data within 30 days
 REFRESH_AFTER_DAYS = 20    # the scan re-checks a cached video once it is this old (featured ones every run)
 WINDOW_OVERLAP = timedelta(days=3)   # a nightly re-reads the last successful window's final days
@@ -301,16 +303,12 @@ NFL_TEAMS = {
     "PHI": ("eagles",), "PIT": ("steelers",), "SEA": ("seahawks",), "SF": ("49ers", "niners"),
     "TB": ("buccaneers", "bucs"), "TEN": ("titans",), "WAS": ("commanders",),
 }
-_TEAM_ALIASES = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}
 _POSITIONS = {"QB": ("qb", "quarterback"), "RB": ("rb", "running back"), "WR": ("wr", "wide receiver"),
               "TE": ("te", "tight end")}
 
 
 def team_code(team: str | None) -> str | None:
-    if not team:
-        return None
-    t = team.upper()
-    return _TEAM_ALIASES.get(t, t)
+    return teams.spell(team)
 
 
 def team_mentions(text: str | None) -> set[str]:

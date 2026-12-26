@@ -207,7 +207,7 @@ export const seasonPath = (league: string, position: string, team: number | null
 export const PROJECTIONS_VIEW = {
   key: "projections" as const,
   label: "Rest-of-season projections",
-  counterfactual: "Projected points in this league's scoring over the weeks left, whoever rosters him: no roster, no lineup and no cost considered.",
+  counterfactual: "Projected points in this league's scoring over the games he has left (a game that is over is not counted), whoever rosters him: no roster, no lineup and no cost considered.",
   costs_included: [] as string[],
   costs_not_included: ["your roster", "your lineup", "any acquisition cost"],
 };

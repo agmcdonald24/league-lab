@@ -306,7 +306,7 @@
                               <span class="pb-1 text-center text-[11px] text-ink-3">no data</span>
                             {:else}
                               <span class="text-center text-[11px] leading-tight text-ink-2 tabnum">{pct(v)}</span>
-                              <span class="block rounded-t-sm bg-series-1" style:height={`${(v / yMax) * 100}%`} title={`Week ${g.week}${g.opponent ? ` vs ${g.opponent}` : ""}: ${metric === "success" ? g.success_n : g.stuff_n} of ${g.n}`}></span>
+                              <span class="block rounded-t-sm bg-series-1" style:height={`${(v / yMax) * 100}%`} title={`Week ${g.week}${g.opponent ? ` vs ${teamLabel(g.opponent)}` : ""}: ${metric === "success" ? g.success_n : g.stuff_n} of ${g.n}`}></span>
                             {/if}
                           </li>
                         {/each}

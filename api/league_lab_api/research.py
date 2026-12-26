@@ -32,6 +32,7 @@ import pandas as pd
 from league_lab import anyleague as A
 from league_lab import memo as budget  # ---- INF-2: the memory budget
 from league_lab import research as R
+from league_lab.teams import spell, team_label
 
 from . import availability
 from . import stats as ST  # ---- II-3: the Stats Explorer
@@ -1532,8 +1533,8 @@ def _side(ctx: Ctx, gsis: str, dvp: pd.DataFrame, pc=None) -> dict:
                     "points_per_game_l3_ref": frow.get("points_per_game_l3_ref")}
     # rest of season (the card's block)
     if ctx.house:
-        rr = (query(f"select {ROS.ROS_COLUMNS} from analytics.mart_player_ros_projection where league_id = %s and gsis_id = %s",
-                    (ctx.league_id, gsis)) if not missing_relations((ROS.RELATION,)) else pd.DataFrame())
+        rr = ROS.board(query, ctx.league_id) if not missing_relations((ROS.RELATION,)) else pd.DataFrame()
+        rr = rr[rr["gsis_id"] == gsis] if not rr.empty else rr
     else:
         rr = pc.ros(gsis, pos) if pc is not None and week is not None else pd.DataFrame()
     out["ros"] = ros_card(rr.iloc[0]) if rr is not None and not rr.empty else None
@@ -1598,13 +1599,18 @@ _PLACES: dict[str, str] = {}
 
 
 def _place(team: str | None) -> str:
-    """'Carolina' (dim_team's name without the nickname; 32 names, kept for the process)."""
+    """'Carolina' (dim_team's name without the nickname; 32 names, kept for the process); where two teams share the
+    place, which one: 'New York (Giants)'."""
     if not isinstance(team, str) or not team:
         return "the defense"
     if not _PLACES:
         t = query("select team_abbr, team_name, team_nick from analytics.dim_team")
-        _PLACES.update({r["team_abbr"]: str(r["team_name"]).removesuffix(" " + str(r["team_nick"])).strip() or r["team_abbr"]
-                        for r in _records(t)})
+        rows = [(r["team_abbr"], str(r["team_nick"]), str(r["team_name"]).removesuffix(" " + str(r["team_nick"])).strip())
+                for r in _records(t)]
+        nicks: dict[str, set[str]] = {}
+        for _abbr, nick, place in rows:
+            nicks.setdefault(place, set()).add(nick)
+        _PLACES.update({abbr: (f"{place} ({nick})" if len(nicks[place]) > 1 else place) or abbr for abbr, nick, place in rows})
     return _PLACES.get(team, team)
 
 
@@ -1798,7 +1804,7 @@ def evidence_sentences(ev: dict) -> list[str]:
         s2 = f"{c['words'][0].upper()}{c['words'][1:]}; who plays corner is {FORECAST_WORDS}."
     else:
         s1 += "."
-        s2 = (f"Who plays for {place}'s defense is checked for receivers (the corners) only; the projection counts the "
+        s2 = (f"Who plays on defense for {place} is checked for receivers (the corners) only; the projection counts the "
               "points it has allowed.")
     return [s1, s2]
 
@@ -1912,13 +1918,14 @@ def search_on_demand(league_id: str, q: str, *, source: str | None = None) -> li
     gsis_of = dict(zip(idm["sleeper_id"], idm["gsis_id"], strict=False)) if idm is not None and not idm.empty else {}
     owner = {str(p): int(r["roster_id"]) for r in ctx.rosters for p in (r.get("players") or [])}
     out = []
-    for sid, name, pos, team in hits:
+    for sid, name, pos, raw_team in hits:
+        team = spell(raw_team)                      # Sleeper's LAR -> the API's LA (league_lab.teams)
         rid = owner.get(sid)
         tname = ctx.names.get(rid, {}).get("team_name") if rid is not None else None
         out.append({"gsis_id": gsis_of.get(sid) or (sid if pos == "DEF" else None), "sleeper_id": sid, "player_name": name,
                     "position": pos, "nfl_team": team, "rostered_by_team": tname, "rostered_by_roster_id": rid,
                     "is_free_agent": rid is None,
-                    "label": f"{name} · {pos} · {team or 'no team'} · " + ("free agent" if rid is None else f"{tname}")})
+                    "label": f"{name} · {pos} · {team_label(team) or 'no team'} · " + ("free agent" if rid is None else f"{tname}")})
     return out
 
 

@@ -151,3 +151,16 @@ def test_the_stored_copy_falls_back_to_the_roster_file_never_to_everyone_healthy
     got, meta = AG.stored(Conn(), 2026, 5, {"a": "RES", "b": "ACT", "c": "SUS"})
     assert meta["fallback"] is True and set(got) == {"a", "c"}
     assert got["a"]["code"] == "IR" and got["a"]["source"] == "NFL roster file"
+
+
+def test_a_reserve_the_directory_has_no_id_for_is_read_from_the_roster_file(monkeypatch):
+    """The copy is there, but no entry of it maps to the player: his club's reserve list is the only word on him.
+    A player the directory knows keeps its word, whatever the file says."""
+    cols = ["gsis_id", "sleeper_id", "full_name", "position", "team", "status", "injury_status", "news_updated", "body_part", "fetched_at"]
+    d = pd.DataFrame([("known", "1", "Known", "RB", "GB", "Active", None, None, None, SEP28),
+                      (None, "2", "No Ids", "TE", "GB", "Inactive", "IR", None, None, SEP28)], columns=cols)
+    monkeypatch.setattr(AG, "_rows", lambda conn, sql, params=(): d if "sleeper_player" in sql else pd.DataFrame({"t": [None]}))
+    got, meta = AG.stored(None, 2026, 5, {"known": "RES", "unknown": "RES", "fit": "ACT", "squad": "DEV"})
+    assert got["known"]["code"] == "ACTIVE" and got["unknown"]["code"] == "IR"
+    assert got["unknown"]["source"] == "NFL roster file" and set(got) == {"known", "unknown"}
+    assert meta["fallback"] is False and meta["roster_file"] == 1

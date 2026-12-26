@@ -80,8 +80,8 @@ repl_name = dict(zip(repl_rows["position"], repl_rows["replacement_name"], stric
 # shown next to the engine's numbers, never fed to it. Weeks: from this week to the league's final (the market above
 # counts every NFL week to 18). Empty on a copy published before the mart existed.
 ros_rows = (pd.DataFrame() if missing_relations((ROS.RELATION,)) else
-            query(f"select {ROS.ROS_COLUMNS} from analytics.mart_player_ros_projection where league_id = %s", (league_id,)))
-ros_window = ROS.weeks_span(ros_rows["from_week"].iloc[0], ros_rows["last_week"].iloc[0]) if not ros_rows.empty else None
+            ROS.board(query, league_id))
+ros_window = ROS.weeks_span(ros_rows["from_week"].min(), ros_rows["last_week"].iloc[0]) if not ros_rows.empty else None
 
 data_key = (len(horizon), round(float(horizon["player_value"].fillna(0).sum()), 2), round(float(horizon["lineup_margin"].fillna(0).sum()), 2),
             len(avail), round(float(avail["diff_per_game"].sum()), 3), len(points), round(float(sum(points.values())), 2),

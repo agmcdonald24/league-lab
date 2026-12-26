@@ -15,7 +15,7 @@
   const c = $derived(teamColors(d.team));
   const tone = $derived(statusTone(d.injury_status));
   const meta = $derived(
-    [d.position, d.position !== "DEF" ? teamLabel(d.team) : null, opponentWords(d), kickoffWords(d)].filter((x): x is string => !!x),
+    [d.position, d.position !== "DEF" ? (teamLabel(d.team) ?? "No NFL team") : null, opponentWords(d), kickoffWords(d)].filter((x): x is string => !!x),
   );
 </script>
 

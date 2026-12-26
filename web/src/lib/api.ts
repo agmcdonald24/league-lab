@@ -4249,7 +4249,8 @@ export interface DynastyRow {
   draft_year: number | null;
   value: number | null; // in the flavour asked for
   ecr: number | null; // the experts' consensus rank in that flavour
-  ecr_pos: number | null;
+  ecr_pos: number | null; // the experts' AVERAGE rank at his position (2.2): never a label
+  pos_rank: number | null; // his place at his position in this list's order, one player a place
   value_1qb: number | null;
   value_sf: number | null;
   sleeper_id: string | null;

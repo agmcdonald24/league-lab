@@ -23,6 +23,7 @@ from fastapi import APIRouter, Response
 from league_lab import anyleague as A
 from league_lab import dynasty_values as DV
 from league_lab import memo
+from league_lab import pick_ownership as PO
 
 from . import decisions as D
 from . import refleague
@@ -77,6 +78,15 @@ def _taxi_slots(lg: dict) -> int | None:
         return None
 
 
+def _pick_season(lg: dict | None) -> int:
+    """The first season whose picks this answer prices: the calendar's (``DV.pick_season``), or the league's own season
+    while the league itself still has its draft to hold."""
+    first = DV.pick_season()
+    if lg is not None and str(lg.get("status") or "") in ("pre_draft", "drafting"):
+        first = min(first, PO.first_open_season(lg) or first)
+    return first
+
+
 def _source(t: DV.ValueTable) -> dict:
     return {**DV.SOURCE, "scrape_date": t.scrape_date, "date_words": _date_words(t.scrape_date)}
 
@@ -88,7 +98,7 @@ def build(league: str, flavour: str | None, position: str | None) -> dict:
         return {"available": False, "reason": "no_values", "words": NO_VALUES_WORDS, "league_id": league,
                 "source": _source(t)}
     if refleague.is_reference(league):
-        sh = refleague.shape(league)
+        sh, lg = refleague.shape(league), None
         league_flavour, name, rosters, names = ("sf" if sh.sf else "1qb"), refleague.label(league), [], {}
         taxi_slots = None                                                                               # ---- MW-2
         reason = "a superflex reference league" if sh.sf else "a one-quarterback reference league"
@@ -104,10 +114,11 @@ def build(league: str, flavour: str | None, position: str | None) -> dict:
         for p in r.get("players") or []:
             owner.setdefault(str(p), int(r["roster_id"]))
     rows = []
+    places = t.pos_ranks(fl)
     for i, p in enumerate(t.ranked(fl, None if pos == "ALL" else pos), 1):
         rid = owner.get(p.sleeper_id or "")
         d = DV.player_dict(p, fl)
-        d.update(rank=i, rostered_by_roster_id=rid, rostered_by_team=names.get(rid, {}).get("team_name") if rid else None,
+        d.update(rank=i, pos_rank=places.get(p.fp_id), rostered_by_roster_id=rid, rostered_by_team=names.get(rid, {}).get("team_name") if rid else None,
                  yours=False)
         rows.append(d)
     totals: dict[int, dict] = {int(r["roster_id"]): {"roster_id": int(r["roster_id"]),
@@ -129,7 +140,7 @@ def build(league: str, flavour: str | None, position: str | None) -> dict:
     ranked_rosters = sorted(totals.values(), key=lambda x: (-x["total"], x["roster_id"]))
     for i, x in enumerate(ranked_rosters, 1):
         x["rank"] = i
-    picks = [dict(DV.pick_dict(p, fl), rank=i) for i, p in enumerate(t.picks_ranked(fl), 1)]
+    picks = [dict(DV.pick_dict(p, fl), rank=i) for i, p in enumerate(t.picks_ranked(fl, _pick_season(lg)), 1)]
     return {"available": True, "league_id": league, "league_name": name, "flavour": fl,
             "flavour_words": DV.FLAVOUR_WORDS[fl], "league_flavour": league_flavour, "flavour_reason": reason,
             "position": pos, "rows": rows, "total": len(rows), "rosters": ranked_rosters, "ownership": bool(rosters),
@@ -176,7 +187,8 @@ def card(league: str, gsis: str | None) -> dict | None:
             fl = "1qb"
     other = "1qb" if fl == "sf" else "sf"
     v, o = p.value(fl), p.value(other)
-    rank = f"{p.position}{int(p.ecr_pos)}" if p.ecr_pos is not None else p.position
+    place = t.pos_ranks(fl).get(p.fp_id)
+    rank = f"{p.position}{place}" if place is not None else p.position
     words = (f"Dynasty value {v:,} in {DV.FLAVOUR_WORDS[fl]} ({rank} by the experts' consensus"
              + (f"; {o:,} in {DV.FLAVOUR_WORDS[other]}" if o is not None else "") + ")."
              + f" {DV.SOURCE['name']}, from FantasyPros, {_date_words(p.scrape_date) or 'date unknown'}.")

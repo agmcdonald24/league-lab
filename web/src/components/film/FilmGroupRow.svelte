@@ -3,13 +3,14 @@
   // team at game time, the matchup and week, a short stat line from our data and the number of distinct uploads. A
   // button (nothing is embedded in a list); the selected row is marked plainly (▶, the accent band, aria-current).
   import type { FilmGroup } from "../../lib/api";
+  import { teamLabel } from "../../lib/theme";
   import { groupWhen, materialLabel } from "../../lib/film";
   import PosBadge from "../PosBadge.svelte";
 
   let { group, on = false, onselect, showPlayer = true }: { group: FilmGroup; on?: boolean; onselect: (g: FilmGroup) => void; showPlayer?: boolean } = $props();
 
   const g = $derived(group);
-  const team = $derived(g.team ?? g.player?.team ?? g.player?.school ?? null);
+  const team = $derived(teamLabel(g.team) ?? teamLabel(g.player?.team) ?? g.player?.school ?? null);
 </script>
 
 <button

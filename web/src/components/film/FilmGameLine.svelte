@@ -6,6 +6,7 @@
   // over his completed appearances with this game included, the sample said). Null = unavailable → "—"; 0 → "0".
   // Joined by the actual game id only: an upload that is not one game has no box score.
   import { Unauthorized, filmLinePath, type FilmItem, type FilmLine, type FilmLineMetric } from "../../lib/api";
+  import { teamLabel } from "../../lib/theme";
   import { pts1 } from "../../lib/card";
   import { getFilm, isAbort } from "../../lib/film";
   import { isGameId } from "../../lib/film-selection.svelte";
@@ -57,7 +58,7 @@
     return avg ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v * 10) / 10);
   }
   const head = $derived(
-    `ISAF data · ${item.week != null ? `${item.phase === "post" ? "Postseason " : ""}Week ${item.week}` : "this game"}${item.opponent ? ` vs ${item.opponent}` : ""}`,
+    `ISAF data · ${item.week != null ? `${item.phase === "post" ? "Postseason " : ""}Week ${item.week}` : "this game"}${item.opponent ? ` vs ${teamLabel(item.opponent)}` : ""}`,
   );
   // the API leaves out an average over fewer games than the points beside it (Compare's rule); say which games
   const short = $derived.by(() => {

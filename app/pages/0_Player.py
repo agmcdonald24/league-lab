@@ -243,8 +243,8 @@ with st.container(border=True):
     # plan E2: rest of season, one line after the stat line (the same row Rankings and Trade Finder read). Its own
     # query, skipped on a copy published before the mart existed.
     if week is not None and not missing_relations((ROS.RELATION,)):
-        ros = query(f"select {ROS.ROS_COLUMNS} from analytics.mart_player_ros_projection where league_id = %s and gsis_id = %s",
-                    (league_id, gsis))
+        ros = ROS.board(query, league_id)
+        ros = ros[ros["gsis_id"] == gsis] if not ros.empty else ros
         if not ros.empty:
             rr = ros.iloc[0]
             st.markdown(ROS.card_line(rr))
@@ -266,7 +266,7 @@ with st.container(border=True):
                 g = gw.iloc[0]
                 rk = f" (#{int(g['opp_rank'])})" if is_num(g["opp_rank"]) else ""
                 nxt.append(f"wk {w} {'vs' if g['is_home'] else '@'} {g['opponent']}{rk}")
-        st.caption("Next 4: " + " · ".join(x for x in nxt if x))
+        st.caption(f"Next {len([x for x in nxt if x])}: " + " · ".join(x for x in nxt if x))
     elif week is not None:
         unavailable("no schedule for his team.")
 
@@ -437,8 +437,8 @@ with st.expander("How to read this"):
         "his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good "
         "week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the "
         "defense that gives up the most to his position.\n"
-        "- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it "
-        "for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a "
+        "- **Rest of season** adds up his projection for every game he has left in this league's season, up to its final (a "
+        "game that is over is out): use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a "
         "low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role "
         "change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his "
         "position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage "

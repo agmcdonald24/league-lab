@@ -143,7 +143,7 @@
               <button type="button" class="min-w-0 text-left" onclick={() => open(x)} title="Open his card">
                 <span class="block truncate text-sm font-semibold {x.yours ? 'text-accent' : 'text-ink'}">{x.name}</span>
                 <span class="block text-xs text-ink-3"
-                  ><span class="font-bold" style="color:{positionColor(x.position)}">{x.position}{x.ecr_pos != null ? Math.round(x.ecr_pos) : ""}</span> · {teamLabel(x.team) ?? "FA"}{x.age != null
+                  ><span class="font-bold" style="color:{positionColor(x.position)}">{x.position}{x.pos_rank ?? ""}</span> · {teamLabel(x.team) ?? "FA"}{x.age != null
                     ? ` · ${Math.floor(x.age)} yrs`
                     : ""}</span
                 >
@@ -187,7 +187,7 @@
              outside a dynasty league or without a team -->
         {#if d.ownership && team !== null}<MyPicks {league} {team} {onauth} />{/if}
         <Card title="Draft picks" testid="dynasty-picks">
-          <p class="mb-2 text-sm text-ink-3">What the market pays for a pick, in {d.flavour_words}. A slot (1.01) once the order is known, a third of a round before it.</p>
+          <p class="mb-2 text-sm text-ink-3">What the market pays for a pick, in {d.flavour_words}. A slot (1.01) once the order is known, a third of a round before it. A season's picks leave the list once its drafts are over.</p>
           <ul class="divide-y divide-line">
             {#each picks.slice(0, showAll ? picks.length : PICKS_SHOWN) as p (p.label)}
               <li class="flex items-center justify-between gap-2 py-1" data-testid="dyn-pick">

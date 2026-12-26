@@ -31,6 +31,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from league_lab import memo
+from league_lab.teams import OFF_ROSTER, team_label
 
 from .. import blog, db, unitcard
 from . import config
@@ -81,9 +82,11 @@ gd as (
     group by g.season
 )
 select m.*, wk.through_week, gd.through_date,
-       d.player_name as bio_name, d.position as bio_position, d.latest_team, d.birth_date, d.height, d.weight,
+       d.player_name as bio_name, d.position as bio_position, d.latest_team,
+       coalesce(nm.roster_status, d.status) as roster_status, d.birth_date, d.height, d.weight,
        d.college_name, d.draft_year, d.draft_round, d.draft_pick, d.draft_team
 from m join wk using (season) left join gd using (season) left join analytics.dim_player as d using (gsis_id)
+     left join analytics.mart_player_next_matchup as nm using (gsis_id)
 order by m.season, m.gsis_id
 """
 db.not_kept(BULK_SQL)       # the memo below keeps what is built from it (six hours); the SQL cache would hold it twice
@@ -171,6 +174,8 @@ def build(df: pd.DataFrame) -> Data | None:
             bpos = (_s(r.get("bio_position")) or "").upper()
             out.bio[g] = {"_season": season, "name": _s(r.get("bio_name")) or _s(r.get("player_name")) or g,
                           "position": bpos if bpos in POSITIONS else pos, "team": _s(r.get("latest_team")),
+                          # the bio's team is the last one he was on: a player let go since is on none
+                          "on_team": _s(r.get("roster_status")) not in OFF_ROSTER,
                           "birth_date": _d(r.get("birth_date")), "height": _f(r.get("height")),
                           "weight": _f(r.get("weight")), "college": _s(r.get("college_name")),
                           "draft_year": _i(r.get("draft_year")), "draft_round": _i(r.get("draft_round")),
@@ -280,7 +285,7 @@ def _pct(v: Any) -> str:
 
 def _team_text(v: Any) -> str:
     t = _s(v)
-    return M.esc(t.replace(",", ", ")) if t else M.DASH
+    return M.esc(", ".join(team_label(x) or x for x in t.split(","))) if t else M.DASH
 
 
 def _plain_pct(v: Any) -> str | None:
@@ -466,10 +471,11 @@ def _board(d: Data, season: int, pos: str) -> Page:
 def _profile(d: Data, g: str) -> Page:
     b = d.bio[g]
     rows = d.rows[g]
-    pos, name, team = b["position"], b["name"], b["team"]
+    pos, name, last = b["position"], b["name"], team_label(b["team"])
+    team = last if b["on_team"] else None
     latest = rows[-1]
     upd = d.through.get(latest["season"], (None, None))[1]
-    facts = [("Position", M.esc(pos)), ("Team", M.esc(team) if team else M.DASH),
+    facts = [("Position", M.esc(pos)), ("Team", M.esc(team)) if team or not last else ("Last team", M.esc(last)),
              ("Age", _age(b["birth_date"], upd)),
              ("Height / weight", _height(b["height"]) + M.esc(" / ")
               + (M.esc(f"{int(round(b['weight']))} lb") if b["weight"] else M.DASH)),

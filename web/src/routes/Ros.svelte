@@ -211,7 +211,7 @@
     </div>
   {:else if players.length === 0}
     <p class="rounded-lg bg-raised p-4 text-base" data-testid="ros-empty">
-      No weeks left in {leagueName}'s season: rest-of-season totals come back with next season's schedule.
+      No games left in {leagueName}'s season: rest-of-season totals come back with next season's schedule.
     </p>
   {:else}
     <section class="relative space-y-1.5 overflow-hidden rounded-lg border border-line bg-surface p-4 pl-5" style="box-shadow:var(--ll-shadow)" data-testid="ros-answer">
@@ -242,7 +242,7 @@
       <!-- ---- end II-4 -->
       <p class="text-sm leading-snug text-ink-3">
         {span ? `${span[0].toUpperCase()}${span.slice(1)}` : "The weeks left"} in {leagueName} scoring, up to the league's final. A bye
-        is a week with no game: he plays one fewer.{view === "projections" ? " Ranked among everyone at the position, rostered or free agent." : ""}<!-- II-4 -->
+        is a week with no game: he plays one fewer. A game that is over is no longer counted; one in progress is, until it ends.{view === "projections" ? " Ranked among everyone at the position, rostered or free agent." : ""}<!-- II-4 -->
         {#if data?.lines_note}{" " + data.lines_note}{/if}
       </p>
       <span class="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true"></span>

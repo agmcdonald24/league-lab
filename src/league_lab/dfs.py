@@ -43,6 +43,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from .teams import team_code  # the sites' codes -> nflverse's
+
 # ------------------------------------------------------------------------------------------------ limits
 MAX_BYTES = 1_000_000          # the file's size cap (a real slate file is 20-120 KB)
 MAX_ROWS = 2_000               # rows after the header (a full Sunday main slate is ~600 on DraftKings)
@@ -138,27 +140,6 @@ CONTESTS: dict[str, Contest] = {
          SlotGroup("TE", 1, frozenset({"TE"})), SlotGroup("FLEX", 1, _FLEX), SlotGroup("DEF", 1, frozenset({"DEF"}))),
         max_per_team=4, upload_header=("QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DEF")),
 }
-
-# ------------------------------------------------------------------------------------------------ teams
-# the sites' codes -> nflverse's (ours: LA = the Rams, WAS, JAX, LV, LAC)
-TEAM_ALIASES = {"JAC": "JAX", "LAR": "LA", "WSH": "WAS", "OAK": "LV", "LVR": "LV", "SD": "LAC", "STL": "LA",
-                "ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU", "KCC": "KC", "NOS": "NO", "NEP": "NE",
-                "GBP": "GB", "TBB": "TB", "SFO": "SF", "NOR": "NO", "NWE": "NE", "GNB": "GB", "TAM": "TB", "KAN": "KC",
-                "SFX": "SF"}
-NFL_TEAMS = frozenset({"ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND",
-                       "JAX", "KC", "LA", "LAC", "LV", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SEA",
-                       "SF", "TB", "TEN", "WAS"})
-
-
-def team_code(t: str | None) -> str | None:
-    """A site's team code in nflverse's spelling (``JAC`` -> ``JAX``, ``LAR`` -> ``LA``, ``WSH`` -> ``WAS``); None
-    when it is not an NFL team."""
-    if not t:
-        return None
-    t = str(t).strip().upper()
-    t = TEAM_ALIASES.get(t, t)
-    return t if t in NFL_TEAMS else None
-
 
 # the sites' position words -> ours
 POSITION = {"QB": "QB", "RB": "RB", "WR": "WR", "TE": "TE", "K": "K", "PK": "K", "DST": "DEF", "D": "DEF",

@@ -15,6 +15,7 @@ import re  # ---- IZ-3
 import pandas as pd
 from league_lab import availability_gate as AGATE  # ---- PO (Wave I-S): the week's own report through the gate
 from league_lab import clock
+from league_lab.teams import OFF_ROSTER, team_label
 
 from . import availability as AV
 from . import league_gate as LG  # ---- IS-2
@@ -70,7 +71,8 @@ def metrics(sec: dict, items: list[dict]) -> None:
     sec["blocks"].append({"kind": "metrics", "metrics": items})
 
 
-SEARCH_SQL = """select gsis_id, player_name, position, nfl_team, rostered_by_team, is_free_agent
+SEARCH_SQL = """select gsis_id, player_name, position, rostered_by_team, is_free_agent,
+                       case when coalesce(roster_status, '') <> all(%s) then nfl_team end as nfl_team
            from analytics.mart_player_availability
            where league_id = %s
              and regexp_replace(lower(player_name), '[^a-z]', '', 'g') like '%%' || regexp_replace(lower(%s), '[^a-z]', '', 'g') || '%%'
@@ -82,10 +84,10 @@ def search(league_id: str, q: str) -> list[dict]:
     q = (q or "").strip()
     if len(q) < 2:
         return []
-    hits = query(SEARCH_SQL, (league_id, q))
+    hits = query(SEARCH_SQL, (sorted(OFF_ROSTER), league_id, q))
     return [{"gsis_id": r.gsis_id, "player_name": r.player_name, "position": r.position, "nfl_team": r.nfl_team,
              "rostered_by_team": r.rostered_by_team, "is_free_agent": bool(r.is_free_agent),
-             "label": f"{r.player_name} · {r.position} · {r.nfl_team or 'no team'} · "
+             "label": f"{r.player_name} · {r.position} · {team_label(r.nfl_team) or 'no team'} · "
                       + ("free agent" if r.is_free_agent else f"{r.rostered_by_team}")}
             for r in hits.itertuples()]
 
@@ -170,8 +172,8 @@ HOWTO = (
     "his weeks land in (a quarter below, a quarter above); the **floor** and **ceiling** are a bad week and a good "
     "week: 1 week in 10 lands below the floor, 1 in 10 above the ceiling. The opponent's rank is 1 for the "
     "defense that gives up the most to his position.\n"
-    "- **Rest of season** adds up his projection for every week left in this league's season, up to its final: use it "
-    "for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a "
+    "- **Rest of season** adds up his projection for every game he has left in this league's season, up to its final (a "
+    "game that is over is out): use it for trades and waivers, where the next four weeks are not the whole story. His bye is a week with no game, not a "
     "low score. *Likely* is the range 8 seasons in 10 would land in if every week were its own roll of the dice; a role "
     "change or an injury moves the weeks together, so the real range is wider. The rank is among every player at his "
     "position in this league, rostered or not. Only this week has betting lines yet: the later weeks lean on his usage "
@@ -221,6 +223,11 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
         for k in VALUE_FIELDS:
             p[k] = None
     pos, team = p["position"], p["team"]
+    # the warehouse keeps the last team of a player a club let go: his card has none (no next game, no schedule)
+    last_team, team = team, AV.current_team(gsis, team, p["roster_status"])
+    if team != last_team:
+        p = p.copy()
+        p["team"] = team
     proj = (query(PROJ_SQL, (league_id, gsis, season, week if week is not None else -1)) if od is None    # 3
             else od.projection(gsis, pos, week))
     # ---- IS-2: the one definition's block, read before the projection: a player who sits this week is not shown a
@@ -249,7 +256,9 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
     where = (f"on **{p['rostered_by_team']}**{mgr}" if rostered
              else "**free agent** in this league" if yes(p["is_free_agent"]) else "not in this season's player pool")
     depth = f" · {p['depth_pos']}{int(p['depth_rank'])} on the depth chart" if is_num(p["depth_rank"]) and isinstance(p["depth_pos"], str) else ""
-    header = f"{pos} · {team or 'no NFL team'}{depth} · {where}"
+    no_team = "no NFL team" + (f" (last: {team_label(last_team)})" if isinstance(last_team, str) and last_team else "")
+    depth = depth if team else ""
+    header = f"{pos} · {team or no_team}{depth} · {where}"
     game = sched[sched["week"] == week] if week is not None and not sched.empty else pd.DataFrame()
 
     # ---------------------------------------------------------- 1. usage
@@ -336,8 +345,8 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
     ros_out = None
     ros_weeks: dict[int, float] = {}                                                       # ---- IF-4 (the schedule table)
     if week is not None and (od is not None or not missing_relations((ROS.RELATION,))):
-        ros = (query(f"select {ROS.ROS_COLUMNS} from analytics.mart_player_ros_projection where league_id = %s and gsis_id = %s",
-                     (league_id, gsis)) if od is None else od.ros(gsis, pos))
+        ros = ROS.board(query, league_id) if od is None else od.ros(gsis, pos)
+        ros = ros[ros["gsis_id"] == gsis] if od is None and not ros.empty else ros
         # ---- IR-1 (Wave I-R): out indefinitely (IR, PUP, NFI, suspended) = no rest-of-season number, the reason instead
         try:
             gate = AV.statuses([gsis], season, week).get(gsis) or {}
@@ -370,9 +379,9 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
                 g = gw.iloc[0]
                 rk = f" (#{int(g['opp_rank'])})" if is_num(g["opp_rank"]) else ""
                 nxt.append(f"wk {w} {'vs' if g['is_home'] else '@'} {g['opponent']}{rk}")
-        cap(projection, "Next 4: " + " · ".join(x for x in nxt if x))
+        cap(projection, f"Next {len([x for x in nxt if x])}: " + " · ".join(x for x in nxt if x))
     elif week is not None:
-        unav(projection, "no schedule for his team.")
+        unav(projection, "no schedule for his team." if team else "he is not on an NFL team: no game to show.")
 
     # ---------------------------------------------------------- 3. availability
     availability = _section("**Availability**")
@@ -562,6 +571,7 @@ def player_card(league_id: str, gsis: str, od=None) -> dict:
         **overview,
         **extra,                                                                           # ---- IA-3
         "gsis_id": p["gsis_id"], "player_name": p["player_name"], "position": pos, "team": team if isinstance(team, str) else None,
+        "last_team": last_team if not team and isinstance(last_team, str) else None,      # no NFL team now: his last one
         # ---- hotfix 2026-10-07: the card's own picture (dim_player; the contract since Wave G, never sent: the page
         # and the drawer showed a silhouette for every player). None = a silhouette.
         "headshot_url": p["headshot_url"] if isinstance(p.get("headshot_url"), str) and p["headshot_url"] else None,
