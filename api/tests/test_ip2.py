@@ -289,9 +289,10 @@ def test_search_and_paging(client):
         assert client.get(ROUTE, params={"league": "ref:half", **bad}).status_code == 400, bad
     # the cache is keyed by the scoring, the week, the view and the position — never by the search or the page
     # rk, scoring, tone source, season, week, view, position, flagged, corrected (IQ-2 / IW-1: the data rule's picks), who
-    # cannot play (IR-1: a set the sources decide, never the request)
+    # cannot play (IR-1: a set the sources decide, never the request), the games that are over (ros1.1: the schedule's and
+    # the clock's, on the season's view; None on the week's)
     keys = [k for k in RK._cache.keys() if k[0] == "rk"]
-    assert all(len(k) == 10 for k in keys) and len({k for k in keys if k[6] == "WR"}) == 1
+    assert all(len(k) == 11 for k in keys) and len({k for k in keys if k[6] == "WR"}) == 1
 
 
 @needs_db
