@@ -193,3 +193,10 @@ def test_csv_header_and_rows(data):
     assert m[0][:2] == ["position", "model"] and len(m) == 1 + len(data["rm1"]["models"])
     assert R.csv_text("dataset") is None                     # the player-level file is never served
     assert R.csv_text(R.HIT_CSV) == text                     # stable
+
+
+def test_no_repository_path_is_named_to_a_reader():
+    from league_lab_api.public import research_pages as R
+    for path in ("/research/rookie-hit-rates-by-draft-capital", "/research/college-production-vs-draft-capital"):
+        body = R.resolve(path, {}).body
+        assert "docs/" not in body and "scripts/" not in body and "repository" not in body

@@ -146,6 +146,17 @@ def test_leaderboard(fed):
     items = p.jsonld[0]["itemListElement"]
     assert p.jsonld[0]["@type"] == "ItemList" and items[0]["position"] == 1
     assert items[0]["url"] == f"https://isuckatfantasy.io/player/{WR1}"
+    # the words around the count read as a sentence, played or over; no file of ours is named to a reader
+    text = re.sub(r"<[^>]+>", "", p.body)
+    assert "fantasy points through week 15 of the 2026 regular season" in text
+    assert N._in_words(N.Data(seasons=[2025], through={}), 2025) == "in the 2025 regular season"
+    assert "METRICS.md" not in p.body
+    # the points come first (the first screen of a phone), and the player's column is marked to stay in view
+    heads = re.findall(r'<th scope="col" class="([^"]*)">([^<]*)</th>', p.body)
+    assert [h for _, h in heads][:6] == ["Rank", "Player", "Team", "G", "PPR pts", "PPR/G"]
+    assert [h for c, h in heads if "rh" in c.split()] == ["Player"]
+    # the box that scrolls sideways can be reached and named from the keyboard
+    assert re.search(r'<div class="tw" role="region" aria-label="2026 [^"]+" tabindex="0"><table>', p.body)
     # 2025 WR: no YPRR anywhere → the title does not promise it
     assert "aDOT" in N.resolve("/nfl/2025/wr", {}).title
     # a season with only an ineligible player: the name is plain text, no profile link

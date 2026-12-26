@@ -81,7 +81,7 @@ def test_markup_escapes_every_value_and_shows_missing_as_a_dash():
     assert markup.num(float("nan")) == markup.DASH and markup.num(0) == "0"
     assert markup.attr('"><x') == "&quot;&gt;&lt;x"
     assert markup.slug("Ja'Marr Chase Jr.") == "jamarr-chase-jr" and markup.slug("José Núñez") == "jose-nunez"
-    assert '<th scope="row"' in html and '<th scope="col"' in html and "<caption>Top</caption>" in html
+    assert '<th scope="row"' in html and '<th scope="col"' in html and "<caption><span>Top</span></caption>" in html
 
 
 def test_content_hash_is_stable_and_follows_the_content():
