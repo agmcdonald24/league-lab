@@ -1,7 +1,7 @@
 <script lang="ts">
   import { APP_NAME } from "./lib/brand";
   import { onMount } from "svelte";
-  import { ApiError, clearCache, forget, get, paths, Unauthorized, type League, type Status, type UserLeagues } from "./lib/api";
+  import { ApiError, clearCache, forget, get, paths, Unauthorized, type League, type Roster, type Status, type UserLeagues } from "./lib/api";
   import { leagueOptions, type LeagueOption } from "./lib/leagues";
   import { leagueNames } from "./lib/names.svelte";
   import { prefs } from "./lib/prefs";
@@ -28,7 +28,7 @@
   import { pause as gaPause, screenView, trackLogin } from "./lib/analytics"; // ---- INF-1: Google Analytics
   import { INVITE_WORDS, isRef, NEEDS_LEAGUE, REF_DEFAULT, refScoringLabel } from "./lib/refleague"; // ---- IM-3: no league
   import { normPath } from "./lib/ssr"; // ---- ISAF build review §2: the tab title (lib/title.svelte.ts)
-  import { pageTitle, routeTitle, serverTitle } from "./lib/title.svelte";
+  import { pageTitle, routeTitle, serverTitle, SETUP_TITLE } from "./lib/title.svelte";
   // ---- IN-1 (Wave I-N): the home page (in the first bundle: it is a stranger's first screen) and the blog (its chunk)
   import HomePage from "./routes/Home.svelte";
   const loadBlog = () => import("./routes/Blog.svelte");
@@ -104,13 +104,16 @@
   // ---- ISAF build review §2: the tab's title on every route change — a screen's own (a profile, a post, a player), else
   // the server's for the public path it rendered, else the route's default (lib/title.svelte.ts)
   $effect(() => {
-    document.title = pageTitle() ?? serverTitle(normPath(r.path)) ?? routeTitle(r.name, r.params);
+    document.title = setup ? SETUP_TITLE : pageTitle() ?? serverTitle(normPath(r.path)) ?? routeTitle(r.name, r.params);
   });
   // ---- IN-1: the screens anyone opens without a league — the home, the blog, a post: in the frame (the tabs, the search,
   // the drawer) on the league in the URL or remembered, else on the reference league (Half PPR)
   // ---- SEO-1: + the public pages and the screens their canonical paths open (Dynasty, Rookies, Prospects: a search
   // result lands there, and a chip moves to the screen's own path): at once, on the reference league without one
-  const PUBLIC_DOORS: readonly string[] = ["public", "dynasty", "rookies", "prospects", "film"]; // ---- DY-8b: + film
+  // + a player's page, the research screens, the trade calculator and About: they are in the sitemap or linked from the
+  // public pages, so a visitor (or a crawler running the app) sees the page, not the setup screen. The URL stays as it was
+  // opened, and the reference league is never remembered. The screens that need a team keep the setup (NEEDS_LEAGUE).
+  const PUBLIC_DOORS: readonly string[] = ["public", "dynasty", "rookies", "prospects", "film", "player", "players", "receivers", "compare", "trends", "trade-calc", "about", "notfound"]; // ---- DY-8b: + film
   const openDoor = $derived(r.name === "home" || r.name === "blog" || r.name === "post" || r.name === "write" || PUBLIC_DOORS.includes(r.name)); // ---- IO-3: + write
 
   // ---- IN-5 (Wave I-N): the boundaries below (a render error shows ErrorCard, never a blank screen) start again when
@@ -151,29 +154,50 @@
     return prefs.team(league) ?? mine?.leagues.find((l) => l.league_id === league)?.roster_id ?? null;
   });
 
-  // ---- the PO's merge (IM-3 + IM-5): /dfs with no league at all → the same screen on the reference league
+  // ---- IM-3 + IM-5 (/dfs), IN-3 (/matchups), IP-2 (/rankings): with no league at all → the same screen on the reference
+  // league, written in the URL (a shared link opens for anyone)
+  const REF_IN_URL: readonly string[] = ["dfs", "matchups", "rankings"];
   $effect(() => {
-    if (phase === "ready" && r.name === "dfs" && !league) setParams({ league: REF_DEFAULT });
+    if (phase === "ready" && REF_IN_URL.includes(r.name) && !league) setParams({ league: REF_DEFAULT });
   });
-  // ---- IN-3: /matchups with no league at all → the board on the reference league (a shared board link opens for anyone)
-  $effect(() => {
-    if (phase === "ready" && r.name === "matchups" && !league) setParams({ league: REF_DEFAULT });
-  });
-  // ---- end IN-3
-  // ---- IP-2 (Wave I-P): /rankings with no league at all → the rankings on the reference league (a shared link opens for anyone)
-  $effect(() => {
-    if (phase === "ready" && r.name === "rankings" && !league) setParams({ league: REF_DEFAULT });
-  });
-  // ---- end IP-2
+  // the setup screen stands in for a screen that needs a league (My Week, Team, Waivers …)
+  const setup = $derived(!league && !openDoor && !REF_IN_URL.includes(r.name) && r.name !== "leagues" && r.name !== "account");
 
-  // remember the pick and keep the URL shareable (replace: no extra Back step)
+  // remember the pick, once the league is known to exist: its rosters are read first (the bar reads the same answer), so
+  // a link to a league or a team that is not there never becomes this device's own. A league that cannot be read just now
+  // is not remembered either; what the device had stays.
+  const holdsPick = $derived(phase === "ready" && !!league && !["leagues", "player", "account", "notfound"].includes(r.name)); // ---- IK-4: account
+  let known = $state<{ league: string; teams: number[] } | null>(null);
   $effect(() => {
-    if (phase !== "ready" || !league || r.name === "leagues" || r.name === "player" || r.name === "account") return; // ---- IK-4: account
-    if (!isRef(league)) {
-      // ---- IM-3: a reference key (`ref:half`) is never a remembered league: it lives in the URL only
-      prefs.setLeague(league);
-      if (team !== null) prefs.setTeam(league, team);
+    const l = league;
+    if (!holdsPick || !l || isRef(l)) return; // ---- IM-3: a reference key (`ref:half`) is never a remembered league
+    get<Roster[]>(paths.rosters(l))
+      .then((rows) => (known = { league: l, teams: rows.map((x) => x.roster_id) }))
+      .catch((e) => {
+        // the platform says there is no such league: one remembered from an old link is let go
+        const gone = e instanceof ApiError && e.status === 404 && (e.body as { code?: string } | null)?.code === "sleeper_league_unknown";
+        if (gone && prefs.league() === l) prefs.forgetLeague(l);
+      });
+  });
+  $effect(() => {
+    if (!holdsPick || !league || known?.league !== league) return;
+    prefs.setLeague(league);
+    if (!known.teams.length) return;
+    let mineHere = prefs.team(league);
+    if (mineHere !== null && !known.teams.includes(mineHere)) {
+      // remembered from an old link, and not a team of this league
+      prefs.setTeam(league, null);
+      if (r.params.get("team") === String(mineHere)) return setParams({ team: null });
+      mineHere = null;
     }
+    // the first team seen here is remembered; a link to another team shows it for the visit and changes nothing (My team
+    // changes in the switcher and on the setup screen)
+    const own = mine?.leagues.find((l) => l.league_id === league)?.roster_id ?? null;
+    if (mineHere === null && team !== null && known.teams.includes(team) && (own === null || own === team)) prefs.setTeam(league, team);
+  });
+  // keep the URL shareable (replace: no extra Back step)
+  $effect(() => {
+    if (!holdsPick || !league) return;
     const want = { league, team: team === null ? null : String(team) };
     if (r.params.get("league") !== want.league || r.params.get("team") !== want.team) setParams(want);
   });
@@ -287,13 +311,10 @@
   {/await}
 <!-- ---- IM-5 + IM-3 (the PO's merge): DFS needs no league — without one it opens in the frame on the reference
      league (Half PPR), so the tabs stay and a player's name opens his card; the effect below writes the URL -->
-{:else if r.name === "dfs" && !league}
+<!-- ---- IP-2, IN-3: /rankings and /matchups the same way -->
+{:else if REF_IN_URL.includes(r.name) && !league}
   <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" aria-label="Loading"></div></div>
 <!-- ---- end IM-5 -->
-<!-- ---- IP-2: /rankings without a league: the frame on the reference league (the effect above writes the URL) -->
-{:else if r.name === "rankings" && !league}
-  <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" aria-label="Loading"></div></div>
-<!-- ---- end IP-2 -->
 {:else if r.name === "leagues" || (!league && !openDoor)}<!-- IN-1: the home / blog without a league stay in the frame -->
   <LeaguesPage {mine} current={league} onuser={signedInUser} onauth={needLogin} />
 {:else}
@@ -309,6 +330,14 @@
       <!-- ---- end IN-5 -->
       {#if r.name === "home"}
         <HomePage /><!-- ---- IN-1 -->
+      {:else if r.name === "notfound"}
+        <section class="space-y-2 rounded-lg border border-line bg-surface p-5" data-testid="not-found">
+          <h1 class="text-xl font-bold">No page at that address.</h1>
+          <p class="text-ink-2">
+            Check the link, or start from <a class="ll-link" href="/home">the home page</a>, <a class="ll-link" href={withContext("/players", { league, team })}>every player's stats</a> or
+            <a class="ll-link" href={withContext("/rankings", { league, team })}>the rankings</a>.
+          </p>
+        </section>
       {:else if r.name === "blog" || r.name === "post"}
         <!-- ---- IN-1: the blog's list and a post (their own chunk) -->
         {#await blogPage()}
@@ -335,7 +364,7 @@
         <section class="mx-auto max-w-xl space-y-3 rounded-lg border border-line bg-surface p-5" style="box-shadow:var(--ll-shadow)" data-testid="invite-card">
           <h2 class="text-xl font-bold">{INVITE_WORDS}</h2>
           <p class="leading-snug text-ink-2">
-            You are browsing without a league, in {refScoringLabel(league)} scoring. Open your league on Sleeper, MyFantasyLeague, ESPN or Yahoo and this
+            You are browsing without a league, in {refScoringLabel(league)} scoring. Open your league on Sleeper, MyFantasyLeague or ESPN and this
             screen shows your own team.
           </p>
           <div class="flex flex-wrap gap-2">
