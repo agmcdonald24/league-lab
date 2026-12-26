@@ -58,7 +58,7 @@ scroll their tables sideways inside `.tw` instead of overflowing the page.
 | `/research/rookie-hit-rates-by-draft-capital` | research | yes | ″ | 715 players, 2015–2023 drafts |
 | `/research/college-production-vs-draft-capital` | research | yes | ″ + cfbfastR-data | the RM-1 finding |
 | `/data/prospects-<class>.csv`, `/data/rookie-hit-rates-by-draft-capital.csv`, `/data/college-production-vs-draft-capital.csv` | — | — | ISAF's own data only | **no download of third-party numbers** |
-| `/`, `/home`, `/blog`, `/blog/<slug>`, `/rankings`, `/players`, `/matchups`, `/trade-calc`, `/dfs` | (existing) | yes | — | unchanged head previews (IN-1, IP-2); `/` also gets a body of section links (`public/home.py`) |
+| `/`, `/home`, `/blog`, `/blog/<slug>`, `/rankings`, `/players`, `/matchups`, `/trade-calc`, `/dfs` | (existing) | yes | — | head previews (IN-1, IP-2); `/` also gets a body of section links (`public/home.py`), and `/blog`, `/blog/<slug>` and `/rankings` their own text (`public/articles.py`: the posts, one post with `BlogPosting` data, this week's top 50 from the board the process holds, never a query). An unknown slug is a noindex 404 without a canonical |
 
 **Aliases.** These are the app's existing screens and they keep working. Their head carries the canonical of the page
 they show, so no redirect is needed:
@@ -102,7 +102,8 @@ official pages. Re-read them when the policy changes: OpenAI <https://developers
 
 * There is one `https://isuckatfantasy.io/sitemap.xml`, a `urlset`. The site has under 2,000 URLs, far below the 50,000
   URL / 50 MB limit for one file, so a sitemap index would add nothing. `blog.sitemap()` builds it from the fixed paths,
-  the posts, IP-5's held players, and every `registry.entries()` page that is indexable and `in_sitemap`. It is
+  the posts, IP-5's held players, and every `registry.entries()` page that is indexable and `in_sitemap`; an address two
+  sources list appears once, with the date either has. It is
   deduplicated and skips noindex pages, aliases, filters, redirects and errors.
 * **`lastmod`** is the date the page's *content* last changed. It comes from the publication record (`publish.pages`,
   § 7), else from the data's own date (the scrape date, the analysis date), else it is left out. It is never the time

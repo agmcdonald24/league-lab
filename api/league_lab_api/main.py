@@ -1167,18 +1167,24 @@ def ratelimit_probe(request: Request) -> JSONResponse:
 
 app.add_middleware(ratelimit.RateLimit)
 app.add_middleware(security.Guard)
+app.add_middleware(security.Head)
 # ---- end IM-3
 
 
 # ---------------------------------------------------------------- the web app
 ASSET_CACHE = "public, max-age=31536000, immutable"     # vite's hashed file names
 SHELL_CACHE = "no-cache"                                # index.html, sw.js, manifest: revalidate every load
+PICTURE_CACHE = "public, max-age=86400"                 # /icons/*, /og.png: names without a hash, a day
+ROOT_ICONS = {"favicon.ico": "icons/favicon-64.png", "apple-touch-icon.png": "icons/apple-touch-icon.png",
+              "apple-touch-icon-precomposed.png": "icons/apple-touch-icon.png"}
 
 
 # ---- SEO-1: the public discovery layer (league_lab_api/public; docs/SEO.md): robots.txt, llms.txt, the IndexNow key
 # file, /api/public/page and /api/public/status — ahead of the /api catch-all and the web app's catch-all below
 from . import public as _public_pkg  # noqa: E402,F401 - the block stays self-contained
+from .public import articles as public_articles  # noqa: E402
 from .public import routes as public_routes  # noqa: E402
+from .public import spa  # noqa: E402
 
 app.include_router(public_routes.router)
 public_routes.install(app)
@@ -1199,8 +1205,11 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
     if path:
         f = (dist / path).resolve()
         if f.is_file() and dist in f.parents:
-            cache = ASSET_CACHE if Path(path).parts[0] == "assets" else SHELL_CACHE
+            cache = ASSET_CACHE if Path(path).parts[0] == "assets" else \
+                PICTURE_CACHE if Path(path).parts[0] == "icons" or path == "og.png" else SHELL_CACHE
             return FileResponse(f, headers={"Cache-Control": cache})
+        if path in ROOT_ICONS and (dist / ROOT_ICONS[path]).is_file():       # where a browser looks without being told
+            return FileResponse(dist / ROOT_ICONS[path], headers={"Cache-Control": PICTURE_CACHE})
         if Path(path).suffix and Path(path).parts[0] in ("assets", "icons"):
             raise HTTPException(status_code=404)
         if path.startswith("blog/img/"):            # ---- IN-1: a picture the blog's route did not serve is missing
@@ -1234,15 +1243,21 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
     if path.strip("/") == "rankings":
         shaped_rankings = rankings_mod.shell(index, request.query_params)
         if shaped_rankings is not None:
+            if not league_q:
+                shaped_rankings = public_articles.inject_rankings(shaped_rankings, request.query_params)
             return HTMLResponse(player_share.noindex(shaped_rankings) if league_q else shaped_rankings,
                                 headers={"Cache-Control": SHELL_CACHE, **robots})      # PO (I-P merge): IP-5's robots
     # ---- end IP-2
     # ---- IN-1 (Wave I-N): the link preview for this path (title, description, canonical, Open Graph, Twitter) in the
     # shell's head — a shared post or tool unfurls in iMessage / X / Reddit / Discord; an unknown post answers 404
-    shaped = blog_mod.shell(index, path)
+    shaped = None if spa.private(path) else blog_mod.shell(index, path)       # the editor's screens: default_shell, below
     if shaped is not None and shaped[1] == 200 and not path.strip("/") and not league_q:   # ---- SEO-1: the home body
         from .public import home as public_home
         shaped = (public_home.inject(shaped[0]), shaped[1])
+    elif shaped is not None and shaped[1] == 200 and not league_q:                         # the blog's list, a post's text
+        shaped = (public_articles.inject(shaped[0], path), shaped[1])
+    if shaped is not None and shaped[1] == 404:                                 # no such post: not for search engines
+        shaped, robots = (public_routes.noindex_shell(shaped[0]), 404), {"X-Robots-Tag": "noindex"}
     if shaped is not None:
         unread = {"Cache-Control": "no-store", "Retry-After": "5"} if shaped[1] == 503 else {}   # ---- IY-3
         return HTMLResponse(player_share.noindex(shaped[0]) if league_q else shaped[0], status_code=shaped[1],

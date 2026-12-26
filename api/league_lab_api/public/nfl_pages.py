@@ -133,7 +133,6 @@ class Data:
     bio: dict[str, dict] = field(default_factory=dict)
     eligible: set[str] = field(default_factory=set)
     boards: dict[tuple[int, str], list[dict]] = field(default_factory=dict)
-    yprr_any: dict[tuple[int, str], bool] = field(default_factory=dict)
 
     @property
     def current(self) -> int:
@@ -179,7 +178,6 @@ def build(df: pd.DataFrame) -> Data | None:
                     if x["season"] == season and x["position"] == pos and (_i(x.get("games_played")) or 0) >= MIN_GAMES]
             pool.sort(key=lambda x: (-(_f(x.get("nflverse_fantasy_points_ppr")) or 0.0), x["gsis_id"]))
             out.boards[(season, pos)] = pool[:TOP_N]
-            out.yprr_any[(season, pos)] = any(_f(x.get("yards_per_route_run")) is not None for x in pool)
     return out
 
 
@@ -329,7 +327,7 @@ def _methodology(d: Data) -> str:
             "scoring; kicking is not included). PPR/G divides them by games played (games in which the player "
             "recorded a snap, a pass, a carry or a target)."),
         M.p("Target share is targets divided by the team's targets, and carry share is carries divided by the team's "
-            "carries, both counted over the games the player appeared in (docs: METRICS.md). aDOT is receiving air "
+            "carries, both counted over the games the player appeared in. aDOT is receiving air "
             "yards divided by targets. YPRR is receiving yards per route run, shown only where a licensed route feed "
             "has been imported; a dash means the number is not available, not zero."),
         M.p(f"Regular season only. Seasons shown: {', '.join(str(s) for s in d.seasons)}; the newest is "
@@ -381,14 +379,9 @@ def _hub(d: Data) -> Page:
                 updated=d.through.get(d.current, (None, None))[1])
 
 
-TITLE_TAIL = {"QB": "Passing Yards, TDs, Y/A", "RB": "Carries, Carry Share, Targets"}
-
-
 def _board(d: Data, season: int, pos: str) -> Page:
     rows = d.boards.get((season, pos), [])
     word = POSITION_WORDS[pos]
-    tail = TITLE_TAIL.get(pos) or ("Targets, Target Share, YPRR" if d.yprr_any.get((season, pos))
-                                   else "Targets, Target Share, aDOT")
     cols = [("Rank", "num"), ("Player", "text"), ("Team", "text")] + [(h, k) for h, k, _ in _cols(pos)]
     cells, items = [], []
     for i, r in enumerate(rows, 1):
@@ -428,7 +421,7 @@ def _board(d: Data, season: int, pos: str) -> Page:
     else:
         desc = f"{season} {word} stats and fantasy leaders, {_through_words(d, season)}."
     return Page(path=_board_path(season, pos), family=FAMILY,
-                title=f"{season} {word} Stats & Fantasy Leaders — {tail} | {blog.APP_NAME}",
+                title=f"{season} {word} Stats & Fantasy Leaders | {blog.APP_NAME}",
                 description=desc, h1=f"{season} {word.lower()} stats and fantasy leaders", body=body,
                 breadcrumbs=[("Home", "/home"), ("NFL player stats", "/nfl"),
                              (f"{season} {POSITION_PLURAL[pos]}", _board_path(season, pos))],

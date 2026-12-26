@@ -120,7 +120,7 @@ def _classes(c: list[int]) -> str:
 
 def _source(d: dict[str, Any]) -> str:
     return M.source_line("nflverse", NFLVERSE, date=d["analysis_date"],
-                         note="Analysis: isuckatfantasy (docs/ROOKIE_MODEL.md in the site's repository).")
+                         note="Analysis: isuckatfantasy.")
 
 
 def _related(*exclude: str) -> str:

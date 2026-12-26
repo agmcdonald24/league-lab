@@ -139,15 +139,14 @@ def test_escaping(fed):
 
 def test_leaderboard(fed):
     p = N.resolve("/nfl/2026/wr", {})
-    assert p.title == "2026 Wide Receiver Stats & Fantasy Leaders — Targets, Target Share, YPRR | isuckatfantasy"
+    assert p.title == "2026 Wide Receiver Stats & Fantasy Leaders | isuckatfantasy"
     names = re.findall(r'<th scope="row" class="text">(.*?)</th>', p.body)
     assert "Chase" in names[0] and "O'Neil" in names[1]                # by PPR points
     assert f'href="/player/{WR1}"' in p.body
     items = p.jsonld[0]["itemListElement"]
     assert p.jsonld[0]["@type"] == "ItemList" and items[0]["position"] == 1
     assert items[0]["url"] == f"https://isuckatfantasy.io/player/{WR1}"
-    # 2025 WR: no YPRR anywhere → the title does not promise it
-    assert "aDOT" in N.resolve("/nfl/2025/wr", {}).title
+    assert len(p.title) <= 70                                          # a search result shows all of it
     # a season with only an ineligible player: the name is plain text, no profile link
     te = N.resolve("/nfl/2024/te", {})
     assert "Old Timer" in te.body and f"/player/{OLD}" not in te.body and "url" not in te.jsonld[0]["itemListElement"][0]

@@ -23,8 +23,8 @@ PATTERNS = (
 PUBLIC_PREFIXES = ("/dynasty/", "/prospects/", "/nfl", "/research")
 # Private screens: never indexed, whatever the host (they hold a manager's own data once signed in)
 PRIVATE = frozenset({"/account", "/watchlist", "/leagues", "/waivers", "/trades", "/team", "/league", "/ros",
-                     "/recap", "/draft"})
-PRIVATE_PREFIXES = ("/blog/new", "/blog/edit/")
+                     "/recap", "/draft", "/blog/new"})
+PRIVATE_PREFIXES = ("/blog/edit/",)
 
 
 def known(path: str) -> bool:
