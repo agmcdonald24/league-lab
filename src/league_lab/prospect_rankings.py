@@ -71,6 +71,11 @@ DISCLOSURE = ("ISAF Consensus aggregates publicly available dynasty rookie ranki
               "draft eligibility, declarations, college performance and NFL draft capital.")
 
 
+def disclosure(shown: bool) -> str:
+    """The disclosure; the sentence on attributing single ranks only where at least one source's own ranks are shown."""
+    return DISCLOSURE if shown else DISCLOSURE.replace("Individual rankings are attributed to their respective sources. ", "")
+
+
 def consensus_sources(fmt: str) -> list[Source]:
     return [s for s in SOURCES if fmt in s.in_consensus]
 

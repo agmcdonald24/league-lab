@@ -425,7 +425,7 @@ def _rankings(class_year: int, rows: list[dict]) -> dict:
     snap_s = _ts(snap)
     return {"available": True, "snapshot_date": snap_s, "snapshot_words": _date_words(snap_s),
             "methodology": PRK.METHODOLOGY, "players": len(per), "ranked": n, "off_board": len(extra),
-            "sources": sources, "disclosure": PRK.DISCLOSURE,
+            "sources": sources, "disclosure": PRK.disclosure(any(s["shown"] for s in sources)),
             "method_words": [
                 "1QB: the mean of Draft Sharks, The Big Board and FantasyTrade Pro. Superflex: the same three and FreeGM. "
                 "Each source counts the same.",

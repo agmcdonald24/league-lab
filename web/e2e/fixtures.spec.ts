@@ -855,7 +855,7 @@ test("Rookies: the class and its stage first, the consensus order, who has each 
     "146 rookies in the experts' consensus order (after the NFL draft: this class as it stands today), from DynastyProcess on 11 Dec 2026.",
   );
   await expect(page.getByTestId("rookies-answer")).toContainText(
-    "are free agents in Test League; you have ",
+    "107 of the 113 on Sleeper are free agents in Test League (33 more are not on Sleeper yet); you have ",
   );
   await expect(
     page.getByTestId("tile-class").getByTestId("stat-value"),

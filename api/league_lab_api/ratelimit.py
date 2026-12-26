@@ -113,7 +113,7 @@ HEAVY_EXACT = HEAVY_EXACT | {"/api/league/outlook"}
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/draft-intel"}
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/team/picks"}       # ---- PR 3: a dynasty team's picks (cached Sleeper reads)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/dynasty", "/api/rookies"}        # ---- DY-3 (Iteration 39): dynasty values
-RESEARCH_EXACT = RESEARCH_EXACT | {"/api/prospects"}        # ---- DY-7 (Iteration 39): our prospect board (a cached table read)
+RESEARCH_EXACT = RESEARCH_EXACT | {"/api/prospects", "/api/prospects/classes"}        # ---- DY-7 (Iteration 39): our prospect board (a cached table read)
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap"}            # ---- DY-2 (Iteration 39): the season recap (cached Sleeper reads, an hour)
 # ---- MS-1: My Season (cached Sleeper reads) and its replay — a POST that only calculates (never writes): research
 RESEARCH_EXACT = RESEARCH_EXACT | {"/api/recap/mine", "/api/recap/replay"}

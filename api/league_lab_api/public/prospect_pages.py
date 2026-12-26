@@ -299,7 +299,7 @@ def _consensus_names(fmt: str) -> str:
 
 CONSENSUS_NOTE = (f"The 1QB and Superflex ranks are the ISAF Consensus, the equal-weight mean of outside dynasty rookie "
                   f"rankings (1QB: {_consensus_names('1qb')}; Superflex: {_consensus_names('superflex')}). "
-                  f"{PRK.DISCLOSURE}")
+                  f"{PRK.disclosure(False)}")
 FORMAT_COLS = [("Superflex rank", "num"), ("1QB rank", "num")]
 
 
