@@ -116,14 +116,19 @@ test("a fresh visit is empty; find a player, fill with his peers, clear", async 
   await page.getByTestId("research-find").fill("alvar");
   await page.getByTestId("research-hits").getByRole("button").first().click();
   await expect(page).toHaveURL(new RegExp(`mode=research&position=WR&a=${id(ALVAREZ)}`));
-  await expect(page.getByTestId("research-empty")).toContainText("Add another player");
+  await expect(page.getByTestId("research-weeks")).toBeVisible(); // one player is enough
+  await page.getByTestId("research-filters-toggle").click(); // the filters fold away with the first pick
   await page.getByTestId("research-min").fill("2");
   await page.getByTestId("research-min").blur();
+  await page.getByTestId("research-add").click();
   await page.getByTestId("research-near").click();
   await expect(page.getByTestId("research-chip")).toHaveCount(4);
-  await expect(page.getByTestId("research-chip").nth(1)).toContainText("Cy Baker"); // 18 ties with Cole: the id decides
-  await expect(page.getByTestId("research-find")).toBeDisabled();
+  await expect(page.getByTestId("research-chip").nth(1)).toContainText("Baker"); // 18 ties with Cole: the id decides
+  await expect(page.getByTestId("research-find")).toHaveCount(0); // four is the most
+  await expect(page.getByTestId("research-add")).toHaveCount(0);
+  await page.getByTestId("research-clear").click();
   await page.getByTestId("research-leaders").click();
+  await expect(page.getByTestId("research-chip")).toHaveCount(4);
   await expect(page.getByTestId("research-picks")).not.toContainText("One-Game"); // one game is under the minimum
   await page.getByTestId("research-clear").click();
   await expect(page.getByTestId("research-chip")).toHaveCount(0);
@@ -132,7 +137,7 @@ test("a fresh visit is empty; find a player, fill with his peers, clear", async 
 
 test("actual and expected: the gap, partial coverage withheld, ranks with their pool", async ({ page, context }, info) => {
   await serve(context);
-  await page.goto(url([ALVAREZ, BAKER, COLE, DUNN]));
+  await page.goto(url([ALVAREZ, BAKER, COLE, DUNN], "&plot=points"));
   await expect(chart(page, ALVAREZ).getByTestId("research-value-gap")).toHaveText("+5.0");
   await expect(chart(page, BAKER).getByTestId("research-value-gap")).toHaveText("−1.0");
   await expect(chart(page, COLE).getByTestId("research-value-a")).toHaveText("—");
@@ -150,9 +155,9 @@ test("actual and expected: the gap, partial coverage withheld, ranks with their 
 
 test("one stat against earlier weeks: points of share, a missing baseline is a dash, zero is zero; overlap is refused", async ({ page, context }) => {
   const asked = await serve(context);
-  await page.goto(url([ALVAREZ, BAKER, DUNN], "&window=weeks&weeks=13-15&vs=1-12"));
+  await page.goto(url([ALVAREZ, BAKER, DUNN], "&window=weeks&weeks=13-15&vs=1-12&plot=points"));
   await page.getByTestId("research-row").filter({ hasText: "Target share" }).getByRole("button").click();
-  await expect(page).toHaveURL(/metric=target_share&plot=metric/);
+  await expect(page).toHaveURL(/plot=metric&metric=target_share/);
   await expect(chart(page, ALVAREZ).getByTestId("research-value-gap")).toHaveText("−1.9 pp");
   await expect(chart(page, ALVAREZ)).toContainText("9 → 3 games");
   await expect(chart(page, BAKER).getByTestId("research-value-a")).toHaveText("—");
@@ -170,14 +175,16 @@ test("one stat against earlier weeks: points of share, a missing baseline is a d
 test("by week: a dash, Out and a real zero; the week in play never says Bye", async ({ page, context }) => {
   await serve(context);
   await page.goto(url([ALVAREZ, DUNN], "&window=weeks&weeks=13-16&plot=week&metric=target_share"));
+  const marks = (p: StatsRow) => page.locator(`[data-testid=research-line][data-line="${id(p)}"]`).getByTestId("research-week-mark");
   const him = (p: StatsRow, w: number) => page.locator(`[data-testid=research-weeks-player][data-gsis="${id(p)}"] [data-week="${w}"]`);
   await expect(him(ALVAREZ, 13)).toContainText("Bye");
   await expect(him(ALVAREZ, 14)).toContainText("Out");
   await expect(him(ALVAREZ, 15)).toContainText("30.0%");
   await expect(him(ALVAREZ, 16)).toContainText("—");
-  await expect(him(ALVAREZ, 14).getByTestId("research-week-bar")).toHaveCount(0);
+  await expect(marks(ALVAREZ)).toHaveCount(1); // only week 15 has a number
   await expect(him(DUNN, 15)).toContainText("0.0%");
-  await expect(him(DUNN, 15).getByTestId("research-week-bar")).toHaveCount(0);
+  await expect(marks(DUNN)).toHaveCount(1); // a real zero is a point on the line
+  await expect(page.getByTestId("research-week-shown")).toHaveText("Week 15"); // not the empty week in play
   // his last 3 games can sit in any week: only weeks with a number, and no reason that may be wrong
   await page.goto(url([ALVAREZ, DUNN], "&window=last3&plot=week&metric=target_share"));
   await expect(page.getByTestId("research-week")).toHaveCount(2);
@@ -186,11 +193,12 @@ test("by week: a dash, Out and a real zero; the week in play never says Bye", as
 
 test("the picks stay when the weeks, the position or the scoring change", async ({ page, context }) => {
   const asked = await serve(context);
-  await page.goto(url([ALVAREZ, BAKER, COLE]));
+  await page.goto(url([ALVAREZ, BAKER, COLE], "&plot=points"));
+  await page.getByTestId("research-filters-toggle").click();
   await expect(page.getByTestId("research-chart-row")).toHaveCount(3);
   await page.getByTestId("research-position").selectOption("RB");
   await expect(page.getByTestId("research-missing")).toContainText("3 players have no numbers here");
-  await expect(page.getByTestId("research-chip").first()).toContainText("Bo Alvarez III"); // still named
+  await expect(page.getByTestId("research-chip").first()).toContainText("Alvarez III"); // still named
   await page.getByTestId("research-position").selectOption("ALL");
   await expect(page.getByTestId("research-chart-row")).toHaveCount(3);
   await page.getByTestId("research-scoring").selectOption("ref:half");
@@ -201,13 +209,14 @@ test("the picks stay when the weeks, the position or the scoring change", async 
 
 test("a private league: its own scoring is asked, its name stays off the graphic, no link; public scoring copies one", async ({ page, context }, info) => {
   const asked = await serve(context);
-  await page.goto(url([ALVAREZ, BAKER], "&window=last3w", DYNASTY));
+  await page.goto(url([ALVAREZ, BAKER], "&window=last3w&plot=points", DYNASTY));
   await expect(page.getByTestId("research-chart-row")).toHaveCount(2);
   expect(asked[0]).toContain(`league=${DYNASTY}`);
   await expect(page.getByTestId("research-context")).toContainText("My league's scoring");
   await expect(page.getByTestId("research-context")).toContainText("week 16 not complete");
   await expect(page.getByTestId("research-copy")).toBeDisabled();
   await expect(page.getByTestId("research-private")).toBeVisible();
+  await page.getByTestId("research-filters-toggle").click();
   await page.getByTestId("research-scoring").selectOption("ref:ppr");
   await expect(page.getByTestId("research-chart-row")).toHaveCount(2);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (t: string) => ((window as unknown as { copied: string }).copied = t) } }));
@@ -250,7 +259,7 @@ test("the switch keeps every research choice; weeks not played yet are not named
   await page.getByTestId("compare-mode-start").click();
   await page.getByTestId("compare-mode-research").click();
   await expect(page.getByTestId("research-context")).toContainText("Half PPR · Weeks 14–16");
-  await expect(page.getByTestId("research-min")).toHaveValue("3");
+  await expect(page.getByTestId("research-filters-line")).toContainText("3+ games");
   await expect(page.getByTestId("research-title")).toHaveText("Target share");
 });
 
@@ -293,6 +302,6 @@ for (const width of [320, 375, 430]) {
     await expect(page.getByTestId("research-chart-row")).toHaveCount(4);
     await expect(page.getByTestId("research-table").locator("thead")).toContainText("Alvarez III");
     await noSideways(page);
-    for (const t of ["research-png", "research-csv", "research-find"]) expect((await page.getByTestId(t).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    for (const t of ["research-png", "research-csv", "research-filters-toggle"]) expect((await page.getByTestId(t).boundingBox())!.height).toBeGreaterThanOrEqual(40);
   });
 }

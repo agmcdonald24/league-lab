@@ -108,6 +108,11 @@
   --ll-focus: #1d4ed8;
 
   --ll-series-1: #2a78d6;
+  /* four players on one chart (Compare · Research): checked as a set for colour-blind readers; each has its own shape too */
+  --ll-player-1: #2a78d6;
+  --ll-player-2: #eb6834;
+  --ll-player-3: #00a383;
+  --ll-player-4: #a8256e;
   --ll-div-hot: #eb6834;
   --ll-div-due: #2a78d6;
   --ll-seq-lo: #f3f7fd;
@@ -158,6 +163,10 @@
     --ll-focus: #9bd4ff;
 
     --ll-series-1: #3295ff;
+    --ll-player-1: #3295ff;
+    --ll-player-2: #e07b1f;
+    --ll-player-3: #2bb595;
+    --ll-player-4: #c93a80;
     --ll-div-hot: #ff9c37;
     --ll-div-due: #3295ff;
     --ll-seq-lo: #141b26;

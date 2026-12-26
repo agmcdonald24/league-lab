@@ -6,6 +6,10 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **CMP-2, Compare's weekly chart and the position group (2026-12-26)**: STATUS § "CMP-2". Traps: the group is ranked once
+  over the window and its ids are reused for every stat and week, so never rank a week; `plot` absent means By week, but
+  `plot=week|metric` with no `metric` is an older link and means target share; a mouse only previews a week (a click, tap
+  or key keeps it), which is what stops the "Week N only" table from asking for every week the mouse crosses.
 * **Backfield split, bs1.0 (2026-12-26)**: STATUS § "Backfield split". Traps: his own table counts the games he played,
   the all-backs table every team game (both labelled), so the two differ by design; snap share is summed snaps, not
   the mean of weekly shares that Stats shows. No return offered for a back: check `player_team_history.roster_status`.

@@ -3,6 +3,7 @@
 // Stats frame's own (GET /api/players?window=…): shares arrive already divided (summed numerator over summed
 // denominator), so nothing here averages a percentage. Unknown stays null and reads "—"; it is never 0.
 import type { StatsByWeek, StatsColumn, StatsFrame, StatsRow } from "./api";
+import type { Summary } from "./compareGroup";
 import { weeksOf, type Range, type Stretch } from "./stretch";
 
 export const ACTUAL = "points_per_game";
@@ -25,8 +26,8 @@ export const PUBLIC_SCORING = [
 ] as const;
 
 const KEY_METRICS = [
-  ACTUAL, EXPECTED, GAP, "targets_per_game", "target_share", "first_read_target_share", "air_yards_share", "adot",
-  "red_zone_target_share", "inside_10_targets_per_game", "snap_share", "receiving_yards_per_game",
+  ACTUAL, EXPECTED, GAP, "targets_per_game", "target_share", "first_read_target_share", "air_yards_share",
+  "red_zone_target_share", "adot", "inside_10_targets_per_game", "snap_share", "receiving_yards_per_game",
   "receiving_first_downs_per_game", "receiving_tds_per_game", "tprr_proxy", "yprr_proxy", "route_participation",
   "carries_per_game", "carry_share", "rb_carry_share", "red_zone_carry_share", "rushing_yards_per_game",
   "attempts_per_game", "passing_yards_per_game", "passing_tds_per_game",
@@ -158,7 +159,9 @@ export function tableKeys(cols: Map<string, Metric>, group: TableGroup, picked: 
     const has = (...ps: string[]) => positions.some((p) => ps.includes(p));
     const fits = (k: string) =>
       /^(attempts|passing)/.test(k) ? has("QB") : /carr|rushing/.test(k) ? has("RB", "QB") : /target|receiving|air_yards|adot|prr|route/.test(k) ? has("RB", "WR", "TE") : true;
-    return [...new Set([...(picked ? [picked] : []), ...KEY_METRICS.filter(fits)])].filter((k) => cols.has(k));
+    const key = KEY_METRICS.filter(fits);
+    // a stat that is charted keeps its row; one from outside the key stats comes first
+    return [...(picked && !key.includes(picked) ? [picked] : []), ...key].filter((k) => cols.has(k));
   }
   const re = group === "work" ? /target|share|snap|carrie|route|attempt|air_yard/ : /rate|yac|epa|yprr|tprr|over_expected|per_target|per_carry|adot/;
   return [...cols.keys()].filter((k) => group === "all" || re.test(k));
@@ -209,6 +212,7 @@ export interface WeekCell {
   week: number;
   v: number | null;
   word: string; // the number, or "Bye" / "Out" / "—"
+  n?: number; // a group's cell: how many of its players have a number that week
 }
 /** One player's weeks. A stretch of games (not weeks) only knows the games it holds, and the week in play cannot tell a
  * bye from a game still to come: both read "—" rather than a reason that may be wrong. */
@@ -229,27 +233,51 @@ export const weeksShown = (w: StatsByWeek, ids: string[], games: boolean): numbe
 // ------------------------------------------------------------------------------------------------ the file
 /** A cell that a spreadsheet would read as a formula is quoted as text; numbers stay numbers. */
 export const csvCell = (x: unknown) => `"${String(typeof x === "string" && /^[=+@\-\t\r]/.test(x) ? `'${x}` : (x ?? "")).replace(/"/g, '""')}"`;
-export function csvOf(o: { frame: StatsFrame; picked: StatsRow[]; cols: Map<string, Metric>; scoring: string; windows: [string, string]; week?: { grid: StatsByWeek; metric: Metric } | null }): string {
-  const { frame, picked, cols, scoring, windows, week } = o;
+/** The group beside the players in the file: its label, its players (ranked), its full-window numbers and its weeks. */
+export interface GroupFile {
+  label: string;
+  rule: string; // "Ranked by points per game, 4+ games"
+  rankKey: string;
+  members: StatsRow[];
+  first: number; // the rank of the first member (8 for WR 8–16)
+  value: (key: string) => Summary;
+  cells: WeekCell[];
+}
+/** `Row` says what a line is (a player, his week, the group, its week, one of its players), so a filter splits them. */
+export function csvOf(o: { frame: StatsFrame; picked: StatsRow[]; cols: Map<string, Metric>; scoring: string; windows: [string, string]; week?: { grid: StatsByWeek; metric: Metric } | null; group?: GroupFile | null }): string {
+  const { frame, picked, cols, scoring, windows, week, group } = o;
   const value = (v: number, c: StatsColumn) => (c.format === "pct" ? Number((v * 100).toFixed(4)) : v);
   const unit = (c: StatsColumn) => (c.format === "pct" ? "percent" : "number");
-  const out: unknown[][] = [["Season", "Scoring", "Window", "Player", "Player ID", "Position", "Team", "Games", "Metric", "Value", "Unit", "Games with expected points"]];
+  const base = week ? (frame.catalogue.find((c) => c.id === week.metric.id) ?? week.metric) : null;
+  const out: unknown[][] = [["Row", "Season", "Scoring", "Window", "Player", "Player ID", "Position", "Team", "Games", "Metric", "Value", "Unit", "Games with expected points", "Players counted", "Rank in position"]];
   for (const p of picked) {
     const who = [p.player_name, p.gsis_id, p.position, p.team];
     for (const [label, row] of [[windows[0], p], [windows[1], frame.vs?.players[p.gsis_id]]] as [string, Row][]) {
       if (!row) continue;
       for (const [k, c] of cols) {
         const v = measure(row, k);
-        if (v !== null) out.push([frame.season, scoring, label, ...who, row.games, c.label, value(v, c), unit(c), row.games_with_expected]);
+        if (v !== null) out.push(["Player", frame.season, scoring, label, ...who, row.games, c.label, value(v, c), unit(c), row.games_with_expected, "", ""]);
       }
     }
-    if (week) {
-      const base = frame.catalogue.find((c) => c.id === week.metric.id) ?? week.metric;
+    if (week && base) {
       week.grid.weeks.forEach((w, i) => {
         const v = week.grid.values[p.gsis_id]?.[i];
-        out.push([frame.season, scoring, `Week ${w}`, ...who, "", base.label, isNum(v) ? value(v, base) : "", unit(base), ""]);
+        out.push(["Player week", frame.season, scoring, `Week ${w}`, ...who, "", base.label, isNum(v) ? value(v, base) : "", unit(base), "", "", ""]);
       });
     }
+  }
+  if (group?.members.length) {
+    const of = (n: number) => `${n} of ${group.members.length}`;
+    const who = [group.label, "", group.members[0].position, ""];
+    for (const [k, c] of cols) {
+      const a = group.value(k);
+      if (a.v !== null) out.push(["Group", frame.season, scoring, windows[0], ...who, "", c.label, value(a.v, c), unit(c), "", of(a.n), ""]);
+    }
+    if (base) for (const c of group.cells) out.push(["Group week", frame.season, scoring, `Week ${c.week}`, ...who, "", base.label, c.v === null ? "" : value(c.v, base), unit(base), "", of(c.n ?? 0), ""]);
+    const by = cols.get(group.rankKey);
+    group.members.forEach((p, i) => {
+      if (by) out.push(["Group player", frame.season, scoring, windows[0], p.player_name, p.gsis_id, p.position, p.team, p.games, by.label, value(measure(p, group.rankKey)!, by), unit(by), p.games_with_expected, group.rule, group.first + i]);
+    });
   }
   return out.map((r) => r.map(csvCell).join(",")).join("\r\n");
 }

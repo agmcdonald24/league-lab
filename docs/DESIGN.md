@@ -179,6 +179,10 @@ light and dark come for free. The rules (the dataviz references):
 - **Two marks on one track** (Compare · Research, `components/research/CompareChart.svelte`): a blue square, then an
   orange circle (shape as well as colour), the track always holding 0, the values printed beside it; no mark for a
   missing value.
+- **Players by week** (Compare · Research, `components/research/CompareTimeline.svelte`): up to four lines in
+  `--ll-player-1…4` (checked as a set for colour-blind readers on both surfaces), each with its own shape (circle,
+  diamond, triangle, square) that stays his when another player leaves; the group is a dashed line in ink. The names under
+  the plot are the legend and hold the picked week's numbers. A missing week breaks the line; the week in play is hollow.
 - **Paired bars** (Compare): the first player in series 1 (blue), the second in the diverging warm (orange), a legend
   above, the better number bold. Not team colors: two teams can share a color, or read as good / bad (green vs red).
 - **Over / under** (Trends): one diverging bar per player from a middle zero, warm (orange) = running hot, cool (blue) =

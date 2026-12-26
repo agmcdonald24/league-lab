@@ -2,6 +2,28 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## CMP-2 · Compare's weekly chart and the position group — 2026-12-26
+
+The brief was Andrew's Compare V2 hand-off (an HTML preview and a candidate patch). Research now opens on the
+week-by-week chart from the first player, with a group from the position beside him (WR 1–12 by default), and the
+numbers behind it underneath. No API, dbt or schema change. Rules: METRICS § "Compare's position group".
+
+* Files: `lib/compareGroup.ts` (the group, the chart's geometry), `CompareTimeline.svelte` (new), `CompareWeeks.svelte`
+  (now the chart's table), `CompareResearch.svelte`, `compareResearch.ts` (CSV), `comparePng.ts`, `app.css`
+  (`--ll-player-1…4`). URL keys added: `bench` (tier, top10, edge, second, off), `order` (expected), `agg` (median).
+* Different from the patch, on purpose: its group rules are kept, its canvas is not (fixed dark colours): the chart is SVG
+  on the app's tokens, light and dark. The notices (overlapping weeks, the week in play, another season) stay outside the
+  folded filters. An older link that names its chart but not its stat still opens on target share. One addition: "Week N
+  only" shows the whole table for the week picked on the chart, for the same group (one more request, only when asked).
+* Changed defaults: a link with no `plot` opens By week on points (was Actual and expected). The CSV has a first column
+  `Row` (Player, Player week, Group, Group week, Group player) and two more at the end.
+* Evidence: `web/e2e/isaf-research` (phone and desktop; 320, 360, 390 px at 130 % text). Against production on 2026-12-26
+  (read only; four positions, three public scorings): 350 group values recomputed from the raw answers, 0 mismatches.
+  The brief's example reproduces (19.0 / 16.5 / 8.8 / 28.7 %; 8 of 12 in week 10). Its first-read share for WR 1–12 is
+  35.8 % on full precision (the brief's 35.9 % came from rounded values).
+* Limits: the group has no line for "last N games" (no shared week) and no "before" number against other weeks; the week
+  being read is not in the link.
+
 ## Backfield split (bs1.0) — 2026-12-26
 
 The brief was Andrew's RB usage audit, kept apart from Compare. `GET /api/player/{gsis}/backfield` and

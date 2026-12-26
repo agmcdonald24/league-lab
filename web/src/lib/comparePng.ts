@@ -1,7 +1,10 @@
 // CMP-1 · Compare's research charts as a PNG: drawn on a canvas at a fixed size (1440 px wide), so the file is the same
 // from a phone or a desktop. The colours are the dark theme's (app.css): a graphic has one look wherever it is posted.
 import { APP_NAME } from "./brand";
-import { scaleOf, type ChartRow, type WeekCell } from "./compareResearch";
+import { markPath, plotOf, type Line } from "./compareGroup";
+import { scaleOf, type ChartRow } from "./compareResearch";
+
+export type PngLine = Line & { total: string };
 
 const C = { page: "#0b1017", panel: "#141b26", line: "#303b4a", ink: "#f6f8fc", dim: "#abb9cd", accent: "#3dde78", first: "#3295ff", second: "#ff9c37" };
 const W = 1440;
@@ -17,14 +20,14 @@ function sheet(height: number) {
     g.fillStyle = fill;
     g.fillRect(x, y, w, h);
   };
-  const text = (s: string, x: number, y: number, size: number, o: { fill?: string; right?: boolean; max?: number } = {}) => {
+  const text = (s: string, x: number, y: number, size: number, o: { fill?: string; right?: boolean; center?: boolean; max?: number } = {}) => {
     const max = o.max ?? W - 120;
     let px = size;
     g.font = `bold ${px}px ${FONT}`;
     // a long line is set smaller, never squeezed: the letters keep their shape
     while (px > 14 && g.measureText(s).width > max) g.font = `bold ${--px}px ${FONT}`;
     g.fillStyle = o.fill ?? C.ink;
-    g.textAlign = o.right ? "right" : "left";
+    g.textAlign = o.center ? "center" : o.right ? "right" : "left";
     g.fillText(s, x, y, max);
   };
   box(0, 0, W, height, C.page);
@@ -84,24 +87,60 @@ export function chartPng(o: { rows: ChartRow[]; title: string; context: string; 
   png(canvas, o.filename);
 }
 
-export function weeksPng(o: { players: { name: string; cells: WeekCell[] }[]; title: string; context: string; filename: string }): void {
-  const { canvas, box, text } = sheet(295 + o.players.length * 214);
-  text("COMPARE PLAYERS  /  BY WEEK", 52, 60, 24, { fill: C.accent });
-  text(o.title, 52, 129, 51);
-  text(o.context, 52, 180, 27, { fill: C.dim });
-  const pct = scaleOf(o.players.flatMap((p) => p.cells.map((c) => c.v)));
-  const n = Math.max(1, ...o.players.map((p) => p.cells.length));
-  const w = 1330 / n;
-  o.players.forEach((p, j) => {
-    const y = 235 + j * 214;
-    text(p.name, 52, y, 28);
-    p.cells.forEach((c, i) => {
-      const x = 56 + i * w;
-      text(`W${c.week}`, x, y + 35, 20, { fill: C.dim, max: w - 6 });
-      if (c.v !== null) box(x, y + 135 - Math.max(pct(c.v), pct(0)) * 0.85, Math.min(w - 10, 160), Math.abs(pct(c.v) - pct(0)) * 0.85, C.first);
-      text(c.word, x, y + 168, 23, { max: w - 6 });
-    });
+const PLAYERS = ["#3295ff", "#e07b1f", "#2bb595", "#c93a80"]; // --ll-player-1…4, dark
+
+/** The week-by-week chart: the lines as on the screen, each name with its number for the whole window. */
+export function timelinePng(o: { lines: PngLine[]; pct: boolean; title: string; context: string; window: string; note: string; inPlay: number | null; filename: string }): void {
+  const { canvas, g, box, text } = sheet(1000);
+  text("COMPARE PLAYERS  /  BY WEEK", 60, 70, 24, { fill: C.accent });
+  text(o.title, 60, 138, 52);
+  text(o.context, 60, 184, 26, { fill: C.dim });
+  const color = (l: PngLine) => (l.ref ? C.dim : PLAYERS[l.slot]);
+  const mark = (l: PngLine, x: number, y: number, r: number, hollow = false) => {
+    const p = new Path2D(markPath(l.ref ? 0 : l.slot, x, y, r));
+    g.fillStyle = hollow ? C.page : color(l);
+    g.strokeStyle = hollow ? color(l) : C.page;
+    g.lineWidth = 4;
+    g.stroke(p);
+    g.fill(p);
+  };
+  const w = 1320 / o.lines.length;
+  o.lines.forEach((l, i) => {
+    const x = 60 + i * w;
+    if (l.ref) {
+      g.strokeStyle = C.dim;
+      g.lineWidth = 4;
+      g.setLineDash([9, 7]);
+      g.beginPath();
+      g.moveTo(x, 236);
+      g.lineTo(x + 30, 236);
+      g.stroke();
+      g.setLineDash([]);
+    } else mark(l, x + 14, 236, 11);
+    text(l.name, x + 42, 245, 26, { max: w - 60 });
+    text(`${o.window}: ${l.total}`, x + 42, 279, 21, { fill: C.dim, max: w - 60 });
   });
-  text(`${FOOT}   ·   One scale for every player. A dash: no number for that week.`, 52, canvas.height - 24, 22, { fill: C.dim });
+  const p = plotOf(o.lines, o.pct, { w: 1320, h: 560, l: 76, r: 24, t: 16, b: 48 });
+  g.save();
+  g.translate(60, 316);
+  for (const t of p.ticks) {
+    box(76, p.y(t), 1220, t === 0 ? 2 : 1, t === 0 ? C.dim : C.line);
+    text(`${t}${o.pct ? "%" : ""}`, 62, p.y(t) + 7, 20, { fill: C.dim, right: true });
+  }
+  p.weeks.forEach((week, i) => {
+    text(`W${week}`, p.x(i), 552, 20, { fill: C.dim, center: true });
+  });
+  for (const l of [...o.lines].reverse()) {
+    g.strokeStyle = color(l);
+    g.lineWidth = l.ref ? 4 : 5;
+    g.lineJoin = g.lineCap = "round";
+    g.setLineDash(l.ref ? [12, 10] : []);
+    g.stroke(new Path2D(p.path(l)));
+    g.setLineDash([]);
+    p.points(l).forEach((q) => q.y !== null && mark(l, q.x, q.y, l.ref ? 5 : 10, q.week === o.inPlay));
+  }
+  g.restore();
+  text(o.note, 60, 924, 21, { fill: C.dim });
+  text(FOOT, 60, 968, 23, { fill: C.accent });
   png(canvas, o.filename);
 }

@@ -1,33 +1,37 @@
 <script lang="ts">
-  // CMP-1 · one number week by week, a panel per player on one shared scale. A week with no number draws no bar and says
-  // why (Bye, Out) or "—"; a real 0 prints 0.
-  import { scaleOf, type WeekCell } from "../../lib/compareResearch";
+  // CMP-2 · the chart's numbers as a table: a row per player (and the group), a column per week, the week picked on the
+  // chart lit. Tap a week to move the chart. A week with no number says why (Bye, Out) or "—"; a real 0 prints 0.
+  import type { Line } from "../../lib/compareGroup";
 
-  let { players }: { players: { id: string; name: string; cells: WeekCell[] }[] } = $props();
-  const pct = $derived(scaleOf(players.flatMap((p) => p.cells.map((c) => c.v))));
+  let { lines, size, week, inPlay, label, onweek }: { lines: Line[]; size: number; week: number | null; inPlay: number | null; label: string; onweek: (week: number) => void } = $props();
+  const weeks = $derived(lines[0]?.cells.map((c) => c.week) ?? []);
 </script>
 
-<div class="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="research-weeks">
-  {#each players as p (p.id)}
-    <div class="rounded-md bg-raised p-3" data-testid="research-weeks-player" data-gsis={p.id}>
-      <h3 class="mb-2 font-semibold text-ink">{p.name}</h3>
-      <dl class="tabnum space-y-1 text-sm">
-        {#each p.cells as c (c.week)}
-          <div class="grid grid-cols-[2.5rem_minmax(0,1fr)_3.75rem] items-center gap-2" data-testid="research-week" data-week={c.week}>
-            <dt class="text-ink-3"><abbr class="no-underline" title={`Week ${c.week}`}>W{c.week}</abbr></dt>
-            <dd class="contents">
-              <span class="relative h-3" aria-hidden="true">
-                {#if c.v !== null && c.v !== 0}<span
-                    class="absolute inset-y-0 rounded-sm"
-                    style="left:{Math.min(pct(0), pct(c.v))}%;width:{Math.abs(pct(c.v) - pct(0))}%;background:var(--ll-series-1)"
-                    data-testid="research-week-bar"
-                  ></span>{/if}
-              </span>
-              <span class="text-right {c.v === null ? 'text-ink-3' : 'font-semibold text-ink'}">{c.word}</span>
-            </dd>
-          </div>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (a keyboard scrolls the table sideways) -->
+<div class="overflow-x-auto pb-2" role="region" aria-label={label} tabindex="0" data-testid="research-weeks-table">
+  <table class="tabnum w-full text-sm">
+    <thead>
+      <tr class="border-b border-line-strong">
+        <th scope="col" class="sticky left-0 z-10 min-w-32 bg-surface py-1 pr-2 pl-inset text-left font-semibold text-ink-3">Week</th>
+        {#each weeks as w (w)}
+          <th scope="col" class="p-0 text-right font-semibold {w === week ? 'bg-raised text-ink' : 'text-ink-3'}"
+            ><button type="button" class="min-h-11 w-full min-w-14 px-2 text-right" aria-pressed={w === week} aria-label={`Show week ${w}${w === inPlay ? ", not complete" : ""}`} onclick={() => onweek(w)}>{w}{w === inPlay ? "*" : ""}</button></th
+          >
         {/each}
-      </dl>
-    </div>
-  {/each}
+      </tr>
+    </thead>
+    <tbody>
+      {#each lines as l (l.id)}
+        <tr class="border-b border-line" data-testid={l.ref ? "research-weeks-group" : "research-weeks-player"} data-gsis={l.id}>
+          <th scope="row" class="sticky left-0 z-10 bg-surface py-2 pr-2 pl-inset text-left font-normal text-ink">{l.name}</th>
+          {#each l.cells as c (c.week)}
+            <td class="px-2 py-2 text-right {c.week === week ? 'bg-raised' : ''} {c.v === null ? 'text-ink-3' : 'text-ink'}" data-testid="research-week" data-week={c.week}
+              >{c.word}{#if l.ref}<span class="block text-xs text-ink-3">{c.n}/{size}</span>{/if}</td
+            >
+          {/each}
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+  {#if inPlay && weeks.includes(inPlay)}<p class="px-inset pt-2 text-xs text-ink-3">* Not complete.</p>{/if}
 </div>

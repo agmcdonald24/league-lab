@@ -6660,3 +6660,19 @@ sets of regular-season games. It changes nothing in `roles.role_change`, the usa
   inactive or reserve, on the team throughout. It names a date. It never names a reason for the absence, nor for a change in shares.
 * **Small sample**: fewer than 3 games, or a denominator under 20, on either side.
 * **Checked** against the live Stats table's sums on 2026-12-26 (`tests/test_backfield.py`, Denver 2026).
+
+## Compare's position group (CMP-2, 2026-12-26; `web/src/lib/compareGroup.ts`) — a yardstick on screen, never an input
+
+"WR 1–12 average" beside the players in Compare · Research. Computed in the browser from the Stats frame
+(`GET /api/players`), which holds the whole position; an answer that is cut off (`total` above the rows sent) shows no group.
+
+* **Who**: players at the one position the picked players share, with at least the minimum games, ranked once over the whole
+  window by points per game (or expected points per game), on unrounded values, highest first; equal values go by player
+  id and the screen says when that decided the edge. Ranks 1–12, 1–10, 8–16 or 13–24. Fewer players than the last rank:
+  no group. The **cutoff** is the last member's number, not the average.
+* **Full window** (the table, the line under the chart): one vote per member, the average or the median of each member's own
+  full-window number. Shares stay each player's summed ratio. Expected points need all of his games; a member without them
+  still belongs by points, is left out of that number, and the count says so ("9 of 12").
+* **By week** (the dashed line): the same members every week, those with a number that week. A real 0 counts; a bye, an
+  absence or a game not played yet does not, and nobody takes the place. No line for "last N games".
+* **The difference** is between the two numbers as printed; percentage points for a share.
