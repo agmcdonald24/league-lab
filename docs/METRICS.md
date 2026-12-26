@@ -2687,7 +2687,8 @@ points (Scrubs) and 0.82 (the dynasty).
 season: his points, his games, his points per game and his rank are over the games he has **left**, decided per team,
 not per week. One rule, `league_lab.ros_games.game_over`: the schedule has the final score, or four hours have passed
 since kickoff (`matchup_board`'s rule: the score reaches the schedule with the nightly). **A game in progress is not
-over**: it still counts whole, at the projection it had before kickoff. A bye week leaves once every game of that week
+over**: it still counts whole, at the projection it had before kickoff. (Unchanged: a table built after the week's **last**
+game has kicked off starts at the next week, `lib.ui.current_week`'s rule, so that one game leaves at its kickoff.) A bye week leaves once every game of that week
 is over. The mart applies the rule when it is built; every reader applies it again at request time (`ros_games.over`,
 `drop_over`; stored rows through `lib.ros.board`), so a game that ended since the nightly is out at once. No games
 left: the total and the rank are NULL and the pages say "no games left", never 0. The frozen, graded projection

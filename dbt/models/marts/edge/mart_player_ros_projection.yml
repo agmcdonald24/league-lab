@@ -34,7 +34,7 @@ models:
       - expression_is_true:
           name: ros_range_brackets_the_total
           arguments:
-            expression: "ros_p10 is null or (ros_p10 <= ros_points and ros_points <= ros_p90 and ros_sd >= 0)"
+            expression: "(ros_p10 is null) = (ros_points is null or ros_sd is null) and (ros_p10 is null or (ros_p10 <= ros_points and ros_points <= ros_p90 and ros_sd >= 0))"
       - expression_is_true:
           name: ros_weeks_json_adds_up
           arguments:

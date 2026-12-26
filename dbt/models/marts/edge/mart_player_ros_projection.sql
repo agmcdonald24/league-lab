@@ -128,7 +128,9 @@ joined as (
            case when not x.out_indefinitely then round(t.ros_points / nullif(t.ros_games, 0), 2) end as ros_points_per_game,
            coalesce(t.playoff_games, 0) as playoff_games, case when not x.out_indefinitely then round(t.playoff_points, 2) end as playoff_points,
            round(t.ros_sd::numeric, 2)                                                   as ros_sd,
-           case when not x.out_indefinitely then round(greatest(0, t.ros_points - 1.2816 * t.ros_sd)::numeric, 1) end as ros_p10,
+           -- greatest() ignores a NULL: no range must stay NULL, not 0
+           case when not x.out_indefinitely and t.ros_sd is not null
+                then round(greatest(0, t.ros_points - 1.2816 * t.ros_sd)::numeric, 1) end as ros_p10,
            case when not x.out_indefinitely then round((t.ros_points + 1.2816 * t.ros_sd)::numeric, 1) end as ros_p90,
            -- his team's bye(s) inside the window (no game that week); the weeks he is not counted for
            array(select gs from generate_series(l.from_week, l.last_week) as gs

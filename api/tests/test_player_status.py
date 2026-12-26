@@ -63,3 +63,24 @@ def test_a_player_ruled_out_this_week_is_flagged_on_the_season_list():
 
 def test_the_search_sql_gives_a_released_player_no_team():
     assert "roster_status" in player.SEARCH_SQL
+
+
+def test_the_stored_season_rows_drop_a_game_that_ended_since_the_nightly():
+    """Thursday's two teams are done with week 16; the card, the rankings and /ros all read these rows (lib.ros.board)."""
+    from league_lab import clock
+    ROS = rankings_api.ROS
+    now = pd.Timestamp(clock.now())
+    row = {"position": "RB", "is_ranked": True, "from_week": 16, "last_week": 17, "playoff_week_start": 15, "ros_games": 2,
+           "ros_points": 30.0, "ros_points_per_game": 15.0, "ros_p10": 20.0, "ros_p90": 40.0, "playoff_games": 2,
+           "playoff_points": 30.0, "ros_rank_pos": 1, "ros_rank_all": 1, "weeks_with_lines": 1, "season": 2026,
+           "weeks_json": [[16, 20.0], [17, 10.0]], "weeks_sd": [[16, 3.0], [17, 4.0]], "weeks_out": []}
+    rows = pd.DataFrame([row | {"player_key": "done", "gsis_id": "done", "team": "KC"},
+                         row | {"player_key": "next", "gsis_id": "next", "team": "GB", "ros_points": 25.0, "ros_rank_pos": 2, "ros_rank_all": 2,
+                                "weeks_json": [[16, 13.0], [17, 12.0]]}])
+    games = pd.DataFrame([(16, "KC", "DEN", now - pd.Timedelta(days=1), None), (16, "GB", "CHI", now + pd.Timedelta(days=1), None),
+                          (17, "KC", "GB", now + pd.Timedelta(days=8), None)], columns=["week", "home_team", "away_team", "kickoff_at", "is_final"])
+    out = ROS.board(lambda sql, params: rows if "mart_player_ros_projection" in sql else games, "L").set_index("gsis_id")
+    assert (out.loc["done", "ros_points"], out.loc["done", "ros_games"], out.loc["done", "ros_points_per_game"]) == (10.0, 1, 10.0)
+    assert (out.loc["next", "ros_points"], out.loc["next", "ros_games"]) == (25.0, 2)
+    assert (out.loc["next", "ros_rank_pos"], out.loc["done", "ros_rank_pos"]) == (1, 2)      # the ranks follow the points
+    assert ROS.card_line(out.loc["done"]).startswith("Rest of season (week 17): **10 points** over 1 game ")
