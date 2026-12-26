@@ -33,7 +33,8 @@ def _row(sid, pos, value, *, role="bench", slot=None, locked=False, week=16, ros
 # ------------------------------------------------------------------ value to my lineup: a starter whose game has started
 def _values(monkeypatch, rows, free=None):
     board = RosterBoard(rows, SLOTS)
-    ctx = SimpleNamespace(board=board, horizon=pd.DataFrame(rows), league_id="L", is_house=True, name=lambda s: s)
+    monkeypatch.setattr(ondemand.RG, "over", lambda q, season: frozenset())      # no game is over
+    ctx = SimpleNamespace(board=board, horizon=pd.DataFrame(rows), league_id="L", season=2026, is_house=True, name=lambda s: s)
     weeks = {f"g-{r['sleeper_player_id']}": {16: r["player_value"]} for r in rows}
     frame = pd.DataFrame([{"player_key": r["gsis_id"], "gsis_id": r["gsis_id"], "position": r["position"]} for r in rows])
     if free:

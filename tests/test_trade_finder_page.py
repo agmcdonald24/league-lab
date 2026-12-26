@@ -124,7 +124,7 @@ def test_simulation_is_the_evaluator_and_the_link_reproduces_it(conn, league_id,
     b, market, prices = board_for(conn, league_id)
     give, get = _qs(first["qp"]["give"]), _qs(first["qp"]["get"])
     t = T.evaluate(b, give, get, market=market, prices=prices)
-    span = f"weeks {t.weeks[0]}–{t.weeks[-1]}"
+    span = f"weeks {t.weeks[0]}–{t.weeks[-1]}" if len(t.weeks) > 1 else f"week {t.weeks[0]}"   # one week left: the final
     assert b.owner(get[0]) == int(first["qp"]["partner"])
     # the partner card's trade is the one the simulator opens on, and it raises both lineups over the horizon
     best = next(p.best for p in T.partners(b, roster_id) if p.best is not None)
@@ -141,7 +141,7 @@ def test_simulation_is_the_evaluator_and_the_link_reproduces_it(conn, league_id,
     mine_head, theirs_head = first["heads"]
     assert f"({t.mine.gain_week:+.1f})" in mine_head and f"({t.theirs.gain_week:+.1f})" in theirs_head
     assert f"{t.mine.before[0]:.2f} → {t.mine.after[0]:.2f}" in mine_head
-    horizon_caps = [c for c in first["caps"] if c.startswith("Weeks")]
+    horizon_caps = [c for c in first["caps"] if c.startswith("Week")]
     assert f"({t.mine.gain_horizon:+.1f})" in horizon_caps[0] and f"({t.theirs.gain_horizon:+.1f})" in horizon_caps[1]
     assert f"Depth (the bench's own lineup): {t.mine.bench_before:.2f} → {t.mine.bench_after:.2f}" in horizon_caps[0]
     # the lineup table's changes add up to the lineup's change
