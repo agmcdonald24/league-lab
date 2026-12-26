@@ -3,6 +3,18 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 26 (evening) · a big round of fixes
+
+- **Rest of season means the games left.** A game already played, or a week a player is ruled out, no longer counts.
+  Waivers and trades stop at your league's own final instead of running to week 18.
+- **Prospects have their touchdowns back.** College lines now come from box scores, so quarterbacks' and receivers' totals,
+  points and ranks are right.
+- **Trends adds up.** Expected plus the difference equals actual, over the same games, and it says how many.
+- **Links open.** Player pages, stats and the trade calculator open without a league, and a friend's link no longer
+  replaces your team.
+- **Better on a phone and a keyboard.** The top bar fits small screens, stat tables keep the name in view, and the player
+  card, menus and search work without a mouse.
+
 ## Dec 26 · plot a whole position
 
 - **Scatterplot, under Compare.** Every receiver, back, tight end or quarterback on two stats you choose. It opens on
