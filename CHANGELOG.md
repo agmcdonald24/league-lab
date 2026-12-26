@@ -2,6 +2,17 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-26 — Scatterplot: routes, coverage, touchdown points and a season picker (SCT-2)
+
+- **Season picker** on the scatterplot (this season and the two before it). An axis list also names the stats these
+  weeks do not have, with the reason, and offers last season where it has them.
+- New columns in Player Stats and the scatterplot: first downs per route, yards and targets per route against man and
+  against zone (estimates, completed seasons only), fantasy points from touchdowns and their share of his points.
+  "Points over expected" reads "Fantasy points over expected". Four presets. Separation against man coverage is listed
+  as unavailable: no connected source splits it.
+- New dbt model `mart_player_game_coverage` and its test; it reaches the site with a nightly run. Until then the four
+  coverage columns say so.
+
 ## 2026-12-26 — Film: three low-quality channels removed
 
 - Babu Talks Sports, FantasyNow+ - Get Tilted and Sports Scan Production are hidden everywhere and no longer scanned,

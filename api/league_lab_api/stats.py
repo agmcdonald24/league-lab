@@ -48,6 +48,8 @@ FCT_COLS = ["gsis_id", "game_id", "season", "season_type", "week", "team", "posi
             # ---- IM-1 (Wave I-M): EPA, first downs, deep / inside-10 looks, the rushing line's priced pieces
             "receiving_epa", "rushing_epa", "receiving_first_downs", "rushing_first_downs", "deep_targets",
             "inside_10_targets", "inside_10_carries", "rushing_2pt_conversions", "rush_tds_40p", "rush_tds_50p",
+            # ---- SCT-2: the priced pieces of a touchdown (fct_player_game has every one since Wave I-C)
+            "pass_tds_40p", "pass_tds_50p", "rec_tds_40p", "rec_tds_50p",
             "offense_snaps"]                                    # ---- IO-4: the role change's snap share (DFS's)
 # skill players + anyone with a carry (the team's inside-5 carries count every rusher; defenders' rows are not read)
 FCT_SQL = f"""select {", ".join(FCT_COLS)} from analytics.fct_player_game
@@ -99,9 +101,18 @@ PFR_FAMILY = {"drops": "rec", "drop_rate": "rec", "broken_tackles": "touch", "br
 ADV_FLAGS = ["has_pfr_rec", "has_pfr_rush", "has_pfr_pass"]
 ADV_SQL = f"""select gsis_id, game_id, {", ".join(ADV_PBP + ADV_PFR + ADV_FLAGS)}
              from analytics.mart_player_game_advanced where season = %s and season_type = %s"""
+# ---- SCT-2: analytics.mart_player_game_coverage (his dropbacks on the field, targets and yards by the defense's
+# man / zone label), merged onto his game row. Seasons with participation only; a copy without the mart says so.
+COV_REL = "mart_player_game_coverage"
+COV_COLS = [f"{k}_{m}" for k in ("man", "zone") for m in ("routes", "targets", "yards")]
+COV_SQL = f"""select gsis_id, game_id, {", ".join(COV_COLS)} from analytics.mart_player_game_coverage
+              where season = %s and season_type = %s"""
+# ---- end SCT-2
 PFR_FIRST = 2018                               # nflverse publishes PFR's advanced stats from 2018
-POINT_COLS = {"points", "points_over_expected"}   # their per-game twins come from points(), not aggregate()
-NO_FIELD = {"pressure_splits", "rec_yards_after_contact", "on_target_rate"}   # unavailable: no row field at all
+POINT_COLS = {"points", "points_over_expected", "touchdown_points"}   # their per-game twins come from points(), not aggregate()
+NO_FIELD = {"pressure_splits", "rec_yards_after_contact", "on_target_rate", "separation_man"}   # unavailable: no row field at all
+TD_LINE = ["passing_tds", "rushing_tds", "receiving_tds", "pass_tds_40p", "pass_tds_50p", "rush_tds_40p", "rush_tds_50p",
+           "rec_tds_40p", "rec_tds_50p"]                             # ---- SCT-2
 RUSH_LINE = ["rushing_yards", "rushing_tds", "rushing_2pt_conversions", "rush_tds_40p", "rush_tds_50p"]
 # ---- end IM-1
 
@@ -113,7 +124,7 @@ SUMS = ["completions", "attempts", "passing_yards", "passing_tds", "passing_inte
         # ---- IM-1
         "receiving_epa", "rushing_epa", "receiving_first_downs", "rushing_first_downs", "deep_targets",
         "inside_10_targets", "inside_10_carries", "target_successes", "carry_successes", "scramble_yards",
-        "dropback_successes", "dropback_epa", *ADV_PFR]
+        "dropback_successes", "dropback_epa", *ADV_PFR, *COV_COLS]                               # SCT-2: + coverage
 # the team's denominators summed over the games he played (mart_player_season's `sum(...) filter (where played)`)
 TEAM_SUMS = ["team_targets", "team_carries", "team_air_yards", "team_first_read_targets", "team_charted_targets",
              "team_red_zone_targets", "team_red_zone_carries", "team_rb_carries", "team_inside_5_carries",
@@ -146,6 +157,10 @@ ROLE_REASON = ("Needs his last 2 games played in the window and at least 2 befor
                "enough team volume (20 team targets or carries, 60 team snaps per 2 games): pick a longer window.")  # IO-4
 ROUTES_REASON = ("Routes: nflverse publishes participation after the season (2025 is the last season with it), so this "
                  "season is blank until then; no licensed routes feed is connected.")
+# ---- SCT-2: man and zone
+COV = "nflverse participation: the defense's man / zone label on each play"
+COV_NOT_BUILT = "Man and zone splits arrive with the nightly update; they are not on this copy yet."
+# ---- end SCT-2
 CHART_REASON = "FTN charting starts in 2022 and covers only the games charted so far this season."
 # ---- IL-1: Next Gen Stats (mart_player_ngs_week): the source, the qualification words, the reasons for a dash
 NGS = "NFL Next Gen Stats via nflverse"
@@ -240,6 +255,25 @@ CATALOGUE: list[dict] = [
        "Receiving yards / dropbacks he was on the field for, in games with participation.",
        "receiving yards in games with participation", "dropbacks on the field", RATE_AGG, source=PART, status="derived",
        positions=("RB", "WR", "TE"), reason=ROUTES_REASON),
+    # ---- SCT-2: first downs per route, and the same rates against man and against zone
+    _c("fdprr_proxy", "First downs per route run (estimate)", "1D/RR", "rate", "pct",
+       "Receiving first downs / dropbacks he was on the field for, in games with participation. An estimate: being on "
+       "the field for a dropback is not a route run, so it reads a little low.",
+       "receiving first downs in games with participation", "dropbacks on the field", RATE_AGG, source=PART,
+       status="derived", positions=RECV, reason=ROUTES_REASON, minimum=("routes_proxy", 50)),
+    *[_c(f"{m}_{k}", f"{word} per route, {k} (estimate)", f"{sh} {k}", "rate", fmt,
+         f"{word} / dropbacks he was on the field for, on the plays where the defense was labelled {k} coverage. The "
+         "label is the whole defense's call on the play, not who covered him. An estimate, like the other route rates.",
+         f"{word.lower()} on dropbacks against {k}", f"dropbacks on the field against {k}", RATE_AGG, source=COV,
+         status="derived", positions=RECV, reason=ROUTES_REASON, minimum=(f"{k}_routes", 50))
+      for k in ("man", "zone")
+      for m, word, sh, fmt in (("yprr", "Yards", "YPRR", "dec2"), ("tprr", "Targets", "TPRR", "pct"))],
+    _c("separation_man", "Separation against man coverage", "Sep man", "rate", "dec1",
+       "Average distance to the nearest defender when the pass arrives, against man coverage only.",
+       source="player tracking by coverage: not connected", status="unavailable", positions=("WR", "TE"),
+       reason="NFL Next Gen Stats publishes one separation number a week, man and zone together, so it cannot be split. "
+              "A feed with player tracking by coverage would be needed."),
+    # ---- end SCT-2
     # ---- IL-1: NFL Next Gen Stats, receiving
     _c("separation", "Average separation (yards)", "Sep", "rate", "dec1",
        "NFL Next Gen Stats' average distance, in yards, between him and the nearest defender when the pass arrives (a "
@@ -499,7 +533,21 @@ CATALOGUE: list[dict] = [
        "expected points in the window", None, GAMES_AGG,
        source="our expected-points model over nflverse play-by-play", status="derived",
        reason="no expected value for his games (a kicker, or games before the opportunity model)"),
-    _c("points_over_expected", "Points over expected", "Pts vs xPts", "count", "pts",
+    # ---- SCT-2: the points his touchdowns brought
+    _c("touchdown_points", "Fantasy points from touchdowns", "TD pts", "count", "pts",
+       "The fantasy points his touchdowns brought in this league's scoring: the ones he threw, ran and caught, with the "
+       "league's long-touchdown bonuses. The yards and the catch on the same play are not in it, nor are return and "
+       "fumble-recovery touchdowns.", "points for passing, rushing and receiving touchdowns", None,
+       "summed over the games with points; per game divides by those games", source="this league's scoring over " + NFLV,
+       status="derived", per_game=True, reason="no scored games in the window"),
+    _c("touchdown_points_share", "Share of his fantasy points from touchdowns", "TD pts %", "share", "pct",
+       "Fantasy points from touchdowns / all his fantasy points, over the same games. A high share leans on "
+       "touchdowns, which move around more from week to week than catches and yards.",
+       "fantasy points from touchdowns", "his fantasy points, same games", RATE_AGG,
+       source="this league's scoring over " + NFLV, status="derived",
+       reason="no fantasy points above zero in the window", minimum=("points", 20)),
+    # ---- end SCT-2
+    _c("points_over_expected", "Fantasy points over expected", "Pts vs xPts", "count", "pts",
        "His fantasy points minus his expected fantasy points, over the same games (the games he played with an "
        "expected value), in this league's scoring. Positive: he scored more than his opportunities usually bring. "
        "Depth of target, field position and down are already allowed for: each target and carry is valued from its "
@@ -637,7 +685,7 @@ CATALOGUE: list[dict] = [
 GROUPS = ["Games and points", "Receiving", "Rushing", "Passing", "Air yards", "Red zone", "Efficiency", "Expected points",
           "Next Gen Stats", "Charting", "Snaps and routes", "Role change", "Advanced (PFR)"]    # IO-4: Role change
 GROUP_ORDER: dict[str, list[str]] = {
-    "Games and points": ["games", "points"],
+    "Games and points": ["games", "points", "touchdown_points", "touchdown_points_share"],
     "Receiving": ["targets", "receptions", "receiving_yards", "receiving_tds", "target_share", "on_field_target_share", "catch_rate",
                   "yards_per_target", "yards_per_reception", "yac_per_reception", "receiving_first_downs"],
     "Rushing": ["carries", "rushing_yards", "rushing_tds", "carry_share", "on_field_carry_share", "rb_carry_share", "yards_per_carry",
@@ -653,11 +701,12 @@ GROUP_ORDER: dict[str, list[str]] = {
                    "receiving_td_rate", "rushing_epa", "epa_per_carry", "rushing_success_rate", "first_downs_per_carry",
                    "rushing_td_rate", "dropback_epa", "epa_per_dropback", "passing_success_rate", "cpoe"],
     "Expected points": ["expected_points", "expected_points_per_game", "points_over_expected"],
-    "Next Gen Stats": ["separation", "cushion", "ngs_intended_air_yards", "yac_over_expected", "ryoe_per_attempt",
+    "Next Gen Stats": ["separation", "separation_man", "cushion", "ngs_intended_air_yards", "yac_over_expected", "ryoe_per_attempt",
                        "rush_efficiency", "stacked_box_rate", "time_to_los", "time_to_throw", "ngs_cpoe",
                        "aggressiveness", "ngs_pass_intended_air_yards"],
     "Charting": ["first_read_target_share", "catchable_rate", "charted_targets", "pressure_splits"],
-    "Snaps and routes": ["snap_share", "route_participation", "tprr_proxy", "yprr_proxy", "routes"],
+    "Snaps and routes": ["snap_share", "route_participation", "tprr_proxy", "yprr_proxy", "fdprr_proxy", "yprr_man",
+                         "yprr_zone", "tprr_man", "tprr_zone", "routes"],
     "Role change": ["target_share_change", "carry_share_change", "snap_share_change"],                  # ---- IO-4
     "Advanced (PFR)": ["drops", "drop_rate", "broken_tackles", "broken_tackle_rate", "yards_before_contact_per_carry",
                        "yards_after_contact_per_carry", "rec_yards_after_contact", "bad_throw_rate", "times_pressured",
@@ -817,6 +866,11 @@ def catalogue(season: int, frame: pd.DataFrame | None = None, through: int | Non
             c["available"] = has_part
             if not has_part:
                 c["reason"] = ROUTES_REASON
+        elif c["source"] == COV:                                        # ---- SCT-2
+            f = f"{c['id'].rsplit('_', 1)[1]}_routes"
+            c["available"] = bool(has_part and f in frame and frame[f].notna().any())
+            if not c["available"]:
+                c["reason"] = COV_NOT_BUILT if has_part and frame.attrs.get("cov") == "missing" else ROUTES_REASON
         elif c["source"] == NGS:                                        # ---- IL-1
             fam = NGS_METRICS[c["id"]][0]
             has = bool(frame is not None and not frame.empty and fam in frame and frame[fam].notna().any())
@@ -869,7 +923,8 @@ def catalogue(season: int, frame: pd.DataFrame | None = None, through: int | Non
 
 
 # ---- IX-3 (Wave I-X): the group's name follows what the season has
-ROUTE_COLS = ("route_participation", "tprr_proxy", "yprr_proxy", "routes")
+ROUTE_COLS = ("route_participation", "tprr_proxy", "yprr_proxy", "fdprr_proxy", "yprr_man", "yprr_zone", "tprr_man",
+              "tprr_zone", "routes")                                                                   # SCT-2
 SNAPS_ONLY = "Snaps"
 
 
@@ -944,6 +999,7 @@ def season_rows(season: int, season_type: str) -> pd.DataFrame:
                                                                                      how="left")
         df = with_on_field(df, int(season), season_type)               # ---- IX-1 (before: the merges below set attrs)
         df = with_advanced(df, int(season), season_type)               # ---- IM-1
+        df = with_coverage(df, int(season), season_type)               # ---- SCT-2
         df = with_ngs(df, int(season), season_type)                    # ---- IL-1
     return _frames.put(key, df, ttl=TTL_S)
 
@@ -1045,6 +1101,27 @@ def with_advanced(df: pd.DataFrame, season: int, season_type: str) -> pd.DataFra
 # ---- end IM-1
 
 
+# ---- SCT-2: the man / zone parts onto his game row (gsis_id + game_id); unknown where the game has no participation
+def with_coverage(df: pd.DataFrame, season: int, season_type: str) -> pd.DataFrame:
+    state, cov = "ok", pd.DataFrame()
+    try:                                   # an older copy without the mart is "missing", never a 500
+        if missing_relations((COV_REL,)) or not {"gsis_id", "game_id", *COV_COLS} <= relation_columns(COV_REL):
+            state = "missing"
+        else:
+            cov = query(COV_SQL, (int(season), season_type))
+    except Exception:  # noqa: BLE001 - the columns show — with the reason
+        state, cov = "missing", pd.DataFrame()
+    if cov.empty:
+        out = df.assign(**{c: np.nan for c in COV_COLS})
+    else:
+        for c in COV_COLS:
+            cov[c] = pd.to_numeric(cov[c], errors="coerce")
+        out = df.merge(cov, on=["gsis_id", "game_id"], how="left")
+    out.attrs = {**df.attrs, "cov": state}
+    return out
+# ---- end SCT-2
+
+
 def clear() -> None:
     _frames.clear()
     _aggs.clear()
@@ -1108,6 +1185,8 @@ def aggregate(g: pd.DataFrame) -> pd.DataFrame:
     g["team_dropbacks_with_participation"] = g["team_dropbacks_with_participation"].where(part & g["played"])
     g["targets_in_participation_games"] = g["targets"].where(part)
     g["receiving_yards_in_participation_games"] = g["receiving_yards"].where(part)
+    g["receiving_first_downs_in_participation_games"] = (g["receiving_first_downs"].where(part)   # ---- SCT-2
+                                                         if "receiving_first_downs" in g else np.nan)
     g["games_with_participation"] = part
     g["charted_game"] = g["played"] & (g["team_charted_targets"] > 0)
     g["_cpoe_w"] = g["passing_cpoe"] * g["attempts"].where(g["passing_cpoe"].notna())
@@ -1166,6 +1245,8 @@ def aggregate(g: pd.DataFrame) -> pd.DataFrame:
         "team_dropbacks_with_participation": by["team_dropbacks_with_participation"].sum(min_count=1),
         "targets_in_participation_games": by["targets_in_participation_games"].sum(min_count=1),
         "receiving_yards_in_participation_games": by["receiving_yards_in_participation_games"].sum(min_count=1),
+        "receiving_first_downs_in_participation_games":                                                   # ---- SCT-2
+            by["receiving_first_downs_in_participation_games"].sum(min_count=1),
         "games_with_participation": by["games_with_participation"].sum().astype(int),
         "charted_games": by["charted_game"].sum().astype(int),
         "snap_games": by["_snap"].count().astype(int),
@@ -1236,6 +1317,12 @@ def aggregate(g: pd.DataFrame) -> pd.DataFrame:
     n["rushing_td_rate"] = ratio(out["rushing_tds"], out["carries"])
     n["epa_per_dropback"] = ratio(out["dropback_epa"], out["dropbacks"], 3)
     n["passing_success_rate"] = ratio(out["dropback_successes"], out["dropbacks"])
+    # ---- SCT-2: per route run, all coverages and against man / zone (man and zone are on the same labelled plays)
+    n["fdprr_proxy"] = ratio(out["receiving_first_downs_in_participation_games"], out["routes_proxy"])
+    for k in ("man", "zone"):
+        n[f"yprr_{k}"] = ratio(out[f"{k}_yards"], out[f"{k}_routes"], 2)
+        n[f"tprr_{k}"] = ratio(out[f"{k}_targets"], out[f"{k}_routes"])
+    # ---- end SCT-2
     # Pro Football Reference: its counts over the games it covered, divided by those games' denominators
     n["drops"], n["broken_tackles"], n["times_pressured"] = (out["pfr_drops"], out["pfr_broken_tackles"],
                                                              out["pfr_times_pressured"])
@@ -1336,6 +1423,26 @@ def points(league_rows: pd.DataFrame, g: pd.DataFrame, scoring: dict | None = No
             out.loc[rs.index, "rushing_points_share"] = ratio(rs["rc"], rs["pc"].where(rs["pc"] > 0))
     cols += ["rushing_points", "rushing_points_share"]
     # ---- end IM-1
+    # ---- SCT-2: the points his touchdowns brought, priced like the league's points (one price per distinct line)
+    out["touchdown_points"], out["touchdown_points_per_game"], out["touchdown_points_share"] = np.nan, np.nan, np.nan
+    if scoring is not None and "position" in g and set(TD_LINE) <= set(g.columns):
+        t = g[g["played"].fillna(False).astype(bool)].drop_duplicates(["gsis_id", "game_id"])
+        t = t[["gsis_id", "game_id", "position", *TD_LINE]].merge(lp[["gsis_id", "game_id", "pc"]], on=["gsis_id", "game_id"])
+        t = t[t["pc"].notna()]
+        if not t.empty:
+            t[TD_LINE] = t[TD_LINE].apply(pd.to_numeric, errors="coerce").fillna(0.0)
+            lines = t[["position", *TD_LINE]].drop_duplicates().reset_index(drop=True)
+            try:
+                lines["tc"] = (LR.price_games(lines, scoring) * 100).round().to_numpy()
+            except Exception:  # noqa: BLE001 - as the rushing share: unknown, never a 500
+                lines["tc"] = np.nan
+            ts = t.merge(lines, on=["position", *TD_LINE], how="left").groupby("gsis_id").agg(
+                tc=("tc", lambda v: v.sum(min_count=1)), pc=("pc", "sum"), n=("pc", "count"))
+            out.loc[ts.index, "touchdown_points"] = ts["tc"] / 100
+            out.loc[ts.index, "touchdown_points_per_game"] = ratio(ts["tc"], ts["n"] * 100, 2)
+            out.loc[ts.index, "touchdown_points_share"] = ratio(ts["tc"], ts["pc"].where(ts["pc"] > 0))
+    cols += ["touchdown_points", "touchdown_points_per_game", "touchdown_points_share"]
+    # ---- end SCT-2
     return out[cols].reset_index()
 
 
@@ -1363,6 +1470,8 @@ SAMPLE = {"target_share": ["team_targets"], **{                                 
           "catchable_rate": ["catchable_targets", "charted_targets", "charted_games"],
           "route_participation": ["routes_proxy", "team_dropbacks_with_participation", "games_with_participation"],
           "tprr_proxy": ["routes_proxy", "games_with_participation"], "yprr_proxy": ["routes_proxy", "games_with_participation"],
+          "fdprr_proxy": ["routes_proxy", "games_with_participation"],                                    # ---- SCT-2
+          **{f"{m}_{k}": [f"{k}_routes", f"{k}_targets"] for m in ("yprr", "tprr") for k in ("man", "zone")},
           "snap_share": ["snap_games"], "expected_points_per_game": ["games_with_expected"],
           "yac_per_reception": ["receiving_yards_after_catch"],
           # ---- IL-1: the NGS weeks and NGS's own denominator behind each NGS column

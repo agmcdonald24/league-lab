@@ -39,15 +39,16 @@ const V: Record<string, Volume> = {
   dropbacks: { key: "dropbacks", label: "dropbacks" },
   attempts: { key: "attempts", label: "pass attempts" },
   routes: { key: "routes", label: "routes" },
+  routes_proxy: { key: "routes_proxy", label: "routes (estimate)", note: "dropbacks on the field" },
   charted_targets: { key: "charted_targets", label: "charted targets" },
   red_zone_targets: { key: "red_zone_targets", label: "red-zone targets" },
   red_zone_carries: { key: "red_zone_carries", label: "red-zone carries" },
   times_pressured: { key: "times_pressured", label: "pressured plays" },
 };
 const BY_POSITION: Record<ScatterPosition, string[]> = {
-  WR: ["targets", "receptions", "opportunities", "routes", "charted_targets", "red_zone_targets"],
-  TE: ["targets", "receptions", "opportunities", "routes", "charted_targets", "red_zone_targets"],
-  RB: ["carries", "targets", "touches", "opportunities", "red_zone_carries"],
+  WR: ["targets", "receptions", "opportunities", "routes", "routes_proxy", "charted_targets", "red_zone_targets"],
+  TE: ["targets", "receptions", "opportunities", "routes", "routes_proxy", "charted_targets", "red_zone_targets"],
+  RB: ["carries", "targets", "touches", "opportunities", "routes_proxy", "red_zone_carries"],
   QB: ["dropbacks", "attempts", "carries", "opportunities", "times_pressured"],
 };
 /** The raw total behind a minimum (never a rounded per-game rate × games). A quarterback's opportunities count his
@@ -92,11 +93,11 @@ export function autoMinimums(pos: ScatterPosition, weeks: number, situation: boo
 export const axesOf = (f: StatsFrame, pos: ScatterPosition): Map<string, Metric> => new Map([...metricsOf(f)].filter(([, c]) => c.positions.includes(pos)));
 
 const GROUP: Record<string, string> = {
-  "Games and points": "Scoring", "Expected points": "Scoring", Snaps: "Role", "Snaps and routes": "Role", "Red zone": "Red zone", Receiving: "Receiving",
+  "Games and points": "Scoring", "Expected points": "Scoring", Snaps: "Role", "Snaps and routes": "Role", "Red zone": "Red zone", Receiving: "Receiving", "Role change": "Role",
   "Air yards": "Receiving", Rushing: "Rushing", Passing: "Passing", Efficiency: "Efficiency", "Next Gen Stats": "Tracking", Charting: "Charting", "Advanced (PFR)": "Charting",
 }; // prettier-ignore
-export const AXIS_GROUPS = ["Scoring", "Role", "Red zone", "Receiving", "Rushing", "Passing", "Efficiency", "Tracking", "Charting", "Other"];
-export const axisGroup = (c: Metric): string => (c.kind === "share" && c.group !== "Red zone" ? "Role" : (GROUP[c.group ?? ""] ?? "Other"));
+export const AXIS_GROUPS = ["Scoring", "Role", "Routes", "Red zone", "Receiving", "Rushing", "Passing", "Efficiency", "Tracking", "Charting", "Other"];
+export const axisGroup = (c: Metric): string => (c.group === "Snaps and routes" && c.kind !== "share" ? "Routes" : c.kind === "share" && c.group !== "Red zone" && c.group !== "Games and points" ? "Role" : (GROUP[c.group ?? ""] ?? "Other"));
 
 /** The name on an axis and in the title: this screen is all fantasy points, so the word goes. */
 export const axisName = (c: Metric) => c.label.replace(/^Fantasy points/, "Points").replace(/^Expected fantasy points/, "Expected points");
@@ -118,6 +119,9 @@ export const PRESETS: Preset[] = [
   { id: "red-zone", label: "Targets near the goal line", x: "target_share", y: "red_zone_target_share", positions: REC },
   { id: "depth", label: "Target depth and catches", x: "adot", y: "catch_rate", positions: REC },
   { id: "separation", label: "Separation and targets", x: "separation", y: "target_share", positions: REC },
+  { id: "routes", label: "Route participation and targets per route", x: "route_participation", y: "tprr_proxy", positions: [...REC, "RB"] },
+  { id: "route-eff", label: "Targets and yards per route", x: "tprr_proxy", y: "yprr_proxy", positions: [...REC, "RB"] },
+  { id: "man-zone", label: "Yards per route: man and zone", x: "yprr_man", y: "yprr_zone", positions: REC },
   { id: "rush-eff", label: "Rushing success and EPA", x: "rushing_success_rate", y: "epa_per_carry", positions: ["RB"], corners: STEADY("EPA") },
   { id: "contact", label: "Before and after contact", x: "yards_before_contact_per_carry", y: "yards_after_contact_per_carry", positions: ["RB"] },
   { id: "tackles", label: "Broken tackles and contact", x: "broken_tackle_rate", y: "yards_after_contact_per_carry", positions: ["RB"] },
@@ -125,6 +129,7 @@ export const PRESETS: Preset[] = [
   { id: "backfield", label: "Backfield role", x: "carry_share", y: "target_share", positions: ["RB"] },
   { id: "pass-eff", label: "Dropback success and EPA", x: "passing_success_rate", y: "epa_per_dropback", positions: ["QB"], corners: STEADY("EPA") },
   { id: "pressure", label: "Pressure and sacks", x: "pressure_rate", y: "sack_rate", positions: ["QB"] },
+  { id: "touchdowns", label: "Touchdowns and points over expected", x: "touchdown_points_per_game", y: "points_over_expected_per_game", positions: SCATTER_POSITIONS },
   // the plain ones, last: what a game situation still has
   { id: "work-rec", label: "Target share and yards", x: "target_share", y: "receiving_yards_per_game", positions: REC },
   { id: "work-rush", label: "Carry share and yards", x: "carry_share", y: "rushing_yards_per_game", positions: ["RB"] },
@@ -140,8 +145,26 @@ export function presetsFor(pos: ScatterPosition, axes: Map<string, Metric>, rows
     return varies(both.map((v) => v[0])) && varies(both.map((v) => v[1]));
   });
 }
-/** The y = x line means something only for the same quantity, actual and expected, whichever way round. */
-export const equalPair = (x: string, y: string) => [`${EXPECTED}|${ACTUAL}`, "expected_points|points"].some((k) => k === `${x}|${y}` || k === `${y}|${x}`);
+/** The y = x line means something only for the same quantity counted two ways, whichever way round: its words. */
+const SAME: Record<string, string> = {
+  [`${EXPECTED}|${ACTUAL}`]: "actual = expected", "expected_points|points": "actual = expected", "yprr_man|yprr_zone": "the same against man and zone", "tprr_man|tprr_zone": "the same against man and zone",
+}; // prettier-ignore
+export const equalPair = (x: string, y: string): string | null => SAME[`${x}|${y}`] ?? SAME[`${y}|${x}`] ?? null;
+
+/** Stats that need who-was-on-the-field data: published after the season, so the last completed one has them. */
+const AFTER_SEASON = new Set(["route_participation", "tprr_proxy", "yprr_proxy", "fdprr_proxy", "yprr_man", "yprr_zone", "tprr_man", "tprr_zone"]);
+export interface Missing {
+  id: string;
+  label: string;
+  reason: string;
+  later: boolean; // an earlier season has it
+}
+/** The catalogue's stats this position could have and these numbers do not, each with the server's reason. */
+export const missingOf = (f: StatsFrame, pos: ScatterPosition, inSeason: boolean): Missing[] =>
+  f.catalogue
+    .filter((c) => c.available === false && c.status !== "planned" && c.positions.includes(pos))
+    .map((c) => ({ id: c.id, label: c.label, reason: c.reason ?? "Not available for these weeks.", later: inSeason && AFTER_SEASON.has(c.id) }))
+    .sort((a, b) => Number(b.later) - Number(a.later));
 
 // ------------------------------------------------------------------------------------------------ the field
 export interface Choice {
@@ -271,7 +294,7 @@ const NGS_PASS: [string, number, string] = ["ngs_pass_attempts", 50, ""];
 /** Rates with no minimum of their own in the catalogue: the Stats page's limit for the same sample, and ten team
  * plays for a share of something rare. */
 const MORE_SMALL: Record<string, [string, number, string]> = {
-  cushion: NGS_REC, ngs_intended_air_yards: NGS_REC, rush_efficiency: NGS_RUSH, stacked_box_rate: NGS_RUSH, time_to_los: NGS_RUSH, aggressiveness: NGS_PASS, ngs_pass_intended_air_yards: NGS_PASS,
+  tprr_proxy: ["routes_proxy", 50, ""], yprr_proxy: ["routes_proxy", 50, ""], cushion: NGS_REC, ngs_intended_air_yards: NGS_REC, rush_efficiency: NGS_RUSH, stacked_box_rate: NGS_RUSH, time_to_los: NGS_RUSH, aggressiveness: NGS_PASS, ngs_pass_intended_air_yards: NGS_PASS,
   first_read_target_share: ["team_first_read_targets", 10, "charted team first reads"], red_zone_target_share: ["team_red_zone_targets", 10, "team red-zone targets"],
   red_zone_carry_share: ["team_red_zone_carries", 10, "team red-zone carries"], inside_5_carry_share: ["team_inside_5_carries", 10, "team carries inside the 5"],
 }; // prettier-ignore

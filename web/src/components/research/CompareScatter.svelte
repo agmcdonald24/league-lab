@@ -13,7 +13,7 @@
   import { Remote } from "../../lib/remote.svelte";
   import { route, setParams } from "../../lib/router.svelte";
   import {
-    autoMinimums, axesOf, axisName, cohortOf, cohortWords, coverageWarning, equalPair, excluded, fieldOf, floorsParam, GUIDES, guideWords, isThin, LABELS, MARKS, oneOf, parseFloors,
+    autoMinimums, axesOf, axisName, cohortOf, cohortWords, coverageWarning, equalPair, excluded, fieldOf, floorsParam, GUIDES, guideWords, isThin, LABELS, MARKS, missingOf, oneOf, parseFloors,
     presetsFor, REFS, sampleOf, SCATTER_POSITIONS, scatterCsv, SCOPES, sourcesOf, volume, volumeLabel, volumesOf, type Choice, type Point, type RankBy, type Ref, type ScatterPosition,
   } from "../../lib/scatter"; // prettier-ignore
   import { PIN_DARK, PIN_LIGHT, sceneOf, shapePath, type SceneInput } from "../../lib/scatterScene";
@@ -76,7 +76,7 @@
   // the last chart stays up while the next answer loads, except across positions: its players would be the wrong ones
   let loadedFor: string | null = null;
   $effect(() => {
-    const group = `${position}|${sit.key}`;
+    const group = `${position}|${sit.key}|${season}`;
     remote.load(path, onauth, loadedFor === group);
     loadedFor = group;
   });
@@ -85,6 +85,18 @@
   $effect(() => {
     if (remote.data?.window.through_week) through = remote.data.window.through_week;
   });
+  // ---- the season: the app's own, or one of the two before it (what the server keeps); a link may name another
+  let nowSeason = $state<number | null>(null);
+  $effect(() => {
+    if (remote.data?.league_season) nowSeason = remote.data.league_season;
+  });
+  const seasons = $derived.by(() => {
+    if (!nowSeason) return [];
+    const asked = Number(season);
+    return [...new Set([nowSeason, nowSeason - 1, nowSeason - 2, ...(asked > 2000 && asked < nowSeason ? [asked] : [])])].sort((a, b) => b - a);
+  });
+  const pickSeason = (s: number) => set({ season: s === nowSeason ? null : String(s) });
+  const past = $derived((nowSeason ?? 0) - 1);
   // an answer kept on screen from the scoring before says so by being dimmed (aria-busy below)
   const pool = $derived((frame?.players ?? []).filter((p) => p.position === position));
   const byId = $derived(new Map(pool.map((p) => [p.gsis_id, p])));
@@ -124,19 +136,22 @@
   const y = $derived(pair ? axes.get(pair[1]) : undefined);
   const replaced = $derived(!!frame && !!x && !!y && ((!!params.get("x") && params.get("x") !== x.key) || (!!params.get("y") && params.get("y") !== y.key)));
   const preset = $derived(presets.find((s) => s.x === pair?.[0] && s.y === pair?.[1]) ?? null);
-  function axis(which: "x" | "y", key: string) {
+  const missing = $derived(frame && position ? missingOf(frame, position, frame.season === frame.league_season) : []);
+  const wanted = $derived(replaced ? missing.find((m) => (m.id === params.get("x") && m.id !== x?.key) || (m.id === params.get("y") && m.id !== y?.key)) : undefined);
+  function axis(which: "x" | "y", key: string, more: Record<string, string | null> = {}) {
     if (!pair) return;
     // picking the other axis's stat swaps the two
     const [a, b] = which === "x" ? [key, key === pair[1] ? pair[0] : pair[1]] : [key === pair[0] ? pair[1] : pair[0], key];
-    set({ x: a, y: b });
+    set({ x: a, y: b, ...more });
   }
+  const pastAxis = (which: "x" | "y", key: string) => axis(which, key, { season: String(past) });
 
   const choice = $derived<Choice>({ x: pair?.[0] ?? "", y: pair?.[1] ?? "", ...base, ref, rank });
   const field = $derived(fieldOf(pool, choice));
   const cohortOk = $derived({ top10: !!cohortOf(eligible, 10, rank), top12: !!cohortOf(eligible, 12, rank) });
   const REF_NAMES: Record<Ref, string> = { mean: "Mean", median: "Median", top10: "Top 10", top12: "Top 12", off: "Off" };
   const refs = $derived(REFS.filter((r) => (r !== "top10" && r !== "top12") || cohortOk[r] || r === ref));
-  const equal = $derived(!!pair && equalPair(...pair));
+  const equal = $derived(pair ? equalPair(...pair) : null);
   const line = $derived(guideKind === "trend" ? field.fit : guideKind === "auto" && equal ? ("equal" as const) : null);
 
   // ------------------------------------------------------------------------------------------ whose players (this screen only)
@@ -192,7 +207,7 @@
   const guideLine = $derived.by(() => {
     const out: string[] = [];
     if (field.guide && x && y) out.push(`${guideWords(choice, field.guide)}: X ${show(field.guide.x, x)}, Y ${show(field.guide.y, y)}`);
-    if (line === "equal") out.push("Dashed diagonal: actual = expected");
+    if (line === "equal") out.push(`Dashed diagonal: ${equal}`);
     else if (line) out.push(`Linear fit: R² ${line.r2.toFixed(2)}, ${line.n} players, unweighted`);
     return out.join("  ·  ");
   });
@@ -338,7 +353,7 @@
       <legend class="ll-label mb-2">Style</legend>
       {@render pick("Scoring", scoring.key, scoring.choices, (v) => set({ sc: v === league ? null : v }), "scatter-scoring")}
       {@render pick("Players as", marks, [{ key: "spotlight", label: "Dots, a few photos" }, { key: "faces", label: "Photos" }, { key: "bubbles", label: `Circles by ${main?.label ?? "volume"}` }, { key: "teams", label: "NFL teams" }], (v) => set({ marks: v === "spotlight" ? null : v }), "scatter-marks")}
-      {@render pick("Line", guideKind, [{ key: "auto", label: equal ? "Actual = expected" : "None (automatic)" }, { key: "trend", label: "Linear fit" }, { key: "off", label: "Off" }], (v) => set({ guide: v === "auto" ? null : v }), "scatter-guide")}
+      {@render pick("Line", guideKind, [{ key: "auto", label: equal ? equal.charAt(0).toUpperCase() + equal.slice(1) : "None (automatic)" }, { key: "trend", label: "Linear fit" }, { key: "off", label: "Off" }], (v) => set({ guide: v === "auto" ? null : v }), "scatter-guide")}
       {@render pick("Names", labels, [{ key: "smart", label: "Where they fit" }, { key: "pinned", label: "Highlighted only" }, { key: "off", label: "Off" }], (v) => set({ labels: v === "smart" ? null : v }), "scatter-labels")}
       {@render pick("Top 10 / 12 ranked by", rank, [{ key: "ppg", label: "Points per game" }, { key: "xppg", label: "Expected points per game" }], (v) => set({ rank: v === "ppg" ? null : v }), "scatter-rank")}
     </fieldset>
@@ -362,7 +377,15 @@
       {/if}
     </div>
     {#if through && position}
-      <div class="ll-weeks rounded-md border border-line bg-surface px-3"><WeekSlider first={1} last={through} {stretch} compare={false} collapse="always" onchange={(k) => set({ ...k, vs: params.get("vs") })} testid="scatter-weeks" /></div>
+      <div class="flex flex-col gap-1 sm:flex-row sm:gap-2">
+      {#if seasons.length}
+        <label class="shrink-0"><span class="sr-only">Season</span>
+          <select class="ll-input min-h-11 w-full sm:h-full sm:w-auto" value={frame?.season ?? Number(season ?? nowSeason)} onchange={(e) => pickSeason(Number(e.currentTarget.value))} data-testid="scatter-season">
+            {#each seasons as s (s)}<option value={s}>{s}</option>{/each}
+          </select></label>
+      {/if}
+      <div class="ll-weeks min-w-0 flex-1 rounded-md border border-line bg-surface px-3"><WeekSlider first={1} last={through} {stretch} compare={false} collapse="always" onchange={(k) => set({ ...k, vs: params.get("vs") })} testid="scatter-weeks" /></div>
+      </div>
     {/if}
   </div>
 
@@ -395,12 +418,12 @@
           {@render pick("Preset", preset?.id ?? "", [...(preset ? [] : [{ key: "", label: "Custom pair" }]), ...presets.map((s) => ({ key: s.id, label: s.label }))], (v) => { const s = presets.find((q) => q.id === v); if (s) set({ x: s.x, y: s.y }); }, "scatter-preset")}
           {@render pick("Reference lines", ref, refs.map((r) => ({ key: r, label: REF_NAMES[r] })), (v) => set({ ref: v === "mean" ? null : v }), "scatter-ref")}
           <div class="col-span-2 grid grid-cols-[minmax(0,1fr)_2.75rem_minmax(0,1fr)] items-end gap-1.5">
-            <AxisPicker axis="X" value={x.key} {axes} onpick={(k) => axis("x", k)} />
+            <AxisPicker axis="X" value={x.key} {axes} {missing} {past} onpick={(k) => axis("x", k)} onpast={(k) => pastAxis("x", k)} />
             <button type="button" class="ll-control h-11 px-0 text-lg" aria-label="Swap the two axes" title="Swap the two axes" onclick={() => set({ x: pair[1], y: pair[0] })} data-testid="scatter-swap">⇄</button>
-            <AxisPicker axis="Y" value={y.key} {axes} onpick={(k) => axis("y", k)} />
+            <AxisPicker axis="Y" value={y.key} {axes} {missing} {past} onpick={(k) => axis("y", k)} onpast={(k) => pastAxis("y", k)} />
           </div>
         </div>
-        {#if replaced}<p class="ll-warning text-sm" role="status" data-testid="scatter-replaced">The pair you had has no numbers for {position} in these weeks. Showing {lower(title)} instead.</p>{/if}
+        {#if replaced}<p class="ll-warning text-sm" role="status" data-testid="scatter-replaced">The pair you had has no numbers for {position} in these weeks. Showing {lower(title)} instead.{#if wanted?.later}<button type="button" class="ll-link ml-1 font-semibold" onclick={() => pickSeason(past)} data-testid="scatter-see-past">{wanted.label}: see {past}</button>{:else if wanted}{` ${wanted.reason}`}{/if}</p>{/if}
 
         <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-line pt-3">
           <div class="min-w-0">
@@ -515,7 +538,7 @@
           <div class="space-y-2 pb-2 text-ink-2">
             {#each [x, y] as c (c.key)}<p><strong class="text-ink">{c.label}.</strong> {c.definition} Source: {c.source}{c.coverage ? ` (${c.coverage})` : ""}.</p>{/each}
             {#if field.guide?.cohort}<p data-testid="scatter-cohort"><strong class="text-ink">Reference group.</strong> {cohortWords(choice, field.guide, axes.get(rank === "ppg" ? ACTUAL : EXPECTED))}</p>{/if}
-            {#if equal}<p>Expected points value the chances a player got, at the average return. They look back and do not forecast.</p>{/if}
+            {#if equal && pair.includes(EXPECTED)}<p>Expected points value the chances a player got, at the average return. They look back and do not forecast.</p>{/if}
           </div>
         </details>
       </div>

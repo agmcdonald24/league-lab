@@ -4687,6 +4687,20 @@ card's **47.5%** is the table's number (the test `test_kyren_carry_share_card_an
 no feed supplies: `null`, shown as — with the catalogue's reason on hover; never 0. Sorting runs over the full filtered
 set (nulls last) before the page is cut.
 
+## Routes by coverage and touchdown points (rc1.0, SCT-2)
+
+Every rate is a summed numerator over a summed denominator for the window; a zero denominator is null.
+
+* `fdprr_proxy` = receiving first downs in games with participation ÷ `routes_proxy`.
+* `yprr_man`, `yprr_zone`, `tprr_man`, `tprr_zone` = his receiving yards / targets on dropbacks with that label ÷ his
+  dropbacks on the field with that label (`mart_player_game_coverage`). The label is nflverse participation's
+  `defense_man_zone_type`: the defense's call on the play, not who covered him. An unlabelled dropback is in neither.
+* All five are estimates (on the field for a dropback is not a route run) and exist for completed seasons only.
+* `touchdown_points` = the league's price of his passing, rushing and receiving touchdowns with its long-touchdown
+  bonuses, over games with points. Not in it: the yards and the catch on the same play, two-point tries, return and
+  fumble-recovery touchdowns. `touchdown_points_share` = that ÷ his points in the same games; null at zero points or less.
+* `separation_man` is unavailable: Next Gen Stats publishes one weekly separation with no coverage split.
+
 ### Next Gen Stats (ngs1.0, IL-1, Wave I-L, 2026-10-05; `analytics.mart_player_ngs_week`, `stats.py` § IL-1)
 
 **The mart**: one row per gsis id × season × regular-season week from `stg_nflverse__ngs_passing` / `_rushing` /

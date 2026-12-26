@@ -6,6 +6,8 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **SCT-2, routes, coverage and touchdown points (2026-12-26)**: STATUS § "SCT-2". Traps: the per-route stats exist only
+  for completed seasons, never fill them for the season in play; `separation_man` is in the catalogue as unavailable on purpose.
 * **SCT-1, Compare's scatterplot (2026-12-26)**: STATUS § "SCT-1". Traps: it is `mode=research&view=scatter`, so a link
   must carry both; `fieldOf` picks the Top 10 / 12 before it drops players without a number, keep that order;
   `sceneOf` lays out both the page and the PNG, so change it there, never in one painter; `who` and `own` are

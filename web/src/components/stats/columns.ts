@@ -116,7 +116,7 @@ export function groupOf(c: StatsColumn): string {
 }
 
 // ---- IX-3: the group's name in a season with no route column
-const ROUTE_COLS = ["route_participation", "tprr_proxy", "yprr_proxy", "routes"];
+const ROUTE_COLS = ["route_participation", "tprr_proxy", "yprr_proxy", "fdprr_proxy", "yprr_man", "yprr_zone", "tprr_man", "tprr_zone", "routes"]; // SCT-2
 export const SNAPS = "Snaps";
 /** The order the groups read in for a position (the position's own stats first). */
 const ORDER: Record<PosGroup, string[]> = {

@@ -514,6 +514,29 @@ models:
         tests: [not_null]
   # ---- end IM-1
 
+  # ---- SCT-2
+  - name: mart_player_game_coverage
+    description: "SCT-2: one row per receiver / tight end / back x game with participation: dropbacks on the field (the routes proxy), targets and receiving yards split by the defense's man / zone label on the play. The label is the defense's call, not who covered him; unlabelled dropbacks are in neither side. No rows for the season in play: participation is published after it."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [gsis_id, game_id]
+      - expression_is_true:
+          name: coverage_counts_are_possible
+          arguments:
+            expression: "man_routes >= 0 and zone_routes >= 0 and man_targets >= 0 and zone_targets >= 0"
+    columns:
+      - name: gsis_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_player'), field: gsis_id}
+      - name: game_id
+        tests: [not_null]
+      - name: season
+        tests: [not_null]
+  # ---- end SCT-2
+
   - name: mart_player_recent_form
     tests:
       - unique_combination_of_columns:

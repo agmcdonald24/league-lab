@@ -23,6 +23,13 @@ const CATALOGUE = [
   col("rushing_success_rate", "Rushing success rate", "pct", ["RB"], { group: "Efficiency" }),
   col("drop_rate", "Drops per target", "pct", ["WR"], { group: "Advanced (PFR)" }), // the same for everyone: never a preset
 ];
+// the last completed season has who was on the field; the one in play does not; nobody splits separation by coverage
+const ROUTES = [["route_participation", "Route participation (estimate)", "pct"], ["tprr_proxy", "Targets per route run (estimate)", "pct"], ["yprr_man", "Yards per route, man (estimate)", "dec2"], ["yprr_zone", "Yards per route, zone (estimate)", "dec2"]].map(([id, label, format]) =>
+  col(id, label, format, ["RB", "WR", "TE"], { group: "Snaps and routes", kind: id === "route_participation" ? "share" : "rate", ...({ minimum: id.startsWith("yprr") ? { field: `${id.slice(5)}_routes`, n: 50 } : undefined } as object) }),
+); // prettier-ignore
+const SEP_MAN = col("separation_man", "Separation against man coverage", "dec1", ["WR", "TE"], { group: "Next Gen Stats", status: "unavailable", available: false, reason: "One separation number a week, man and zone together." });
+const seasonOf = (q: URLSearchParams) => Number(q.get("season") ?? 2026);
+const catalogueOf = (s: number) => [...CATALOGUE, ...ROUTES.map((c) => (s === 2026 ? { ...c, available: false, reason: "Published after the season." } : c)), SEP_MAN];
 const NFL = "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/";
 const gid = (n: number) => `00-00000${String(n).padStart(2, "0")}`;
 // 16 receivers: number n scores n, and is expected to score (n + 4) / 2, so actual = 2 × expected − 4 exactly
@@ -47,8 +54,10 @@ function frame(q: URLSearchParams): Partial<StatsFrame> & Record<string, unknown
   if (weeks[0] === 16) players = [];
   if (open) players = players.map(({ rostered_by_roster_id: _, ...p }) => (void _, p as unknown as StatsRow));
   if (q.get("league") === "ref:half") players = players.map((p) => ({ ...p, points_per_game: (p.points_per_game ?? 0) - 1 }) as StatsRow);
+  const season = seasonOf(q);
+  if (season < 2026) players = players.map((p, i) => ({ ...p, route_participation: 0.5 + i / 100, tprr_proxy: 0.1 + i / 100, routes_proxy: 200, yprr_man: i === 3 ? null : 1 + i / 10, yprr_zone: 2 - i / 20, man_routes: i === 5 ? 12 : 80, zone_routes: 200 }) as unknown as StatsRow);
   return {
-    league_id: q.get("league")!, season: 2026, league_season: 2026, week: 16, positions: [], total: players.length, players, catalogue: CATALOGUE, presets: [], howto: "",
+    league_id: q.get("league")!, season, league_season: 2026, week: 16, positions: [], total: players.length, players, catalogue: catalogueOf(season), presets: [], howto: "",
     window: { key: "weeks", basis: "weeks", weeks, through_week: 16, label: "" } as StatsFrame["window"],
   }; // prettier-ignore
 }
@@ -127,7 +136,8 @@ test("the pure pieces: the group before the gaps, ties, the fit, minimums, prese
   const axes = S.axesOf(wr, "WR");
   expect(axes.has("epa_per_carry")).toBe(false);
   expect(S.presetsFor("WR", axes, pool).map((p) => p.id)).toEqual(["scoring", "separation"]);
-  expect([S.equalPair("points_per_game", "expected_points_per_game"), S.equalPair("points_per_game", "target_share")]).toEqual([true, false]);
+  expect([S.equalPair("points_per_game", "expected_points_per_game"), S.equalPair("points_per_game", "target_share")]).toEqual(["actual = expected", null]);
+  expect(S.equalPair("yprr_zone", "yprr_man")).toBe("the same against man and zone");
   expect(S.coverageWarning(axes.get("separation")!, axes.get("target_share")!, 15)).toContain("stops at week 14");
   expect(S.coverageWarning(axes.get("points_per_game")!, axes.get("target_share")!, 15)).toBeNull();
   const href = S.fromStats(new URLSearchParams("window=weeks&weeks=3-9&who=mine&nfl=SEA&sit=close&sel=1,2&view=full&mode=total"), { position: "WRTE", league: "L", team: 4, minGames: 2, minOpp: 20 });
@@ -255,6 +265,37 @@ test("axes: search, swap (the diagonal stays), a preset, a stat this position do
   await page.getByTestId("scatter-position-RB").click();
   await expect(page.getByTestId("scatter-replaced")).toContainText("no numbers for RB");
   await expect(page.getByTestId("scatter-mark")).toHaveCount(6);
+});
+
+test("route and coverage stats: this season says why not and leads to the last one; the season stays in the link", async ({ page, context }, info) => {
+  await serve(context);
+  await page.goto(url("&mins=targets:20"));
+  await expect(page.getByTestId("scatter-season")).toHaveValue("2026");
+  await expect(page.getByTestId("scatter-season").locator("option")).toHaveText(["2026", "2025", "2024"]);
+  await page.getByTestId("scatter-x").click();
+  await expect(page.getByTestId("scatter-axis-missing").locator("li")).toHaveCount(5);
+  await page.getByTestId("scatter-axis-find").fill("separation against");
+  await expect(page.getByTestId("scatter-axis-missing")).toContainText("One separation number a week");
+  await expect(page.getByTestId("scatter-axis-past")).toHaveCount(0);
+  await page.getByTestId("scatter-axis-find").fill("route, man (");
+  await expect(page.getByTestId("scatter-axis-option")).toHaveCount(0);
+  await page.getByTestId("scatter-axis-past").click();
+  await expect(page).toHaveURL(/season=2025/);
+  await expect(page.getByTestId("scatter-season")).toHaveValue("2025");
+  await expect(page.getByTestId("scatter-x")).toHaveAttribute("data-metric", "yprr_man");
+  await page.getByTestId("scatter-preset").selectOption("man-zone");
+  await expect(page.getByTestId("scatter-line")).toHaveCount(1);
+  // one had no man play (unknown, not 0); one ran 12 against man: drawn hollow
+  await expect(page.getByTestId("scatter-who-counts")).toContainText("1 without both numbers");
+  await expect(page.getByTestId("scatter-thin")).toContainText("1 player");
+  await page.screenshot({ path: join(SHOTS, `man-zone-${info.project.name}.png`) });
+  // back to this season: the pair is not there, and the screen says which stat and where it is
+  await page.getByTestId("scatter-season").selectOption("2026");
+  await expect(page).not.toHaveURL(/season=/);
+  await expect(page.getByTestId("scatter-replaced")).toContainText("Yards per route, man");
+  await page.getByTestId("scatter-see-past").click();
+  await expect(page.getByTestId("scatter-replaced")).toHaveCount(0);
+  await expect(page.getByTestId("scatter-y")).toHaveAttribute("data-metric", "yprr_zone");
 });
 
 test("minimums: suggested ones follow the weeks, typed ones stay, reset brings the suggestion back; an empty field says so", async ({ page, context }) => {

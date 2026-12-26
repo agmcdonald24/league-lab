@@ -12,6 +12,27 @@ replay (`docs/HOSTING.md` § film, item 5).
   `tests/test_dy8b_film.py::test_the_owners_blocked_channels_are_hidden_and_never_scanned` on a scratch Postgres 16.
 * Limits: a game whose only clip was theirs shows none until the scan finds another. Similar recap channels are not blocked.
 
+## SCT-2 · Routes, coverage and touchdown points on the scatterplot — 2026-12-26
+
+Asked for: route participation, targets / yards / first downs per route, fantasy points over expected, separation against
+man, performance against zone, points off touchdowns. Definitions: METRICS § "Routes by coverage and touchdown points".
+
+* This season: fantasy points over expected (was there as "Points over expected") and points from touchdowns.
+* 2025 and before: every per-route number. nflverse publishes who was on the field after the season (its 2026 file does
+  not exist, checked 2026-12-26). Nothing is derived from snaps or targets in its place.
+* Not available: separation against man. Next Gen Stats is one number a week for all coverages. Offered instead, under its
+  own name: yards and targets per route against man.
+* Built: `mart_player_game_coverage` (player x game; man / zone / unlabelled dropbacks on the field, targets, yards),
+  eight catalogue columns in `stats.py`, the season picker, the axis list's "Not in these weeks", four presets.
+* Evidence: the model's SQL on a scratch Postgres with nflverse's 2025 files: 5,260 rows, key unique, 0 rows where
+  man + zone + unlabelled differs from the routes proxy, 17,386 of 17,398 targets and 127,778 of 128,055 yards carried
+  (the rest are on unlabelled plays or not dropbacks). Nacua 154 man routes / 490 yards, 313 zone / 1,225.
+* `dbt build --select mart_player_game_coverage` on that copy: 8 of 8 pass. Release gate passed; fixtures suite 1,057 passed.
+* Not run here: `dbt build` against the real database. The nightly does it, and the coverage columns stay "not on this
+  copy yet" until it has.
+* Limits: per-route rates use dropbacks on the field, not charted routes, so they read low. The man / zone label is the
+  defense's call on the play, not who covered him. 50 routes for a solid dot is a judgement call.
+
 ## SCT-1 · Compare's scatterplot — 2026-12-26
 
 The brief was Andrew's `ISAF-Scatterplots.md` with a kit (`ISAF-Scatterplots.patch`, a preview, `check.mjs`). The patch

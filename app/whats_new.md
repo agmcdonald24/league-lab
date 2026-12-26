@@ -3,6 +3,14 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 26 · routes, coverage and touchdown points
+
+- **More stats to plot.** Route participation, targets, yards and first downs per route, and yards and targets per route
+  against man and zone. They come out after a season ends, so pick 2025 or 2024 next to the weeks.
+- **Points from touchdowns,** and the share of a player's points they make up, work this season too. So do fantasy
+  points over expected.
+- **Not there: separation against man.** Nobody we get data from splits it by coverage. The list says so.
+
 ## Dec 26 · plot a whole position
 
 - **Scatterplot, under Compare.** Every receiver, back, tight end or quarterback on two stats you choose. It opens on
