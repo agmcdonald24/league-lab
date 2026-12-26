@@ -76,7 +76,7 @@
   const estimated = $derived(marked.some((g) => g.on_field_basis === "snaps"));
   // ---- end IX-2
   const ppg = $derived(avg(played.map((g) => g.points)));
-  // expected points arrive a day or two after a game: the gap and both its sides are over the games that have them
+  // a game without a target, carry or throw has no expected points, and a new game's arrive a day or two later: the gap and both its sides are over the games that have them
   const valued = $derived(played.filter((g) => g.expected_points !== null && g.points !== null));
   const xppg = $derived(avg(valued.map((g) => g.expected_points)));
   const same = $derived(avg(valued.map((g) => g.points)));

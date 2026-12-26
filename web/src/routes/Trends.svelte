@@ -276,7 +276,7 @@
       <div class="space-y-2 text-base leading-snug">
         <p class="text-sm text-ink-2" data-testid="trends-window-detail">
           {windowWords}, {leagueName} scoring. Expected, actual and the difference are per game over the same games: those he played with an
-          expected value, which arrives a day or two after a game. Points per game on his card and in Stats counts every game he played.
+          expected value. A game without a target, carry or throw has none, and a new game's arrives a day or two later. Points per game on his card and in Stats counts every game he played.
         </p>
         {#if graded?.head}<p class="text-sm leading-snug text-ink-2" data-testid="trends-record">{graded.head}</p>{/if}
         <Md

@@ -117,7 +117,8 @@ The per-league marts reuse the NFL-wide arithmetic — points over every stat ro
 points of his appearance games ÷ those games (a touchdown or a fumble in a game he only played on special teams is in the
 total and not in PPG; `mart_player_season.points_current_scoring_per_game`, a projection input, keeps every row's points on
 top); L3/L5 = the last 3/5 appearance games of the season, xPPG and the difference over QB/RB/WR/TE game rows
-with an expected row and an appearance (`games_with_expected`), ranks over every NFL player at the position — so the reference
+with an expected row and an appearance (`games_with_expected`; no row for a game without a target, carry or throw, nor yet for a
+new one), ranks over every NFL player at the position — so the reference
 league's pages did not move by a cent (`assert_reference_league_matches_nfl_marts`), and
 `assert_league_points_match_recomputed` holds every current league's per-game points equal to
 `league_player_week.points_recomputed` for rostered players. Expected points stay without bonus keys

@@ -186,8 +186,8 @@ HOWTO = (
 
 
 def same_games_words(p) -> str:
-    """The games the expected value and its arrow cover, when they are not all his games (the opportunity model's data comes
-    a day or two after a game); "" when they are."""
+    """The games the expected value and its arrow cover, when they are not all his games (none for a game
+    without a target, carry or throw; a new game's comes a day or two later); "" when they are."""
     n, m = p["games_with_expected"], p["league_games"]
     if not (is_num(n) and is_num(m)) or int(n) >= int(m):
         return ""
