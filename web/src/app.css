@@ -92,24 +92,24 @@
   --ll-raised: #f3f5f8;
   --ll-sunken: #e9edf2;
   --ll-line: #d6dce5;
-  --ll-line-strong: #9aa6b8;
+  --ll-line-strong: #76839a; /* ≥ 3:1 on every light surface: a control's only edge */
   --ll-ink: #0b1017;
   --ll-ink-2: #39455a;
   --ll-ink-3: #5c6579; /* ≥ 4.97:1 on every light surface */
-  --ll-accent: #15803d;
+  --ll-accent: #127436; /* ≥ 4.5:1 on every light surface, accent-soft included */
   --ll-accent-soft: #e3f5ea;
   --ll-on-accent: #ffffff;
-  --ll-good: #15803d;
+  --ll-good: #0d5f2b; /* good and bad: ≥ 4.5:1 on their own 22 % wash too */
   --ll-insight: #4d7c0f;
-  --ll-bad: #b42318;
+  --ll-bad: #a11d13;
   --ll-warn: #8a4b00;
   --ll-warn-soft: #fff1dc;
   --ll-bad-soft: #fde8e6;
   --ll-focus: #1d4ed8;
 
-  --ll-series-1: #2a78d6;
+  --ll-series-1: #226cc6; /* ≥ 4.5:1 as text (the ratings) */
   --ll-div-hot: #eb6834;
-  --ll-div-due: #2a78d6;
+  --ll-div-due: #226cc6;
   --ll-seq-lo: #f3f7fd;
   --ll-seq-hi: #184f95;
   --ll-seq-ink-strong: #ffffff;
@@ -117,7 +117,7 @@
   --ll-axis: #c3c8d2;
 
   /* positions: the text color and the tag's wash (RB green, WR blue, QB orange, TE purple, K cyan, DEF gray) */
-  --ll-pos-qb: #b4540a;
+  --ll-pos-qb: #a54a06;
   --ll-pos-rb: #0f7a3b;
   --ll-pos-wr: #1d5fc4;
   --ll-pos-te: #7332c8;
@@ -257,6 +257,29 @@ body {
   inset: -0.5rem 0;
 }
 
+/* the thumb-sized hit area alone, for a small text button (a sortable heading, "Show all") that keeps its look */
+.ll-hit {
+  position: relative;
+}
+.ll-hit::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.25rem;
+}
+/* the first stop of the Tab key: off screen until it has focus */
+.ll-skip {
+  @apply absolute left-2 z-[60] rounded-md bg-accent px-4 py-2.5 font-semibold text-on-accent;
+  top: -6rem;
+}
+.ll-skip:focus {
+  top: 0.5rem;
+}
+/* a screen that takes focus from the app (a new page, a closed pane) is not a control: no ring around the whole page */
+main[tabindex="-1"]:focus-visible,
+h1[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 .ll-list {
   @apply list-disc space-y-1.5 pl-5;
 }
@@ -315,5 +338,63 @@ details[open] > summary .chev {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Windows High Contrast drops background colors: what a fill alone says keeps an edge or the system's own highlight */
+@media (forced-colors: active) {
+  a[class*="bg-accent"],
+  button[class*="bg-accent"] {
+    border: 1px solid ButtonText;
+  }
+  [aria-current="page"],
+  [aria-pressed="true"],
+  [aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* print: the page, not the app around it; ink on white, and wide tables whole (they scroll on screen) */
+@media print {
+  :root {
+    color-scheme: light;
+    --ll-page: #ffffff;
+    --ll-surface: #ffffff;
+    --ll-raised: #ffffff;
+    --ll-line: #c3c8d2;
+    --ll-ink: #000000;
+    --ll-ink-2: #222222;
+    --ll-ink-3: #444444;
+    --ll-accent: #127436;
+    --ll-good: #0d5f2b;
+    --ll-bad: #a11d13;
+    --ll-warn: #8a4b00;
+    --ll-shadow: none;
+  }
+  [data-testid="top-bar"],
+  [data-drawer],
+  .ll-skip,
+  .ssr .top {
+    display: none !important;
+  }
+  .ll-under-bar {
+    padding: 0;
+  }
+  .tw,
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .tw :is(th, td) {
+    position: static !important;
+    padding: 0.15rem 0.3rem !important;
+    font-size: 0.625rem !important;
+    white-space: normal !important;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
   }
 }

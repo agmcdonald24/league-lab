@@ -62,8 +62,8 @@
   <table class="w-full table-fixed border-separate text-sm" style="border-spacing:2px">
     <thead>
       <tr>
-        <th class="ll-label w-[3.25rem] text-left font-semibold"></th>
-        {#each cols as c (c.key)}<th class="ll-label pb-1 text-center font-semibold">{c.label}</th>{/each}
+        <th class="ll-label w-[3.25rem] text-left font-semibold" scope="col" aria-label="Team"></th>
+        {#each cols as c (c.key)}<th class="ll-label pb-1 text-center font-semibold" scope="col">{c.label}</th>{/each}
       </tr>
     </thead>
     <tbody>
@@ -77,7 +77,7 @@
             <td
               class="tabnum relative h-8 rounded-sm text-center text-xs font-semibold {who ? 'ring-2 ring-accent ring-inset' : ''}"
               style={tones
-                ? `background:${toneWash(x.tone ?? null, 30)};color:${x.tone && x.tone !== "neutral" ? TONE_COLOR[x.tone] : x.v === null ? "var(--ll-ink-3)" : "var(--ll-ink)"}`
+                ? `background:${toneWash(x.tone ?? null)};color:${x.tone && x.tone !== "neutral" ? TONE_COLOR[x.tone] : x.v === null ? "var(--ll-ink-3)" : "var(--ll-ink)"}`
                 : `background:${x.v === null ? "var(--ll-sunken)" : seqFill(0.08 + tt * 0.92)};color:${x.v === null ? "var(--ll-ink-3)" : seqInk(0.08 + tt * 0.92)}`}
               title={[x.title, who].filter(Boolean).join(" · ") || undefined}
               data-testid={who ? "heat-marked" : undefined}
@@ -95,7 +95,7 @@
     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3" data-testid="heat-legend">
       {#each ["favorable", "neutral", "difficult"] as Tone[] as t (t)}
         <span class="inline-flex items-center gap-1"
-          ><span class="inline-block h-3 w-5 rounded-sm text-center text-[9px] leading-3" style="background:{toneWash(t, 30)};color:{TONE_COLOR[t]}">{TONE_GLYPH[t]}</span>{TONE_WORD[t]}</span
+          ><span class="inline-block h-3 w-5 rounded-sm text-center text-[9px] leading-3" style="background:{toneWash(t)};color:{TONE_COLOR[t]}">{TONE_GLYPH[t]}</span>{TONE_WORD[t]}</span
         >
       {/each}
     </div>
