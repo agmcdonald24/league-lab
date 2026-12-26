@@ -84,7 +84,15 @@ select season, game_id, week, phase, round_words, kickoff_at, game_date, team_id
  order by season, kickoff_at nulls last, game_date nulls last, game_id
 """
 BOARD_SQL = "select name, position, school from prospects.board where class_year = %s and athlete_id = %s and not hidden"
-db.not_kept(GAME_LOG_SQL, BOARD_SQL)       # the memo below keeps the answer
+# the school(s) he played for in each season, for the athletes with film (the Film Room's list and its school filter)
+SCHOOLS_SQL = """
+select class_year, athlete_id, season, array_agg(distinct school order by school) as schools
+  from prospects.game_log
+ where school is not null
+   and (class_year, athlete_id) in (select f.class_year, f.athlete_id from film.published_prospect f)
+ group by 1, 2, 3
+"""
+db.not_kept(GAME_LOG_SQL, BOARD_SQL, SCHOOLS_SQL)       # the memos below keep the answers
 
 
 # ------------------------------------------------------------------------------------------- small helpers
@@ -407,8 +415,8 @@ def log_build(class_year: int, athlete_id: str, season: int | None = None, v: st
         for r in srows:
             if r["school"] and r["school"] not in schools:
                 schools.append(r["school"])
-        if not schools and player["school"]:
-            schools = [player["school"]]
+        if not schools and player["school"] and s == class_year - 1:       # the board's season: his school today
+            schools = [player["school"]]                                   # any other season: not known, not today's
         seasons.append({"season": s, "schools": schools,
                         "has_reel": any(is_reel(x) and x["season"] == s for x in items),
                         "games_with_film": sum(1 for r in srows if r["game_id"] in player_film),
@@ -424,6 +432,9 @@ def log_build(class_year: int, athlete_id: str, season: int | None = None, v: st
     else:
         feat = top
         with_sched = [s["season"] for s in seasons if s["schedule_games"]]
+        if feat and not feat["explicit"] and with_sched and feat["season"] not in with_sched:
+            # the only reel is of a season with no game on record: his latest season with games, the reel offered as older
+            feat = featured(items, pinned=pinned, priority=prio, season=with_sched[0])
         shown = (feat["season"] if feat and feat["season"] is not None
                  else (with_sched[0] if with_sched else (seasons[0]["season"] if seasons else None)))
     older = None
@@ -543,7 +554,7 @@ def landing_count_sql(where: str) -> str:
 
 
 LANDING_FACETS_SQL = """
-select distinct f.class_year, b.position, b.school, f.season
+select distinct f.class_year, f.athlete_id, b.position, b.school, f.season
   from film.published_prospect f
   join prospects.board b on b.class_year = f.class_year and b.athlete_id = f.athlete_id and not b.hidden
  where f.season is not null
@@ -578,10 +589,7 @@ def landing_filters(*, class_year: int | None = None, position: str | None = Non
             params.append(pos)
             norm["position"] = pos
     if school is not None and school.strip():
-        sc = FA.norm_name(school[:80])
-        where.append(f"{FA.NORM_SQL.format(col='b.school')} = %s")
-        params.append(sc)
-        norm["school"] = sc
+        norm["school"] = FA.norm_name(school[:80])          # landing_build: that season's school, not today's
     if season is not None:
         if not 2000 <= season <= 2100:
             raise FA.BadFilter("season is a year")
@@ -596,17 +604,51 @@ def landing_filters(*, class_year: int | None = None, position: str | None = Non
     return (" and ".join(where) or "true"), tuple(params), norm
 
 
+def _season_schools() -> dict[tuple, list[str]]:
+    """(class, athlete, season) → his school(s) that season; {} without the schedule."""
+    got = _room_cache.get("schools")
+    if got is None:
+        try:
+            rows = db.query(SCHOOLS_SQL, ()).to_dict("records")
+        except (psycopg.Error, db.DataNotReady) as exc:
+            log.info("college film room: no schedule to read the schools from (%s)", type(exc).__name__)
+            rows = []
+        got = {(FI.i(r["class_year"]), FI.s(r["athlete_id"]), FI.i(r["season"])): [str(x) for x in r["schools"]] for r in rows}
+        _room_cache.put("schools", got, ttl=None if got else RETRY_S)
+    return got
+
+
+def _school(cy: int | None, aid: str | None, season: int | None, today: str | None) -> str | None:
+    """His school in that season; the board's (today's) only for the board's own season; else not known."""
+    got = _season_schools().get((cy, aid, season))
+    return " / ".join(got) if got else today if cy is not None and season == cy - 1 else None
+
+
 def _landing_facets() -> dict:
     got = _room_cache.get("facets")
     if got is None:
         df = db.query(LANDING_FACETS_SQL, ())
         rows = df.to_dict("records")
+        by_school: dict[str, list[tuple]] = {}
+        for r in rows:
+            k = (FI.i(r["class_year"]), FI.s(r["athlete_id"]), FI.i(r["season"]))
+            for sc in _season_schools().get(k) or [_school(*k, FI.s(r["school"]))]:
+                if sc:
+                    by_school.setdefault(sc, []).append(k)
         got = {"class_years": sorted({FI.i(r["class_year"]) for r in rows} - {None}, reverse=True),
                "positions": sorted({FI.s(r["position"]) for r in rows} - {None}),
-               "schools": FA._distinct_names([{**r, "n": 1} for r in rows], "school"),
+               "schools": FA._distinct_names([{"school": sc, "n": len(ks)} for sc, ks in by_school.items()], "school"),
                "seasons": sorted({FI.i(r["season"]) for r in rows} - {None}, reverse=True)}
         _room_cache.put("facets", got)
+        _room_cache.put("by_school", by_school)
     return got
+
+
+def _school_clause(school: str) -> tuple[str, tuple]:
+    """The player-seasons of a school (normalised), as a condition on ``ps``."""
+    keys = [k for sc, ks in (_room_cache.get("by_school") or {}).items() if FA.norm_name(sc) == school for k in ks]
+    return ("(ps.class_year, ps.athlete_id, ps.season) in (select * from unnest(%s::int[], %s::text[], %s::int[]))",
+            tuple([k[i] for k in keys] for i in range(3)))
 
 
 EMPTY_ROOM_FACETS = {"class_years": [], "positions": [], "schools": [], "seasons": []}
@@ -617,6 +659,9 @@ def landing_build(page: int, per_page: int, **flt) -> dict:
     from league_lab import prospect_rankings as PRK
     try:
         facets = _landing_facets()
+        if norm.get("school"):
+            clause, more = _school_clause(norm["school"])
+            where, params = f"{clause} and {where}", more + params
         try:
             df = db.query(landing_sql(where), (PRK.METHODOLOGY,) + params + (per_page, (page - 1) * per_page))
         except psycopg.errors.UndefinedTable as exc:
@@ -640,11 +685,11 @@ def landing_build(page: int, per_page: int, **flt) -> dict:
     items = []
     for r in rows:
         cy, aid, sea = FI.i(r["class_year"]), FI.s(r["athlete_id"]), FI.i(r["season"])
-        name = FI.s(r["name"])
+        name, school = FI.s(r["name"]), _school(cy, aid, sea, FI.s(r["school"]))
         items.append({"player": {**FI.player(class_year=cy, athlete_id=aid, name=name, position=FI.s(r["position"]),
-                                             school=FI.s(r["school"])),
+                                             school=school),
                                  "path": profile_path(cy, {"athlete_id": aid, "name": name})},
-                      "school": FI.s(r["school"]), "season": sea, "reel": reels.get((cy, aid, sea)),
+                      "school": school, "season": sea, "reel": reels.get((cy, aid, sea)),
                       "games_with_film": FI.i(r["games_with_film"]) or 0, "uploads": FI.i(r["uploads"]) or 0,
                       "consensus_rank": FI.i(r.get("consensus_rank")),
                       "log_path": f"/api/prospects/{cy}/{aid}/log?season={sea}"})
