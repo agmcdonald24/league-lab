@@ -227,8 +227,8 @@ def check_page(url: str, r: Resp, host: str) -> dict:
     xr = r.headers.get("x-robots-tag", "").lower()
     if "noindex" in xr or any("noindex" in c for c in p.robots):
         out["problems"].append("noindex" + (" (X-Robots-Tag)" if "noindex" in xr else " (meta robots)"))
-    if p.h1 != 1:
-        out["warnings"].append(f"{p.h1} <h1> elements in the raw HTML")
+    if p.h1 != 1:                      # none: a screen the app draws (a warning); two or more: the page is built wrong
+        out["problems" if p.h1 > 1 else "warnings"].append(f"{p.h1} <h1> elements in the raw HTML")
     for i, block in enumerate(p.jsonld):
         try:
             json.loads(block)

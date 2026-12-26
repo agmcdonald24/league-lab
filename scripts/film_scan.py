@@ -589,6 +589,13 @@ def reconcile_college(conn, targets: list[F.Target], college_games: dict | None,
                                           "opponent": d.opponent, "phase": d.phase, "game_date": d.game_date,
                                           "reason": d.reason})
                 changed = True
+        elif decision == "approved" and d is None and season is not None and season != p.hint_season \
+                and season not in F.playing_years(F.norm(title)):
+            # approved for a season the title does not name (a milestone read as a year): back to the scan
+            conn.execute("update film.review set decision = 'pending', reviewer = null, reason = %s where review_id = %s "
+                         "and reviewer = 'auto' and decision = 'approved'",
+                         (f"auto approval withdrawn: {season} is not a season the title names", rid))
+            changed = True
         elif decision == "pending" and d is not None and auto:
             decided.append((p, d))
         out["changed"] += int(changed)
@@ -1050,6 +1057,22 @@ def repair_seasons(conn) -> int:
     n = conn.execute(REPAIR_SQL, {"latest": latest_season(conn)}).rowcount
     # college: a reel's season is the season played, never the draft class's year
     return n + conn.execute(COLLEGE_REPAIR_SQL, {"current": F.season_start(F.now().date()).year}).rowcount
+
+
+def withdraw_not_film(conn) -> int:
+    """Sets back to pending (scan-owned: not published, nothing to decide) every automatic approval whose title the
+    classifier no longer takes for film (``league_lab.film.skip_reason``: press conferences, recaps, statistics lists).
+    A person's decision and a keyed seed are never touched."""
+    rows = conn.execute("select r.review_id, v.title from film.review r join film.video_cache v using (video_id) "
+                        "where r.reviewer = 'auto' and r.decision = 'approved' "
+                        "and coalesce(r.matched_on, '') not like 'seed:%'").fetchall()
+    out = [(f"auto approval withdrawn: not film of a player ({why})"[:500], rid)
+           for rid, title in rows if (why := F.skip_reason(title))]
+    with conn.cursor() as cur:
+        for why, rid in out:
+            cur.execute("update film.review set decision = 'pending', reviewer = null, reason = %s "
+                        "where review_id = %s and reviewer = 'auto' and decision = 'approved'", (why, rid))
+    return len(out)
 
 
 def pending_count(conn) -> int:
@@ -1633,7 +1656,7 @@ def run(conn, yt: YouTube, *, pages: int, backfill_since: datetime | None, dry_r
             if exc.stops and "budget" not in str(exc):
                 stats["stopped"] = str(exc)
     if conn is not None and not dry_run:
-        stats["repaired"] = repair_seasons(conn)
+        stats["repaired"] = repair_seasons(conn) + withdraw_not_film(conn)
         conn.commit()
         if stats["repaired"]:
             log(f"film: {stats['repaired']} automatic NFL approval(s) off the NFL calendar set back to pending")

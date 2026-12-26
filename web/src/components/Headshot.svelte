@@ -23,8 +23,15 @@
     failed = false;
     original = false;
   });
-  function broke() {
-    if (!original && src !== url) original = true;
+  // A picture can fail after its row has left the page: the <img> still gets its error event, and `url` is a getter into
+  // a parent that is gone (reading it throws). So the handler asks the element first and uses what was drawn.
+  let drawn: { src: string | null; url: string | null } = { src: null, url: null };
+  $effect.pre(() => {
+    drawn = { src, url };
+  });
+  function broke(e: Event) {
+    if (!(e.currentTarget as HTMLImageElement | null)?.isConnected) return;
+    if (!original && drawn.src !== drawn.url) original = true;
     else failed = true;
   }
 </script>

@@ -14,7 +14,7 @@
   // (components/nav/ResearchChooser.svelte); a research screen names its tool under the bar with "All tools" beside it.
   // Team, Moves and League show their screens as a second row that wraps (never a sideways scroll). Picking a league or
   // team rewrites the URL in place (no Back step); a destination is a real link (one history entry).
-  import { get, paths, peek, rookiesPath, Unauthorized, decisionPaths, type Hit, type LeagueRules, type Roster, type Rookies, type Team } from "../lib/api";
+  import { get, paths, peek, PROSPECT_CLASSES, rookiesPath, Unauthorized, decisionPaths, type Hit, type LeagueRules, type Roster, type Rookies, type Team } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
   import { openPane } from "../lib/pane.svelte";
@@ -156,7 +156,7 @@
     const pick = (v: Classes) => (classYear = v.classes?.[0] ?? v.class_year ?? null);
     if (full) pick(full);
     else
-      get<Classes>("/api/prospects?position=TE") // the smallest answer that names the classes
+      get<Classes>(PROSPECT_CLASSES)
         .then(pick)
         .catch(() => {});
   }

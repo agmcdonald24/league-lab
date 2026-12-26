@@ -1078,7 +1078,7 @@ process (nothing prints it); `api/tests/test_ik4.py` shows how a test reads it (
 
 `prospects.board` is our board for the next NFL draft class (docs/DYNASTY.md § 4b): seeded every night by the sync
 (`scripts/hosted_prospects.sql` then `scripts/prospects_seed.py`, both as the owner; ~65 MB downloaded from
-cfbfastR-data into the runner's cache, a few seconds) and ranked by hand. `LEAGUE_LAB_PROSPECTS_SEED=0` skips the
+cfbfastR-data into the runner's cache, plus the season's schedule and box scores that the game-log step reuses) and ranked by hand. `LEAGUE_LAB_PROSPECTS_SEED=0` skips the
 seed step (the SQL still runs). The schema is never dropped: the hand columns survive every nightly and every
 re-seed (the script names only the seed columns in its upsert).
 

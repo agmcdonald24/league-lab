@@ -7,7 +7,7 @@
   // editor's hand ranks, shown only when there are some). One processing order everywhere: the class and format, then
   // the ranking or sort over the whole universe, then position / search / filters, then the display scope. A prospect
   // opens on his own page (the public canonical path), not in a dialog.
-  import { prospectsPath, type Prospect, type Prospects, type RankFormat, type RankingSource } from "../lib/api";
+  import { PROSPECT_CLASSES, peek, prospectPath, prospectsPath, type Prospect, type Prospects, type RankFormat, type RankingSource } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { Remote } from "../lib/remote.svelte";
   import { back, navigate, route, setParams } from "../lib/router.svelte";
@@ -27,11 +27,24 @@
     return Number.isInteger(c) && c >= 2020 && c <= 2100 ? c : null;
   });
   const r = new Remote<Prospects>();
-  $effect(() => r.load(prospectsPath(classParam), onauth));
+  // a profile opened directly reads his row alone; the class is read once the board is on screen (and kept)
+  const path = $derived.by(() => {
+    const full = prospectsPath(classParam);
+    const id = p("player");
+    return id && classParam && have !== full && peek(full) === undefined ? prospectPath(classParam, id) : full;
+  });
+  let have = ""; // the whole class on screen, not a signal: opening a profile from it asks for nothing
+  $effect(() => {
+    if (r.data && !r.loading) have = path === prospectsPath(classParam) ? path : "";
+  });
+  $effect(() => r.load(path, onauth));
   const d = $derived(r.data);
   const ready = $derived(d !== null && d.available);
   const rk = $derived(d?.rankings?.available ? d.rankings : null);
-  const cy = $derived(d?.class_year ?? null);
+  const cy = $derived(d?.available ? d.class_year : null);
+  // an address with a class we have no board for: say so and offer the ones we have
+  const cl = new Remote<{ classes: number[] }>();
+  $effect(() => cl.load(d && !d.available && d.reason === "empty" ? PROSPECT_CLASSES : null, onauth));
 
   // ---- format: the URL, else the user's own league when its label says (Superflex / 2QB, or a known label without),
   // else Superflex
@@ -166,21 +179,21 @@
 
   // ---- Explorer: the whole class (and the ranked players with no college line), any column, 50 at a time
   type Col = { key: string; label: string; title?: string; get: (x: Prospect) => number | null; digits?: number; text?: (x: Prospect) => string };
-  const per = (a: number, b: number) => (b > 0 ? a / b : null);
+  const per = (a: number | null, b: number | null) => (a !== null && b !== null && b > 0 ? a / b : null);
   const stat = (key: keyof Prospect, label: string, title?: string): Col => ({
     key: key as string,
     label,
     title,
-    get: (x) => (x.on_board === false ? null : (x[key] as number)),
+    get: (x) => (x[key] as number | null) ?? null,
   });
   const COLS: Record<string, Col[]> = {
-    ALL: [stat("games", "G", "Games"), stat("pass_yds", "Pass yds"), stat("rush_yds", "Rush yds"), stat("rec", "Rec", "Catches"), stat("rec_yds", "Rec yds", "Receiving yards (scoring catches may be missing)")],
+    ALL: [stat("games", "G", "Games"), stat("pass_yds", "Pass yds"), stat("rush_yds", "Rush yds"), stat("rec", "Rec", "Catches"), stat("rec_yds", "Rec yds", "Receiving yards")],
     QB: [
       stat("games", "G", "Games"),
-      { key: "cmp_pct", label: "Cmp%", title: "Completion percentage", get: (x) => (x.on_board === false ? null : per(100 * x.pass_cmp, x.pass_att)), digits: 1 },
+      { key: "cmp_pct", label: "Cmp%", title: "Completion percentage", get: (x) => per(x.pass_cmp === null ? null : 100 * x.pass_cmp, x.pass_att), digits: 1 },
       stat("pass_yds", "Yds", "Passing yards"),
-      { key: "ypa", label: "Y/A", title: "Yards per attempt", get: (x) => (x.on_board === false ? null : per(x.pass_yds, x.pass_att)), digits: 1 },
-      stat("pass_td", "TD", "Passing touchdowns (from play-by-play; may be incomplete)"),
+      { key: "ypa", label: "Y/A", title: "Yards per attempt", get: (x) => per(x.pass_yds, x.pass_att), digits: 1 },
+      stat("pass_td", "TD", "Passing touchdowns"),
       stat("pass_int", "INT", "Interceptions"),
       stat("rush_yds", "Rush yds"),
     ],
@@ -188,17 +201,18 @@
       stat("games", "G", "Games"),
       stat("rush_att", "Car", "Carries"),
       stat("rush_yds", "Yds", "Rushing yards"),
-      { key: "ypc", label: "YPC", title: "Yards per carry", get: (x) => (x.on_board === false ? null : per(x.rush_yds, x.rush_att)), digits: 1 },
+      { key: "ypc", label: "YPC", title: "Yards per carry", get: (x) => per(x.rush_yds, x.rush_att), digits: 1 },
       stat("rush_td", "TD", "Rushing touchdowns"),
       stat("rec", "Rec", "Catches"),
-      stat("rec_yds", "Rec yds", "Receiving yards (scoring catches may be missing)"),
+      stat("rec_yds", "Rec yds", "Receiving yards"),
     ],
     WR: [
       stat("games", "G", "Games"),
       stat("rec", "Rec", "Catches"),
-      stat("rec_yds", "Yds", "Receiving yards (scoring catches may be missing)"),
-      { key: "ypr", label: "Y/R", title: "Yards per catch", get: (x) => (x.on_board === false ? null : per(x.rec_yds, x.rec)), digits: 1 },
-      { key: "ypg", label: "Yds/G", title: "Receiving yards per game", get: (x) => (x.on_board === false ? null : per(x.rec_yds, x.games)), digits: 1 },
+      stat("rec_yds", "Yds", "Receiving yards"),
+      { key: "ypr", label: "Y/R", title: "Yards per catch", get: (x) => per(x.rec_yds, x.rec), digits: 1 },
+      { key: "ypg", label: "Yds/G", title: "Receiving yards per game", get: (x) => per(x.rec_yds, x.games), digits: 1 },
+      stat("rec_td", "TD", "Receiving touchdowns"),
     ],
   };
   COLS.TE = COLS.WR;
@@ -253,17 +267,21 @@
     e.preventDefault();
     navigate(href(x));
   };
+  // the board he came from (its filters and scroll), else the class's board as a new entry: Back returns to the profile
+  const toBoard = () => ((history.state?.depth ?? 0) > 0 ? back("/prospects") : navigate(`/prospects${cy ? `?class=${cy}` : ""}`));
   // ISAF build review §2: the profile names the tab while it is open; leaving it (the board, another screen) drops it
   $effect(() => (open ? setPageTitle(`${open.name}, ${open.position}, ${open.school ?? ""} — ${cy} Rookie Big Board`) : undefined));
 
   // ---- words
   const n0 = (v: number | null | undefined, digits = 0) =>
     v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  /** the season in a few words; a number we do not have is left out */
   const keyLine = (x: Prospect) => {
-    if (x.on_board === false) return "No college line in our files";
-    if (x.position === "QB") return `${n0(x.pass_yds)} pass yds · ${n0(x.pass_td)} TD · ${n0(x.pass_int)} INT${x.rush_yds >= 300 ? ` · ${n0(x.rush_yds)} rush yds` : ""}`;
-    if (x.position === "RB") return `${n0(x.rush_yds)} rush yds · ${n0(x.rush_td)} TD${x.rec ? ` · ${n0(x.rec)} rec` : ""}`;
-    return `${n0(x.rec)} rec · ${n0(x.rec_yds)} yds`;
+    if (x.on_board === false || x.games === null) return "No college line in our files";
+    const words = (...parts: [number | null, string][]) => parts.filter(([v]) => v !== null).map(([v, w]) => `${n0(v)} ${w}`).join(" · ");
+    if (x.position === "QB") return words([x.pass_yds, "pass yds"], [x.pass_td, "TD"], [x.pass_int, "INT"], [(x.rush_yds ?? 0) >= 300 ? x.rush_yds : null, "rush yds"]);
+    if (x.position === "RB") return words([x.rush_yds, "rush yds"], [x.rush_td, "TD"], [x.rec || null, "rec"]);
+    return words([x.rec, "rec"], [x.rec_yds, "yds"], [x.rec_td, "TD"]);
   };
   const sub = (x: Prospect) => [x.school, x.year_word].filter(Boolean).join(" · ");
   const countWords = $derived.by(() => {
@@ -315,7 +333,7 @@
 
 <main class="space-y-4" data-testid="prospects">
   {#if open && cy}
-    <ProspectProfile x={open} classYear={cy} {rk} {rf} {onauth} onback={() => back(`/prospects${cy ? `?class=${cy}` : ""}`)} />
+    <ProspectProfile x={open} classYear={cy} {rk} {rf} {onauth} onback={toBoard} />
   {:else}
     <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2" data-testid="prospects-head">
       <div class="min-w-0">
@@ -340,10 +358,12 @@
     </header>
 
     {#if r.failure}
-      <ErrorCard failure={r.failure} onretry={() => r.load(prospectsPath(classParam), onauth)} />
+      <ErrorCard failure={r.failure} onretry={() => r.load(path, onauth)} />
     {:else if d && !d.available}
       <p class="rounded-lg border border-line bg-surface p-4 text-sm text-ink-2" data-testid="prospects-unavailable">
-        {#if d.reason === "empty"}The college statistics for this class have not been loaded yet.{:else}The prospect board is not available right now. Try again in a few minutes.{/if}
+        {#if d.reason === "empty"}
+          {#each cl.data?.classes ?? [] as c (c)}<a class="ll-link mr-3" href={`/prospects?class=${c}`} data-testid="prospects-class-link">The {c} class ›</a>{:else}The board fills in once the season's statistics are read.{/each}
+        {:else}The prospect board is not available right now. Try again in a few minutes.{/if}
       </p>
     {:else if !ready}
       <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-12"></div><div class="ll-skel h-96"></div></div>
@@ -622,7 +642,8 @@
             </p>
             <ul class="mt-2 list-disc space-y-1 pl-5">
               <li>Production is volume, not talent, and is never used as a ranking.</li>
-              <li>Touchdowns come from play-by-play and are incomplete for some players; a receiver's yards can miss his scoring catches.</li>
+              <li>Each season line comes whole from box scores, else whole from play-by-play when a team's box scores are not all in our files; his page says which.</li>
+              <li>"—" means we do not have the number: play-by-play that misses touchdowns shows none.</li>
               <li>Sophomores are listed because a redshirt sophomore may declare; the roster file does not say who redshirted.</li>
             </ul>
             {#if leagueFormat.from && !p("format")}<p class="mt-2 text-xs text-ink-3">Format set from your league {leagueFormat.from}.</p>{/if}

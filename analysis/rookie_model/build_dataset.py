@@ -42,12 +42,12 @@ def college_season(season: int) -> pl.DataFrame:
     stats_path = DATA / "cfb" / f"player_stats_{season}.csv"
     players, confs = P.aggregate(stats_path)
     s = pl.read_csv(stats_path, infer_schema_length=0, null_values=["NA", ""])
-    # team totals under the same crediting rules (yards are complete; touchdown catches name the passer only, so
-    # receiving-touchdown shares are not built — yards shares are)
+    # team totals under the same crediting rules (P.pass_td_expr: a touchdown pass names the passer or the
+    # receiver). The committed out/ files predate that rule: their pass_td, td_rate and rec_td count only the named scorer.
     team = (s.group_by("team").agg(
         rec_yds=num("reception_yds").sum(), rush_yds=num("rush_yds").sum(),
         pass_yds=num("completion_yds").sum(), receptions=pl.col("reception_player_id").is_not_null().sum(),
-        pass_td=(pl.col("touchdown_player_id").is_not_null() & (pl.col("touchdown_player_id") == pl.col("completion_player_id"))).sum(),
+        pass_td=(pl.col("completion_player_id").is_not_null() & P.pass_td_expr()).sum(),
         rush_td=(pl.col("touchdown_player_id").is_not_null() & (pl.col("touchdown_player_id") == pl.col("rush_player_id"))).sum(),
         games=pl.col("game_id").n_unique())
         .rename({c: f"team_{c}" for c in ("rec_yds", "rush_yds", "pass_yds", "receptions", "pass_td", "rush_td", "games")}))

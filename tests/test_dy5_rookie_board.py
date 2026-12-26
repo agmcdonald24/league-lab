@@ -90,3 +90,22 @@ def test_download_if_stale(monkeypatch, tmp_path):
         return b"<html>nope</html>"
     assert RB.download_if_stale(fetch=bad, wall=lambda: p.stat().st_mtime + RB.MAX_AGE_S + 1) == p   # the last copy kept
     assert p.read_bytes() == body
+
+
+def test_a_player_back_in_college_leaves_the_board_after_the_draft_and_the_ranks_close_up():
+    from dataclasses import replace
+
+    from league_lab.prospect_rankings import player_key
+    b = RB.read(FF / "fpecr_latest.csv")
+    gone = next(r for r in b.rookies if not r.mapped and r.team is None)
+    drafted = b.rookies[0]
+    known = next(r for r in b.rookies if r.mapped and r.team is None)       # in the id table: his identity is not a name's to undo
+    names = {player_key(r.name, r.position) for r in (gone, drafted, known)}
+    d = RB.declared(b, names)
+    assert d.n_returned == 1 and len(d.rookies) == 145 and gone.name not in {r.name for r in d.rookies}
+    assert {drafted.name, known.name} <= {r.name for r in d.rookies}
+    assert [r.rank for r in d.rookies] == list(range(1, 146))
+    assert len(b.rookies) == 146 and [r.rank for r in b.rookies] == list(range(1, 147))   # the held board is untouched
+    assert RB.declared(b, ()) is b
+    pre = replace(b, stage="pre_draft")
+    assert RB.declared(pre, names) is pre                                    # before the draft nobody has a team

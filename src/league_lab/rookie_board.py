@@ -23,12 +23,13 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Collection
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from . import player_ids as PI
 from .player_ids import cache_dir
+from .prospect_rankings import player_key
 
 log = logging.getLogger(__name__)
 
@@ -98,6 +99,7 @@ class Board:
     class_year: int | None = None
     stage: str | None = None           # pre_draft | post_draft
     fa_share: float | None = None
+    n_returned: int = 0                # players of the page left out by ``declared``
     rookies: list[Rookie] = field(default_factory=list)
     by_sleeper: dict[str, Rookie] = field(default_factory=dict)
     by_gsis: dict[str, Rookie] = field(default_factory=dict)
@@ -149,11 +151,8 @@ def read(path: str | Path, ids: PI.IdTable | None = None) -> Board:
                 r.mapped = bool(r.sleeper_id or r.gsis_id)
             b.rookies.append(r)
     b.rookies.sort(key=lambda r: (r.ecr if r.ecr is not None else 1e9, r.name))
-    counts: dict[str, int] = {}
-    for i, r in enumerate(b.rookies, 1):
-        r.rank = i
-        counts[r.position] = counts.get(r.position, 0) + 1
-        r.pos_rank = counts[r.position]
+    _number(b.rookies)
+    for r in b.rookies:
         if r.mapped:
             if r.sleeper_id:
                 b.by_sleeper.setdefault(r.sleeper_id, r)
@@ -165,6 +164,28 @@ def read(path: str | Path, ids: PI.IdTable | None = None) -> Board:
     if b.unmapped:
         log.info("rookie board: %d of %d rookies have no id in the table (shown by name, no link)", b.unmapped, len(b.rookies))
     return b
+
+
+def _number(rookies: list[Rookie]) -> None:
+    """``rank`` and ``pos_rank`` from the list's order."""
+    counts: dict[str, int] = {}
+    for i, r in enumerate(rookies, 1):
+        counts[r.position] = counts.get(r.position, 0) + 1
+        r.rank, r.pos_rank = i, counts[r.position]
+
+
+def declared(b: Board, next_class: Collection[str]) -> Board:
+    """The board without the players who stayed in college: after the draft the page keeps listing them. One is left out
+    only when he has no NFL team, no id in the id table, and his ``prospect_rankings.player_key`` is in the next class
+    (``next_class``). The page gives no college and no other id, so this compares names; it only takes a row off the
+    list, it never gives anyone an identity. ``n_returned`` counts them."""
+    if b.stage != "post_draft" or not next_class:
+        return b
+    keep = [replace(r) for r in b.rookies if r.team is not None or r.mapped or player_key(r.name, r.position) not in next_class]
+    if len(keep) == len(b.rookies):
+        return b
+    _number(keep)
+    return replace(b, rookies=keep, n_returned=len(b.rookies) - len(keep))
 
 
 def path() -> Path:

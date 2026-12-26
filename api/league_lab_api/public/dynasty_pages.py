@@ -350,6 +350,8 @@ def _rookie_class(t: DV.ValueTable, b: RB.Board, year: int) -> Page:
     by_pos = ", ".join(f"{pos} {sum(1 for r in b.rookies if r.position == pos)}" for pos in RB.POSITIONS)
     intro = (f"The FantasyPros dynasty rookie expert consensus for the {year} class: {_plural(n, 'rookie')} ({by_pos}), "
              f"{STAGE_WORDS.get(stage, 'stage unknown')}."
+             + (f" {_plural(b.n_returned, 'player')} on the source's list who stayed in college {'is' if b.n_returned == 1 else 'are'} left out."
+                if b.n_returned else "")
              + (f" The top {len(shown)} are shown here; the full list is in the app." if n > len(shown) else ""))
     tbl = M.table([("Rank", "num"), ("Player", "text"), ("Pos", "text"), ("Pos rank", "text"), ("Team", "text"),
                    ("ECR", "num"), ("Best", "num"), ("Worst", "num"), ("SD", "num")], rows,
@@ -488,23 +490,25 @@ def _isaf_line(r: dict) -> str:
 def _isaf_table(d: dict, fl: str, rows: list[dict], caption: str) -> str:
     counts: dict[str, int] = {}
     out = []
+    tiers = any(r.get("tier") for r in rows)                 # our own tiers: a column only when we gave some
     for r in rows:
         pos = r.get("position") or ""
         counts[pos] = counts.get(pos, 0) + 1
         out.append([M.num(_rank(r, fl)), _isaf_cell(d, r), M.esc(pos), M.esc(f"{pos}{counts[pos]}"), _text(r.get("school")),
-                    _text(r.get("tier")), _isaf_line(r)])
+                    *([_text(r.get("tier"))] if tiers else []), _isaf_line(r)])
     return M.table([("Rank", "num"), ("Player", "text"), ("Pos", "text"), ("Pos rank", "text"), ("School", "text"),
-                    ("Tier", "text"), ("Last college season", "text")], out, caption=caption)
+                    *([("Tier", "text")] if tiers else []), ("Last college season", "text")], out, caption=caption)
 
 
-def _isaf_method(d: dict) -> str:
+def _isaf_method(d: dict, tiers: bool = False) -> str:
     season = d.get("season")
     words = " ".join((d.get("rankings") or {}).get("method_words") or [])
     return ("The ISAF Consensus combines outside dynasty rookie rankings for each league format: in a one-quarterback "
             "(1QB) league a quarterback is worth less than in a superflex league, where a second quarterback can start, "
-            f"so the two orders differ. {words} Position rank counts within the position in this order. Tier is "
-            f"isuckatfantasy's own. The last college season line is the {season or 'latest'} season from the "
-            "play-by-play data; it describes what each player did, it is not the reason for the rank and not a "
+            f"so the two orders differ. {words} Position rank counts within the position in this order. "
+            + ("Tier is isuckatfantasy's own. " if tiers else "")
+            + f"The last college season line is the {season or 'latest'} season from the "
+            "box scores, or from play-by-play where it says so; it describes what each player did, it is not the reason for the rank and not a "
             "projection. Before the NFL draft no rookie has a team or draft capital.")
 
 
@@ -530,7 +534,7 @@ def _isaf_format(t: DV.ValueTable, b: RB.Board, d: dict, fl: str) -> Page:
              f"({by_pos}).")
     body = (M.p(intro) + M.p_html(M.esc("See also: ") + M.esc(" · ").join(variants) + M.esc("."))
             + _isaf_table(d, fl, shown, f"{year} dynasty rookie rankings, {LABEL[fl]}")
-            + M.section("Methodology", M.p(_isaf_method(d)), "methodology") + _isaf_source(d) + _related(t, b, path))
+            + M.section("Methodology", M.p(_isaf_method(d, any(r.get("tier") for r in shown))), "methodology") + _isaf_source(d) + _related(t, b, path))
     h1 = f"{year} dynasty rookie rankings — {LABEL[fl]}"
     top = ranked[0]
     desc = (f"{year} {LABEL[fl]} dynasty rookie rankings (ISAF Consensus): {len(ranked)} prospects ranked for {WORDS[fl]} leagues. "
@@ -580,11 +584,16 @@ def _rookie_years(t: DV.ValueTable, b: RB.Board) -> tuple[int | None, int | None
 
 
 # ---- the family's interface ---------------------------------------------------------------------------------------
+def _board() -> RB.Board:
+    from .. import rookies  # the app's own board: without the players who stayed in college
+    return rookies.board()
+
+
 def resolve(path: str, params: Mapping[str, str]) -> Page | None:
     p = "/" + path.strip("/")
     if p != HUB and not p.startswith(HUB + "/") and p != "/rookies":
         return None
-    t, b = DV.table(), RB.table()
+    t, b = DV.table(), _board()
     if p == HUB:
         return _hub(t, b)
     if p == "/rookies":
@@ -621,7 +630,7 @@ def resolve(path: str, params: Mapping[str, str]) -> Page | None:
 
 
 def entries() -> list[Entry]:
-    t, b = DV.table(), RB.table()
+    t, b = DV.table(), _board()
     ok = config.third_party_indexable()
     out = [Entry(HUB, FAMILY, _latest(t.scrape_date, b.scrape_date if _class(b) else None), ok and bool(t.players))]
     if t.players:

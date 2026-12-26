@@ -27,7 +27,8 @@
   const fmtWord = (f: RankFormat) => (f === "1qb" ? "1QB" : "Superflex");
   const n = (v: number | null | undefined, digits = 0) =>
     v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-  const ratio = (a: number, b: number, digits = 1) => (b > 0 ? n(a / b, digits) : "—");
+  const ratio = (a: number | null, b: number | null, digits = 1) => (a !== null && b !== null && b > 0 ? n(a / b, digits) : "—");
+  const games = (v: number | null) => `${n(v)} game${v === 1 ? "" : "s"}`;
   const onBoard = $derived(x.on_board !== false);
   const nflShown = $derived((rk?.sources ?? []).some((s) => s.shown && s.kind === "nfl_draft"));
   const shownSources = $derived((rk?.sources ?? []).filter((s) => s.shown && s.kind === "fantasy_rookie"));
@@ -38,11 +39,11 @@
 
   // Production: the season's line, with the efficiency numbers that line implies (no estimate added)
   type Stat = { label: string; value: string; hint?: string };
-  // ---- DY-11: one total per season on this page. When his game log has box-score totals for the board's season, the
-  // season card and Season totals read them ("from box scores"); the board's play-file line (which misses scoring
-  // catches) is only the fallback when there is no log for that season.
+  // ---- DY-11: one total per season on this page: the board's line, which says its one source (`stats_source`: the
+  // same box scores his game log adds up, else the play file whole). Only an answer from before the sources asks the
+  // log for its totals.
   let seasonLog = $state<CollegeLog | null>(null);
-  const seasonLogPath = $derived(x.athlete_id && onBoard && x.season ? collegeLogPath(classYear, x.athlete_id, x.season) : null);
+  const seasonLogPath = $derived(!x.stats_source && x.games !== null && x.athlete_id && onBoard && x.season ? collegeLogPath(classYear, x.athlete_id, x.season) : null);
   $effect(() => {
     const p = seasonLogPath;
     seasonLog = null;
@@ -56,7 +57,7 @@
   const boxTotals = $derived(seasonLog?.totals && seasonLog.totals.season === x.season && seasonLog.athlete_id === x.athlete_id ? seasonLog.totals : null);
   const L = $derived.by(() => {
     const t = boxTotals;
-    if (!t) return { box: false, games: x.games, pass_cmp: x.pass_cmp, pass_att: x.pass_att, pass_yds: x.pass_yds, pass_td: x.pass_td, pass_int: x.pass_int, rush_att: x.rush_att, rush_yds: x.rush_yds, rush_td: x.rush_td, rec: x.rec, rec_yds: x.rec_yds, rec_td: x.rec_td };
+    if (!t) return { box: x.stats_source === "box", games: x.games, pass_cmp: x.pass_cmp, pass_att: x.pass_att, pass_yds: x.pass_yds, pass_td: x.pass_td, pass_int: x.pass_int, rush_att: x.rush_att, rush_yds: x.rush_yds, rush_td: x.rush_td, rec: x.rec, rec_yds: x.rec_yds, rec_td: x.rec_td };
     const v = (k: keyof typeof t.stats) => {
       const z = t.stats[k];
       return typeof z === "number" && Number.isFinite(z) ? z : 0;
@@ -77,49 +78,60 @@
       rec_td: v("rec_td"),
     };
   });
-  // the card's line: the box scores' when the log has them, else the board's
+  // what the line rests on: "from box scores", with the coverage when a game's is missing
+  const sourceWords = $derived(
+    L.box
+      ? x.box_games != null && x.team_games != null && x.box_games < x.team_games
+        ? `from box scores, ${x.box_games} of the team's ${x.team_games} games`
+        : "from box scores"
+      : x.stats_source === "play" ? `from play-by-play${x.points === null ? "; touchdowns not known" : ""}` : null,
+  );
+  // the card's line: the box scores' in full, else the board's words
   const cardLine = $derived.by(() => {
     if (!L.box) return x.line;
+    const catches = (v: number | null) => `${n(v)} ${v === 1 ? "catch" : "catches"}`;
     const parts =
       x.position === "QB"
         ? [`${n(L.pass_yds)} pass yds`, `${n(L.pass_td)} TD`, `${n(L.pass_int)} INT`]
         : x.position === "RB"
-          ? [`${n(L.rush_yds)} rush yds`, `${n(L.rush_td)} TD`, L.rec ? `${n(L.rec)} catches` : null]
-          : [`${n(L.rec)} catches`, `${n(L.rec_yds)} yds`, `${n(L.rec_td)} TD`];
-    return `${parts.filter(Boolean).join(", ")} in ${n(L.games)} games · from box scores`;
+          ? [`${n(L.rush_yds)} rush yds`, `${n(L.rush_td)} TD`, L.rec ? catches(L.rec) : null]
+          : [catches(L.rec), `${n(L.rec_yds)} yds`, `${n(L.rec_td)} TD`];
+    return `${parts.filter(Boolean).join(", ")} in ${games(L.games)} · ${sourceWords}`;
   });
+  const noTd = (v: number | null) => (v === null ? "the play-by-play file misses touchdowns" : undefined);
   const production = $derived.by((): { title: string; stats: Stat[] }[] => {
     const out: { title: string; stats: Stat[] }[] = [];
-    if (L.pass_att > 0)
+    if (L.pass_att)
       out.push({
         title: "Passing",
         stats: [
           { label: "Comp / Att", value: `${n(L.pass_cmp)} / ${n(L.pass_att)}` },
-          { label: "Comp %", value: L.pass_att ? n((100 * L.pass_cmp) / L.pass_att, 1) : "—" },
+          { label: "Comp %", value: L.pass_cmp === null ? "—" : n((100 * L.pass_cmp) / L.pass_att, 1) },
           { label: "Yards", value: n(L.pass_yds) },
           { label: "Yards / att", value: ratio(L.pass_yds, L.pass_att) },
-          { label: "TD", value: n(L.pass_td), hint: L.box ? undefined : "from play-by-play; may be incomplete" },
+          { label: "TD", value: n(L.pass_td), hint: noTd(L.pass_td) },
           { label: "INT", value: n(L.pass_int) },
         ],
       });
-    if (L.rush_att > 0)
+    if (L.rush_att)
       out.push({
         title: "Rushing",
         stats: [
           { label: "Carries", value: n(L.rush_att) },
           { label: "Yards", value: n(L.rush_yds) },
           { label: "Yards / carry", value: ratio(L.rush_yds, L.rush_att) },
-          { label: "TD", value: n(L.rush_td) },
+          { label: "TD", value: n(L.rush_td), hint: noTd(L.rush_td) },
         ],
       });
-    if (L.rec > 0)
+    if (L.rec)
       out.push({
         title: "Receiving",
         stats: [
           { label: "Catches", value: n(L.rec) },
-          { label: "Yards", value: n(L.rec_yds), hint: L.box ? undefined : "scoring catches may be missing" },
+          { label: "Yards", value: n(L.rec_yds) },
           { label: "Yards / catch", value: ratio(L.rec_yds, L.rec) },
           { label: "Yards / game", value: ratio(L.rec_yds, L.games) },
+          { label: "TD", value: n(L.rec_td), hint: noTd(L.rec_td) },
         ],
       });
     return out;
@@ -262,7 +274,7 @@
   }
   // "13 games with stats · 2 with film · 87 rec · 1,243 yds · 12 TD": a season's line, its totals when the log has them
   const seasonWords = (s: { season: number; games_with_stats: number; games_with_film: number }) => {
-    const t = clog?.totals && clog.totals.season === s.season ? clog.totals.stats : boxTotals && boxTotals.season === s.season ? boxTotals.stats : null;
+    const t = clog?.totals && clog.totals.season === s.season ? clog.totals.stats : boxTotals && boxTotals.season === s.season ? boxTotals.stats : s.season === x.season && L.box ? L : null;
     const line = !t
       ? null
       : clog?.line.includes("rec")
@@ -270,7 +282,7 @@
         : clog?.line.includes("rush_att")
           ? `${n(t.rush_att)} car · ${n(t.rush_yds)} yds · ${n(t.rush_td)} TD`
           : `${n(t.pass_yds)} pass yds · ${n(t.pass_td)} TD · ${n(t.pass_int)} INT`;
-    return [`${s.games_with_stats} games with stats`, `${s.games_with_film} with film`, line].filter(Boolean).join(" · ");
+    return [`${games(s.games_with_stats)} with stats`, `${s.games_with_film} with film`, line].filter(Boolean).join(" · ");
   };
   const espn = $derived(x.athlete_id ? `https://www.espn.com/college-football/player/_/id/${encodeURIComponent(x.athlete_id)}` : null);
 </script>
@@ -346,10 +358,10 @@
         <dd class="text-xs text-ink-3">real-draft projection, not fantasy</dd>
       </div>
     {/if}
-    {#if onBoard && x.points !== null}
+    {#if onBoard && x.games !== null}
       <div class="rounded-lg border border-line bg-surface p-3">
         <dt class="ll-label">{x.season} season</dt>
-        <dd class="tabnum mt-0.5 text-2xl font-bold text-ink">{n(L.games)} <span class="text-sm font-semibold text-ink-3">{L.box ? "games with stats" : "games"}</span></dd>
+        <dd class="tabnum mt-0.5 text-2xl font-bold text-ink">{n(L.games)} <span class="text-sm font-semibold text-ink-3">{L.box ? (L.games === 1 ? "game with stats" : "games with stats") : L.games === 1 ? "game" : "games"}</span></dd>
         <dd class="text-xs text-ink-3" data-testid="pr-season-line">{cardLine}</dd>
       </div>
     {/if}
@@ -378,12 +390,12 @@
         name the roster spells differently, or a player we have not linked yet).
       </p>
     {:else if !production.length}
-      <p class="text-sm text-ink-2">No passing, rushing or receiving in the {x.season} season's files.</p>
+      <p class="text-sm text-ink-2">{x.games === null ? `We have no complete stat line for him in the ${x.season} season's files.` : `No passing, rushing or receiving in the ${x.season} season's files.`}</p>
     {:else}
       {#if hasLog && clog}
-        <p class="mb-2 text-sm text-ink-2"><span class="ll-label mr-1" data-testid="pr-totals-year">{x.season} season</span>{L.box ? `${n(L.games)} games with stats · from box scores` : `${n(x.games)} games on the board's line`}</p>
+        <p class="mb-2 text-sm text-ink-2"><span class="ll-label mr-1" data-testid="pr-totals-year">{x.season} season</span>{games(L.games)}{L.box ? " with stats" : ""}{sourceWords ? ` · ${sourceWords}` : ""}</p>
       {:else}
-        <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({n(x.games)} games). One season only: earlier seasons are not in our files yet.</p>
+        <p class="mb-3 text-sm text-ink-3">The {x.season} college season ({games(L.games)}{sourceWords ? `, ${sourceWords}` : ""}). One season only: earlier seasons are not in our files yet.</p>
       {/if}
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="pr-sheet-stats">
         {#each production as g (g.title)}
@@ -411,7 +423,7 @@
           {/each}
         </ul>
       {/if}
-      {#if x.points !== null && !L.box}
+      {#if x.points !== null && (x.stats_source || !L.box)}
         <p class="mt-2 text-xs text-ink-3">College half-PPR points: {n(x.points, 1)} ({n(x.ppg, 1)} per game) — a summary of volume, not a measure of NFL talent.</p>
       {/if}
     {/if}

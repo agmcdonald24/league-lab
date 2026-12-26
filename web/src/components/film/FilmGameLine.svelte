@@ -59,7 +59,13 @@
   const head = $derived(
     `ISAF data · ${item.week != null ? `${item.phase === "post" ? "Postseason " : ""}Week ${item.week}` : "this game"}${item.opponent ? ` vs ${item.opponent}` : ""}`,
   );
-  const scoringWords = $derived(line?.scoring ?? scoring);
+  // the API leaves out an average over fewer games than the points beside it (Compare's rule); say which games
+  const short = $derived.by(() => {
+    const n = (k: string) => line?.metrics.find((m) => m.key === k)?.n;
+    const [e, p] = [n("expected_points"), n("fantasy_points")];
+    return e !== undefined && p !== undefined && e < p ? { n: e, of: p } : null;
+  });
+  const scoringWords = $derived(line?.scoring?.name ?? scoring);
 </script>
 
 {#if game || item.scope === "game"}
@@ -95,7 +101,8 @@
       <p class="mt-1 text-xs text-ink-3" data-testid={`${testid}-sample`}>
         Season average over {line.sample_n ?? "—"} game{line.sample_n === 1 ? "" : "s"} (this one included){line.season ? `, ${line.season}${line.phase === "post" ? " postseason" : ""}` : ""}{scoringWords
           ? `; points in ${scoringWords} scoring`
-          : ""}. — means unavailable.
+          : ""}.{#if short}
+          Expected points are known for {short.n} of the {short.of}, so their average is left out.{/if} — means unavailable.
       </p>
     {/if}
     <p class="mt-1 text-xs text-ink-3">Our numbers from the play-by-play, not from the video.</p>

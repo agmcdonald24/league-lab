@@ -69,7 +69,7 @@ def test_an_rb_line_real_zero_null_and_the_sample(client, pg):
     assert set(d) == LINE_KEYS and d["available"] is True and d["position"] == "RB" and d["phase"] == "regular"
     assert d["season"] == 2026 and d["week"] == 11
     assert d["sample_n"] == 3 and "3 games" in d["sample_words"] and "weeks 10–12" in d["sample_words"]
-    assert d["scoring"] == {"league": None, "name": "Reference League", "reference": True}
+    assert d["scoring"] == {"league": None, "name": "Half PPR", "reference": True}
     m = _m(d)
     assert list(m) == ["carries", "rushing_yards", "targets", "receptions", "receiving_yards", "fantasy_points",
                        "expected_points"]
@@ -118,7 +118,22 @@ def test_the_league_scoring(client, pg, monkeypatch):
     assert d["scoring"] == {"league": "111", "name": "League of Scrubs", "reference": False}
     m = _m(d)
     assert m["fantasy_points"]["game"] == 3.5 and m["fantasy_points"]["season_avg"] == round(27.5 / 2, 2)
-    assert m["expected_points"]["game"] is None and m["expected_points"]["season_avg"] == 18.0
+    assert m["expected_points"]["game"] is None
+    # known for one of the two games with points: no average beside theirs, and the words say so
+    assert m["expected_points"]["season_avg"] is None and m["expected_points"]["n"] == 1
+    assert d["sample_words"].endswith("Expected points are known for 1 of the 2, so their average is left out")
+
+
+@needs_pg
+def test_a_reference_key_is_named_by_its_scoring(client, pg, monkeypatch):
+    """Browsing without a league never names a real one."""
+    class Ctx:
+        league_id, league_name = "ref:ppr", "League of Scrubs"
+    monkeypatch.setattr(research, "context", lambda lg, source=None: Ctx())
+    monkeypatch.setattr(research, "league_games", lambda ctx, season, gsis: pd.DataFrame(
+        [{"game_id": "2026_11_BUF_NYJ", "points": 3.5, "points_expected": 7.0, "expected_known": True}]))
+    d = client.get(f"/api/player/{COOK}/film/line?game_id=2026_11_BUF_NYJ&league=ref:ppr").json()
+    assert d["scoring"] == {"league": "ref:ppr", "name": "PPR", "reference": True}
 
 
 @needs_pg

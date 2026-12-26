@@ -6,8 +6,10 @@
 -- CC BY 4.0) and ranked by hand. Two kinds of column:
 --
 --   * seed columns — the script's. Name, school, class year, position, height and weight, the season's counting stats,
---     the half-PPR points, the seed rank. The script replaces them on every run (upsert on the key) and touches nothing
---     else; a player who leaves the source stays (his hand columns may hold work) with the seed he had.
+--     the half-PPR points, the seed rank, and where the line comes from (stats_source: ESPN's box scores, or the
+--     play-level file when his team's games have none; one source and one game window per row; unknown = null, never 0).
+--     The script replaces them on every run (upsert on the key) and touches nothing else; a player who leaves the source
+--     stays (his hand columns may hold work) with the seed he had.
 --   * hand columns — Andrew's, in DataGrip as the database owner: our_rank, tier, notes, hidden, fp_id, sleeper_id,
 --     highlight_url (a YouTube link to his tape, embedded on the page when a row is opened).
 --     The script never writes them. `updated_at` moves by trigger when one of them changes, so the page can say when
@@ -43,22 +45,26 @@ create table if not exists prospects.board (
   weight_lb     int,
   headshot_url  text,
   season        int not null,                     -- the college season the stats are from (the class year − 1)
-  games         int not null default 0,
-  pass_cmp      int not null default 0,
-  pass_att      int not null default 0,
-  pass_yds      int not null default 0,
-  pass_td       int not null default 0,
-  pass_int      int not null default 0,
-  rush_att      int not null default 0,
-  rush_yds      int not null default 0,
-  rush_td       int not null default 0,
-  rec           int not null default 0,
-  rec_yds       int not null default 0,
-  rec_td        int not null default 0,
-  points        numeric(8, 2) not null default 0, -- the season's half-PPR points (league_lab.prospects.SCORING)
+  games         int,                              -- the games of the line below (stats_source); null = no line, never 0
+  pass_cmp      int,
+  pass_att      int,
+  pass_yds      int,
+  pass_td       int,
+  pass_int      int,
+  rush_att      int,
+  rush_yds      int,
+  rush_td       int,
+  rec           int,
+  rec_yds       int,
+  rec_td        int,
+  points        numeric(8, 2),                    -- that line's half-PPR points (league_lab.prospects.SCORING)
   ppg           numeric(6, 2),
-  seed_rank     int not null,
-  seed_pos_rank int not null,
+  seed_rank     int,                              -- the box-score rows by points; null = no box-score season
+  seed_pos_rank int,
+  stats_source  text,                             -- 'box' (ESPN's box scores) | 'play' (the play-level file) | null
+  team_games    int,                              -- his team's completed games, and how many of them have a box score
+  box_games     int,
+  play_line     jsonb,                            -- the play file's yards and games, for the college comparisons only
   seeded_at     timestamptz not null default now(),
   -- hand columns (Andrew's; the seed never writes them)
   our_rank      int,                              -- our board's order; null = not ranked yet (the page shows the seed order)
@@ -89,6 +95,22 @@ alter table prospects.board add column if not exists highlight_url text;
 alter table prospects.board drop constraint if exists board_highlight;
 alter table prospects.board add constraint board_highlight check (highlight_url is null or (length(highlight_url) <= 200 and
   highlight_url ~ '^(https://(www\.|m\.)?(youtube\.com|youtu\.be)/|[A-Za-z0-9_-]{11}$)'));
+-- 2026-12-26: one source per season line, and unknown is null (an older table: the same shape). The seed that runs next
+-- replaces every line; until it has, stats_source is null and the counts are the play file's.
+alter table prospects.board add column if not exists stats_source text;
+alter table prospects.board add column if not exists team_games int;
+alter table prospects.board add column if not exists box_games int;
+alter table prospects.board add column if not exists play_line jsonb;
+alter table prospects.board drop constraint if exists board_stats_source;
+alter table prospects.board add constraint board_stats_source check (stats_source is null or stats_source in ('box', 'play'));
+do $$
+declare c text;
+begin
+  foreach c in array array['games', 'pass_cmp', 'pass_att', 'pass_yds', 'pass_td', 'pass_int', 'rush_att', 'rush_yds',
+                           'rush_td', 'rec', 'rec_yds', 'rec_td', 'points', 'seed_rank', 'seed_pos_rank'] loop
+    execute format('alter table prospects.board alter column %I drop not null, alter column %I drop default', c, c);
+  end loop;
+end $$;
 create index if not exists board_class_order on prospects.board (class_year, hidden, our_rank, seed_rank);
 drop index if exists prospects.board_our_rank_once;   -- ranks may tie: a hand edit that swaps two rows must not fail half way
 
