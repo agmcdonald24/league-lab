@@ -655,7 +655,7 @@ test("Compare: opens on your closest call (same numbers as My Week), paired bars
   page,
   isMobile,
 }) => {
-  await page.goto(dyn("/compare"));
+  await page.goto(dyn("/compare", "&mode=start")); // CMP-1: a bare /compare is the research view
   await expect(page).toHaveURL(/a=00-0038797&b=00-0036919/); // My Week's first card: Emanuel Wilson over Kenny Gainwell
   await expect(page.getByTestId("compare-answer")).toContainText(
     "Emanuel Wilson projects 8.7, Kenny Gainwell 8.2 in week 4",
@@ -717,6 +717,8 @@ test("the Test League (no database): Trends, Matchups and Compare answer on fixt
     "Best matchup in your lineup:",
   );
   await openTool(page, "compare", isMobile);
+  await expect(page.getByTestId("compare-research")).toBeVisible(); // CMP-1: it opens on the research view, empty
+  await page.getByTestId("compare-mode-start").click();
   await expect(page.getByTestId("compare-answer")).toContainText("projects");
   await noSidewaysScroll(page);
 });
@@ -1380,7 +1382,7 @@ const SCREENS: { name: string; url: string; ready: string }[] = [
     url: dyn("/receivers", "&view=cards"),
     ready: "receivers-detail",
   }, // ---- II-3: the role cards
-  { name: "compare", url: dyn("/compare"), ready: "compare-group" },
+  { name: "compare", url: dyn("/compare", "&mode=start"), ready: "compare-group" },
   { name: "about", url: dyn("/about"), ready: "record-answer" },
   { name: "leagues", url: "/leagues", ready: "username-form" },
 ];

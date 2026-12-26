@@ -50,7 +50,7 @@
     matchups: () => import("./routes/Matchups.svelte"),
     players: () => import("./routes/Players.svelte"),
     receivers: () => import("./routes/Receivers.svelte"),
-    compare: () => import("./routes/Compare.svelte"),
+    compare: () => import("./routes/CompareMode.svelte"),
     about: () => import("./routes/About.svelte"),
     watchlist: () => import("./routes/Watchlist.svelte"), // ---- IL-5: the watchlist, in the league frame (the drawer)
     dfs: () => import("./routes/Dfs.svelte"), // ---- IM-5: DFS (in the frame with a league; alone without one, below)

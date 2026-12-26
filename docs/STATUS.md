@@ -2,6 +2,23 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## CMP-1 · Compare's research view — 2026-12-26
+
+The brief was Andrew's Compare guide and an HTML preview (`ISAF-Compare.patch` and `verify.cjs`, which the guide names,
+were not in the hand-off). Built from the preview's behaviour with the app's own components, not its shadow root: light
+mode, the week slider and its URL keys (`window`, `weeks`, `vs`), the router and the error cards come with them.
+
+* Data: `GET /api/players?window=…` as it is (`vs=` for the baseline, `by=` for the weeks). No API, dbt or schema change.
+* Different from the preview, on purpose: the default window is the season (an absent `window` means that everywhere);
+  choices apply at once (no Apply button); a printed change is the difference of the printed values; a baseline that
+  overlaps, or one asked for "last N games", is refused in words; the week in play is named, with a link to end at the
+  last complete week, and never reads "Bye"; a private league's name stays out of the PNG and CSV.
+* Evidence: `web/e2e/isaf-research` (phone and desktop, 320 / 375 / 430 px). Against production on 2026-12-26 (read
+  only): eight comparisons (WR, RB, TE, QB, all positions; three public scorings; both house leagues), about 2,800
+  table cells against the raw API answers, 0 mismatches. The preview's sample (weeks 13–15 against 1–12) reproduces.
+* Limits: the answer holds the whole position group (about 1 MB raw, 250 KB compressed for all positions on the
+  season) and By week is a second request; no positional benchmark, saved groups or presets yet (the guide's follow-ups).
+
 ## ISAF player card, revision 2 (film first, one roster decision) — 2026-12-20, on branch
 
 Contract: `docs/PLAYER_CARD.md` (with "As built (API)"). The drawer and the full page share one top: identity header →

@@ -62,6 +62,7 @@
             // Wave G research screens (src/lib/api.ts researchPaths)
             else if (path === "/trends") url = "/api/trends?league=" + enc(league) + "&view=all&limit=200&metrics=none&min_games=2";
             else if (path === "/matchups") url = "/api/matchups/defense?league=" + enc(league) + (team ? "&team=" + team : "");
+            else if (path === "/compare" && (q.get("mode") === "research" || !q.get("mode") && !q.get("a"))) url = null; // CMP-1: the research view asks for its own weeks
             else if (path === "/players" || path === "/compare" && !(q.get("a") && q.get("b"))) url = "/api/players?league=" + enc(league) + "&sort=points&dir=desc&limit=500";
             else if (path === "/receivers") url = "/api/receivers?league=" + enc(league) + "&limit=150";
             else if (path === "/compare") url = "/api/compare?league=" + enc(league) + "&a=" + enc(q.get("a")) + "&b=" + enc(q.get("b"));

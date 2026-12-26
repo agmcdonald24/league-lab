@@ -2,6 +2,15 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-26 — Compare: the research view (CMP-1)
+
+- **Compare** (`/compare`) opens on **Research**: two to four players over the weeks you pick, empty on a fresh visit.
+  Actual against expected points, one stat against earlier weeks (shares in percentage points), or week by week; one
+  table; PNG and CSV; a link for public scoring. **Who should I start?** is the existing screen, unchanged, on the
+  second tab (`mode=start`); an older `/compare?a=&b=` link still opens there.
+- New: `web/src/routes/CompareMode.svelte`, `web/src/components/research/Compare{Research,Chart,Weeks}.svelte`,
+  `web/src/lib/compareResearch.ts` (the rules, pure), `web/src/lib/comparePng.ts`. No API or database change.
+
 ## 2026-12-19 — ISAF My Week refresh and stats cleanup (brief "Week and Stats"; lead + nine agents)
 
 - **My Week** (`routes/MyWeek.svelte`, new `components/week/Week{Identity,Scoreboard,Decision,Lineup,News}.svelte`,

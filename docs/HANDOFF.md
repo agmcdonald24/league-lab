@@ -6,6 +6,9 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **CMP-1, Compare's research view (2026-12-26)**: STATUS § "CMP-1". Traps: a bare `/compare` is Research, a link with
+  `a` and no `mode` is start / sit (`modeOf`), so a new link to either must say `mode`; the API answers "bye" for a team
+  that has not played yet in the week in play and "out" for games outside "last N games" (`weekCells` prints "—").
 * **RB-W, running back matchups to watch (2026-12-20)**: `docs/RB_MATCHUPS.md` is the contract; STATUS § "RB-W".
   Traps: the base RB run-matchup build the brief extends does not exist, so there is no run grade (`run.grade` null,
   Room to run off); the window ends before the target week (no lookahead) and FTN lags ~48 h; `mine`/ownership keys are

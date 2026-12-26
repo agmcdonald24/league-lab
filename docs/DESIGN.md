@@ -176,6 +176,9 @@ light and dark come for free. The rules (the dataviz references):
   cells carry an accent ring and a dot; a scale legend under it.
 - **Bar** / **Meter** as above (≤ 8 px thick, square at the baseline, rounded at the data end); **Sparkline** for a
   tile's last games (muted ink, the last point in series 1).
+- **Two marks on one track** (Compare · Research, `components/research/CompareChart.svelte`): a blue square, then an
+  orange circle (shape as well as colour), the track always holding 0, the values printed beside it; no mark for a
+  missing value.
 - **Paired bars** (Compare): the first player in series 1 (blue), the second in the diverging warm (orange), a legend
   above, the better number bold. Not team colors: two teams can share a color, or read as good / bad (green vs red).
 - **Over / under** (Trends): one diverging bar per player from a middle zero, warm (orange) = running hot, cool (blue) =

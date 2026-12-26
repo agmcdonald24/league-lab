@@ -11,7 +11,7 @@ import { DYNASTY, serveFixtures, TEST_LEAGUE } from "../fixtures";
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
 mkdirSync(SHOTS, { recursive: true });
 const fixture = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "fixtures", name), "utf8"));
-const dyn = (path: string) => `${path}?league=${DYNASTY}&team=12`;
+const dyn = (path: string, extra = "") => `${path}?league=${DYNASTY}&team=12${extra}`;
 
 async function noSidewaysScroll(page: Page) {
   const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
@@ -142,7 +142,7 @@ test("Matchups: the cornerbacks your receivers face — a real title, receivers 
 });
 
 test("Compare: both pickers say Choose a player", async ({ page }) => {
-  await page.goto(dyn("/compare"));
+  await page.goto(dyn("/compare", "&mode=start"));
   await expect(page.getByTestId("compare-search-a")).toHaveAttribute("placeholder", "Choose a player");
   await expect(page.getByTestId("compare-search-b")).toHaveAttribute("placeholder", "Choose a player");
   await expect(page.getByPlaceholder("Find a player")).toHaveCount(0);

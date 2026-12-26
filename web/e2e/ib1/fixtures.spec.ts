@@ -85,7 +85,7 @@ const TOOLS: [string, string, string][] = [
   ["rankings", "rankings", "/rankings"],
   ["trends", "trends", "/trends"],
   ["matchups", "matchups", "/matchups"],
-  ["compare", "compare", "/compare"],
+  ["compare", "compare-research", "/compare"],
   ["dynasty", "dynasty", "/dynasty"],
   ["rookies", "rookies", "/rookies"],
   ["prospects", "prospects", "/prospects"],
