@@ -15,7 +15,10 @@ Seven work areas, merged on `claude/quirky-newton-n1htjc`. Metric versions: `ros
 * **Partly done**: PH-11 (some names still cut at 320 px), A11Y-17 (some small targets), SL-04, SL-17 (the full board is
   still a large answer), LF-14 (house leagues' playoff games are labelled; no bracket or semifinal results), PF-18.
 * **Not done**: LF-13's "Not you?" (keeps the league, as its comment intends), SL-09 (`/dfs` stays in the sitemap).
-* Evidence: the full suites on the merged code are running; results are added here before the merge.
+* Evidence: on the merged code, a local warehouse at 2026 week 16: dbt 790 pass, 5 warn, 0 error (without the
+  frozen-board test, see HANDOFF); fixtures e2e 1,183 passed, 0 failed, 77 skipped; `scripts/gate.sh` python and web pass; root
+  tests 2,171 passed, 2 failed (`test_m4`, `test_projections_ev`: both fail on d1f72c9 too). The API suite has 145
+  failures that d1f72c9 has as well on this warehouse (154 there): pinned earlier weeks, provider hosts closed here; none is new.
 * Limits: no Safari, real phone or screen reader; no YouTube, so film changes were tested on fixtures. The rookie model is
   not refitted: its rates use play-file touchdowns, so a board line must not go into them (docs/ROOKIE_MODEL.md).
 
