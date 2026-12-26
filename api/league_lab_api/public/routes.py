@@ -202,9 +202,11 @@ def noindex_shell(text: str) -> str:
 def default_shell(text: str, path: str) -> tuple[str, dict[str, str]]:
     """The plain shell for one of the web app's own screens that has no preview of its own. Before SEO-1 every such
     path carried the default block's canonical (the home page), telling search engines /trends or /about was a copy of
-    the home page. Now: a public screen's canonical and og:url are its own path; a private screen is noindex."""
+    the home page. Now: a public screen's canonical and og:url are its own path; a private screen is noindex, and so
+    is a player with neither a public page nor a card (docs/SEO.md § 6: the screen opens, its HTML has nothing of his)."""
+    from . import nfl_pages
     p = registry.normalize(path)
-    if spa.private(p):
+    if spa.private(p) or nfl_pages.unpublished_player(p):
         return noindex_shell(text), {"X-Robots-Tag": "noindex"}
     if p == "/":
         return text, {}

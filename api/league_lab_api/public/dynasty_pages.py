@@ -9,8 +9,9 @@ Canonical paths (no query ever changes them):
 * ``/dynasty/rookie-rankings/<class_year>/1qb`` / ``/superflex``  the same class ordered by DynastyProcess value
   (players with ``draft_year == class_year``; the page exists with at least ``MIN_CLASS_VALUES`` of them)
 
-Aliases: ``/dynasty/rookie-rankings`` and the web app's ``/rookies`` answer the current class's page (its canonical
-differs from the request path). Any other ``/dynasty/...`` path is ``PageNotFound``.
+Aliases: ``/dynasty/rookie-rankings`` and the web app's ``/rookies`` answer the page of the class the board carries, the
+one the Rookies screen shows on both paths (its canonical differs from the request path). A later class with our own
+rankings has its own path, linked from there. Any other ``/dynasty/...`` path is ``PageNotFound``.
 
 Data: ``league_lab.dynasty_values.table()`` and ``league_lab.rookie_board.table()`` only — the processes' cached
 files, no query and no network per request. Every number is the source's (DynastyProcess, from FantasyPros expert
@@ -597,11 +598,8 @@ def resolve(path: str, params: Mapping[str, str]) -> Page | None:
         return _picks(t, b)
     if parts[0] == "rookie-rankings":
         fp_year, isaf_year, d = _rookie_years(t, b)
-        if len(parts) == 1:                                   # the newest class with a page
-            newest = max((y for y in (fp_year, isaf_year) if y is not None), default=None)
-            if newest is None:
-                return _rookie_unavailable(t, b)
-            return _rookie_class(t, b, newest) if newest == fp_year else _isaf_class(t, b, d)
+        if len(parts) == 1:                                   # the class the web app's Rookies screen opens on: the board's
+            return _rookie_unavailable(t, b) if fp_year is None else _rookie_class(t, b, fp_year)
         if not _YEAR.fullmatch(parts[1]):
             raise PageNotFound(p)
         year = int(parts[1])

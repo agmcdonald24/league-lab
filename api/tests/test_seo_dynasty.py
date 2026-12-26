@@ -157,6 +157,9 @@ def test_class_value_pages_order_by_value_and_cross_link(data):
 
 def test_no_board(data):
     data["b"] = _board(year=None)
+    data["isaf"] = _isaf_board(YEAR + 1)                                 # a later class of ours never stands in for it
+    assert _r("/dynasty/rookie-rankings").path == "/dynasty/rookie-rankings"
+    data["isaf"] = None
     pg = _r("/dynasty/rookie-rankings")
     assert not pg.indexable and not pg.in_sitemap and "not available right now" in pg.body
     with pytest.raises(PageNotFound):
@@ -319,8 +322,9 @@ def test_our_format_rankings_publish_the_next_class_with_distinct_canonicals(dat
     # the class page: our overview while FantasyPros carries an older class
     hub = _r("/dynasty/rookie-rankings/2028")
     assert hub.path == "/dynasty/rookie-rankings/2028" and 'href="/dynasty/rookie-rankings/2028/superflex"' in hub.body
-    # the bare path goes to the newest class with a page
-    assert _r("/dynasty/rookie-rankings").path == "/dynasty/rookie-rankings/2028"
+    # the bare path is the class the Rookies screen shows (the board's), as /rookies: never a later class's page
+    assert _r("/dynasty/rookie-rankings").path == _r("/rookies").path == f"/dynasty/rookie-rankings/{YEAR}"
+    assert 'href="/dynasty/rookie-rankings/2028' in _r("/dynasty/rookie-rankings").body      # which it links
     # in the sitemap, and linked from the other dynasty pages (no orphan)
     paths = {e.path for e in D.entries()}
     assert {"/dynasty/rookie-rankings/2028", "/dynasty/rookie-rankings/2028/1qb", "/dynasty/rookie-rankings/2028/superflex"} <= paths
