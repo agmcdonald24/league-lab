@@ -98,8 +98,10 @@
     if (!d || d.notice) return null;
     const when = view === "week" ? (d.week != null ? `Week ${d.week}` : "This week") : d.from_week && d.last_week ? `Weeks ${d.from_week}–${d.last_week}` : "Rest of season";
     const n = qParam.trim().length >= 2 ? `${d.total} ${posShort} named like “${qParam.trim()}”` : `${d.total} ${posShort}`;
-    return [when, n, d.tiers ? `${d.tiers} tier${d.tiers === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ");
+    // the tier count is the whole position's: beside a search's few names it would be a count of something else
+    return [when, n, d.tiers && qParam.trim().length < 2 ? `${d.tiers} tier${d.tiers === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ");
   });
+  const lastPage = $derived(d ? Math.floor(Math.max(0, d.total - 1) / LIMIT) * LIMIT : 0);
   const pickedNames = $derived(new Map(rows.filter((x) => x.gsis_id && picks.includes(x.gsis_id)).map((x) => [x.gsis_id as string, x.player_name])));
 
   const owner = (x: RankRow) => (team !== null && x.rostered_by_roster_id === team ? "Yours" : (x.rostered_by_team ?? "Free agent"));
@@ -198,7 +200,9 @@
     <p class="ll-empty" data-testid="rankings-notice">{d.notice}</p>
   {:else if rows.length === 0}
     <p class="ll-empty" data-testid="rankings-empty">
-      {#if filtering && all.length}None of your {PLURAL[pos]} are in the top {all.length}{qParam ? ` named like “${qParam}”` : ""}.{:else}{qParam
+      {#if !filtering && d.total > 0}This page is past the end of the list: {d.total} {PLURAL[pos]}{qParam ? ` named like “${qParam}”` : ""} {d.total === 1 ? "is" : "are"} ranked.
+        <button type="button" class="ll-control mt-2 text-sm" onclick={() => setParams({ off: lastPage > 0 ? String(lastPage) : null })} data-testid="rankings-last-page">Show the last page</button>
+      {:else if filtering && all.length}None of your {PLURAL[pos]} are in the top {all.length}{qParam ? ` named like “${qParam}”` : ""}.{:else}{qParam
           ? `No ${PLURAL[pos]} named like “${qParam}”.`
           : `No ${PLURAL[pos]} to rank yet.`}{/if}
     </p>

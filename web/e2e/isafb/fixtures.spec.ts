@@ -57,9 +57,9 @@ test("Trends: the table leads — expected, actual, the signed difference; windo
     const row = page.getByTestId(testid);
     await expect(row.getByTestId("trends-lead-name")).toHaveText(p.player_name);
     await expect(row.getByTestId("lead-expected")).toHaveText(one(p.xppg));
-    await expect(row.getByTestId("lead-actual")).toHaveText(one(p.ppg));
+    await expect(row.getByTestId("lead-actual")).toHaveText(one(p.xppg! + p.gap!)); // his points over the expected value's own games
     await expect(row.getByTestId("lead-diff")).toContainText(glyph); // the cue beside the colour
-    await expect(row.getByTestId("lead-diff")).toContainText(signed(p.gap!));
+    await expect(row.getByTestId("lead-diff")).toContainText(signed(Number(one(p.xppg! + p.gap!)) - Number(one(p.xppg)))); // as printed
   }
   expect(signed(due.gap!)).toMatch(/^−/); // U+2212, never a hyphen
   // the summary that repeated both rows is gone; the grade waits in "How this is measured", after the results
@@ -74,7 +74,7 @@ test("Trends: the table leads — expected, actual, the signed difference; windo
   console.log(`[isafb] trends ${name} ${page.viewportSize()!.width}: table ${await top(page, "trends-table")} first list row ${await top(page, "player-row")} howto ${await top(page, "howto")}`);
   await page.screenshot({ path: join(SHOTS, `isafb-trends-${name}.png`) });
   await howto.locator("summary").click();
-  await expect(page.getByTestId("trends-window-detail")).toContainText("average gap over his games with expected points");
+  await expect(page.getByTestId("trends-window-detail")).toContainText("per game over the same games");
   if (name === "phone") {
     await page.setViewportSize({ width: 320, height: 700 });
     await noSideways(page);

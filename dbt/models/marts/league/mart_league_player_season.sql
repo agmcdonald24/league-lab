@@ -3,9 +3,11 @@
 -- season points and PPG, recent-form PPG windows, expected points, positional ranks — priced in
 -- that league's own current scoring (fct_player_game_league). Grain: league_id, gsis_id, season.
 -- The arithmetic mirrors the NFL-wide (reference-scored) marts exactly, so for the reference league
--- every column reproduces them to the cent (assert_reference_league_matches_nfl_marts):
---   points, ppg                 <- mart_player_season.points_current_scoring / _per_game
---                                  (points over every stat row; per appearance game)
+-- every column but ppg reproduces them to the cent (assert_reference_league_matches_nfl_marts):
+--   points                      <- mart_player_season.points_current_scoring (every stat row)
+--   ppg                         <- the points of his appearance games / those games. mart_player_season's per-game column
+--                                  (a projection input, prev_ppg: unchanged) divides every row's points by them, so the
+--                                  two part for a player with points in a game he only played on special teams
 --   points_per_game_l3 / _l5    <- mart_player_recent_form.points_per_game_l3 / _l5 at the player's
 --                                  latest appearance of the season (last 3 / 5 appearance games)
 --   games_with_expected, points_expected, expected_per_game, diff_per_game
@@ -40,6 +42,7 @@ agg as (
         max(player_name)                                                               as player_name,
         count(*) filter (where played)                                                 as games_played,
         sum(points)                                                                    as points,
+        sum(points) filter (where played)                                              as points_played,
         -- expected points: skill-position game rows only, like mart_player_expected_points
         count(*) filter (where position in ('QB', 'RB', 'WR', 'TE'))                   as skill_rows,
         count(*) filter (where position in ('QB', 'RB', 'WR', 'TE') and expected_known and played) as games_with_expected,
@@ -53,7 +56,7 @@ agg as (
 s as (
     select
         a.*,
-        case when a.games_played > 0 then round(a.points / a.games_played, 2) end as ppg
+        case when a.games_played > 0 then round(a.points_played / a.games_played, 2) end as ppg
     from agg as a
 )
 

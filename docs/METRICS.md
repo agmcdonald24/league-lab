@@ -113,14 +113,17 @@ and season in the reference league's scoring* (the first id in `LEAGUE_LAB_SLEEP
 | Rankings — projection v2 | the selected league's scoring | `mart_player_week_projections` |
 | NFL research — Players, Trends, Receivers, defense vs position (and the **Opp rank** columns derived from it), the baseline projection formula, the projection features | reference scoring | `fct_player_game.points_current_scoring`, `mart_player_season`, `mart_player_recent_form`, `mart_player_expected_*`, `mart_defense_*`, `mart_player_week_features/_rankings` |
 
-The per-league marts reuse the NFL-wide arithmetic unchanged — points over every stat row, PPG per
-appearance game, L3/L5 = the last 3/5 appearance games of the season, xPPG over QB/RB/WR/TE game rows
-with an expected row and an appearance, ranks over every NFL player at the position — so the reference
+The per-league marts reuse the NFL-wide arithmetic — points over every stat row; PPG (1.1, 2026-12-26) = the
+points of his appearance games ÷ those games (a touchdown or a fumble in a game he only played on special teams is in the
+total and not in PPG; `mart_player_season.points_current_scoring_per_game`, a projection input, keeps every row's points on
+top); L3/L5 = the last 3/5 appearance games of the season, xPPG and the difference over QB/RB/WR/TE game rows
+with an expected row and an appearance (`games_with_expected`; no row for a game without a target, carry or throw, nor yet for a
+new one), ranks over every NFL player at the position — so the reference
 league's pages did not move by a cent (`assert_reference_league_matches_nfl_marts`), and
 `assert_league_points_match_recomputed` holds every current league's per-game points equal to
 `league_player_week.points_recomputed` for rostered players. Expected points stay without bonus keys
-in every league. The metric-registry versions for `expected_points` and `positional_strength` still
-read 1.0: the seed was out of bounds for S-01a (see `docs/STATUS.md`). `scoring_diff_vs_reference`
+in every league. The metric-registry version for `positional_strength` still
+reads 1.0: the seed was out of bounds for S-01a (see `docs/STATUS.md`). `scoring_diff_vs_reference`
 still lists the keys where a league differs; the sidebar shows it under a one-line notice.
 
 ## Scoring spec (Wave I-C, IC-1, 2026-10-03; `league_lab.scoring.ScoringSpec`, `league_lab.scoring_audit`)
@@ -4663,8 +4666,8 @@ never reads as five observed games. An appearance is an offensive snap or a pass
 
 **Per game** divides the window's total by the games he played in it; shares and rates keep their own denominators
 (target share = targets / team targets in his games; yards per target = yards / targets). Points are this league's
-scoring (the league mart for a house league, priced on request otherwise); points per game divides by the games with a
-points row, as `mart_league_player_season` does.
+scoring (the league mart for a house league, priced on request otherwise); points per game is the points of the games he
+played ÷ those games, as `mart_league_player_season` does (the total beside it counts every point he scored).
 
 **Carry share** includes quarterback scrambles and kneel-downs in the team's carries (nflverse `carries`; two-point
 tries excluded) — the card's number. **Backfield carry share** (`rb_carry_share`) divides by the carries of his team's
@@ -4767,7 +4770,7 @@ catch percentage over expected; no column claims one.
 | `yards_per_reception`, `yards_per_touch` | receiving yards / receptions; rushing + receiving yards / carries + receptions | |
 | `adjusted_yards_per_attempt`, `td_rate`, `int_rate`, `sack_rate` | (yards + 20 × TD − 45 × INT) / attempts; TD / attempts; INT / attempts; sacks / (attempts + sacks) | PFR's AY/A formula; the official sack rate's denominator (scrambles out) |
 | `scramble_yards` | rushing yards on his scrambles | play-by-play |
-| `rushing_points_share` | his rushing line priced in this league's scoring / his fantasy points, the games he played with a points row | the same pricer as the league's points (`research.price_games`); rushing bonuses in, fumbles out; signed (above 100% when passing points are below zero); null when his points are not above 0 |
+| `rushing_points_share` | his rushing line priced in this league's scoring / his fantasy points, the games he played with a points row | the same pricer as the league's points (`research.price_games`); rushing bonuses in, fumbles out; adv1.1: null unless his total is above 0 and the rushing points are between 0 and the total (with passing points below zero they are not a part of it; adv1.0 printed 150%) |
 | `expected_points`, `points_over_expected` (+ per game) | expected points over his games with an expected value; his points − expected points on those same games | per game divides by those games |
 | `cushion`, `ngs_intended_air_yards` (WR / TE), `rush_efficiency`, `stacked_box_rate`, `time_to_los` (RB), `aggressiveness`, `ngs_pass_intended_air_yards` (QB) | NGS's weekly value × NGS's weight / the weight, NGS-published weeks only | `aggressiveness` and `stacked_box_rate` are kept as fractions (NGS states percent) |
 | `drops`, `drop_rate`, `broken_tackles`, `broken_tackle_rate`, `yards_before_contact_per_carry`, `yards_after_contact_per_carry`, `bad_throw_rate`, `times_pressured`, `pressure_rate` | PFR's counts / targets, touches, PFR carries, attempts, dropbacks **in the games PFR covered** | `bad_throw_rate` keeps spikes and throwaways in the attempts (PFR's own rate leaves them out, so ours reads a little lower); `pressure_rate` divides by the play-by-play's dropbacks (attempts + sacks + scrambles) |
@@ -4985,7 +4988,8 @@ flag is not graded (2025 kept no forecasts).
 Two more things the app says imply something about next week and had never been graded: **Trends' "below / above
 expectation"** (`GET /api/trends`: his points per game minus his expected points per game — what his targets and
 carries are usually worth, ffverse's per-game expected stats priced in the scoring — over the season so far;
-`mart_league_player_season.diff_per_game`; the screen calls it below / above past 0.5 per game, `research.NEAR`) and
+`mart_league_player_season.diff_per_game`, both sides over the games with an expected value (`games_with_expected`: the row's
+`actual_per_game`, not `ppg`, which is over every game he played); the screen calls it below / above past 0.5 per game, `research.NEAR`) and
 the **role chips' "role up / down"** (`role_trend.role_trend`: his last two games against his games before them; DFS and
 the Stats Explorer's "Role change"). Method = cx1.0's: as-of inputs, the miss against the projection made before the
 game, intervals from bootstraps, every group against the rest and never against 50%.
@@ -6045,7 +6049,7 @@ chart) is not measured here. The hand-back recommends `game` after one weekend o
 * Not graded: a drop's starts after the window and its upside (the waiver sweep's other two pieces).
 <!-- ---- end IU-1 -->
 
-## A game left early (lf1.0, IX-1, Wave I-X, 2026-10-11) — the definitions and the grade's rule, written before any number
+## A game left early (lf1.2, IX-1, Wave I-X, 2026-10-11) — the definitions and the grade's rule, written before any number
 
 Andrew, 2026-10-11 00:31: a receiver who leaves early in the second quarter (Ja'Marr Chase, a concussion) shows an
 artificially low target share for that game. Written at 00:55 ET, before any number of this section was read.
@@ -6063,7 +6067,9 @@ a rusher (no two-point tries). Numerator and denominator both from play-by-play.
 offensive snaps, `offense_snap_pct`); NULL when his snaps are unknown or zero; never above 1 (capped). The same for
 carries. The shipped columns (`on_field_target_share`, `on_field_carry_share`) use the exact share where it exists and
 the estimate otherwise, and say which (`on_field_basis`). Windows: summed on-field numerators ÷ summed on-field
-denominators (rule 1), over the games where the denominator is known.
+denominators (rule 1), over the games where the denominator is known. lf1.2 (2026-12-26): a window's share above 1 is
+unknown (—), not 100%: his own count is above the estimate of his team's plays with him on the field, so the estimate failed.
+One game's stored share keeps its cap.
 
 **Left early** (`left_early`, `left_early_reason`; knowable when the game ends — nothing from a later week; every
 season with snap counts, 2026 included; no hand list). For a player-game he played:

@@ -473,7 +473,7 @@ test("Trends: the answer first (below / above expectation), the gap bars, filter
   await expect(page.getByTestId("answer")).toContainText("2026 regular season, weeks 1–3");
   await expect(page.getByTestId("answer")).toContainText("Descriptive: what has happened, not a forecast.");
   await expect(page.getByTestId("card-due")).toContainText("Jameis Winston");
-  await expect(page.getByTestId("card-due")).toContainText("−11.7");
+  await expect(page.getByTestId("card-due")).toContainText("−11.6"); // 3.7 − 15.3 as printed beside it
   await expect(page.getByTestId("card-hot")).toContainText("Jaxon Smith-Njigba");
   await expect(page.getByTestId("card-hot")).toContainText("+19.4");
   await expect(page.getByTestId("tab-players")).toHaveAttribute(

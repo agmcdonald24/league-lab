@@ -51,12 +51,25 @@ export const pct = (v: number | null | undefined) => fmt.pct(v);
 const WORK_WORDS: Record<string, string> = { QB: "the throws and runs", RB: "the carries and targets", WR: "the targets", TE: "the targets" };
 
 /** "getting the targets of a 15.3-point player, scoring 3.6" (the API's `why` without its reason; for rows saved before it) */
-export function expectLine(p: { position?: string | null; ppg: number | null; xppg: number | null }): string {
+export function expectLine(p: { position?: string | null; ppg: number | null; xppg: number | null; actual_per_game?: number | null }): string {
   if (p.ppg === null || p.ppg === undefined) return "no games yet";
   if (p.xppg === null || p.xppg === undefined) return `scoring ${fmt.pts(p.ppg)} per game`;
   const x = p.xppg.toFixed(1);
   const an = /^(8|11\.|18\.)/.test(x) ? "an" : "a";
-  return `getting ${WORK_WORDS[p.position ?? ""] ?? "the work"} of ${an} ${x}-point player, scoring ${p.ppg.toFixed(1)}`;
+  return `getting ${WORK_WORDS[p.position ?? ""] ?? "the work"} of ${an} ${x}-point player, scoring ${(p.actual_per_game ?? p.ppg).toFixed(1)}`;
+}
+
+/** Actual − expected AS SHOWN (both to a tenth), so a reader who subtracts gets the number printed. */
+export function shownGap(p: { xppg: number | null; actual_per_game: number | null; gap: number | null }): number | null {
+  if (p.xppg === null || p.actual_per_game === null) return p.gap;
+  return Math.round(10 * (Number(p.actual_per_game.toFixed(1)) - Number(p.xppg.toFixed(1)))) / 10;
+}
+
+/** "Over his 10 games with an expected value, of 11 played." when the two differ; "" when they are the same games. */
+export function gapGames(p: { games_with_expected: number | null; league_games?: number | null }): string {
+  const n = p.games_with_expected;
+  const m = p.league_games ?? null;
+  return n === null || m === null || n >= m ? "" : `Over his ${n} game${n === 1 ? "" : "s"} with an expected value, of ${m} played.`;
 }
 
 /** "7.5 (7.0)": the last 3 games, the season in brackets; "—" when unknown (unknown is not zero) */

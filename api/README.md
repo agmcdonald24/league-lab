@@ -163,7 +163,8 @@ these, as on the page), `mart_cb_matchups` has no points; the cornerback "best c
    "target_share_l3": 0.44, "snap_share_l3": 0.785, …, "points_l3_ref": 30.1, "points_change_ref": null,
    "expected_points_l3_ref": 16.51, "expected_points_change_ref": null, "expected_points_z": null,
    // over- vs under-performing, this league's scoring (mart_league_player_season: ppg, expected_per_game, diff_per_game)
-   "league_games": 2, "ppg": 39.35, "xppg": 20.01, "gap": 19.35, "gap_direction": "over", "games_with_expected": 2,
+   // actual_per_game = xppg + gap: his points per game over the same games (games_with_expected); ppg is over league_games
+   "league_games": 2, "ppg": 39.35, "actual_per_game": 39.36, "xppg": 20.01, "gap": 19.35, "gap_direction": "over", "games_with_expected": 2,
    // the trend windows re-priced in this league's scoring (mart_player_trends' rule: last 3 appearances vs before)
    "points_l3": 39.35, "points_prior": null, "points_change": null, "expected_points_l3": 20.01, …,
    "headshot_url": "https://static.www.nfl.com/…", "rostered_by_roster_id": 9, "rostered_by_team": "…", "is_free_agent": false,

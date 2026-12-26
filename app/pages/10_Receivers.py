@@ -91,7 +91,10 @@ colors = color_map(sorted(players))
 
 def summarize(df: pd.DataFrame) -> pd.DataFrame:
     """Sum numerators and denominators over the same games, then divide."""
-    df = df.assign(_snap=df["offense_snap_pct"].where(df["snaps_known"].astype(bool)))
+    played = df["played"].fillna(False).astype(bool)      # the team's totals and the points of the games he played only
+    df = df.assign(_snap=df["offense_snap_pct"].where(df["snaps_known"].astype(bool)),
+                   team_targets=df["team_targets"].where(played), team_air_yards=df["team_air_yards"].where(played),
+                   _ppts=df["points_current_scoring"].where(played))
     g = df.groupby(["player_name", "gsis_id"], dropna=False)
     out = pd.DataFrame({
         "games": g["played"].sum(),
@@ -104,6 +107,7 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
         "yac": g["receiving_yards_after_catch"].sum(),
         "receiving_tds": g["receiving_tds"].sum(),
         "points": g["points_current_scoring"].sum(),
+        "points_played": g["_ppts"].sum(),
         "snap_pct": g["_snap"].mean(),
     })
     out["target_share"] = out["targets"] / out["team_targets"].where(out["team_targets"] > 0)
@@ -111,7 +115,7 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
     out["adot"] = out["receiving_air_yards"] / out["targets"].where(out["targets"] > 0)
     out["yac_per_rec"] = out["yac"] / out["receptions"].where(out["receptions"] > 0)
     out["targets_per_game"] = out["targets"] / out["games"].where(out["games"] > 0)
-    out["points_per_game"] = out["points"] / out["games"].where(out["games"] > 0)
+    out["points_per_game"] = out["points_played"] / out["games"].where(out["games"] > 0)
     return out.reset_index()
 
 
