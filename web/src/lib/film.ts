@@ -87,10 +87,7 @@ export async function getFilm<T>(path: string, signal?: AbortSignal, opts: { fre
 }
 export const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
-/** Smooth only when the reader has not asked for less motion. */
-export function scrollBehavior(): ScrollBehavior {
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-}
+export { scrollBehavior } from "./focus";
 
 // ---- DY-8b round 3: the Film Room by player-game (GET /api/film/groups; docs/FILM_ROOM.md § "Round 3 contract")
 
