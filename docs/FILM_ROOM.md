@@ -35,6 +35,7 @@ metadata. Production counts: `scripts/film_report.py` (the **film ingest** workf
   `analytics` so no film view depends on the nightly-rebuilt `analytics` schema.
 * `film.suppress (kind 'video'|'channel', ref, reason, created_at, reviewer)`: the removal path. A suppressed video or
   channel disappears from every public view at once. Separate from `film.source.enabled` (stop scanning).
+  `scripts/hosted_film.sql` carries the owner's list of low-quality channels, re-applied by every sync.
 * Coverage values gain `passes_and_runs` (and `every_pass` if needed). "Every snap" and "every pass attempt" are no
   longer `every_dropback`.
 
