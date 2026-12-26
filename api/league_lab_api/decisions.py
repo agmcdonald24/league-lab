@@ -131,6 +131,14 @@ def final_week(league_id: str, sleeper_league: dict | None = None) -> int | None
     return None if df.empty else _int(df["last_week"].iloc[0])
 
 
+def house_horizon(league_id: str, last_week: int | None, team: int | None = None) -> pd.DataFrame:
+    """mart_league_roster_horizon's rows for a league (one roster's with `team`), none after the league's own final."""
+    last = LWIN.cap(last_week)
+    if team is None:
+        return query(HORIZON_SQL, (last, league_id, last))
+    return query(HORIZON_SQL + " and roster_id = %s", (last, league_id, last, int(team)))
+
+
 def _over(league_id: str, sleeper_league: dict | None = None) -> str | None:
     """"This league's season is over: its final was week 16." once the week to decide is after the league's final."""
     season = int(sleeper_league["season"]) if sleeper_league is not None else int(cards.league_season(league_id))
@@ -749,7 +757,7 @@ class TradeContext:
             members = _members(self.league_id)
             self.names = members
             final = LWIN.cap(final_week(self.league_id))            # nothing after the league's final counts
-            horizon = query(HORIZON_SQL, (final, self.league_id, final))
+            horizon = house_horizon(self.league_id, final)
             if horizon.empty:
                 over = _over(self.league_id)
                 if over:
@@ -4553,9 +4561,9 @@ def _trade_lists(league_id: str, team: int, is_house: bool, od_info: dict) -> di
     """roster_value.trade_candidates for the roster: buy low (other rosters, PPG - xPPG < 0) and sell high (his own, > 0),
     each with the lineup gain / loss this week and over the horizon and the fit; the best per position."""
     if is_house:
-        hz = query(HORIZON_SQL, (league_id,))
+        hz = house_horizon(league_id, final_week(league_id))
         if hz.empty:
-            return {"buy_low": [], "sell_high": [], "why": "No lineups for the weeks ahead yet."}
+            return {"buy_low": [], "sell_high": [], "why": _over(league_id) or "No lineups for the weeks ahead yet."}
         slots = list(ui.league_seasons(league_id).set_index("league_id").loc[league_id, "roster_positions"] or [])
         cands = query(CANDIDATES_SQL, (league_id,))
         names = _members(league_id)
@@ -4763,7 +4771,7 @@ def _horizon_rows(league_id: str, team: int, is_house: bool, od_info: dict) -> p
     """The roster's solved lineup for this week and the next three (mart_league_roster_horizon; on demand the same
     rows from the league solve): who starts, who is on a bye, which slot is left empty."""
     if is_house:
-        return query(HORIZON_SQL + " and roster_id = %s", (league_id, int(team)))
+        return house_horizon(league_id, final_week(league_id), team)
     lw = od_info.get("lw")
     if lw is None:
         return pd.DataFrame(columns=["week", "role", "slot", "sleeper_player_id", "player_name", "reason"])

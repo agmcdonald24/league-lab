@@ -225,3 +225,20 @@ def test_the_unknown_final_keeps_the_schedules_weeks(monkeypatch):
 
 def test_lineup_rows_use_the_nflverse_code():
     assert LU._team("LAR") == "LA"
+
+
+def test_every_reader_of_the_horizon_stops_at_the_final(monkeypatch):
+    """One reader for the mart's rows: the trade lists, the waiver answer and the trade context pass the same final."""
+    seen = []
+
+    def fake(sql, params=None):
+        assert sql.count("%s") == len(params), sql
+        seen.append((sql, params))
+        return pd.DataFrame([{"last_week": 16}]) if sql is LWIN.LAST_WEEK_SQL else pd.DataFrame()
+
+    monkeypatch.setattr(D, "query", fake)
+    monkeypatch.setattr(D, "_over", lambda lid, lg=None: LWIN.over_words(16))
+    assert D._trade_lists("L", 2, True, {})["why"] == LWIN.over_words(16)
+    D._horizon_rows("L", 2, True, {})
+    D.house_horizon("L", None)
+    assert [p for q, p in seen if q is not LWIN.LAST_WEEK_SQL] == [(16, "L", 16), (16, "L", 16, 2), (99, "L", 99)]
