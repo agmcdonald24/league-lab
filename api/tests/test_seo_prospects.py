@@ -420,12 +420,43 @@ def test_profile_without_a_comparable_pool_has_no_comps_section(fake, monkeypatc
     assert 'id="comps"' not in X.resolve(f"/prospects/2027/{GUTIERREZ}", {}).body
 
 
+def test_the_profile_shows_the_box_score_and_compares_the_play_file(monkeypatch):
+    """One source above (34 touchdowns, never the play file's), the pool's own definition in the comparison."""
+    from .test_dy7 import _sourced
+    rows = _rows()
+    s = _sourced(rows)
+    _use(monkeypatch, rows=rows)
+    try:
+        qb = X.resolve(f"/prospects/2027/{s['qb']['athlete_id']}", {})
+        assert "3,926 pass yds, 34 TD, 11 INT; 181 rush yds, 5 TD in 11 games (box scores for 11" in qb.description
+        d = PR.answer(2027)
+        r = X._find(d, str(s["qb"]["athlete_id"]))
+        sec = X.comps_section(r, play=d["play_lines"][r["athlete_id"]])
+        assert "Pass TD/g" not in sec and "Passing touchdowns are left out" in sec
+        assert f">{3960 / 12:.0f}<" in sec and f">{3926 / 11:.0f}<" not in sec
+        assert X.comps_section(r) == ""                       # a box-score line is never compared with the play-file pool
+        wr = X.resolve(f"/prospects/2027/{s['wr']['athlete_id']}", {})
+        assert "None" not in wr.body and "None" not in wr.description and "half-PPR points" not in wr.description
+        assert "touchdowns not known" in wr.description
+        rb = X.resolve(f"/prospects/2027/{s['rb']['athlete_id']}", {})
+        assert "no stat line on file." in rb.body and "None" not in rb.body and not rb.indexable
+    finally:
+        PR.clear()
+
+
+def test_one_heading_and_one_breadcrumb_in_the_page(fake):
+    from league_lab_api.public.render import fragment
+    for path in ("/prospects/2027", f"/prospects/2027/{GUTIERREZ}"):
+        html = fragment(X.resolve(path, {}))
+        assert html.count("<h1") == 1 and html.lower().count('aria-label="breadcrumb"') == 1
+
+
 def test_shipped_pool_is_sane_and_fresh():
     d = X.comps_data()
     assert d is not None and set(d["positions"]) == {"QB", "RB", "WR", "TE"}
     for b in d["positions"].values():
         keys = [k for k, _l, _c in b["features"]]
-        assert "rec_tdpg" not in keys and b["n"] == len(b["players"]) >= 20
+        assert not {"rec_tdpg", "pass_tdpg"} & set(keys) and b["n"] == len(b["players"]) >= 20
         for pl in b["players"]:
             assert pl["games"] >= d["min_games"] and set(pl["pg"]) == set(keys)
             assert d["classes"][0] <= pl["draft_year"] <= d["classes"][1]
@@ -471,7 +502,7 @@ def test_big_board_leads_with_the_consensus_in_superflex_order(monkeypatch):
         p = X.resolve("/prospects/2027", {})
         ranked_pub = [r for r in PR.answer(2027)["rows"] if X.published(r) and r["rank_sf"] is not None]
         assert len(ranked_pub) >= 2
-        assert p.h1 == "2027 Rookie Big Board" and f"<h1>{p.h1}</h1>" in p.body
+        assert p.h1 == "2027 Rookie Big Board"
         assert p.title == "2027 Rookie Big Board: Dynasty Rookie Rankings, 1QB and Superflex | isuckatfantasy"
         assert f"{len(ranked_pub)} dynasty rookie prospects ranked by the ISAF Consensus" in p.description
         assert "1,9" not in p.description                                   # never the candidate pool as "ranked"

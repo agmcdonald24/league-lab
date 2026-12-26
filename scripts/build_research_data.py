@@ -135,12 +135,13 @@ def build(src: Path = SRC, analysis_date: str | None = None) -> dict:
 
 # ---- prospect comparisons ------------------------------------------------------------------------------------------
 # Per position, the per-game features of the final college season that the similarity uses: (key, label, numerator).
-# Receiving touchdowns are left out on purpose: the play file credits a touchdown catch to the passer only
-# (league_lab.prospects CAVEATS), in the historical seasons and on the board alike (both come from
-# league_lab.prospects.aggregate over cfbfastR-data's play file), so receiver touchdown counts are incomplete.
+# Passing and receiving touchdowns are left out on purpose: dataset.csv was built when a touchdown pass counted only for
+# the one scorer the play file names (half of them for the passer, half for the receiver), and that file also misses
+# touchdowns outright by a share that changes with the season. The prospect's side is the same file's line
+# (prospects.board.play_line), never his box score.
 COMP_FEATURES: dict[str, tuple[tuple[str, str, str], ...]] = {
-    "QB": (("pass_ypg", "Pass yds/g", "pass_yds"), ("pass_tdpg", "Pass TD/g", "pass_td"),
-           ("int_pg", "INT/g", "pass_int"), ("rush_ypg", "Rush yds/g", "rush_yds")),
+    "QB": (("pass_ypg", "Pass yds/g", "pass_yds"), ("int_pg", "INT/g", "pass_int"),
+           ("rush_ypg", "Rush yds/g", "rush_yds")),
     "RB": (("rush_ypg", "Rush yds/g", "rush_yds"), ("rush_tdpg", "Rush TD/g", "rush_td"),
            ("rec_pg", "Rec/g", "rec"), ("rec_ypg", "Rec yds/g", "rec_yds")),
     "WR": (("rec_pg", "Rec/g", "rec"), ("rec_ypg", "Rec yds/g", "rec_yds")),

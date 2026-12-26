@@ -13,8 +13,9 @@ are a low-confidence watchlist. The published ranks are kept uncapped beside it;
 
 **Identity**: the snapshot carries names, never ids. AGENTS.md rule 3 holds: a name is a *proposal*. ``reconcile``
 matches a row to a roster athlete (ESPN athlete id) only when the normalised name, the position and the school all
-agree on exactly one athlete (``auto``); anything else is ``school_differs`` / ``ambiguous`` / ``unmatched`` and waits
-for a hand decision in ``prospects.ranking_identity``. A row is never dropped: an unmatched player is still ranked,
+agree on exactly one athlete (``auto``), or when ``LINKS`` names the athlete by ESPN id (a nickname, a school the
+snapshot has wrong; each checked by hand against the roster file); anything else is ``school_differs`` / ``ambiguous`` /
+``unmatched`` and waits for a hand decision in ``prospects.ranking_identity``, listed by the nightly loader. A row is never dropped: an unmatched player is still ranked,
 shown without a board row.
 
 **Not ADP.** These are projected rookie rankings published by others, not observed draft behaviour.
@@ -317,6 +318,15 @@ SCHOOL_ALIASES = {
 }
 
 
+# Decided links: (draft year, player key) → ESPN athlete id. Never a rule about names: one player, one id, and used only
+# while the roster still lists that id at the snapshot's position. A decision in prospects.ranking_identity wins.
+LINKS: dict[tuple[int, str], str] = {
+    (2027, "giovannilopez|QB"): "4920227",      # Gio Lopez, Wake Forest: the snapshot has his full first name
+    (2027, "jambresdubar|RB"): "5383063",       # Breezy Dubar, Missouri State: the snapshot has his full first name
+    (2027, "eastonmesser|WR"): "4914830",       # Florida Atlantic in 2025 and 2026; the snapshot says FIU
+}
+
+
 def school_key(s: str | None) -> str:
     n = norm(s)
     return SCHOOL_ALIASES.get(n, n)
@@ -344,13 +354,19 @@ class Match:
 
 def reconcile(rows: list[Row], candidates: list[Candidate]) -> list[Match]:
     """Each snapshot row against the season's roster: ``auto`` only when name, position and school single out one
-    athlete; ``school_differs`` (one name + position, another school: a transfer or an abbreviation — proposed, not
+    athlete, or ``LINKS`` names one; ``school_differs`` (one name + position, another school: a transfer or an abbreviation — proposed, not
     used) ; ``ambiguous`` (several); ``unmatched`` (none)."""
     by_name: dict[str, list[Candidate]] = {}
     for c in candidates:
         by_name.setdefault(name_key(c.name), []).append(c)
+    by_id = {c.athlete_id: c for c in candidates}
     out = []
     for r in rows:
+        link = by_id.get(LINKS.get((r.draft_year, r.key), ""))
+        if link is not None and link.position == r.position:
+            out.append(Match(r.key, r.player_name, r.position, r.school, "auto", link.athlete_id,
+                             f"linked by id: {link.name}, {link.school} on the roster"))
+            continue
         same = by_name.get(name_key(r.player_name), [])
         pos = [c for c in same if c.position == r.position]
         sch = [c for c in pos if school_key(c.school) == school_key(r.school)]
@@ -367,8 +383,13 @@ def reconcile(rows: list[Row], candidates: list[Candidate]) -> list[Match]:
                              f"proposed {c.athlete_id}: {c.name}, {c.position}, {c.school} on the roster (a transfer?)"))
         else:
             other = ", ".join(f"{c.athlete_id} ({c.position}, {c.school})" for c in same)
+            last = name_key(r.player_name.split()[-1] if len(r.player_name.split()) == 2 else r.player_name)
+            near = [c for c in candidates if c.position == r.position and school_key(c.school) == school_key(r.school)
+                    and last and name_key(c.name).endswith(last)]
             out.append(Match(r.key, r.player_name, r.position, r.school, "unmatched", None,
-                             f"same name, other position: {other}" if other else "not on the season's roster file"))
+                             f"same name, other position: {other}" if other else
+                             "same surname, position and school: " + ", ".join(f"{c.athlete_id} ({c.name})" for c in near)
+                             if near else "not on the season's roster file"))
     return out
 
 

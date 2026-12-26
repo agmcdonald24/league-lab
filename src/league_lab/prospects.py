@@ -9,20 +9,33 @@ the ``prospects.board`` table; scripts/hosted_prospects.sql, scripts/prospects_s
 
 **Source**: cfbfastR-data (sportsdataverse), CC BY 4.0 — ``rosters/parquet/rosters_<season>.parquet`` (ESPN athlete
 id, name, school, class year 1–4, position, height, weight, headshot) and ``player_stats/csv/player_stats_<season>.csv``
-(one row per play-level stat: the passer, the receiver, the rusher, the scorer with their yards). Identity is the ESPN
-athlete id in both files; never a name.
+(one row per play-level stat: the passer, the receiver, the rusher, the scorer with their yards); and the box scores
+and schedule of cfbfastR-cfb-data (``league_lab.college_games``, same licence). Identity is the ESPN athlete id in every
+file; never a name.
 
 **Rules**
 * Positions QB, RB, WR, TE; class year 3 or 4 (juniors and seniors: eligible) and 2 (sophomores: eligible only if they
   redshirted, which the roster file does not say — kept, marked ``if redshirted``). Rows whose ``year`` is not 1–4
   (the file carries a few season numbers there) are left out.
-* Production is the season's half-PPR points (``SCORING``) from the play file; a prospect needs ``MIN_POINTS`` to be
-  on the seed (a role, not a cameo). ``seed_rank`` orders the whole seed by points, ``seed_pos_rank`` within the
-  position; ``ppg`` is points per game played (games = distinct games with a stat row).
-* The play file credits a **touchdown catch to the passer only** (the receiver is not named on that row), so a
-  receiver's touchdowns and yards miss his scoring catches; receptions and non-scoring yards are complete. Every
-  consumer says so (``CAVEATS``). Passing lines are complete (completions, incompletions, yards, touchdowns,
-  interceptions thrown).
+* **One source and one game window per player-season** (``stats_source``), never a mix inside a row:
+
+  - ``box``: ESPN's box scores (``league_lab.college_games``, the files the game log reads), when every completed game
+    of his team(s) has one (``covered``; a game of the newest ``BOX_LAG_DAYS`` days may still be missing and the row
+    says so: ``box_games`` of ``team_games``). Every FBS team is covered. ``games`` = games with a box line.
+  - ``play``: the play-level file, when the box scores do not cover his team (FCS and below have one only against an
+    FBS team). ``games`` = distinct games with a stat row. Its touchdowns are used only when, in the games that have
+    both, the file holds at least ``PLAY_TD_FLOOR`` of the box scores' touchdowns; else his touchdowns and points are
+    **null** (unknown). A line the file demonstrably misses (``_play_holds``) is null altogether.
+  - null: no line in either; every count is null, never 0.
+* Production is the season's half-PPR points (``SCORING``) of that line; a prospect needs ``MIN_POINTS`` to be on the
+  seed (a role, not a cameo). ``ppg`` is points per game of the same window. ``seed_rank`` orders the ``box`` rows by
+  points and ``seed_pos_rank`` within the position; a ``play`` row has no production rank (play-by-play charges no
+  sack to the rusher and can miss plays: the two are not ranked against each other).
+* The play file names **one** scorer on a touchdown pass, the passer on some rows and the receiver on others: a
+  completion with a touchdown credited to either is a touchdown pass and a touchdown catch (``aggregate``). Before
+  2026-12-26 only the named one was counted, on both sides about half of them.
+* ``play_line`` keeps the play file's own yards, catches and games beside a ``box`` line: the college comparisons'
+  historical pool is built from that file, and the comparison must read the same definition on both sides.
 * The level (FBS / FCS / other) is the school's conference in the play file; a school with no row has none.
 """
 
@@ -34,7 +47,8 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from datetime import timedelta
 from pathlib import Path
 
 from .sleeper_client import cache_dir
@@ -48,12 +62,20 @@ ROSTERS_ENV = "LEAGUE_LAB_CFB_ROSTERS"       # a local rosters file (parquet) ov
 STATS_ENV = "LEAGUE_LAB_CFB_STATS"           # a local play-stats file (csv) overrides the download
 MAX_AGE_S = 7 * 24 * 3600                    # the files grow weekly during the season, then stop
 SOURCE = {"name": "cfbfastR-data", "url": "https://github.com/sportsdataverse/cfbfastR-data", "licence": "CC BY 4.0",
-          "attribution": "College rosters and play data from cfbfastR-data (sportsdataverse), CC BY 4.0",
+          "attribution": "College rosters and play data from cfbfastR-data, box scores from cfbfastR-cfb-data "
+                         "(sportsdataverse), CC BY 4.0",
           "files": ["rosters/parquet/rosters_<season>.parquet", "player_stats/csv/player_stats_<season>.csv"]}
 POSITIONS = ("QB", "RB", "WR", "TE")
 YEAR_WORDS = {1: "FR", 2: "SO", 3: "JR", 4: "SR"}
 ELIGIBLE = {2: "if redshirted", 3: "yes", 4: "yes"}     # three seasons out of high school: juniors, seniors, redshirt sophomores
 MIN_POINTS = 25.0
+COUNTS = ("pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int", "rush_att", "rush_yds", "rush_td", "rec", "rec_yds",
+          "rec_td")
+PLAY_LINE = ("games", "pass_yds", "pass_int", "rush_yds", "rush_td", "rec", "rec_yds")   # what the comparisons read
+BOX_LAG_DAYS = 4             # a completed game this close to the newest one may still wait for its box score
+PLAY_TD_FLOOR = 0.95         # the play file's touchdowns are used only when it holds this share of the box scores'
+PLAY_TOUCH_FLOOR = 0.8       # a play line below this share of his own box-score touches misses plays: unknown
+PASS_PAIR_FLOOR = 0.9        # a team's completions naming the passer / the receiver, one against the other
 SCORING = {"pass_yds": 0.04, "pass_td": 4.0, "pass_int": -2.0, "rush_yds": 0.1, "rush_td": 6.0,
            "rec": 0.5, "rec_yds": 0.1, "rec_td": 6.0}
 SCORING_WORDS = "half-PPR: 0.04 per passing yard, 4 per passing touchdown, −2 per interception, 0.1 per rushing or receiving yard, 6 per touchdown, 0.5 per catch"
@@ -64,8 +86,9 @@ FCS = frozenset({"Big Sky", "Coastal Athletic", "FCS Independents", "Ivy", "MEAC
 CAVEATS = [
     "The seed order is production, not talent: a senior with 1,200 yards at a small school sits above a junior who "
     "shared a backfield at a big one.",
-    "The play file credits a touchdown catch to the passer only, so a receiver's touchdowns and yards miss his "
-    "scoring catches. Catches and non-scoring yards are complete.",
+    "Season lines are ESPN's box scores where every game of the team has one, which is every FBS team. Other players' "
+    "lines come from play-by-play, which can miss plays and charges no sack to the runner: they have no production "
+    "rank. A number we do not have is shown as a dash, never as zero.",
     "Sophomores are on the board only because a redshirt sophomore may declare; the roster file does not say who "
     "redshirted.",
     "Every division is in: the level column (FBS, FCS, other) is the school's conference.",
@@ -89,22 +112,26 @@ class Prospect:
     weight_lb: int | None
     headshot_url: str | None
     season: int
-    games: int
-    pass_cmp: int
-    pass_att: int
-    pass_yds: int
-    pass_td: int
-    pass_int: int
-    rush_att: int
-    rush_yds: int
-    rush_td: int
-    rec: int
-    rec_yds: int
-    rec_td: int
-    points: float
+    games: int | None
+    pass_cmp: int | None
+    pass_att: int | None
+    pass_yds: int | None
+    pass_td: int | None
+    pass_int: int | None
+    rush_att: int | None
+    rush_yds: int | None
+    rush_td: int | None
+    rec: int | None
+    rec_yds: int | None
+    rec_td: int | None
+    points: float | None
     ppg: float | None
-    seed_rank: int = 0
-    seed_pos_rank: int = 0
+    stats_source: str | None = None          # 'box' | 'play' | None (no line)
+    team_games: int | None = None            # his team's completed games, and how many of them have a box score
+    box_games: int | None = None
+    play_line: dict | None = field(default=None)
+    seed_rank: int | None = None             # box rows only
+    seed_pos_rank: int | None = None
 
 
 def class_year_for(season: int) -> int:
@@ -128,11 +155,30 @@ def points_of(r: dict) -> float:
     return round(sum(SCORING[k] * float(r.get(k) or 0) for k in SCORING), 2)
 
 
-def aggregate(stats_path: Path):
-    """One row per athlete id with the season's counting stats and games, from the play-level file (polars)."""
+def pass_td_expr():
+    """A completed pass that scored: the touchdown is credited to its passer or to its receiver (one of them)."""
     import polars as pl
 
-    s = pl.read_csv(stats_path, infer_schema_length=0, null_values=["NA", ""])
+    td = pl.col("touchdown_player_id")
+    return ((td == pl.col("completion_player_id")).fill_null(False) | (td == pl.col("reception_player_id")).fill_null(False))
+
+
+def read_plays(stats_path: Path):
+    """The play-level file as text columns (polars)."""
+    import polars as pl
+
+    return pl.read_csv(stats_path, infer_schema_length=0, null_values=["NA", ""])
+
+
+def aggregate(stats_path: Path):
+    """One row per athlete id with the season's counting stats and games, from the play-level file (polars)."""
+    return aggregate_plays(read_plays(stats_path))
+
+
+def aggregate_plays(s):
+    """``aggregate`` of a play-level frame already read (or a part of one: some games only)."""
+    import polars as pl
+
     need = ["game_id", "team", "conference", "reception_player_id", "reception_yds", "completion_player_id",
             "completion_yds", "incompletion_player_id", "interception_thrown_player_id", "rush_player_id", "rush_yds",
             "touchdown_player_id"]
@@ -149,9 +195,9 @@ def aggregate(stats_path: Path):
 
     td_is = pl.col("touchdown_player_id").is_not_null() & (pl.col("touchdown_player_id") == pl.col("rush_player_id"))
     rush = per("rush_player_id", rush_att=pl.len(), rush_yds=num("rush_yds").sum(), rush_td=td_is.sum())
-    td_is = pl.col("touchdown_player_id").is_not_null() & (pl.col("touchdown_player_id") == pl.col("reception_player_id"))
+    # a touchdown pass names one scorer, the passer or the receiver: either one makes it a touchdown for both
+    td_is = pass_td_expr()
     rec = per("reception_player_id", rec=pl.len(), rec_yds=num("reception_yds").sum(), rec_td=td_is.sum())
-    td_is = pl.col("touchdown_player_id").is_not_null() & (pl.col("touchdown_player_id") == pl.col("completion_player_id"))
     cmp_ = per("completion_player_id", pass_cmp=pl.len(), pass_yds=num("completion_yds").sum(), pass_td=td_is.sum())
     inc = per("incompletion_player_id", pass_inc=pl.len())
     ints = per("interception_thrown_player_id", pass_int=pl.len())
@@ -168,46 +214,132 @@ def aggregate(stats_path: Path):
     return out, confs
 
 
-def build(rosters_path: Path, stats_path: Path, *, season: int, min_points: float = MIN_POINTS,
-          keep: set[str] | frozenset[str] = frozenset()) -> list[Prospect]:
-    """The seed: eligible QB/RB/WR/TE with at least ``min_points``, ranked by points (then yards, then name).
-
-    ``keep`` (DY-9): athlete ids an outside ranking names (``prospects.ranking_identity``). They are seeded whatever
-    their production, even with no play row at all (an injured season), so a ranked prospect always has a board row.
-    The position and class-year rules still hold."""
+def _box_lines(games, box):
+    """(each athlete's box-score season, {(team id, school): (completed games, of them with a box score, covered)}) from
+    ``college_games.build_games`` / ``build_player_games``. Completed games only, on both sides."""
     import polars as pl
+
+    done = games.filter(pl.col("completed"))
+    have = set(box["game_id"].unique().to_list())
+    newest = done["game_date"].max()
+    settled = newest - timedelta(days=BOX_LAG_DAYS) if newest is not None else None
+    sides = pl.concat([done.select("game_id", "game_date", pl.col(f"{s}_id").alias("team_id"),
+                                   pl.col(f"{s}_school").alias("school")) for s in ("home", "away")])
+    sides = sides.with_columns(pl.col("game_id").is_in(list(have)).alias("_b"))
+    teams = sides.group_by("team_id", "school").agg(
+        pl.len().alias("n"), pl.col("_b").sum().alias("b"),
+        ((~pl.col("_b")) & (pl.col("game_date").is_null() | (pl.col("game_date") <= settled))).sum().alias("missing"))
+    cover = {(d["team_id"], d["school"]): (d["n"], d["b"], d["missing"] == 0 and d["b"] > 0)
+             for d in teams.iter_rows(named=True)}
+    lines = (box.join(done.select("game_id"), on="game_id", how="inner").group_by("athlete_id")
+             .agg(pl.len().alias("games"), pl.col("team_id").drop_nulls().unique().sort().alias("teams"),
+                  *[pl.col(c).sum() for c in COUNTS]))          # a category he has no row in adds nothing
+    return {d["athlete_id"]: d for d in lines.iter_rows(named=True)}, cover
+
+
+def _play_checks(s, box) -> dict:
+    """What the play-level file is worth this season, measured against itself and the box scores: ``td_share`` (its
+    touchdowns over the box scores' in the games with both), ``touches`` (each athlete's completions + carries + catches
+    in those games) and each team's completions that name the passer / the receiver."""
+    import polars as pl
+
+    shared = s.filter(pl.col("game_id").is_in(box["game_id"].unique().to_list()))
+    both = box.filter(pl.col("game_id").is_in(shared["game_id"].unique().to_list()))
+    agg, _ = aggregate_plays(shared)
+    tds = both["pass_td"].sum() + both["rush_td"].sum()
+    share = (agg["pass_td"].sum() + agg["rush_td"].sum()) / tds if tds else None
+    pair = (s.group_by("team").agg(pl.col("completion_player_id").is_not_null().sum().alias("c"),
+                                   pl.col("reception_player_id").is_not_null().sum().alias("r")))
+    touch = pl.sum_horizontal(*[pl.col(c).fill_null(0) for c in ("pass_cmp", "rush_att", "rec")])
+    return {"td_share": share, "pairs": {d["team"]: (d["c"], d["r"]) for d in pair.iter_rows(named=True)},
+            "touches": dict(agg.select("athlete_id", touch).iter_rows()),
+            "box_touches": dict(both.group_by("athlete_id").agg(touch.sum()).iter_rows())}
+
+
+def _play_holds(checks: dict, athlete_id: str, position: str, team: str) -> bool:
+    """False when the play file demonstrably misses his plays: his touches in the games with a box score are well under
+    the box score's, or his team's completions mostly do not name the passer (a QB) / the receiver (the others)."""
+    b = checks["box_touches"].get(athlete_id) or 0
+    if b >= 5 and (checks["touches"].get(athlete_id) or 0) < PLAY_TOUCH_FLOOR * b:
+        return False
+    c, r = checks["pairs"].get(team, (0, 0))
+    mine, other = (c, r) if position == "QB" else (r, c)
+    return mine >= PASS_PAIR_FLOOR * other
+
+
+def build(rosters_path: Path, stats_path: Path, *, schedule_path: Path, box_path: Path, season: int,
+          min_points: float = MIN_POINTS, keep: set[str] | frozenset[str] = frozenset()) -> list[Prospect]:
+    """The seed: eligible QB/RB/WR/TE with at least ``min_points``, each with one source's line (the module docstring),
+    the box-score rows ranked by points (then yards, then name), the rest after them unranked.
+
+    ``keep`` (DY-9): athlete ids an outside ranking names (``prospects.ranking_identity``), and those already on the
+    board (the seed must replace an old line, never leave it). They are seeded whatever their production, even with no
+    line at all (an injured season: every count null), so a ranked prospect always has a board row. The position and
+    class-year rules still hold."""
+    import polars as pl
+
+    from . import college_games as C
 
     r = pl.read_parquet(rosters_path)
     r = (r.filter(pl.col("position").is_in(list(POSITIONS)) & pl.col("year").is_in(list(ELIGIBLE)))
          .with_columns(pl.col("athlete_id").cast(pl.Utf8))
          .unique(subset=["athlete_id"], keep="first"))
-    stats, confs = aggregate(stats_path)
+    plays = read_plays(stats_path)
+    stats, confs = aggregate_plays(plays)
+    games = C.build_games(schedule_path, season=season)
+    box = C.build_player_games(box_path, season=season)
+    lines, cover = _box_lines(games, box)
+    by_school: dict[str, tuple[int, int, bool]] = {}
+    by_team: dict[str, tuple[int, int, bool]] = {}
+    for (tid, school), v in cover.items():
+        by_team[tid] = by_school[school] = v
+    checks = _play_checks(plays, box)
+    tds_ok = checks["td_share"] is not None and checks["td_share"] >= PLAY_TD_FLOOR
+    if not tds_ok:
+        log.warning("prospects: the %d play file holds %s of the box scores' touchdowns; its lines carry none", season,
+                    "none" if checks["td_share"] is None else f"{100 * checks['td_share']:.0f}%")
     keep = {str(k) for k in keep}
-    how = "left" if keep else "inner"
-    j = r.join(stats, on="athlete_id", how=how).join(confs, on="team", how="left")
-    if keep:
-        j = j.filter(pl.col("games").is_not_null() | pl.col("athlete_id").is_in(list(keep)))
+    j = r.join(stats, on="athlete_id", how="left").join(confs, on="team", how="left")
     out: list[Prospect] = []
     for d in j.iter_rows(named=True):
-        counts = {k: int(d.get(k) or 0) for k in ("pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int", "rush_att",
-                                                   "rush_yds", "rush_td", "rec", "rec_yds", "rec_td", "games")}
-        pts = points_of(counts)
-        if pts < min_points and str(d["athlete_id"]) not in keep:
+        aid, pos, team = str(d["athlete_id"]), str(d["position"]), str(d.get("team") or "")
+        play = {k: int(d.get(k) or 0) for k in (*COUNTS, "games")} if d.get("games") is not None else None
+        bx = lines.get(aid)
+        cov = [by_team[t] for t in (bx["teams"] if bx else []) if t in by_team] or \
+              ([by_school[team]] if team in by_school else [])
+        covered = bool(cov) and all(c[2] for c in cov)
+        none: dict = dict.fromkeys((*COUNTS, "games"))
+        if covered:
+            source, counts = ("box", {k: int(bx[k] or 0) for k in (*COUNTS, "games")}) if bx else (None, none)
+        elif play is not None and _play_holds(checks, aid, pos, team):
+            source, counts = "play", dict(play)
+            if not tds_ok:
+                counts.update(pass_td=None, rush_td=None, rec_td=None)
+        else:
+            source, counts = None, none
+        floor = points_of(counts if source else play or {})
+        if floor < min_points and aid not in keep:
             continue
+        pts = points_of(counts) if source and counts["rush_td"] is not None else None
         first = str(d.get("first_name") or "").strip()
         last = str(d.get("last_name") or "").strip()
         conf = d.get("conference")
         out.append(Prospect(
-            athlete_id=str(d["athlete_id"]), first_name=first, last_name=last, name=(first + " " + last).strip(),
-            position=str(d["position"]), school=str(d.get("team") or ""), conference=conf, level=level_of(conf),
+            athlete_id=aid, first_name=first, last_name=last, name=(first + " " + last).strip(),
+            position=pos, school=team, conference=conf, level=level_of(conf),
             year=int(d["year"]), year_word=YEAR_WORDS[int(d["year"])], eligible=ELIGIBLE[int(d["year"])],
             height_in=int(d["height"]) if d.get("height") is not None else None,
             weight_lb=int(d["weight"]) if d.get("weight") is not None else None,
             headshot_url=d.get("headshot_url") or None, season=season, points=pts,
-            ppg=round(pts / counts["games"], 2) if counts["games"] else None, **counts))
-    out.sort(key=lambda p: (-p.points, -(p.pass_yds + p.rush_yds + p.rec_yds), p.last_name, p.first_name, p.athlete_id))
+            ppg=round(pts / counts["games"], 2) if pts is not None and counts["games"] else None,
+            stats_source=source, team_games=sum(c[0] for c in cov) if cov else None,
+            box_games=sum(c[1] for c in cov) if cov else None,
+            play_line={k: play[k] for k in PLAY_LINE} if play and _play_holds(checks, aid, pos, team) else None, **counts))
+    out.sort(key=lambda p: (p.stats_source != "box", -(p.points or 0),
+                            -((p.pass_yds or 0) + (p.rush_yds or 0) + (p.rec_yds or 0)), p.last_name, p.first_name,
+                            p.athlete_id))
     by_pos: dict[str, int] = {}
-    for i, p in enumerate(out, 1):
+    for i, p in enumerate((p for p in out if p.stats_source == "box"), 1):
         p.seed_rank = i
         by_pos[p.position] = by_pos.get(p.position, 0) + 1
         p.seed_pos_rank = by_pos[p.position]
