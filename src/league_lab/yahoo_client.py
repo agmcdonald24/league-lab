@@ -104,7 +104,7 @@ class _Coded:
 class YahooNotConfigured(_Coded, RuntimeError):
     code = "yahoo_not_configured"
     words = "Yahoo sign-in is not set up on this server yet"
-    fix = "Yahoo leagues are coming soon. Sleeper and MyFantasyLeague leagues work today."
+    fix = "Yahoo leagues are coming soon. Sleeper, MyFantasyLeague and ESPN leagues work today."
 
     def __init__(self, msg: str | None = None) -> None:
         super().__init__(msg or self.words)
@@ -118,8 +118,8 @@ class YahooNotConfigured(_Coded, RuntimeError):
 # words), never "your connection has expired" or "your league is private".
 class YahooAccessPending(YahooNotConfigured):
     words = "Yahoo leagues are not open here yet: Yahoo has not switched on this app's access to fantasy data"
-    fix = ("Nothing is wrong with your league or your Yahoo sign-in. Yahoo leagues are coming soon; Sleeper and "
-           "MyFantasyLeague leagues work today.")
+    fix = ("Nothing is wrong with your league or your Yahoo sign-in. Yahoo leagues are coming soon; Sleeper, "
+           "MyFantasyLeague and ESPN leagues work today.")
 
 
 class YahooSignInRequired(_Coded, LeagueNotFound):

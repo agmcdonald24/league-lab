@@ -381,6 +381,16 @@ PAGES: dict[str, tuple[str, str]] = {
                     "Weigh a trade in your scoring: each side's value, the difference in words, and how sure the numbers are."),
     "/dfs": (f"Daily fantasy values · {APP_NAME}",
              "This week's projections in DraftKings and FanDuel scoring, with the context the projection does not hold."),
+    # the other public screens: their own title and description (they had the home page's)
+    "/about": (f"About the numbers · {APP_NAME}",
+               "Where the projections come from, what they lean on, and how they have graded against what players scored."),
+    "/trends": (f"Player trends · {APP_NAME}",
+                "Which players' roles are growing or shrinking: snaps, targets and carries over the last weeks."),
+    "/compare": (f"Compare players · {APP_NAME}",
+                 "Two players side by side: this week's projection and range, their usage and the rest of their season."),
+    "/receivers": (f"Receivers and tight ends · {APP_NAME}",
+                   "Target share, air yards and receiving production for every wide receiver and tight end."),
+    "/film": (f"Film Room · {APP_NAME}", "Game film of NFL players and college prospects, by player, season and week."),
 }
 SITEMAP_PATHS = ("/blog", "/players", "/matchups", "/trade-calc", "/dfs")   # SEO-1: "/home" canonicalises to "/"
 

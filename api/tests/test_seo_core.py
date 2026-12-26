@@ -235,6 +235,17 @@ def test_the_web_apps_own_screens_carry_their_own_canonical(dist, family, client
     assert '<link rel="canonical" href="https://isuckatfantasy.io/" />' in t
 
 
+@pytest.mark.parametrize("path", ["/about", "/trends", "/compare", "/receivers", "/film"])
+def test_the_public_screens_have_their_own_title_and_description(dist, family, client, path):
+    def head(p):
+        t = client.get(p, headers=CANON).text
+        return re.search(r"<title>([^<]*)</title>", t).group(1), re.search(r'<meta name="description" content="([^"]*)"', t).group(1)
+    title, desc = head(path)
+    home = head("/")
+    assert title != home[0] and desc != home[1]
+    assert f'<link rel="canonical" href="https://isuckatfantasy.io{path}" />' in client.get(path, headers=CANON).text
+
+
 def test_home_is_the_same_page_as_root_for_search_engines(dist, family, client):
     t = client.get("/home", headers=CANON).text
     assert '<link rel="canonical" href="https://isuckatfantasy.io/" />' in t

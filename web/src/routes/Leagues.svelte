@@ -11,7 +11,7 @@
   import { route, setParams } from "../lib/router.svelte";
   // IK-3: isMfl no longer needed here (providerShort says the platform by any prefix)
   import type { Roster } from "../lib/api";
-  import { looksLikeSleeperLeague, providersPath, setupError, setupGet, sleeperLeaguePath, type FeatureKey, type Platform, type Providers, type SleeperLeague } from "../lib/providers";
+  import { looksLikeSleeperLeague, platformOf, providersPath, setupError, setupGet, sleeperLeaguePath, type FeatureKey, type Platform, type Providers, type SleeperLeague } from "../lib/providers";
   // ---- IK-3 (Wave I-K): ESPN and Yahoo in the same flow
   import { espnConnectPath, espnLeaguePath, isPlatform, PLATFORMS, providerShort, setupPost, yahooConnectPath, yahooDisconnectPath, yahooLeaguePath, yahooMePath, type ProviderLeague, type YahooMe } from "../lib/providers";
   // ---- IM-3 (Wave I-M)'s front door (browse without a league, the record's line) moved to Home in IN-1 (routes/Home.svelte)
@@ -91,7 +91,13 @@
   let mfl = $state<MflLeague | null>(null);
   let mflFound = $state<MflSearch | null>(null); // I0-C: the leagues a name matched (the box takes a link, an id or a name)
   let mflOpening = $state<string | null>(null);
-  const mflSaved = $state(prefs.mflLeagues());
+  let mflSaved = $state(prefs.mflLeagues());
+  // a remembered league taken off this device; the current one too (then no league is open here)
+  function forgetSaved(id: string) {
+    prefs.forgetLeague(id);
+    mflSaved = prefs.mflLeagues();
+    setParams({ ...(route.current.params.get("league") === id ? { league: null, team: null } : {}) }); // the app reads the pick again
+  }
 
   async function findMfl(e: SubmitEvent) {
     e.preventDefault();
@@ -151,7 +157,8 @@
   // Specific errors with the fix (the API's `code` / `fix`); what the platform gives (GET /api/providers); no account.
   const urlPlatform = route.current.params.get("platform");
   let platform = $state<Platform>(
-    isPlatform(urlPlatform) ? urlPlatform : (prefs.platform() ?? (prefs.mflLeagues().length && !prefs.userLeagues() ? "mfl" : "sleeper")), // IK-3: isPlatform
+    // the saved leagues are of any platform (II-5, IK-3): the last one opened says which box to open on
+    isPlatform(urlPlatform) ? urlPlatform : (prefs.platform() ?? (prefs.mflLeagues().length && !prefs.userLeagues() ? platformOf(prefs.mflLeagues()[0].league_id) : "sleeper")), // IK-3: isPlatform
   );
   if (isPlatform(urlPlatform)) prefs.setPlatform(urlPlatform); // a shared ?platform= link (IK-3: ESPN / Yahoo too; Yahoo's sign-in comes back here)
   let sleeperLeague = $state<SleeperLeague | null>(null);
@@ -239,7 +246,7 @@
   };
   // PO 2026-10-05: Yahoo approves every app's fantasy access itself; until it has, the sign-in works and the data does not
   const YAHOO_PENDING =
-    "Yahoo leagues are coming soon: Yahoo has not switched on this app's access to fantasy data yet. Nothing is wrong with your league or your Yahoo sign-in. Sleeper and MyFantasyLeague leagues work today.";
+    "Yahoo leagues are coming soon: Yahoo has not switched on this app's access to fantasy data yet. Nothing is wrong with your league or your Yahoo sign-in. Sleeper, MyFantasyLeague and ESPN leagues work today.";
   const yahooError = route.current.params.get("yahoo_error");
 
   async function findProvider(p: "espn" | "yahoo", e?: SubmitEvent) {
@@ -437,8 +444,8 @@
       </p>
       <h1 class="ll-display text-3xl text-ink">Open your league</h1>
       <p class="text-base leading-snug text-ink-2">
-        <!-- IE-0 (Wave I-E): both platforms, not Sleeper only (the review's P0 #3) -->
-        Who to start this week and what each player is worth, in your league's own scoring — on Sleeper, MyFantasyLeague, ESPN or Yahoo.
+        <!-- IE-0 (Wave I-E): every platform, not Sleeper only (the review's P0 #3); Yahoo once the server can read it -->
+        Who to start this week and what each player is worth, in your league's own scoring — on Sleeper, MyFantasyLeague{caps?.yahoo_configured ? ", ESPN or Yahoo" : " or ESPN (Yahoo is coming soon)"}.
       </p>
     </header>
 
@@ -636,7 +643,7 @@
         {#if caps?.yahoo_pending || yahooMe?.pending}
           <p class="text-sm leading-snug text-ink-3" data-testid="yahoo-note" data-pending="1">{yahooMe?.pending && yahooMe.note ? yahooMe.note : YAHOO_PENDING}</p>
         {:else}
-          <p class="text-sm leading-snug text-ink-3" data-testid="yahoo-note">Yahoo sign-in is not set up on this server yet. Sleeper and MyFantasyLeague leagues work today.</p>
+          <p class="text-sm leading-snug text-ink-3" data-testid="yahoo-note">Yahoo sign-in is not set up on this server yet. Sleeper, MyFantasyLeague and ESPN leagues work today.</p>
         {/if}
       {:else if yahooMe?.connected}
         <div class="flex items-baseline justify-between gap-2">
@@ -862,6 +869,7 @@
           <li>
             <a
               href={href(l.league_id, l.roster_id)}
+              onclick={() => l.roster_id !== null && prefs.setTeam(l.league_id, l.roster_id)}
               class="relative block overflow-hidden rounded-lg border bg-surface p-4 pl-5 {l.league_id === current ? 'border-accent ring-1 ring-accent' : 'border-line'}"
               style="box-shadow:var(--ll-shadow)"
               data-testid="league-row"
@@ -872,6 +880,9 @@
               {#if leagueLine(l)}<div class="text-sm leading-snug text-ink-3">{leagueLine(l)}</div>{/if}
               {#if l.team_name}<div class="mt-1 text-sm leading-snug text-ink-2">Your team: <strong>{l.team_name}</strong></div>{/if}
             </a>
+            <button type="button" class="ll-link min-h-11 px-1 text-sm" aria-label="Remove {l.name} from this device" onclick={() => forgetSaved(l.league_id)} data-testid="league-forget"
+              >Remove from this device</button
+            >
           </li>
         {/each}
       </ul>
@@ -936,6 +947,7 @@
           <li>
             <a
               href={href(l.league_id, l.roster_id)}
+              onclick={() => l.roster_id !== null && prefs.setTeam(l.league_id, l.roster_id)}
               class="relative block overflow-hidden rounded-lg border bg-surface p-4 pl-5 {l.league_id === current ? 'border-accent ring-1 ring-accent' : 'border-line'}"
               style="box-shadow:var(--ll-shadow)"
               data-testid="league-row"
@@ -965,7 +977,7 @@
                   <ul class="grid grid-cols-1 gap-1.5 pb-1 sm:grid-cols-2" data-testid="team-pick">
                     {#each tl as t (t.roster_id)}
                       <li>
-                        <a href={href(l.league_id, t.roster_id)} class="block min-h-11 rounded-md border border-line-strong bg-page px-3 py-2.5 text-base hover:border-accent" data-testid="team-option" data-roster={t.roster_id}
+                        <a href={href(l.league_id, t.roster_id)} onclick={() => prefs.setTeam(l.league_id, t.roster_id)} class="block min-h-11 rounded-md border border-line-strong bg-page px-3 py-2.5 text-base hover:border-accent" data-testid="team-option" data-roster={t.roster_id}
                           >{t.team_name}</a
                         >
                       </li>

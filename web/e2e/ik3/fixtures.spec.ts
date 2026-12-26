@@ -23,7 +23,7 @@ async function noSidewaysScroll(page: Page) {
 }
 
 const YAHOO_PENDING_NOTE =
-  "Yahoo leagues are coming soon: Yahoo has not switched on this app's access to fantasy data yet. Nothing is wrong with your league or your Yahoo sign-in. Sleeper and MyFantasyLeague leagues work today.";
+  "Yahoo leagues are coming soon: Yahoo has not switched on this app's access to fantasy data yet. Nothing is wrong with your league or your Yahoo sign-in. Sleeper, MyFantasyLeague and ESPN leagues work today.";
 // the server's switches for one test: the ESPN private switch, Yahoo's keys, the Yahoo connection
 let server = { espnPrivate: false, yahooKeys: true, yahooConnected: false, yahooPending: false };
 let asked: string[] = [];

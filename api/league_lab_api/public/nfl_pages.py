@@ -1,7 +1,8 @@
 """SEO-1: the NFL player pages — server-rendered season stats a crawler (or a reader without JavaScript) can read.
 
 * ``/player/<gsis_id>``          the NFL player profile (the web app's own URL; the IP-5 share card answers for every
-                                  player this family does not publish: ``resolve`` returns None for those).
+                                  player this family does not publish: ``resolve`` returns None for those). An id that
+                                  is no player's (not in ``analytics.dim_player``) is a 404.
 * ``/nfl``                       the hub: every season × position leaderboard and what the columns mean.
 * ``/nfl/<season>/<qb|rb|wr|te>`` a season's regular-season leaderboard by full-PPR points (top ``TOP_N``).
 
@@ -27,10 +28,11 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from league_lab import memo
 
-from .. import blog, db
+from .. import blog, db, unitcard
 from . import config
 from . import markup as M
 from .page import Page, PageNotFound
@@ -48,6 +50,8 @@ POSITIONS = ("QB", "RB", "WR", "TE")
 POSITION_WORDS = {"QB": "Quarterback", "RB": "Running Back", "WR": "Wide Receiver", "TE": "Tight End"}
 POSITION_PLURAL = {"QB": "quarterbacks", "RB": "running backs", "WR": "wide receivers", "TE": "tight ends"}
 GSIS = re.compile(r"^/player/(00-\d{7})$")
+PLAYER = re.compile(r"^/player/([^/]+)$")
+MFL_UNIT = re.compile(r"^mfl:(?:\d+|[A-Z]+-[A-Z]{2,3})$")  # a team unit in an MFL league ("mfl:0656", "mfl:TMQB-KC")
 BOARD = re.compile(r"^/nfl/([^/]+)/([^/]+)$")
 
 SOURCE_NAME = "nflverse (play-by-play and player stats via nflverse-data)"
@@ -83,6 +87,9 @@ from m join wk using (season) left join gd using (season) left join analytics.di
 order by m.season, m.gsis_id
 """
 db.not_kept(BULK_SQL)       # the memo below keeps what is built from it (six hours); the SQL cache would hold it twice
+
+KNOWN_SQL = "select gsis_id from analytics.dim_player where gsis_id is not null"
+db.not_kept(KNOWN_SQL)
 
 _cache = memo.region("seo_nfl", ttl=TTL, max_entries=2, published=True)
 _load_lock = threading.Lock()
@@ -133,6 +140,7 @@ class Data:
     bio: dict[str, dict] = field(default_factory=dict)
     eligible: set[str] = field(default_factory=set)
     boards: dict[tuple[int, str], list[dict]] = field(default_factory=dict)
+    known: np.ndarray | None = None                            # every player's id, the digits, sorted; None = not read
 
     @property
     def current(self) -> int:
@@ -185,6 +193,22 @@ def _fetch() -> pd.DataFrame:
     return db.query(BULK_SQL, (SEASONS,))
 
 
+def _fetch_known() -> pd.DataFrame:
+    return db.query(KNOWN_SQL, ())
+
+
+def _known() -> np.ndarray | None:
+    """Every player's gsis id as a sorted array of its digits (small: read with the pages' data, never per request);
+    None when it cannot be read, and then no player is called unknown."""
+    try:
+        ids = _fetch_known()["gsis_id"]
+    except Exception as exc:  # noqa: BLE001 - the pages stand without it
+        log.warning("public nfl: the player ids are not readable (%s)", type(exc).__name__)
+        return None
+    out = np.array(sorted({int(g[3:]) for g in ids if isinstance(g, str) and GSIS.fullmatch(f"/player/{g}")}), dtype=np.int32)
+    return out if out.size else None
+
+
 def data() -> Data | None:
     """The cached pages' data; None while the database cannot be read (tried again after ``FAIL_TTL``)."""
     hit = _cache.get(_KEY)
@@ -201,6 +225,8 @@ def data() -> Data | None:
                         str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
             _cache.put(_KEY, ("fail", None), ttl=FAIL_TTL)
             return None
+        if got is not None:
+            got.known = _known()
         _cache.put(_KEY, ("ok", got), ttl=TTL if got is not None else FAIL_TTL)
         return got
 
@@ -475,13 +501,35 @@ def _profile(d: Data, g: str) -> Page:
 
 
 # ------------------------------------------------------------------ the family interface
+def _is_player(d: Data, g: str) -> bool:
+    if g in d.rows or d.known is None:
+        return True
+    n = int(g[3:])
+    i = int(np.searchsorted(d.known, n))
+    return i < d.known.size and int(d.known[i]) == n
+
+
+def unpublished_player(path: str) -> bool:
+    """A player's path with no page of its own while the pages can be read (the bare shell: nothing for an index)."""
+    m = PLAYER.fullmatch(path)
+    d = data() if m is not None else None
+    return d is not None and m.group(1) not in d.eligible
+
+
 def resolve(path: str, params: Mapping[str, str]) -> Page | None:
     m = GSIS.fullmatch(path)
     if m is not None:
         d = data()
         if d is None or m.group(1) not in d.eligible:
+            if d is not None and not _is_player(d, m.group(1)):
+                raise PageNotFound(path)
             return None                                 # the IP-5 share shell answers (the web app shows him)
         return _profile(d, m.group(1))
+    m = PLAYER.fullmatch(path)
+    if m is not None:                                   # a team defense's card or an MFL team unit; else no player's id
+        if unitcard.unit_code(m.group(1)) is None and MFL_UNIT.fullmatch(m.group(1)) is None:
+            raise PageNotFound(path)
+        return None
     if path != "/nfl" and not path.startswith("/nfl/"):
         return None
     d = data()

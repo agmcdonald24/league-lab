@@ -301,6 +301,10 @@ class Sleeper:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310 - fixed https host
                 return parse(r.read().decode("utf-8") or "null")
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            # a 404 for a league or a username is Sleeper's answer (no such id), not a failure: ``league`` and ``user``
+            # say so (LeagueNotFound). Any other error, and a 404 on any other path, is still "could not be read".
+            if isinstance(exc, urllib.error.HTTPError) and exc.code == 404 and kind in ("league", "user"):
+                return None
             raise SleeperUnavailable(f"Sleeper {path}: {exc}") from exc
 
     def _get(self, path: str, fixture: str, kind: str) -> Any:

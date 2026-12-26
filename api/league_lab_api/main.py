@@ -122,6 +122,15 @@ async def _not_found(_req: Request, exc: NotFound):
     return JSONResponse({"error": str(exc), "detail": str(exc), **extra}, status_code=404, headers={"Cache-Control": "no-store"})
 
 
+# a league key nothing answers for ("ref:nope", an id the platform does not have) on a route that did not say so itself:
+# 404 in words, never a 500
+@app.exception_handler(A.LeagueNotFound)
+async def _league_not_found(req: Request, exc: A.LeagueNotFound):
+    league = req.query_params.get("league") or req.path_params.get("league_id")
+    words = "Not a scoring we know." if refleague.is_reference(league) else str(exc)
+    return JSONResponse({"error": words, "detail": words}, status_code=404, headers={"Cache-Control": "no-store"})
+
+
 @app.exception_handler(ondemand.SleeperDown)
 async def _sleeper_down(_req: Request, exc: ondemand.SleeperDown):
     who = "MyFantasyLeague" if "MyFantasyLeague" in str(exc) else "Sleeper"      # I0-B: an MFL league says so

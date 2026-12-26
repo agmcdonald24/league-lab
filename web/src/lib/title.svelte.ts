@@ -40,7 +40,11 @@ const LABELS: Record<RouteName, string | null> = {
   recap: "Season Recap",
   film: "Film Room",
   public: null,
+  notfound: "Not found",
 };
+
+/** The tab's title while the setup screen stands in for a screen that needs a league. */
+export const SETUP_TITLE = `Open your league · ${APP_NAME}`;
 
 /** The route's own title: "<screen> · isuckatfantasy" (the home and an unknown page: the name alone). */
 export function routeTitle(name: RouteName, params: URLSearchParams): string {
