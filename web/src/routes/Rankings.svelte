@@ -259,14 +259,14 @@
                 {/if}
                 <span class="min-w-0 flex-1">
                   <span class="flex min-w-0 items-center gap-1.5">
-                    <span class="truncate font-semibold text-ink" data-testid="rankings-name">{x.player_name}</span>
+                    <span class="font-semibold sm:truncate text-ink" data-testid="rankings-name">{x.player_name}</span>
                     {#if unclear}<span class="hidden shrink-0 rounded-sm bg-raised px-1.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap text-ink-2 ring-1 ring-line-strong ring-inset wide:inline" data-testid="rankings-unclear-chip">Starter unclear</span>{/if}
                     {#if fixed}<span class="hidden shrink-0 rounded-sm bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap text-ink-2 ring-1 ring-line-strong ring-inset wide:inline" data-testid="rankings-corrected-chip">Who starts</span>{/if}
                     <span class="tabnum ml-auto shrink-0 pl-2 font-bold wide:hidden" data-testid="rankings-proj">{view === "week" ? fmt.pts(x.proj_points) : fmt.whole(x.proj_points)}</span>
                   </span>
                   <!-- ISAF B: the second line — the game and its matchup, then who has him (phone); wide keeps its columns -->
                   <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-3" data-testid="rankings-line2">
-                    <span class="max-w-full truncate"
+                    <span class="max-w-full sm:truncate"
                       >{#if pos === "FLEX"}{x.position} · {/if}{teamLabel(x.team) ?? "—"}{#if statusOf(x)}
                         · <span class="font-semibold text-warn">{statusOf(x)}</span>{/if}<span class="wide:hidden">
                         · {game(x)}{#if view === "season" && x.ros_games} · {x.ros_games} games left{/if}</span
