@@ -26,10 +26,10 @@ ROUTE, START = "/api/rankings", "/api/rankings/start"
 
 @pytest.fixture(autouse=True)
 def _fresh():
-    S._cache._entries.clear()
+    S._cache.clear()
     RK.clear()
     yield
-    S._cache._entries.clear()
+    S._cache.clear()
     RK.clear()
 
 
