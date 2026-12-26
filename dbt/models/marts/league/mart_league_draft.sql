@@ -29,7 +29,8 @@ select
     p.league_id, l.season, p.draft_id, p.pick_no, p.round, p.draft_slot, p.roster_id,
     m.team_name, m.manager_name,
     p.sleeper_player_id,
-    coalesce(sp.full_name, p.sleeper_player_id) as player_name,
+    -- the name his card has (nflverse's: "James Cook"), Sleeper's ("James Cook III") only where he is not mapped
+    coalesce(dp.player_name, sp.full_name, p.sleeper_player_id) as player_name,
     coalesce(sp.position, p.drafted_position)   as position,
     p.drafted_team,
     p.is_keeper,
@@ -44,6 +45,7 @@ from picks as p
 join l using (league_id)
 left join {{ ref('stg_sleeper__players') }} as sp using (sleeper_player_id)
 left join {{ ref('player_id_map') }} as idm on idm.sleeper_id = p.sleeper_player_id
+left join {{ ref('dim_player') }} as dp on dp.gsis_id = idm.gsis_id
 left join nfl_points as np on np.league_id = l.chain_id and np.gsis_id = idm.gsis_id and np.season = l.season
 left join season_points as spt on spt.league_id = p.league_id and spt.sleeper_player_id = p.sleeper_player_id
 left join {{ ref('dim_league_member') }} as m on m.league_id = p.league_id and m.roster_id = p.roster_id

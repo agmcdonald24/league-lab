@@ -63,7 +63,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import auth, availability, db, myweek, news, ondemand, player, research  # availability: I0-A; news: N1
 from .applib import cards, ui
 from .db import Busy, DataNotReady, query
-from .myweek import NotFound
+from .myweek import NotFound, SeasonOver
 from .settings import APP_NAME, web_dist
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -103,6 +103,11 @@ refleague.install()          # ---- IM-3: `ref:` keys answer through the platfor
 
 
 # errors: {"error": "<plain words>"} (the contract), "detail" kept for the D7 spike's web client
+@app.exception_handler(SeasonOver)
+async def _season_over(_req: Request, exc: SeasonOver):
+    return JSONResponse({"error": str(exc), "detail": str(exc)}, status_code=409, headers={"Cache-Control": "no-store"})
+
+
 @app.exception_handler(NotFound)
 async def _not_found(_req: Request, exc: NotFound):
     extra = {k: getattr(exc, k) for k in ("code", "fix", "provider", "private_form")   # ---- II-5 (IK-3: provider, private_form)

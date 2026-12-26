@@ -37,7 +37,7 @@ Market value, kept apart from fit
 ---------------------------------
 ``market`` (season points): a player's rest-of-season projected points - Σ ``ops.projections.proj_points``
 in this league's scoring (each week rounded to the cent, as the lineups carry it) over the remaining weeks
-from this week on, K and DEF included (a DEF is keyed by its Sleeper id). ``MARKET_SQL`` reads it;
+from this week to the league's final, K and DEF included (a DEF is keyed by its Sleeper id). ``MARKET_SQL`` reads it;
 ``market_by_player`` keys it by Sleeper id. It breaks ties between cuts (B3's drop rule).
 
 ``prices`` (the market score, what the fairness line adds up): season points **above the best free agent
@@ -88,15 +88,16 @@ TOL = 1e-6         # float noise of a solve (B1's tie-break terms move a total b
 EVEN_POINTS, EVEN_SHARE = 10, 0.10
 
 # rest-of-season projected points per player key (gsis id; a DEF's Sleeper id) from this week on
+# params (league_id, season, first week, last week): this week to the league's final (``league_window``)
 MARKET_SQL = """
 select gsis_id as player_key, round(sum(round(proj_points::numeric, 2)), 2)::double precision as season_points,
        count(*) as weeks
 from ops.projections
-where league_id = %s and season = %s and week >= %s and proj_points is not null
+where league_id = %s and season = %s and week between %s and %s and proj_points is not null
 group by gsis_id"""
 
 # the replacement level per position: the most rest-of-season projected points of a free agent (on an active NFL
-# roster, not left out this week by the stored availability record - IS-2) - params (league_id, season, week, league_id)
+# roster, not left out this week by the stored availability record - IS-2) - params (league_id, season, first week, last week, league_id)
 REPLACEMENT_SQL = """
 with season_points as (
     select gsis_id, round(sum(round(proj_points::numeric, 2)), 2) as season_points,
@@ -104,7 +105,7 @@ with season_points as (
            -- to_jsonb reads a column that may not exist yet) - was the mart's injury_status ("Out" / "IR")
            bool_or(to_jsonb(p) ->> 'availability' is not null) as sits
     from ops.projections as p
-    where league_id = %s and season = %s and week >= %s and proj_points is not null
+    where league_id = %s and season = %s and week between %s and %s and proj_points is not null
     group by gsis_id
 )
 select a.position, max(s.season_points)::double precision as replacement,

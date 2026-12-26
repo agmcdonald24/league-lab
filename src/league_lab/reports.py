@@ -405,6 +405,7 @@ def team_brief(conn: psycopg.Connection, league_id: str, roster_id: int, out_dir
                  csv_name="trade_fits_sell")
         # plan T-01: whole packages, both rosters re-solved (roster size and cuts included), best partner first; the
         # market score (season points above the best free agent at the position) next to the fit, never added to it
+        from . import league_window
         from .trades import (
             MARKET_SQL,
             REPLACEMENT_SQL,
@@ -415,8 +416,10 @@ def team_brief(conn: psycopg.Connection, league_id: str, roster_id: int, out_dir
         )
 
         names = {sid: row[c.index("player_name")] for row in r if (sid := row[c.index("sleeper_player_id")]) is not None}
-        _, mk_rows = _rows(conn, MARKET_SQL, (league_id, season, board.weeks[0]))
-        _, repl_rows = _rows(conn, REPLACEMENT_SQL, (league_id, season, board.weeks[0], league_id))
+        _, lw_rows = _rows(conn, league_window.LAST_WEEK_SQL, (league_id,))
+        final = league_window.cap(lw_rows[0][0] if lw_rows else None)
+        _, mk_rows = _rows(conn, MARKET_SQL, (league_id, season, board.weeks[0], final))
+        _, repl_rows = _rows(conn, REPLACEMENT_SQL, (league_id, season, board.weeks[0], final, league_id))
         prices = price_by_player(board, market_by_player(board, {k: v for k, v, _ in mk_rows}), {k: v for k, v, _ in repl_rows})
 
         def _who(ids: tuple[str, ...]) -> str:

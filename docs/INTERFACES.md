@@ -83,3 +83,15 @@ carries it as `rules` (additive; the hub's `week` is the week to compare the dea
 /api/trades/evaluate`**'s `card` carries `rules` with `this_week` added (the same facts `card.legal.notes` put in
 words). The web reads them through `lib/decisions.tradeDeadline()`; a recorded answer without `rules` still shows a
 passed deadline from the card's legal note. MFL: the deadline is not read (said on the card), never "passed".
+
+## The league screens' additive fields (2026-12-26)
+
+* **`GET /api/ros?view=outlook`** · `no_projection: [{sleeper_id, player_name, position}]`: your rostered players the
+  rest-of-season board has no row for (no gsis id yet).
+* **`GET /api/league/week-odds`** · `games[].label: string | null`: what a playoff week's game is ("Playoff final",
+  "3rd-place game", "Consolation"). Leagues the nightly loads only; `null` for the others and in the regular season.
+* **`GET /api/recap`** · `mvp.top[].split: [{roster_id, team_name, points}] | null`: the teams a player scored for, the
+  biggest first; `null` when it was one. `roster_id` / `team_name` stay the biggest share's.
+* **`GET /api/waivers`** · `free_agents[].game_started: bool`: his game this week has kicked off by the league's clock.
+* **After the league's final** (METRICS § "The last week that counts"): `/api/waivers` and `/api/team` answer `week: null`
+  with a `notice`; `/api/trades/*` and `/api/ros?view=outlook|upgrades` answer 409 with the sentence as `detail`.

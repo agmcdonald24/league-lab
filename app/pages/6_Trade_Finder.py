@@ -17,8 +17,9 @@ from lib import ros as ROS
 from lib.cards import slot_label
 from lib.db import missing_relations, query, require_relations
 from lib.table import Col, detail_level, howto, show
-from lib.ui import freshness_banner, league_seasons, perspective, player_link, setup
+from lib.ui import current_week, freshness_banner, league_seasons, perspective, player_link, setup
 
+from league_lab import league_window
 from league_lab import trades as T
 from league_lab.lineup import Player
 from league_lab.roster_value import RosterBoard, trade_candidates
@@ -43,13 +44,18 @@ def who(r) -> str:
     return f"{team(r)} ({m})" if m else team(r)
 
 
+_last = query(league_window.LAST_WEEK_SQL, (league_id,))      # nothing after the league's final counts
+final = league_window.cap(_last["last_week"].iloc[0] if not _last.empty else None)
 horizon = query(
-    """select roster_id, week, this_week, horizon_first_week, horizon_last_week, role, slot, slot_type, sleeper_player_id,
-              gsis_id, player_name, position, fantasy_positions, player_value, value_source, lineup_margin, is_locked, reason
-       from analytics.mart_league_roster_horizon where league_id = %s""",
-    (league_id,),
+    """select roster_id, week, this_week, horizon_first_week, least(horizon_last_week, %s) as horizon_last_week, role, slot,
+              slot_type, sleeper_player_id, gsis_id, player_name, position, fantasy_positions, player_value, value_source, lineup_margin, is_locked, reason
+       from analytics.mart_league_roster_horizon where league_id = %s and week <= %s""",
+    (final, league_id, final),
 )
 if horizon.empty:
+    if league_window.is_over(current_week(league_id), final):
+        st.info(f"{league_window.over_words(final)} No trades to evaluate.")
+        st.stop()
     st.info("No lineups for the weeks ahead yet (the season is over, or the nightly refresh has not run since the last build).")
     st.stop()
 this_week, first_w, last_w = (int(horizon[c].iloc[0]) for c in ("this_week", "horizon_first_week", "horizon_last_week"))
@@ -71,14 +77,14 @@ avail = query(
 )
 # the market side (kept apart from the lineups): rest-of-season projected points in this league's scoring, and the
 # best free agent's at each position (the replacement level the market score is measured above)
-market_rows = query(T.MARKET_SQL, (league_id, season, this_week))
+market_rows = query(T.MARKET_SQL, (league_id, season, this_week, final))
 points = dict(zip(market_rows["player_key"], market_rows["season_points"], strict=True)) if not market_rows.empty else {}
-repl_rows = query(T.REPLACEMENT_SQL, (league_id, season, this_week, league_id))
+repl_rows = query(T.REPLACEMENT_SQL, (league_id, season, this_week, final, league_id))
 replacement = dict(zip(repl_rows["position"], repl_rows["replacement"], strict=True)) if not repl_rows.empty else {}
 repl_name = dict(zip(repl_rows["position"], repl_rows["replacement_name"], strict=True)) if not repl_rows.empty else {}
 # plan E2: rest of season in this league (analytics.mart_player_ros_projection, the row the Player card and Rankings read),
-# shown next to the engine's numbers, never fed to it. Weeks: from this week to the league's final (the market above
-# counts every NFL week to 18). Empty on a copy published before the mart existed.
+# shown next to the engine's numbers, never fed to it. Weeks: from this week to the league's final, as the
+# market above. Empty on a copy published before the mart existed.
 ros_rows = (pd.DataFrame() if missing_relations((ROS.RELATION,)) else
             query(f"select {ROS.ROS_COLUMNS} from analytics.mart_player_ros_projection where league_id = %s", (league_id,)))
 ros_window = ROS.weeks_span(ros_rows["from_week"].iloc[0], ros_rows["last_week"].iloc[0]) if not ros_rows.empty else None
@@ -574,7 +580,7 @@ else:
                  "trade_age": Col("Age", "int"), "nfl_year": Col("NFL yr", "int", "His NFL season: 1 = rookie"),
                  "trade_value": Col(f"Wk {this_week}", "num2", f"His projection in week {this_week} (blank: he can't play that week)"),
                  "ros_points": Col("Rest of season", "int", f"His projected points over {ros_window or 'the weeks left'}, up to this "
-                                                             "league's final, byes excluded (Season pts counts every NFL week to 18). "
+                                                             "league's final, byes excluded. "
                                                              "Blank: no projection yet"),
                  "pos_rank": Col("ROS rank", help="His rank at the position for the rest of the season in this league, rostered or "
                                                   "free agent: the rank the Player card and Rankings show")}
@@ -626,7 +632,7 @@ howto(
     "loss is in the numbers. If it gets fewer, it opens a spot, and the best free agent to fill it is named.",
     "**Rest of season** is the plain total: each player's projected points added up over the weeks left in your league's "
     "season, up to its final (a bye is a week with no game). It is the same number and rank the Player card and Rankings "
-    "show. The market adds up the same projections to week 18 and subtracts a free agent; the lineups look at four weeks.",
+    "show. The market adds up the same projections to the league's final and subtracts a free agent; the lineups look at four weeks.",
     "Copy the page's link to share a trade: the link opens the same trade.",
     title="How to read this",
 )

@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from league_lab import anyleague as A
+from league_lab import league_window as LWIN
 from league_lab import sleeper_client as SC
 from league_lab import trades as T
 from league_lab.roster_value import RosterBoard
@@ -176,9 +177,10 @@ def _page_trade(sql, league: str, team: int, give: list[str], get: list[str]) ->
         horizon[c] = pd.to_numeric(horizon[c]).astype(float)
     slots = sql("select roster_positions from analytics.dim_league_season where league_id = %s", (league,))[0]["roster_positions"]
     season, this_week = 2026, int(horizon["this_week"].iloc[0])
-    mr = pd.DataFrame(sql(T.MARKET_SQL, (league, season, this_week)))
+    final = LWIN.cap(sql(LWIN.LAST_WEEK_SQL, (league,))[0]["last_week"])
+    mr = pd.DataFrame(sql(T.MARKET_SQL, (league, season, this_week, final)))
     points = dict(zip(mr["player_key"], mr["season_points"], strict=True))
-    rr = pd.DataFrame(sql(T.REPLACEMENT_SQL, (league, season, this_week, league)))
+    rr = pd.DataFrame(sql(T.REPLACEMENT_SQL, (league, season, this_week, final, league)))
     replacement = dict(zip(rr["position"], rr["replacement"], strict=True))
     board = RosterBoard(horizon.to_dict("records"), tuple(slots))
     market = T.market_by_player(board, points)

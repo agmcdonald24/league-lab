@@ -59,7 +59,7 @@ import numpy as np
 import pandas as pd
 
 from . import availability_gate as AG  # ---- IT-3
-from . import clock, memo, provider_trouble  # ---- IP-5: provider_trouble
+from . import clock, league_window, memo, provider_trouble  # ---- IP-5: provider_trouble
 from . import league_status as LS  # ---- IS-2: the one "can he play" question
 from . import lineup as LU
 from .scoring import (  # noqa: F401 - compute_points: the reference the vector form equals
@@ -1156,7 +1156,8 @@ def _cards_frame(query: Query, rows: list[dict], tot: dict, ranges: pd.DataFrame
     df = pd.DataFrame(out, columns=cols)
     if df.empty:
         return df
-    # team: the board's (this week's), else dim_player's latest, else a DEF's Sleeper id (LAR -> LA) — LINEUP_SQL's rule
+    # team: the board's (this week's), else dim_player's latest, else a DEF's Sleeper id (LAR -> LA), else Sleeper's
+    # directory by his Sleeper id — LINEUP_SQL's rule
     def team(r) -> str | None:
         g = r["gsis_id"]
         if isinstance(g, str) and g in b.status.index and isinstance(b.status.loc[g, "team"], str):
@@ -1165,9 +1166,9 @@ def _cards_frame(query: Query, rows: list[dict], tot: dict, ranges: pd.DataFrame
             return dp.loc[g, "latest_team"]
         if r["position"] == "DEF":
             return LU.SLEEPER_TO_NFLVERSE_TEAM.get(r["sleeper_player_id"], r["sleeper_player_id"])
-        if r["position"] in LU.UNITS:                  # IC-2: a team unit's team is its directory row's
-            return LU._team(((players or {}).get(r["sleeper_player_id"]) or {}).get("team"))
-        return None
+        # IC-2: a team unit's team is its directory row's; so is a player's we have no gsis id for (LINEUP_SQL's rule)
+        t = ((players or {}).get(r["sleeper_player_id"]) or {}).get("team")
+        return LU._team(t) if isinstance(t, str) and t else None
     df["team"] = df.apply(team, axis=1)
     for q in QUANTILES:
         df[q] = df["gsis_id"].map(lambda g, q=q: ranges.at[g, q] if isinstance(g, str) and g in ranges.index else np.nan)
@@ -1741,11 +1742,22 @@ def horizon_weeks(query: Query, season: int, week: int, n: int = HORIZON) -> lis
     return [w for w in range(int(week), int(week) + n) if w <= last_w]
 
 
+def league_last_week(query: Query, league: Mapping) -> int | None:
+    """The last week the league plays (``ros_window``'s final: the week /ros stops at); None when the provider gives no
+    playoff start (``league_window``: no cap)."""
+    if not int((league.get("settings") or {}).get("playoff_week_start") or 0):
+        return None
+    last = query(LAST_WEEK_SQL, (int(league["season"]),))
+    if last.empty or pd.isna(last["w"].iloc[0]):
+        return None
+    return ros_window(league, 1, int(last["w"].iloc[0]))[1]
+
+
 def league_weeks(query: Query, league_id: str, week: int, *, client: Sleeper | None = None, as_of: datetime | None = None,
                  exclude_reference: str | None = None, rest: bool = False, extra_sids: Iterable[str] = (),
                  cache: bool = True) -> LeagueWeeks:
     """Every roster of a Sleeper league solved for the horizon from ``week`` (``lineup.build`` on one LineupInputs);
-    ``rest`` also prices every later regular-season week (rest-of-season sums), ``extra_sids`` (free agents) are mapped
+    ``rest`` also prices every later week to the league's final (rest-of-season sums), ``extra_sids`` (free agents) are mapped
     and valued too. Cached ``LEAGUE_WEEKS_TTL_S`` per (league, rosters, week, as_of given or not, board)."""
     t0 = time.perf_counter()
     sl = client or sleeper()
@@ -1765,8 +1777,12 @@ def league_weeks(query: Query, league_id: str, week: int, *, client: Sleeper | N
     weeks = horizon_weeks(query, season, int(week))
     if not weeks:
         raise LeagueNotFound(f"no regular-season week {week} in {season}")
+    final = league_last_week(query, league)              # no week after the league's final counts (league_window)
+    if league_window.is_over(week, final):
+        raise LeagueNotFound(league_window.over_words(final))
+    weeks = [w for w in weeks if w <= league_window.cap(final)]
     last = query(LAST_WEEK_SQL, (season,))
-    rest_weeks = list(range(int(week), int(last["w"].iloc[0]) + 1)) if rest else list(weeks)
+    rest_weeks = [w for w in range(int(week), int(last["w"].iloc[0]) + 1) if w <= league_window.cap(final)] if rest else list(weeks)
     priced = {w: price_week(query, league_id, scoring, slots, season, w, exclude_reference=exclude_reference)
               for w in sorted(set(weeks) | set(rest_weeks))}
     t2 = time.perf_counter()

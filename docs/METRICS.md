@@ -887,7 +887,8 @@ priced in each league's scoring, one per league × roster × remaining week. Not
 
 **This week** = the first regular-season week with a kickoff after `now()` (the rule `league-lab lineups` uses
 for its next week); a week in progress (Thursday played) stays this week until its last kickoff. **Horizon** =
-this week and the next three with a proposed lineup (fewer at the end of the season); every page names it
+this week and the next three with a proposed lineup (fewer at the end of the season, none after the league's own
+final: § The last week that counts); every page names it
 ("week 4", "weeks 4–7").
 
 | Metric | Definition | Grain |
@@ -1186,7 +1187,7 @@ moves). The fill is reported, never added to the gain.
 
 **Market (the fairness score), kept apart from fit.** Per player:
 
-    season points = Σ ops.projections.proj_points (this league's scoring, each week rounded to the cent) from this week to week 18
+    season points = Σ ops.projections.proj_points (this league's scoring, each week rounded to the cent) from this week to the league's final
     market score  = max(0, season points − replacement(position))
     replacement   = the most season points of a free agent at that position (active NFL roster, not Out / IR); 0 if none
 
@@ -1617,6 +1618,11 @@ availability overlay through the board), each week solved with the waiver engine
 * **anyone else** (free agent or another roster's): what he adds if he were on your roster, nobody dropped (a bench
   spot is assumed): Σ max(0, his value − the entry bar of the slots he can play). A free agent's weeks are his
   rest-of-season projection; Out / Doubtful this week (the overlay) → nothing this week; IR / PUP / suspended → nothing.
+* **A starter whose game has started** (1.1, 2026-12-26): his slot is opened and the week solved again with every other
+  lock kept, so he is worth what the lineup would lose without him (1.0 left him out of the solve and said 0). A value of
+  0 names a free agent only when no player on your own bench does as well.
+* **A rostered player with no projection** because he has no gsis id yet is listed by name (`no_projection` on
+  `view=outlook`), never left out and never 0.
 * `lineup_points` (≥ 0), `lineup_weeks` (weeks he starts, or would), `lineup_kind` (mine / fa / others), `lineup_why`
   (one sentence). Ranked by `lineup_points`, then `lineup_weeks`, then rest-of-season points. A backup QB in a one-QB
   league is 0 except in his starter's bye week (and 0 then too when a free agent would outscore him).
@@ -1626,7 +1632,7 @@ availability overlay through the board), each week solved with the waiver engine
 * **A team unit's season value** (MyFantasyLeague's team QB / team kicker, TMQB / TMPK): the trade context's market
   (`TradeContext.points` → `trades.market_by_player` / `price_by_player`) had no row for a unit, so the verdict's season
   value, the calculator's warning and the Finder's rule left it out ("Not counted (no season projection): Houston Texans
-  QB"). Now: **season points** = Σ over the market's window (this week to the last regular-season week —
+  QB"). Now: **season points** = Σ over the market's window (this week to the league's final —
   `market_points`' window, the season every player is priced over) of the unit's priced week (`lw.priced[w].units`: IC-4's
   per-week unit rows — the team's best-projected quarterback who can play that week, priced as TMQB; the team's kicker
   for TMPK), each week rounded to the cent; a bye week has no row and adds nothing (a player's bye likewise). **The
@@ -2715,12 +2721,29 @@ and, if it under-covers, inflate `ros_sd` by the measured factor (one number per
 applied to the sum.
 
 **Against the trade engine.** `league_lab.trades.MARKET_SQL` (the market's "Season pts") sums the same
-`ops.projections` rows from this week **to week 18**; on the same weeks it equals `ros_points` exactly (all 1,226
-rows, `tests/test_ros.py::test_mart_matches_the_trade_engines_sum_on_the_same_weeks`). The two windows differ on
-purpose: weeks after the league's final count for nobody in the league (League of Scrubs plays to week 16, the
-dynasty to 17), so the market carries on average 14% (Scrubs, weeks 17–18) and 7% (dynasty, week 18) more points
-than the league will play. Trade Finder shows both, labelled: the plain rest-of-season total (this mart) next to the
-market price (the engine). Whether the market should stop at the league's final is the PO's call.
+`ops.projections` rows over the same weeks, so it equals `ros_points` exactly
+(`tests/test_ros.py::test_mart_matches_the_trade_engines_sum_on_the_same_weeks`). Until 2026-12-26 the market ran to week
+18 whatever the league's final (on average 14% more points than League of Scrubs plays, 7% for the dynasty).
+
+### The last week that counts (lw1.0, owner decision 2026-12-26; `league_lab.league_window`)
+
+The owner's decision: weeks after a league's own final are dropped (a league whose final is week 16 does not count weeks
+17 and 18; a week-17 final keeps week 17). One window for everything a league decides over more than a week:
+
+* **which week**: `mart_player_ros_projection.last_week`, the week `/api/ros` stops at. Once the final is played that mart
+  has no row: `dim_league_season`'s playoff start + ⌈log₂ playoff teams⌉ − 1. A league solved on request:
+  `anyleague.ros_window` on the provider's settings. No playoff start: not known, nothing is capped.
+* **what it caps**: the four-week horizon (`mart_league_roster_horizon`, so roster value, rankings and slot strength; the
+  waiver sweep; the on-demand solve), the drop's cost (later starts, season value), the add's rest-of-season points, the
+  trade market **and its replacement level** (`MARKET_SQL` / `REPLACEMENT_SQL` take the same first and last week, so both
+  sides of a trade and the free agent they are measured against are summed over one window).
+* **what it does not cap**: the reference scorings and the free calculator (no league, no final: they keep the last
+  regular-season week), and the weekly lineups (My Week).
+* **after the final**: no horizon and no market; Waivers, Trades and Team say "This league's season is over: its final was
+  week 16." instead of a number.
+* **thresholds** (a claim worth ≥ 3 over the horizon, a fair price within 10 points or 10%) are unchanged: nothing is
+  fitted or normalised over the weeks to 18. A shorter horizon adds up to less, as it already did in weeks 16–18, so fewer
+  claims pass the horizon bar in a league's last weeks; the one-week bar (≥ 1) is the same.
 
 Size: 645 + 581 rows (Scrubs incl. 32 K + 32 DEF, dynasty), ~1.1 MB with indexes. Tests:
 `dbt/models/marts/edge/mart_player_ros_projection.yml` (key unique, games fit the window and its byes, playoffs inside

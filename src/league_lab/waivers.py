@@ -54,7 +54,7 @@ import logging
 import math
 import time
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
@@ -63,6 +63,7 @@ import pandas as pd
 import psycopg
 
 from . import league_status as LS  # ---- IS-2: the one "can he play" question
+from .league_window import LAST_WEEK_SQL, NO_CAP, cap
 from .lineup import (
     EPS,
     EPS2,
@@ -618,6 +619,9 @@ def load_and_sweep(conn: psycopg.Connection, season: int, as_of: datetime | None
         lineup_weeks[t["league_id"]].append(int(t["week"]))
     decision: dict[str, int] = {}
     horizon: dict[str, list[int]] = {}
+    with conn.cursor() as cur:                                # no week after the league's final counts (league_window)
+        final = final_weeks(cur, ids)
+    lineup_weeks = defaultdict(list, {lid: [w for w in ws if w <= final.get(lid, NO_CAP)] for lid, ws in lineup_weeks.items()})
     for lg in inp.leagues:
         lid = lg["league_id"]
         weeks = sorted(set(lineup_weeks.get(lid, [])))
@@ -648,7 +652,7 @@ def load_and_sweep(conn: psycopg.Connection, season: int, as_of: datetime | None
                                 from staging.stg_sleeper__players where sleeper_player_id = any(%s)""", (fa_sids,)):
             inp.sleeper[r["sleeper_player_id"]] = r
         fps = {r["league_id"]: r["fp"] for r in _frame(cur, FINGERPRINT_SQL)}
-        values = {lid: value_inputs(cur, lid, season, decision[lid], horizon[lid][-1]) for lid in decision}   # ---- IF-1
+        values = {lid: value_inputs(cur, lid, season, decision[lid], horizon[lid][-1], final.get(lid, NO_CAP)) for lid in decision}   # ---- IF-1
     totals_by = {(t["league_id"], int(t["week"]), int(t["roster_id"])): t for t in totals}
     by_roster_week: dict[tuple[str, int, int], list[dict]] = defaultdict(list)
     for r in lrows:
@@ -714,7 +718,12 @@ UPSIDE_POINTS_SQL = """select gsis_id, sum(points_gain)::double precision as ups
                        where league_id = %s and season = %s and week between %s and %s and points_gain > 0 group by gsis_id"""
 
 
-def value_inputs(cur: psycopg.Cursor, league_id: str, season: int, week: int, last: int) -> dict:
+def final_weeks(cur: psycopg.Cursor, league_ids: Iterable[str]) -> dict[str, int]:
+    """league -> the last week it plays (``league_window``; NO_CAP when not known)."""
+    return {lid: cap(next((r["last_week"] for r in _frame(cur, LAST_WEEK_SQL, (lid,))), None)) for lid in league_ids}
+
+
+def value_inputs(cur: psycopg.Cursor, league_id: str, season: int, week: int, last: int, final: int = NO_CAP) -> dict:
     """IF-1: a house league's drop-value inputs for ``sweep_roster`` — the market (rest-of-season points per player key),
     the replacement per position (``trades.MARKET_SQL`` / ``REPLACEMENT_SQL``, the Trade Finder's prices) and each
     role scenario's extra points over the horizon (``ops.player_scenarios``, when the table exists)."""
@@ -724,10 +733,10 @@ def value_inputs(cur: psycopg.Cursor, league_id: str, season: int, week: int, la
     # games that have not kicked off, as the API's Trade Finder does (db._run); no overlay rows: the statements as before
     active = live_week.active_on(cur.connection)
     market = {r["player_key"]: float(r["season_points"])
-              for r in _frame(cur, live_week.sql(MARKET_SQL, active), (league_id, season, week))
+              for r in _frame(cur, live_week.sql(MARKET_SQL, active), (league_id, season, week, final))
               if r["season_points"] is not None}
     repl = {r["position"]: float(r["replacement"])
-            for r in _frame(cur, live_week.sql(REPLACEMENT_SQL, active), (league_id, season, week, league_id))
+            for r in _frame(cur, live_week.sql(REPLACEMENT_SQL, active), (league_id, season, week, final, league_id))
             if r["replacement"] is not None}
     cur.execute("select to_regclass('ops.player_scenarios') is not null")
     up = ({r["gsis_id"]: float(r["upside"]) for r in _frame(cur, UPSIDE_POINTS_SQL, (league_id, season, week, last))}
@@ -1203,6 +1212,7 @@ def upside_stashes(conn: psycopg.Connection, season: int, as_of: datetime | None
                                 where sleeper_player_id = any(%s)""", (sorted({s for (_, s) in by_fa} - set(inp.sleeper)),)):
             inp.sleeper[r["sleeper_player_id"]] = r
         fps = {r["league_id"]: r["fp"] for r in _frame(cur, FINGERPRINT_SQL)}
+        final = final_weeks(cur, decision)
     by_roster_week: dict[tuple[str, int, int], list[dict]] = defaultdict(list)
     for r in lrows:
         by_roster_week[(r["league_id"], int(r["week"]), int(r["roster_id"]))].append(r)
@@ -1239,7 +1249,7 @@ def upside_stashes(conn: psycopg.Connection, season: int, as_of: datetime | None
             meta[sid] = wks
         if not holds_adds:
             continue
-        rest = [w for w in range(week0, 19)]
+        rest = [w for w in range(week0, 19) if w <= final[lid]]
         for roster_id in lg["roster_ids"]:
             week_rows = [by_roster_week.get((lid, w, roster_id), []) for w in hz]
             if not week_rows[0]:
