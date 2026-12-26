@@ -174,8 +174,8 @@ def bucket_for(method: str, path: str, query: str = "") -> str | None:
     # ---- IP-4 (Wave I-P): a player's past projections (one indexed read of at most 18 rows, 5–13 ms) and his ratings
     # (the Stats frame's cached season aggregate, 23 ms warm): `read`, so the card's two extra calls do not spend the
     # research budget — and, outside `research`, a `league=` they carry never marks that league "seen" (fix round, L2)
-    if path.startswith("/api/player/") and path.endswith(("/projections", "/ratings")):
-        return "read"
+    if path.startswith("/api/player/") and path.endswith(("/projections", "/ratings", "/backfield")):
+        return "read"                    # /backfield: four small reads of one team's season, no league parameter
     # ---- end IP-4
     # ---- DY-8b round 3: a player's film is a cached read of the published view (read); its box score prices the
     # league's scoring (research); the grouped Film Room is a read, research when it names a league (a scope reads it)

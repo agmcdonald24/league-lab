@@ -6625,3 +6625,38 @@ read the projection's carries, targets and points and never write one (`api/test
   BY-SA 4.0): a box count is valid 1–11, a blitzer count 0–11 (explicit 0 = known no blitz); an uncharted play is in no
   numerator and no "known" denominator. Rates need ≥ 80 % charted; his 8+ vs ≤ 7 efficiency needs ≥ 20 carries and 3
   games in each; the blitz rate ≥ 75 known dropbacks. Kept apart from NGS `stacked_box_rate`.
+
+## The backfield split (bs1.0, 2026-12-26; `src/league_lab/backfield.py`, `api/league_lab_api/backfield.py`) — a description, never an input
+
+`GET /api/player/{gsis}/backfield?season=&mode=&week=&back=`: a running back's share of his team's work over two stated
+sets of regular-season games. It changes nothing in `roles.role_change`, the usage tiles, or a projection.
+
+* **A share is a summed count over a summed count for the same games**, never a mean of weekly percentages; both counts,
+  the weeks and the games travel with it. A change is the difference of the unrounded shares, in percentage points
+  ("pp"), so it can differ by 0.1 from the two printed shares.
+* **Six denominators, kept apart**: `rush_share` ÷ team rushes, `target_share` ÷ credited targets,
+  `target_attempt_share` ÷ team pass attempts, `rz_rush_share` ÷ team red-zone rushes (all `fct_team_game`);
+  `rb_rush_share` ÷ the RB and FB rows' rushes (the Stats table's `team_rb_carries`: no team table has it); `snap_share`
+  ÷ the team's offensive snaps = round(the snap leader's snaps ÷ his snap share) (`int_pn_team_game`'s rule). His snaps
+  are left out of a game where they disagree with his published share by more than 2 points.
+* **Ranges** (`mode`): `team_weeks` (default) = the last three completed team games against the three before; a bye is not
+  a game; a game counts once it is final and `fct_team_game` has it. `appearances` = his last three games played for this
+  team against the three before, with the team games skipped in between named. `return` = the team games a back missed
+  against the games from his return on (up to his next such absence). `split` = the season before a week against from it
+  on. A short range stays short and says so.
+* **Two bases.** His own table counts the games he played (the Player Stats rule: the same weeks there give the same
+  carry and target shares; the snap share there is a mean of weekly shares, here summed snaps, so it can differ by a point). The
+  backs' table counts every team game of the range for every back, missed ones too, so teammates share one denominator.
+* **What a team game says about a player**: `played` (`zero` = played, no rush and no target: a real zero); `dnp` (a game
+  row with 0 offensive snaps); without a game row, his weekly roster status: `inactive` (INA), `reserve` (RES, PUP, NON,
+  SUS), `off_roster` (another status), `not_on_team` / `other_team`; `unavailable` = on the active roster with no game row,
+  a row with neither snaps nor a count, or no roster for the week. **What cannot be told apart**: an active player with no
+  game row may have sat all game or played without a statistic (the snap file reaches the app only through
+  `fct_player_game`), so it is unknown, never "did not play". A reserve list's reason is not in the feed we read: none is given.
+* **Unknown is not zero.** A count not on record leaves its game out of both sides of his share (`unknown_weeks`). In the
+  backs' table an unknown participation leaves the count unknown, except that when the player rows account for every team
+  rush (or target) of the game, his is 0. A played game with 0 rushes has 0 red-zone rushes (the play-by-play has no row).
+* **Return to play**: a back's first game with an offensive snap, rush or target after at least two team games listed
+  inactive or reserve, on the team throughout. It names a date. It never names a reason for the absence, nor for a change in shares.
+* **Small sample**: fewer than 3 games, or a denominator under 20, on either side.
+* **Checked** against the live Stats table's sums on 2026-12-26 (`tests/test_backfield.py`, Denver 2026).

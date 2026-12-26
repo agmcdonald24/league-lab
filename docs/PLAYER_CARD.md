@@ -167,3 +167,33 @@ Deviations and precisions against the contract above:
   (`rank_most`); `basis` is the reference league's scoring label + " (reference)", e.g. "League of Scrubs scoring
   (reference)" — not "Half-PPR reference" (the reference league's name is what the data carries). `null` for K / DEF
   or no history.
+
+## Usage: the backfield split (running backs; bs1.0)
+
+`GET /api/player/{gsis}/backfield?season=&mode=team_weeks|appearances|return|split&week=&back=` (docs/METRICS.md § "The
+backfield split" has every definition). NFL-wide: no league, no roster in it; the `read` bucket; `private, max-age=120`;
+400 for a bad parameter or a split the season cannot make, 404 for an unknown id. Not a back, no team, or no completed
+game: 200 with `{available: false, why}`.
+
+```jsonc
+{ "available": true, "gsis_id": "…", "player_name": "…", "position": "RB", "season": 2026, "team": "DEN",
+  "mode": "return", "choice": {"week": 13, "back": "00-…"}, "through_week": 15, "split_weeks": [2, 3, …],
+  "sides": { "before": {"weeks": [8, 9, 11, 12], "team_games": 4, "played": 4, "weeks_played": […],
+                        "not_played": [{"week": 9, "status": "inactive", "words": "Inactive"}]}, "after": {…} },
+  "metrics": [ {"key": "rush_share", "label": "Rushes", "of": "of team rushes",          // the games he played
+                "before": {"num": 67, "den": 110, "share": 0.609, "games": 4, "weeks": […], "unknown_weeks": []},
+                "after": {…}, "delta_pp": -9.7, "delta_words": "−9.7 pp", "small": false} ],
+  "small": false, "small_words": null, "summary": ["Rushes: 67 of 110 team rushes in Weeks 8, 9, 11, 12, …"],
+  "backs": [ {"gsis_id": "…", "player_name": "…", "is_him": true, "before": {…side}, "after": {…side},
+              "metrics": […]} ],                                                          // every team game of the range
+  "games": [ {"week": 10, "status": "bye", "words": "Bye"}, … ],
+  "returns": [ {"gsis_id": "…", "player_name": "…", "week": 13, "previous_week": 7, "missed": 4, "before": […], "after": […]} ],
+  "notes": ["…what the ranges leave out, in words"] }
+```
+
+Web: `components/card/BackfieldSplit.svelte`, a chunk of its own (`lazy.ts` `backfieldSplit`), on the drawer's Usage tab
+(under the ratings) and the page's Usage block (under "His role by week"), for position RB. Order: the ranges to pick → the
+two ranges (weeks, "Played 3 of 3", the missed weeks by status) → his table → every back over the same games (one measure
+at a time) → "Game by game" and "How to read this", closed. Rules: a change is in the plain ink, never green or red; no
+arrow; no word for why; a dash for unknown. The Role section and the usage tiles compare other games (his last 2 against
+all earlier; his last 3 against the season): "How to read this" says so. A server without the route (404) shows nothing.

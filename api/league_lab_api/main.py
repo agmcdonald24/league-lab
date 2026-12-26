@@ -1092,6 +1092,14 @@ app.include_router(ratings_mod.router, dependencies=[Depends(require_auth)])
 # ---- end IP-4
 
 
+# ---- the backfield split on a running back's card — GET /api/player/{gsis}/backfield (backfield.py; no league in it;
+# the read bucket, like the ratings)
+from . import backfield as backfield_mod  # noqa: E402 - the block stays self-contained
+
+app.include_router(backfield_mod.router, dependencies=[Depends(require_auth)])
+# ---- end backfield
+
+
 # ---- IR-3 (Wave I-R): readiness apart from liveness — GET /api/ready (league_lab_api/ready.py; the read bucket, no
 # password like /api/health: 200 only when the published numbers can be served, else 503 with the reason in words)
 from . import ready as ready_mod  # noqa: E402 - the block stays self-contained
