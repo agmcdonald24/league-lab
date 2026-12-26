@@ -119,7 +119,7 @@
       <p>{off.words ?? (off.reason === "provider" ? "My Season reads Sleeper leagues only for now." : off.reason === "no_team" ? "Pick your team above to see your season." : "Your season is not available yet.")}</p>
     </div>
   {:else if !d}
-    <div class="space-y-3" aria-label="Loading" data-testid="my-season-loading"><div class="ll-skel h-16"></div><div class="ll-skel h-48"></div></div>
+    <div class="space-y-3" role="status" data-testid="my-season-loading"><span class="sr-only">Loading…</span><div class="ll-skel h-16"></div><div class="ll-skel h-48"></div></div>
   {:else}
     {@const t = d.team}
     <ScreenHead eyebrow="Recap · My season{name ? ` · ${name}` : ''}" title={t.team_name} testid="my-season-head">

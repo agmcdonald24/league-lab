@@ -1,12 +1,11 @@
 {
   "name": "isuckatfantasy",
   "short_name": "isuckatfantasy",
-  "description": "Who to start this week and what each player is worth, in your Sleeper league's scoring.",
+  "description": "Who to start this week and what each player is worth, in your league's scoring.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#15803d",
   "icons": [

@@ -63,7 +63,7 @@
   {#if failed}
     <p class="rounded-md bg-raised px-3 py-2 text-sm text-ink-2" data-testid="post-players-failed">The live table did not load. Open the players on Stats instead.</p>
   {:else if !frame}
-    <div class="ll-skel h-32" aria-label="Loading"></div>
+    <div class="ll-skel h-32" role="status"><span class="sr-only">Loading…</span></div>
   {:else if rows.length && cols.length}
     <StatsTable
       {rows}

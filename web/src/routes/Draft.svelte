@@ -109,7 +109,7 @@
       {#if d.reason === "no_draft"}<p class="mt-1 text-sm text-ink-3">Come back once the draft is done: the picks are read from Sleeper the same day.</p>{/if}
     </Card>
   {:else if !ready}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="draft-tiles">
       <StatTile label={d.basis === "rookie" ? "Rookie drafts read" : "Historical drafts"} value={d.counted_drafts ?? seasons.length} caption={seasons.join(", ")} testid="tile-drafts" />

@@ -191,13 +191,13 @@
   {:else if r.failure?.kind === "slow" && !d}
     <ErrorCard failure={r.failure} onretry={() => r.retry()} />
   {:else if !d}
-    <div class="space-y-2" aria-label="Loading" data-testid="rankings-loading">
+    <div class="space-y-2" role="status" data-testid="rankings-loading"><span class="sr-only">Loading…</span>
       {#each [0, 1, 2, 3, 4] as i (i)}<div class="ll-skel h-14"></div>{/each}
     </div>
   {:else if d.notice}
     <p class="ll-empty" data-testid="rankings-notice">{d.notice}</p>
   {:else if rows.length === 0}
-    <p class="ll-empty" data-testid="rankings-empty">
+    <p class="ll-empty" role="status" data-testid="rankings-empty">
       {#if filtering && all.length}None of your {PLURAL[pos]} are in the top {all.length}{qParam ? ` named like “${qParam}”` : ""}.{:else}{qParam
           ? `No ${PLURAL[pos]} named like “${qParam}”.`
           : `No ${PLURAL[pos]} to rank yet.`}{/if}

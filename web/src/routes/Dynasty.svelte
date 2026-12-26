@@ -110,7 +110,7 @@
       <p class="mt-1 text-sm text-ink-3">The values are read from {d.source.name} once a day; the last copy is used when the read fails. None has been read yet.</p>
     </Card>
   {:else if !ready}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <!-- the redesign: player values, roster totals and pick prices as three views on ?view= (market values, never weekly points) -->
     <Tabs items={VIEWS} current={view} onpick={(v) => setParams({ view: v === "players" ? null : v, all: null })} size="sm" label="View" testid="dynasty-views" />
@@ -157,7 +157,7 @@
           {/each}
         </div>
         {#if rows.length > shown.length}
-          <button type="button" class="mt-3 text-sm font-semibold text-accent" data-testid="dynasty-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
+          <button type="button" class="mt-1 min-h-11 text-sm font-semibold text-accent" data-testid="dynasty-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
         {:else if !rows.length}
           <p class="ll-empty">No valued player at {pos}.</p>
         {/if}

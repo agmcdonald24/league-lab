@@ -534,7 +534,7 @@
         {#if landError && !land}
           <p class="ll-error" data-testid="film-error">{landError}</p>
         {:else if !land || (landLoading && !landItems.length)}
-          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div></div>
+          <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div></div>
         {:else if land.available === false}
           <p class="ll-empty" data-testid="film-unavailable">{land.words ?? "The film library is not available right now."}</p>
         {:else if !landItems.length}
@@ -606,7 +606,7 @@
       {#if error && !list}
         <p class="ll-error" data-testid="film-error">{error}</p>
       {:else if !list || (loading && !groups.length)}
-        <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div></div>
+        <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div></div>
       {:else if list.available === false}
         <p class="ll-empty" data-testid="film-unavailable">{list.words ?? "The film library is not available right now."}</p>
       {:else if !groups.length}
@@ -719,7 +719,7 @@
             ><span aria-hidden="true">←</span> Back to results</button
           >
         {/if}
-        <div class="ll-skel h-48" aria-label="Loading"></div>
+        <div class="ll-skel h-48" role="status"><span class="sr-only">Loading…</span></div>
       </section>
     {/if}
     {/if}

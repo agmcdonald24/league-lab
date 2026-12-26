@@ -84,7 +84,7 @@
       <button type="button" class="ll-control" onclick={() => r.retry()}>Try again</button>
     </div>
   {:else if !d}
-    <div class="space-y-2" aria-label="Loading the evidence" data-testid="rbstory-loading">
+    <div class="space-y-2" role="status" data-testid="rbstory-loading"><span class="sr-only">Loading the evidence…</span>
       <div class="ll-skel h-24"></div>
       <div class="ll-skel h-40"></div>
     </div>

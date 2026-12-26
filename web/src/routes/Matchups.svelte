@@ -295,7 +295,7 @@
     <!-- ---- end IN-3 -->
     <p class="ll-error">{d.error}</p>
   {:else if !d.data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       {#each [0, 1, 2] as i (i)}<div class="ll-skel h-14"></div>{/each}
       <div class="ll-skel h-64"></div>
     </div>

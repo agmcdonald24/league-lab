@@ -294,7 +294,7 @@
 
 <div data-testid="cl-view" data-season={log?.season ?? ""}>
   {#if loading && !log}
-    <div class="space-y-3" aria-label="Loading" data-testid="cl-loading"><div class="ll-skel h-24"></div><div class="ll-skel h-48"></div></div>
+    <div class="space-y-3" role="status" data-testid="cl-loading"><span class="sr-only">Loading…</span><div class="ll-skel h-24"></div><div class="ll-skel h-48"></div></div>
   {:else if error}
     <p class="ll-error" data-testid="cl-error">{error}</p>
   {:else if log}

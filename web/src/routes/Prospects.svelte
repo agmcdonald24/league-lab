@@ -279,7 +279,7 @@
 
 {#snippet rankHead(label: string, key: string, title: string, nfl = false)}
   <th class="py-2 pr-3 text-right {nfl ? 'italic' : ''}" scope="col" aria-sort={ariaSort(src.key === key, dir)} title={title}>
-    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {src.key === key ? 'text-ink' : ''}" data-testid={`sort-${key}`} onclick={() => sortRank(key)}
+    <button type="button" class="ll-label ll-hit whitespace-nowrap hover:text-ink {src.key === key ? 'text-ink' : ''}" data-testid={`sort-${key}`} onclick={() => sortRank(key)}
       >{label}{src.key === key ? (dir === 1 ? " ↑" : " ↓") : ""}</button
     >
   </th>
@@ -346,7 +346,7 @@
         {#if d.reason === "empty"}The college statistics for this class have not been loaded yet.{:else}The prospect board is not available right now. Try again in a few minutes.{/if}
       </p>
     {:else if !ready}
-      <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-12"></div><div class="ll-skel h-96"></div></div>
+      <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-12"></div><div class="ll-skel h-96"></div></div>
     {:else if d}
       {#if openId && !open}
         <p class="rounded-lg border border-line bg-surface p-3 text-sm text-ink-2" data-testid="pr-missing">
@@ -398,7 +398,7 @@
               id="prospects-q"
               type="search"
               placeholder="Search players or schools"
-              class="h-9 w-full rounded-md border border-line bg-page px-3 text-sm text-ink placeholder:text-ink-3"
+              class="h-9 w-full rounded-md border border-line bg-page px-3 text-base text-ink placeholder:text-ink-3 sm:text-sm"
               data-testid="prospects-search"
               value={q}
               oninput={(e) => setParams({ q: (e.currentTarget as HTMLInputElement).value || null, n: null })}
@@ -461,7 +461,7 @@
                 <th class="ll-label py-2 pr-3" scope="col">Prospect</th>
                 <th class="ll-label py-2 pr-3" scope="col">Pos</th>
                 <th class="ll-label py-2 pr-3 text-right" scope="col" title={`ISAF Consensus in ${fmtWord(other)}`}>
-                  <button type="button" class="ll-label hover:text-ink" data-testid="sort-other-format" onclick={() => setParams({ format: other })}>{fmtWord(other)}</button>
+                  <button type="button" class="ll-label ll-hit hover:text-ink" data-testid="sort-other-format" onclick={() => setParams({ format: other })}>{fmtWord(other)}</button>
                 </th>
                 {#if compare}
                   {#if src.key !== "consensus"}{@render rankHead("ISAF", "consensus", "ISAF Consensus")}{/if}
@@ -512,7 +512,7 @@
               <tr class="border-b border-line-strong text-left">
                 {#each [{ key: "name", label: "Prospect" }, { key: "school", label: "School" }] as t (t.key)}
                   <th class="py-2 pr-3 {t.key === 'school' ? 'hidden sm:table-cell' : 'sticky left-0 z-10 bg-page'}" scope="col" aria-sort={ariaSort(sortKey === t.key, exploreDir)}>
-                    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {sortKey === t.key ? 'text-ink' : ''}" data-testid={`xsort-${t.key}`} onclick={() => sortExplore(t.key)}
+                    <button type="button" class="ll-label ll-hit whitespace-nowrap hover:text-ink {sortKey === t.key ? 'text-ink' : ''}" data-testid={`xsort-${t.key}`} onclick={() => sortExplore(t.key)}
                       >{t.label}{sortKey === t.key ? (exploreDir === 1 ? " ↑" : " ↓") : ""}</button
                     >
                   </th>
@@ -520,14 +520,14 @@
                 <th class="ll-label py-2 pr-3" scope="col">Pos</th>
                 {#if rk}
                   <th class="py-2 pr-3 text-right" scope="col" aria-sort={ariaSort(sortKey === "consensus", exploreDir)} title={consensusCol.title}>
-                    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {sortKey === 'consensus' ? 'text-ink' : ''}" data-testid="xsort-consensus" onclick={() => sortExplore("consensus")}
+                    <button type="button" class="ll-label ll-hit whitespace-nowrap hover:text-ink {sortKey === 'consensus' ? 'text-ink' : ''}" data-testid="xsort-consensus" onclick={() => sortExplore("consensus")}
                       >ISAF {rf === "1qb" ? "1QB" : "SF"}{sortKey === "consensus" ? (exploreDir === 1 ? " ↑" : " ↓") : ""}</button
                     >
                   </th>
                 {/if}
                 {#each statCols as c (c.key)}
                   <th class="py-2 pr-3 text-right" scope="col" aria-sort={ariaSort(sortKey === c.key, exploreDir)} title={c.title ?? c.label}>
-                    <button type="button" class="ll-label whitespace-nowrap hover:text-ink {sortKey === c.key ? 'text-ink' : ''}" data-testid={`xsort-${c.key}`} onclick={() => sortExplore(c.key)}
+                    <button type="button" class="ll-label ll-hit whitespace-nowrap hover:text-ink {sortKey === c.key ? 'text-ink' : ''}" data-testid={`xsort-${c.key}`} onclick={() => sortExplore(c.key)}
                       >{c.label}{sortKey === c.key ? (exploreDir === 1 ? " ↑" : " ↓") : ""}</button
                     >
                   </th>
@@ -586,12 +586,12 @@
         <div class="grid gap-4 px-3 pb-3 text-sm text-ink-2 md:grid-cols-2">
           {#if rk}
             <div data-testid="prospects-sources">
-              <h3 class="ll-label mb-1">ISAF Consensus</h3>
+              <h2 class="ll-label mb-1">ISAF Consensus</h2>
               <p>{rk.disclosure}</p>
               <ul class="mt-2 list-disc space-y-1 pl-5">
                 {#each rk.method_words ?? [] as w (w)}<li>{w}</li>{/each}
               </ul>
-              <h3 class="ll-label mt-3 mb-1">Sources</h3>
+              <h2 class="ll-label mt-3 mb-1">Sources</h2>
               <ul class="space-y-1" data-testid="prospects-source-list">
                 {#each rk.sources ?? [] as s (s.source_id)}
                   <li>
@@ -611,7 +611,7 @@
             </div>
           {/if}
           <div data-testid="prospects-howto">
-            <h3 class="ll-label mb-1">College production</h3>
+            <h2 class="ll-label mb-1">College production</h2>
             <p>
               Every quarterback, running back, receiver and tight end who could enter the {cy} draft and produced in the {d.season} season. {d.source.attribution} (<a
                 class="ll-link"

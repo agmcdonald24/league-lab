@@ -307,7 +307,7 @@
   {#if error}
     <p class="ll-error" data-testid="error">{error}</p>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-24"></div>
     </div>
   {:else}
@@ -551,7 +551,7 @@
           {:else if isRef(league)}
             <p class="ll-empty text-sm">Rosters belong to a real league: open yours to see them.</p>
           {:else if !rosterRows.length}
-            <div class="space-y-2" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div></div>
+            <div class="space-y-2" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div><div class="ll-skel h-8"></div></div>
           {:else}
             <ul class="space-y-1.5">
               {#each rosterRows as r, ix (`${r.roster_id}#${ix}`)}

@@ -256,5 +256,5 @@
 {:else if r.failure && r.failure.kind !== "notfound"}
   <p class="ll-error" data-testid={`${testid}-error`}>The backfield split did not load. {r.failure.words} <button type="button" class="ll-link" onclick={() => r.retry()}>Try again</button></p>
 {:else if r.loading}
-  <div class="ll-skel h-64" aria-label="Loading"></div>
+  <div class="ll-skel h-64" role="status"><span class="sr-only">Loading…</span></div>
 {/if}

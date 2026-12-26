@@ -62,7 +62,7 @@
     {#if r.failure}
       <ErrorCard failure={r.failure} compact onretry={() => r.retry()} />
     {:else if !d}
-      <div class="space-y-2" aria-label="Loading" data-testid="my-picks-loading"><div class="ll-skel h-6"></div><div class="ll-skel h-24"></div></div>
+      <div class="space-y-2" role="status" data-testid="my-picks-loading"><span class="sr-only">Loading…</span><div class="ll-skel h-6"></div><div class="ll-skel h-24"></div></div>
     {:else}
       {#if d.words}
         <p class="mb-3 rounded-md border border-line bg-page p-2 text-sm text-ink-2" data-testid="my-picks-unread">{d.words}</p>

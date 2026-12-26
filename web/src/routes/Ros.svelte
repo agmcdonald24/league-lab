@@ -205,7 +205,7 @@
   {#if error}
     <p class="ll-error">{error}</p>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-16"></div>
       {#each [0, 1, 2, 3, 4] as i (i)}<div class="ll-skel h-8"></div>{/each}
     </div>
@@ -249,7 +249,7 @@
     </section>
 
     {#snippet head(k: SortKey, text: string, cls: string, title?: string)}
-      <th class="py-2 font-semibold {cls}" aria-sort={ariaSort(k)} {title}>
+      <th scope="col" class="py-2 font-semibold {cls}" aria-sort={ariaSort(k)} {title}>
         <button type="button" class="ll-label inline-flex min-h-8 items-center gap-0.5 font-semibold uppercase hover:text-ink" onclick={() => sortBy(k)} data-testid={`ros-sort-${k}`}>
           {text}<span class="text-[9px] text-accent" aria-hidden="true">{arrow(k)}</span>
         </button>
@@ -257,21 +257,21 @@
     {/snippet}
 
     <div class="overflow-hidden rounded-lg border border-line bg-surface" style="box-shadow:var(--ll-shadow)">
-    <table class="w-full table-fixed border-collapse text-base" data-testid="ros-table">
+    <table class="w-full table-fixed border-collapse text-base" data-testid="ros-table" aria-label="Rest-of-season projections, sortable">
       <thead>
         <tr class="border-b border-line bg-raised text-left text-ink-3">
           {@render head("rank", "Rank", "w-[3.75rem] pr-1 pl-3")}
-          <th class="ll-label py-2 pr-1 font-semibold">Player</th>
+          <th scope="col" class="ll-label py-2 pr-1 font-semibold">Player</th>
           {#if isLineup}{@render head("lineup_points", "Value", "w-[3.75rem] text-right", view === "upgrades" ? "What he would add to your lineup over the weeks left, before acquisition cost" : "What your lineup loses without him over the weeks left")}{/if}<!-- II-4 -->
           {@render head("ros_games", "Games", "hidden w-[3.5rem] text-right sm:table-cell", "Games left (byes out)")}
           {@render head("ros_points", "Points", `w-[3.75rem] text-right ${isLineup ? "hidden sm:table-cell" : ""}`, "Rest of season, this league's scoring")}
-          {#if view === "projections"}<th class="ll-label hidden w-[4.5rem] py-2 text-right font-semibold sm:table-cell" title="Points per game over the games left">Per game</th>{/if}<!-- II-4 -->
+          {#if view === "projections"}<th scope="col" class="ll-label hidden w-[4.5rem] py-2 text-right font-semibold sm:table-cell" title="Points per game over the games left">Per game</th>{/if}<!-- II-4 -->
           {@render head("range", "Likely", "hidden w-[7rem] pl-3 text-left sm:table-cell", "Where 8 seasons in 10 would land")}
           {@render head("playoff_points", "Playoffs", "hidden w-[4.5rem] text-right sm:table-cell", "Points in the playoff weeks")}
           {#each pieceCols as c (c)}
             {@render head(`pg:${c}`, PIECE_LABELS[c]?.[0] ?? c, "hidden w-[3.75rem] text-right wide:table-cell", `${PIECE_LABELS[c]?.[1] ?? c} per game, projected`)}
           {/each}
-          <th class="w-[2.25rem] py-2 pr-2"><span class="sr-only">More</span></th>
+          <th scope="col" class="w-[2.25rem] py-2 pr-2"><span class="sr-only">More</span></th>
         </tr>
       </thead>
       <tbody>

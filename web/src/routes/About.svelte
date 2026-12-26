@@ -100,15 +100,16 @@
       {/if}
       <!-- ---- end IG-3 -->
       <!-- ISAF slice 5: one compact table (was four cards of four tiles); each cell is this season first, the backtest after -->
-      <div class="overflow-x-auto rounded-lg border border-line bg-surface" style="box-shadow:var(--ll-shadow)">
-        <table class="w-full border-collapse text-sm" data-testid="grades-table">
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (a box that scrolls sideways: the arrow keys need it in focus) -->
+      <div class="overflow-x-auto rounded-lg border border-line bg-surface" style="box-shadow:var(--ll-shadow)" role="region" aria-label="Grades by position" tabindex="0">
+        <table class="w-full border-collapse text-sm" data-testid="grades-table" aria-label="How each position's projections were graded">
           <thead>
             <tr class="ll-label border-b border-line bg-raised text-left">
-              <th class="px-3 py-2 font-semibold">Position</th>
-              <th class="py-2 text-right font-semibold" title="Rank correlation: 1 = perfect order, 0 = none">Order</th>
-              <th class="py-2 text-right font-semibold" title="Average miss, points per player">Avg miss</th>
-              <th class="py-2 text-right font-semibold" title="How often the outcome fell inside the 80% range">In range</th>
-              <th class="py-2 pr-3 text-right font-semibold" title="Weeks scored this season">Weeks</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Position</th>
+              <th scope="col" class="py-2 text-right font-semibold" title="Rank correlation: 1 = perfect order, 0 = none">Order</th>
+              <th scope="col" class="py-2 text-right font-semibold" title="Average miss, points per player">Avg miss</th>
+              <th scope="col" class="py-2 text-right font-semibold" title="How often the outcome fell inside the 80% range">In range</th>
+              <th scope="col" class="py-2 pr-3 text-right font-semibold" title="Weeks scored this season">Weeks</th>
             </tr>
           </thead>
           <tbody>
@@ -241,7 +242,7 @@
     {#if r.error}
       <p class="ll-error" data-testid="record-unavailable">{RECORD_UNAVAILABLE}</p><!-- JB-2: never "no record" -->
     {:else if !view}
-      <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-24"></div><div class="ll-skel h-32"></div></div>
+      <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-24"></div><div class="ll-skel h-32"></div></div>
     {:else}
       <div
         class="space-y-2.5 rounded-lg p-4 {view.kind === 'scored' || view.kind === 'starting' ? 'border border-line bg-surface' : 'bg-raised'}"
@@ -269,14 +270,15 @@
         <div class="space-y-2" data-testid="record-weeks">
           <h3 class="ll-label">The record, week by week</h3>
           <p class="text-sm leading-snug text-ink-3" data-testid="record-weeks-label">{CLEAN_LABEL}</p>
-          <div class="overflow-x-auto rounded-lg border border-line bg-surface">
-            <table class="w-full border-collapse text-base" data-testid="record-table">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <div class="overflow-x-auto rounded-lg border border-line bg-surface" role="region" aria-label="The record, week by week" tabindex="0">
+            <table class="w-full border-collapse text-base" data-testid="record-table" aria-label="Our record against Sleeper, week by week">
               <thead>
                 <tr class="ll-label border-b border-line bg-raised text-left">
-                  <th class="w-[3.25rem] px-3 py-2 font-semibold">Week</th>
-                  <th class="py-2 text-right font-semibold" title="Points per player, ours · Sleeper's">Miss ours · Sleeper</th>
-                  <th class="py-2 text-right font-semibold" title="Close calls each called right">Calls right ours · Sleeper</th>
-                  <th class="py-2 pr-3 text-right font-semibold" title="Close calls both called right · neither did">Both · neither</th>
+                  <th scope="col" class="w-[3.25rem] px-3 py-2 font-semibold">Week</th>
+                  <th scope="col" class="py-2 text-right font-semibold" title="Points per player, ours · Sleeper's">Miss ours · Sleeper</th>
+                  <th scope="col" class="py-2 text-right font-semibold" title="Close calls each called right">Calls right ours · Sleeper</th>
+                  <th scope="col" class="py-2 pr-3 text-right font-semibold" title="Close calls both called right · neither did">Both · neither</th>
                 </tr>
               </thead>
               <tbody>
@@ -307,13 +309,14 @@
         <div class="space-y-2" data-testid="record-history-table">
           <h3 class="ll-label">Earlier seasons</h3>
           <p class="text-sm leading-snug text-ink-3" data-testid="record-history-label">{HISTORY_LABEL}</p>
-          <div class="overflow-x-auto rounded-lg border border-line bg-surface">
-            <table class="w-full border-collapse text-base">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <div class="overflow-x-auto rounded-lg border border-line bg-surface" role="region" aria-label="Earlier seasons" tabindex="0">
+            <table class="w-full border-collapse text-base" aria-label="Our record against Sleeper in earlier seasons">
               <thead>
                 <tr class="ll-label border-b border-line bg-raised text-left">
-                  <th class="px-3 py-2 font-semibold">Position</th>
-                  <th class="py-2 text-right font-semibold">Miss ours · Sleeper</th>
-                  <th class="py-2 pr-3 text-right font-semibold">Close calls ours right</th>
+                  <th scope="col" class="px-3 py-2 font-semibold">Position</th>
+                  <th scope="col" class="py-2 text-right font-semibold">Miss ours · Sleeper</th>
+                  <th scope="col" class="py-2 pr-3 text-right font-semibold">Close calls ours right</th>
                 </tr>
               </thead>
               <tbody>
@@ -347,14 +350,14 @@
             {/if}
           </div>
           <div class="overflow-hidden rounded-lg border border-line bg-surface">
-            <table class="w-full table-fixed border-collapse text-base" data-testid="decisions-table">
+            <table class="w-full table-fixed border-collapse text-base" data-testid="decisions-table" aria-label="Our lineups against the ones started, week by week">
               <thead>
                 <tr class="ll-label border-b border-line bg-raised text-left">
-                  <th class="w-[3.25rem] px-3 py-2 font-semibold">Week</th>
-                  <th class="py-2 text-right font-semibold">Started</th>
-                  <th class="py-2 text-right font-semibold">Ours</th>
-                  <th class="py-2 text-right font-semibold">Best</th>
-                  <th class="py-2 pr-3 text-right font-semibold">Added</th>
+                  <th scope="col" class="w-[3.25rem] px-3 py-2 font-semibold">Week</th>
+                  <th scope="col" class="py-2 text-right font-semibold">Started</th>
+                  <th scope="col" class="py-2 text-right font-semibold">Ours</th>
+                  <th scope="col" class="py-2 text-right font-semibold">Best</th>
+                  <th scope="col" class="py-2 pr-3 text-right font-semibold">Added</th>
                 </tr>
               </thead>
               <tbody>
@@ -387,14 +390,14 @@
       <!-- ---- end V-1 -->
       {#if view.byPosition.length}
         <Expander title="Projections by position, week by week" testid="record-positions">
-          <table class="w-full table-fixed border-collapse text-sm" data-testid="record-positions-table">
+          <table class="w-full table-fixed border-collapse text-sm" data-testid="record-positions-table" aria-label="Projections by position, week by week">
             <thead>
               <tr class="ll-label border-b border-line text-left">
-                <th class="w-[3rem] py-1.5 pr-1 font-semibold">Week</th>
-                <th class="w-[2.75rem] py-1.5 pr-1 font-semibold">Pos</th>
-                <th class="py-1.5 text-right font-semibold">Our miss</th>
-                <th class="py-1.5 text-right font-semibold">Sleeper's miss</th>
-                <th class="py-1.5 text-right font-semibold">Our order</th>
+                <th scope="col" class="w-[3rem] py-1.5 pr-1 font-semibold">Week</th>
+                <th scope="col" class="w-[2.75rem] py-1.5 pr-1 font-semibold">Pos</th>
+                <th scope="col" class="py-1.5 text-right font-semibold">Our miss</th>
+                <th scope="col" class="py-1.5 text-right font-semibold">Sleeper's miss</th>
+                <th scope="col" class="py-1.5 text-right font-semibold">Our order</th>
               </tr>
             </thead>
             <tbody>

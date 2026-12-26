@@ -119,7 +119,7 @@ for (const variant of ["null", "nan"] as const) {
     await expect(opens.nth(1)).toHaveAttribute("href", `/waivers?position=TE&${Q}`);
     await expect(roster.getByText("Justin Jefferson").first()).toBeVisible();
     await expect(page.getByTestId("error-card")).toHaveCount(0);
-    await expect(page.locator('[aria-label="Loading"]')).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toHaveCount(0);
     await noSidewaysScroll(page);
     await usesTheWidth(page, isMobile);
     if (variant === "nan") {
@@ -161,7 +161,7 @@ test("a render error inside a screen: the error card (the bar stays), Reload, th
   await expect(card.getByTestId("error-title")).toHaveText(/This screen hit a problem/);
   await expect(card.getByTestId("error-reload")).toHaveText("Reload");
   await expect(page.getByTestId("top-bar")).toBeVisible(); // the bar stays: the other screens are one tap away
-  await expect(page.locator('[aria-label="Loading"]')).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toHaveCount(0);
   await expect.poll(async () => (await gaEvents(page)).filter((e) => e.name === "exception").map((e) => e.p.description)).toEqual(["screen: team"]);
   const ev = (await gaEvents(page)).find((e) => e.name === "exception")!;
   expect(ev.p.fatal).toBe(false);
