@@ -2,6 +2,28 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## SCT-1 · Compare's scatterplot — 2026-12-26
+
+The brief was Andrew's `ISAF-Scatterplots.md` with a kit (`ISAF-Scatterplots.patch`, a preview, `check.mjs`). The patch
+applies, and was not applied: it is a dark-only shadow root, keyed by labels, with one minimum, no URL state, and a Top 12
+chosen after players without a number are dropped, which the brief forbids. Built from the brief with the app's own parts.
+
+* Data: `GET /api/players?window=…` as it is. No API, dbt, metric or schema change. A list cut off by the server is refused.
+* Rules (`web/src/lib/scatter.ts`): the reference group is ranked after the filters and before a missing stat removes
+  anyone, so nobody is promoted into the Top 12 ("11 of 12 plotted"); a tie on the last place keeps everyone; highlights,
+  "Highlighted only" and roster scope never move a line, a scale or a count. Suggested minimums follow the weeks; typed
+  ones stay. A fit needs five players and says R² and n.
+* Privacy: a private league's id, name, ownership and roster scope are in no PNG, CSV or link; its scoring reads "My
+  league's scoring", and Copy link is off for it.
+* Evidence: `web/e2e/isaf-scatter` (phone and desktop; 320, 360, 390, 768 and 1280 px) and the whole fixtures suite;
+  the built app on production data, 2026-12-26: WR weeks 10–15 (4 games, 25 targets) 51 plotted, 1 missing, Top 12 means
+  16.5 / 19.0; RB weeks 10–15 (40 carries) 39; RB weeks 13–15 (20 carries) 45. Both house leagues give their own numbers.
+* Limits: the suggested minimums and the hollow-dot limits for Next Gen Stats, first-read and goal-line shares are
+  judgement calls, not measured. A "last N games" link moves as games are played. A saved chart shows initials when the
+  photo host does not allow its pictures to be drawn.
+* Not built, because the data is not there: unrealized air yards, missed tackles forced per carry, team mode (run and
+  pass blocking). Nothing was substituted under those names.
+
 ## Backfield split (bs1.0) — 2026-12-26
 
 The brief was Andrew's RB usage audit, kept apart from Compare. `GET /api/player/{gsis}/backfield` and

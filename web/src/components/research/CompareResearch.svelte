@@ -6,8 +6,8 @@
   // points are withheld, ties share a rank) are in lib/compareResearch.ts.
   import type { StatsFrame, StatsRow } from "../../lib/api";
   import {
-    ACTUAL, baselineProblem, chartRows, csvOf, EXPECTED, framePath, incomplete, leadersOf, MAX_PLAYERS, measure, metricsOf, modeHref, norm, peersOf, PLAYER_KEYS,
-    PUBLIC_SCORING, RESEARCH_POSITIONS, show, tableKeys, weekCells, weekInPlay, weeksShown, type Metric, type Plot, type ResearchPosition, type TableGroup,
+    ACTUAL, baselineProblem, chartRows, completeFrame, csvOf, EXPECTED, framePath, leadersOf, MAX_PLAYERS, measure, metricsOf, modeHref, norm, peersOf, PLAYER_KEYS,
+    RESEARCH_POSITIONS, scoringOf, show, tableKeys, weekCells, weekInPlay, weeksShown, windowWords, type Metric, type Plot, type ResearchPosition, type TableGroup,
   } from "../../lib/compareResearch"; // prettier-ignore
   import type { LeagueOption } from "../../lib/leagues";
   import { withContext } from "../../lib/md";
@@ -33,11 +33,10 @@
   const params = $derived(route.current.params);
   const chosen = $derived(compareIds(params));
   const leagueName = $derived(isRef(league) ? refLabel(league) : (options.find((o) => o.league_id === league)?.name ?? "Your league"));
-  // `sc`: a public scoring read here only; the app's own league stays picked
-  const sc = $derived(PUBLIC_SCORING.some((s) => s.key === params.get("sc")) ? params.get("sc")! : league);
-  const scorings = $derived([...(PUBLIC_SCORING.some((s) => s.key === league) ? [] : [{ key: league, label: leagueName }]), ...PUBLIC_SCORING]);
-  // a private league's name never goes into a file made to be posted
-  const fileScoring = $derived(isRef(sc) ? (PUBLIC_SCORING.find((s) => s.key === sc)?.label ?? refLabel(sc)) : "My league's scoring");
+  const scoring = $derived(scoringOf(params, league, leagueName));
+  const sc = $derived(scoring.key);
+  const scorings = $derived(scoring.choices);
+  const fileScoring = $derived(scoring.file);
   const position = $derived.by((): ResearchPosition => {
     const p = params.get("position")?.toUpperCase() as ResearchPosition;
     return RESEARCH_POSITIONS.includes(p) ? p : chosen.length ? "ALL" : "WR";
@@ -77,13 +76,7 @@
     const t = frameRemote.data?.window.through_week;
     if (t) through = t;
   });
-  /** The answer, its weeks cut at the last one played: a link that asks for 14–18 in week 16 reads "Weeks 14–16". */
-  const frame = $derived.by((): Frame | null => {
-    const d = frameRemote.data;
-    if (!d || incomplete(d)) return null;
-    const { weeks, through_week: end } = d.window;
-    return weeks && end && weeks[1] > end ? { ...d, window: { ...d.window, weeks: [weeks[0], end] } } : d;
-  });
+  const frame = $derived(completeFrame(frameRemote.data));
   const pool = $derived(frame?.players ?? []);
   const cols = $derived(frame ? metricsOf(frame) : new Map<string, Metric>());
   const byId = $derived(new Map(pool.map((p) => [p.gsis_id, p])));
@@ -136,12 +129,7 @@
   // ------------------------------------------------------------------------------------------ the chart's words
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
   const baseline = $derived(frame?.vs?.window.weeks ? `Weeks ${frame.vs.window.weeks[0]}–${frame.vs.window.weeks[1]}` : "");
-  const now = $derived.by(() => {
-    const w = frame?.window;
-    if (!w) return "";
-    if (w.basis === "games") return `Last ${w.n} games`;
-    return w.weeks ? (w.weeks[0] === w.weeks[1] ? `Week ${w.weeks[0]}` : `Weeks ${w.weeks[0]}–${w.weeks[1]}`) : w.label;
-  });
+  const now = $derived(windowWords(frame));
   const heads = $derived.by((): [string, string, string] => (plot === "points" ? ["Expected", "Actual", "Gap"] : frame?.vs ? [baseline, now, "Change"] : ["", now, ""]));
   const rows = $derived(frame ? chartRows(frame, picked, cols, plot, metric, min) : []);
   const title = $derived(plot === "points" ? "Actual and expected points per game" : plot === "week" ? `${frame?.catalogue.find((c) => c.id === m?.id)?.label ?? ""} by week` : (m?.label ?? ""));

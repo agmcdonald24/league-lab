@@ -6,6 +6,10 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **SCT-1, Compare's scatterplot (2026-12-26)**: STATUS § "SCT-1". Traps: it is `mode=research&view=scatter`, so a link
+  must carry both; `fieldOf` picks the Top 10 / 12 before it drops players without a number, keep that order;
+  `sceneOf` lays out both the page and the PNG, so change it there, never in one painter; `who` and `own` are
+  this-screen-only and must stay out of `copyLink`, the PNG and the CSV.
 * **Backfield split, bs1.0 (2026-12-26)**: STATUS § "Backfield split". Traps: his own table counts the games he played,
   the all-backs table every team game (both labelled), so the two differ by design; snap share is summed snaps, not
   the mean of weekly shares that Stats shows. No return offered for a back: check `player_team_history.roster_status`.

@@ -3,6 +3,14 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 26 · plot a whole position
+
+- **Scatterplot, under Compare.** Every receiver, back, tight end or quarterback on two stats you choose. It opens on
+  points against expected points. Highlight up to four players and tap anyone for his numbers and his card.
+- **Average lines, or the Top 12's.** Save the chart as a picture or a spreadsheet. The players on your roster can be
+  marked on your screen; they never go into a saved chart or a link.
+- **From Player Stats,** the Plot button takes the list you are looking at to the chart.
+
 ## Dec 19 · My Week answers "what do I decide before kickoff?"
 
 - **My Week, shorter.** The projected finish and your win chance in one row, then one box with the lineup changes we

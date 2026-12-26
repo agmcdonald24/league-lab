@@ -3,6 +3,7 @@
 // Stats frame's own (GET /api/players?window=…): shares arrive already divided (summed numerator over summed
 // denominator), so nothing here averages a percentage. Unknown stays null and reads "—"; it is never 0.
 import type { StatsByWeek, StatsColumn, StatsFrame, StatsRow } from "./api";
+import { isRef, refLabel } from "./refleague";
 import { weeksOf, type Range, type Stretch } from "./stretch";
 
 export const ACTUAL = "points_per_game";
@@ -33,16 +34,20 @@ const KEY_METRICS = [
 ]; // prettier-ignore
 
 export type Mode = "research" | "start";
+/** The scatterplot is the research view with `view=scatter` (components/research/CompareScatter.svelte). */
+export const isScatter = (params: URLSearchParams) => params.get("view") === "scatter" && modeOf(params) === "research";
 /** An explicit mode wins; a link with a player and no mode is an older start / sit link; anything else is research. */
 export function modeOf(params: URLSearchParams): Mode {
   const m = params.get("mode");
   if (m === "research" || m === "start") return m;
-  return params.get("a") ? "start" : "research";
+  return params.get("a") && params.get("view") !== "scatter" ? "start" : "research";
 }
 
 /** The same comparison in the other mode: every choice stays in the link, so coming back finds the view as it was. */
-export function modeHref(params: URLSearchParams, mode: Mode, league: string, team: number | null): string {
+export function modeHref(params: URLSearchParams, mode: Mode, league: string, team: number | null, view: "scatter" | null = null): string {
   const qs = new URLSearchParams(params);
+  if (view) qs.set("view", view);
+  else qs.delete("view");
   for (const k of ["pane", "from"]) qs.delete(k); // the drawer's own keys
   qs.set("mode", mode);
   qs.set("league", league);
@@ -64,12 +69,13 @@ export function baselineProblem(s: Stretch, through: number): string | null {
   return overlaps(a, s.vs) ? "The two sets of weeks overlap, so the change is not shown. Pick weeks that do not share a week." : null;
 }
 
-export function framePath(o: { league: string; position: string; stretch: Stretch; season?: string | null; by?: string | null }): string {
+export function framePath(o: { league: string; position: string; stretch: Stretch; season?: string | null; by?: string | null; situation?: string | null }): string {
   const { win, weeks, vs } = o.stretch;
   const qs = new URLSearchParams({ league: o.league, position: o.position, limit: "1000", season_type: "REG", window: win.replace(/w$/, "") });
   if (win.startsWith("last")) qs.set("basis", win.endsWith("w") ? "weeks" : "games");
   if (win === "weeks" && weeks) qs.set("weeks", weeks.join("-"));
   if (o.season && /^20\d\d$/.test(o.season)) qs.set("season", o.season);
+  if (o.situation) qs.set("situation", o.situation);
   if (o.by) qs.set("by", o.by);
   else if (vs) qs.set("vs", vs.join("-"));
   return `/api/players?${qs.toString()}`;
@@ -77,6 +83,29 @@ export function framePath(o: { league: string; position: string; stretch: Stretc
 
 /** A frame we can rank in: every player of the group in one answer (a cut-off pool would give wrong ranks). */
 export const incomplete = (f: StatsFrame) => f.total > f.players.length;
+
+/** The answer both views read, its weeks cut at the last one played (a link that asks for 14–18 in week 16 reads "Weeks
+ * 14–16"); null when the list was cut off. */
+export function completeFrame<T extends StatsFrame>(d: T | null): T | null {
+  if (!d || incomplete(d)) return null;
+  const { weeks, through_week: end } = d.window;
+  return weeks && end && weeks[1] > end ? { ...d, window: { ...d.window, weeks: [weeks[0], end] } } : d;
+}
+/** "Weeks 10–15", "Week 3", "Last 3 games". */
+export function windowWords(f: StatsFrame | null): string {
+  const w = f?.window;
+  if (!w) return "";
+  if (w.basis === "games") return `Last ${w.n} games`;
+  return w.weeks ? (w.weeks[0] === w.weeks[1] ? `Week ${w.weeks[0]}` : `Weeks ${w.weeks[0]}–${w.weeks[1]}`) : w.label;
+}
+/** The scoring the numbers use (`sc`: a public one read here only, the app's own league stays picked), the choices, and
+ * the name a saved file may carry: a private league's name never goes into a file made to be posted. */
+export function scoringOf(params: URLSearchParams, league: string, leagueName: string) {
+  const key = PUBLIC_SCORING.some((s) => s.key === params.get("sc")) ? params.get("sc")! : league;
+  const choices = [...(PUBLIC_SCORING.some((s) => s.key === league) ? [] : [{ key: league, label: leagueName }]), ...PUBLIC_SCORING];
+  const file = isRef(key) ? (PUBLIC_SCORING.find((s) => s.key === key)?.label ?? refLabel(key)) : "My league's scoring";
+  return { key, choices, file };
+}
 
 /** The last week in the stretch when it is the week in play (some teams may still have a game): null otherwise. */
 export function weekInPlay(f: StatsFrame & { week?: number | null; league_season?: number }): number | null {

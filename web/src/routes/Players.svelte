@@ -19,6 +19,7 @@
   import { route, setParams } from "../lib/router.svelte";
   import { fmt, TEAMS, teamLabel } from "../lib/theme";
   import { APP_NAME } from "../lib/brand";
+  import { fromStats } from "../lib/scatter";
   import Chips from "../components/Chips.svelte";
   import Expander from "../components/Expander.svelte";
   import Md from "../components/Md.svelte";
@@ -737,9 +738,16 @@
         ><span aria-hidden="true" class="inline-flex size-5 items-center justify-center rounded-full border-2 border-current font-serif text-xs leading-none font-bold italic">i</span></button
       >
       <span class="hidden text-sm text-ink-2 sm:inline" data-testid="stats-col-count">{cols.length} column{cols.length === 1 ? "" : "s"}</span>
+      <!-- ---- Compare's scatterplot with this table's position, weeks, situation, team, minimums, scope, name and ticks -->
+      <a
+        class="ml-auto inline-flex min-h-11 shrink-0 items-center rounded-md border border-line px-2.5 text-sm font-semibold text-accent sm:px-3"
+        href={fromStats(params, { position, league, team, minGames, minOpp })}
+        aria-label="Plot these players"
+        data-testid="stats-plot">Plot</a
+      >
       <!-- ---- the export: its own action at the row's end -->
       <a
-        class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line px-2.5 text-sm sm:px-3 font-semibold text-accent {csvBusy ? 'opacity-60' : ''}"
+        class="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line px-2.5 text-sm sm:px-3 font-semibold text-accent {csvBusy ? 'opacity-60' : ''}"
         href={localCsv ? (blobHref ?? csvHref) : csvHref}
         download={fileName}
         onclick={downloadCsv}

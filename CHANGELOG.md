@@ -2,6 +2,17 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-26 — Compare: the scatterplot (SCT-1)
+
+- **Compare → Scatterplot** (`/compare?mode=research&view=scatter`): every WR, RB, TE or QB on any two stats, nobody
+  picked to start with. Presets, a searchable list for each axis, separate minimums for games and each kind of volume,
+  mean / median / Top 10 / Top 12 reference lines, the actual = expected diagonal or a linear fit, up to four
+  highlighted players, and a table of every value. Saves a PNG and a CSV; a link for public scoring.
+- **Player Stats → Plot** opens it with the same weeks, minimums, team and ticked players.
+- The start / sit tab reads "Who to start?" so three tabs fit one line on a phone.
+- New: `web/src/lib/scatter.ts` (the rules, pure), `scatterScene.ts` (one layout for the page and the file),
+  `scatterPng.ts`, `web/src/components/research/{CompareScatter,ScatterChart,AxisPicker}.svelte`. No API or database change.
+
 ## 2026-12-26 — Running backs: the backfield split (bs1.0)
 
 - A running back's **Usage** shows his share of team rushes, RB rushes, credited targets, pass attempts, red-zone rushes
