@@ -52,9 +52,16 @@ age in the final season and at the draft (from the NFL birth date — **we have 
 players**, so a 2027 prospect's age is unknown to us until he is in nflverse), "left before his senior year" (class
 year < 4 in the final season), seasons with stats, height, weight, 40 time, FBS or not.
 
-**Caveats that are the data's, not ours**: the college play file credits a touchdown catch to the passer only, so
-receiving touchdowns are undercounted (yards and catches are complete); redshirts are unknown; the 2020 season is
-short; the combine covers about two thirds of the players.
+**Caveats that are the data's, not ours**: redshirts are unknown; the 2020 season is short; the combine covers about
+two thirds of the players.
+
+**Touchdowns in the committed numbers are undercounted.** A touchdown-pass row of the college play file names one
+scorer, the passer on some rows and the receiver on others; the counts here gave the touchdown to that one player only.
+Against box scores (2016, 2019, 2022) that finds about half of the passing and receiving touchdowns. The dataset builder
+now credits both players (75–85% of them; rushing touchdowns and yards are about 90%), but **`out/` has not been
+rebuilt or refit**: its touchdown columns are the old count, and its yards are the play file's, not box scores'. The
+2027 board is on box scores (docs/DYNASTY.md § 4b), so a board line must not be put into a rate fitted here without
+refitting; the site's comparisons therefore use a play-file line on both sides and leave touchdowns out.
 
 ## The numbers (classes 2018–2023; `out/report.md` has every table)
 
@@ -138,4 +145,4 @@ uv run python analysis/rookie_model/analyze.py
 3. **Undrafted players** in the set (the base rate for "went undrafted" is near zero and belongs in the table).
 4. **Athletic testing with full coverage** (pro-day numbers, a RAS-style score) and **birth dates for college
    players** (age was the one feature that held up at QB and WR).
-5. **Receiving touchdowns** from another source (the play file's crediting loses them).
+5. **A refit on box-score seasons**, so touchdowns and yards are whole and are the board's own definition.
