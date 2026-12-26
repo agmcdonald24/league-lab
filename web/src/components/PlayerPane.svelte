@@ -36,7 +36,7 @@
   import PlayerFilm from "./film/PlayerFilm.svelte"; // ---- DY-8b: his film (round 3: the Film tab), the game's line beside it
   import Situations from "./card/Situations.svelte"; // ---- IX-2
   import NewsLine from "./NewsLine.svelte"; // ---- N1
-  import { panels } from "./card/lazy"; // ---- IP-4: the ratings and the first chart (a chunk of their own)
+  import { backfieldSplit, panels } from "./card/lazy"; // ---- IP-4: the ratings and the first chart (a chunk of their own)
   import SectionBox from "./Section.svelte";
   import Expander from "./Expander.svelte"; // ---- IF-4
   import Md from "./Md.svelte"; // ---- IF-4
@@ -350,6 +350,9 @@
     <!-- ---- IX-2: the ratings (no average) and his usage by game situation -->
     {#if data && RATED_POS.includes(data.position)}
       {#await panels() then P}<P.Ratings gsis={data.gsis_id} position={data.position} compact {onauth} average={false} testid="pane-ratings" />{/await}
+    {/if}
+    {#if data && data.position === "RB"}
+      {#await backfieldSplit() then B}<B.default gsis={data.gsis_id} season={data.season} {onauth} testid="pane-backfield" />{/await}
     {/if}
     {#if data?.situations}<Situations s={data.situations} testid="pane-situations" />{/if}
     <!-- ---- end IX-2 -->

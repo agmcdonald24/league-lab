@@ -54,6 +54,7 @@ explainer on Rankings. Docs for developers (`METRICS.md`, `STATUS.md`) keep the 
 | PPG − xPPG | **below / above expectation** (IA-1; was "due" / "running hot"): "Getting the targets of a 10.5-point player, scoring 3.6" — then one cause the numbers support or none: "no touchdowns on 4 red-zone targets", "4 touchdown passes in 2 games", "his quarterback changed", "his share of the targets fell from 25% to 12%" |
 | target share, carry share | his share of his team's targets / carries |
 | snap % | share of plays he is on the field |
+| backfield split, `delta_pp` (bs1.0) | "−9.7 pp" (percentage points, glossed in "How to read this"), beside both counts: "67 of 110"; "return to play" for a back's first game after two or more missed; never why |
 | first-read share | how often he is the quarterback's first look |
 | route participation, routes proxy | how often he is on the field when the quarterback drops back (an estimate) |
 | TPRR / YPRR | targets / yards per route |

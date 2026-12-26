@@ -14,7 +14,7 @@
   import Md from "../components/Md.svelte";
   import NewsLine from "../components/NewsLine.svelte"; // ---- N1
   import OverviewTop from "../components/card/OverviewTop.svelte"; // ---- ISAF player profiles r2: the shared top
-  import { panels } from "../components/card/lazy"; // the ratings and the charts: a chunk of their own
+  import { backfieldSplit, panels } from "../components/card/lazy"; // the ratings and the charts: a chunk of their own
   import SectionBox from "../components/Section.svelte";
   import ScheduleTable from "../components/ScheduleTable.svelte"; // ---- IF-4
   import ProvenanceLine from "../components/provenance/ProvenanceLine.svelte"; // ---- IR-4
@@ -197,9 +197,10 @@
       {/if}
     </div>
     <!-- ---- ISAF r2: Usage and the game log, full width -->
-    {#if usageSecs.length || (league && RATED.includes(data.position)) || data.situations || data.expected_line?.words}
+    {#if usageSecs.length || data.position === "RB" || (league && RATED.includes(data.position)) || data.situations || data.expected_line?.words}
       <section class="space-y-3 scroll-mt-4" id="player-usage" aria-label="Usage" data-testid="player-usage">
         {#if league && RATED.includes(data.position)}{#await panels() then P}<P.RoleChart gsis={data.gsis_id} {league} season={data.season} position={data.position} />{/await}{/if}
+        {#if data.position === "RB"}{#await backfieldSplit() then B}<B.default gsis={data.gsis_id} season={data.season} {onauth} testid="player-backfield" />{/await}{/if}
         <div class="grid grid-cols-1 gap-3 wide:grid-cols-2 wide:items-start">
           {#each usageSecs as x (x.key)}<SectionBox section={x.sec} {ctx} testid={`section-${x.key}`} />{/each}
         </div>

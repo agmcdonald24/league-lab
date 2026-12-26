@@ -3347,6 +3347,90 @@ export const cardPaths = {
     `/api/player/${q(gsis)}/projections?league=${q(league)}`,
 };
 // ---- end IP-4
+
+// ---- the backfield split (GET /api/player/{gsis}/backfield, bs1.0; docs/METRICS.md § "The backfield split"): a running
+// back's share of his team's work over two stated sets of games, both counts with every share. Unknown is null, never 0
+export type BackfieldMode = "team_weeks" | "appearances" | "return" | "split";
+export type BackfieldSideKey = "before" | "after";
+export interface BackfieldCell {
+  num: number | null;
+  den: number | null;
+  share: number | null;
+  games: number; // the games in both counts
+  weeks: number[];
+  unknown_weeks: number[]; // games left out because a count is not on record
+}
+export interface BackfieldMetric {
+  key: string;
+  label: string; // "Rushes"
+  of: string; // "of team rushes"
+  before: BackfieldCell;
+  after: BackfieldCell;
+  delta_pp: number | null;
+  delta_words: string; // "−13.1 pp" | "—"
+  small: boolean;
+}
+export interface BackfieldSide {
+  weeks: number[];
+  team_games: number;
+  played: number;
+  weeks_played: number[];
+  not_played: { week: number; status: string; words: string }[];
+}
+export interface BackfieldBack {
+  gsis_id: string;
+  player_name: string | null;
+  is_him: boolean;
+  before: BackfieldSide;
+  after: BackfieldSide;
+  metrics: BackfieldMetric[]; // over every team game of the range
+}
+export interface BackfieldGame {
+  week: number;
+  status: string; // played | dnp | inactive | reserve | off_roster | not_on_team | other_team | unavailable | bye
+  words: string;
+  opponent?: string;
+  is_home?: boolean;
+  carries?: number | null;
+  targets?: number | null;
+  snaps?: number | null;
+  snap_pct?: number | null;
+  team_carries?: number | null;
+  team_targets?: number | null;
+}
+export interface BackfieldReturn {
+  gsis_id: string;
+  player_name: string | null;
+  week: number;
+  previous_week: number | null;
+  missed: number;
+  before: number[];
+  after: number[];
+}
+export interface Backfield {
+  available: boolean;
+  why?: string;
+  gsis_id: string;
+  player_name: string;
+  season: number;
+  team: string;
+  mode: BackfieldMode;
+  choice: { week?: number | null; back?: string };
+  through_week: number | null;
+  split_weeks: number[];
+  sides: Record<BackfieldSideKey, BackfieldSide>;
+  metrics: BackfieldMetric[]; // over the games he played
+  small: boolean;
+  small_words: string | null;
+  summary: string[];
+  backs: BackfieldBack[];
+  games: BackfieldGame[];
+  returns: BackfieldReturn[];
+  notes: string[];
+}
+export const backfieldPath = (gsis: string, season: number, mode: BackfieldMode, week?: number | null, back?: string | null) =>
+  `/api/player/${q(gsis)}/backfield?season=${season}&mode=${mode}${week != null ? `&week=${week}` : ""}${back ? `&back=${q(back)}` : ""}`;
+// ---- end backfield
 // ---- IQ-4 (Wave I-Q): what we know about the rest of season (api ros_grade.py, the one place for the numbers) and the
 // bye-week row; interfaces merged with the ones above
 export interface RosGrade {
