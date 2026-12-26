@@ -129,9 +129,9 @@
         <Chips items={showItems} current={b.data?.show ?? "to_play"} label="Games" testid="board-show" onpick={(k) => setParams({ bshow: k, boff: null })} />
       {/if}
       <Chips items={toneItems} current={tone} label="Matchup" testid="board-tone" onpick={(k) => setParams({ tone: k || null, boff: null })} />
-      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <div class="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2">
         <select
-          class="ll-input min-w-0 flex-1 py-1.5 text-sm"
+          class="ll-input min-w-32 flex-1 py-1.5 text-sm"
           aria-label="Game"
           value={game}
           onchange={(e) => setParams({ game: e.currentTarget.value || null, boff: null })}
@@ -141,7 +141,7 @@
           {#each b.data?.games ?? [] as g (g.game_id)}<option value={g.game_id}>{gameWords(g)}</option>{/each}
         </select>
         <select
-          class="ll-input min-w-0 flex-1 py-1.5 text-sm"
+          class="ll-input min-w-32 flex-1 py-1.5 text-sm"
           aria-label="Sort"
           value={sort}
           onchange={(e) => setParams({ bsort: e.currentTarget.value === "projection" ? null : e.currentTarget.value, boff: null })}
@@ -169,13 +169,13 @@
   {#if b.error && !b.data}
     <p class="ll-error">{b.error}</p>
   {:else if !b.data}
-    <div class="space-y-2" aria-label="Loading" data-testid="board-loading">
+    <div class="space-y-2" role="status" data-testid="board-loading"><span class="sr-only">Loading…</span>
       {#each [0, 1, 2, 3] as i (i)}<div class="ll-skel h-16"></div>{/each}
     </div>
   {:else if b.data.notice}
     <p class="ll-empty" data-testid="board-notice">{b.data.notice}</p>
   {:else if b.data.rows.length === 0}
-    <p class="ll-empty" data-testid="board-empty">
+    <p class="ll-empty" role="status" data-testid="board-empty">
       {qParam ? `No ${PLURAL[pos] ?? "players"} named like “${qParam}” with a game this week.` : `No ${PLURAL[pos] ?? "players"} match these filters this week.`}
     </p>
   {:else}
@@ -202,8 +202,8 @@
               <span class="flex min-w-0 items-center gap-2.5">
                 <Headshot url={r.headshot_url} name={r.player_name} team={r.team} size={36} />
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate font-semibold text-ink" data-testid="board-name">{r.player_name}</span>
-                  <span class="block truncate text-xs text-ink-3">
+                  <span class="block font-semibold text-ink wide:truncate" data-testid="board-name">{r.player_name}</span>
+                  <span class="block text-xs text-ink-3 wide:truncate">
                     {r.position} · {teamLabel(r.team) ?? "—"}{#if status(r)} · <span class="font-semibold text-warn">{status(r)}</span>{/if}{#if owners}<span class="wide:hidden"> · {owner(r)}</span>{/if}
                     <span class="wide:hidden"> · {r.is_home === false ? "at" : "vs"} {teamLabel(r.opponent)}</span>{#if r.game_state}<span class="wide:hidden">&nbsp;·&nbsp;</span><span class="rounded bg-raised px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-ink-2 uppercase wide:hidden" data-testid="board-state">{STATE_WORD[r.game_state]}</span>{/if}
                   </span>
@@ -262,7 +262,7 @@
       </ul>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2" data-testid="board-pager">
-      <span data-testid="board-count">Showing {shown?.from}–{shown?.to} of {b.data.total} {PLURAL[pos] ?? "players"}{b.data.show === "to_play" && (b.data.started_games ?? 0) > 0 ? " still to play" : ""}</span>
+      <span role="status" data-testid="board-count">Showing {shown?.from}–{shown?.to} of {b.data.total} {PLURAL[pos] ?? "players"}{b.data.show === "to_play" && (b.data.started_games ?? 0) > 0 ? " still to play" : ""}</span>
       <span class="flex gap-2">
         <button
           type="button"

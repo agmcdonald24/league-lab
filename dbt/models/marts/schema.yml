@@ -627,7 +627,8 @@ models:
       League x player x NFL regular season (plan S-01a): season points and PPG, last-3 / last-5
       appearance-game PPG, expected points and positional ranks, in the league's own current scoring.
       Same arithmetic as mart_player_season / mart_player_recent_form / mart_player_expected_season
-      (assert_reference_league_matches_nfl_marts).
+      (assert_reference_league_matches_nfl_marts); every per-game column shares one set of games between its
+      numerator and denominator (assert_league_season_rates_share_their_games).
     columns:
       - name: league_id
         tests: [not_null]
@@ -635,10 +636,6 @@ models:
       - unique_combination_of_columns:
           arguments:
             combination_of_columns: [league_id, gsis_id, season]
-      - expression_is_true:
-          arguments:
-            expression: "ppg = round(points / games_played, 2)"
-            condition: "games_played > 0"
       - expression_is_true:
           arguments:
             expression: "games_with_expected <= games_played"

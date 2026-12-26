@@ -35,11 +35,13 @@
   $effect(() => r.load(rookiesPath(league, team), onauth));
   const d = $derived(r.data);
   const ready = $derived(d !== null && d.available);
-  const rows = $derived((d?.rows ?? []).filter((x) => (pos === "ALL" || x.position === pos) && (who === "all" || (who === "free" ? x.rostered_by_roster_id === null : x.yours))));
+  const rows = $derived((d?.rows ?? []).filter((x) => (pos === "ALL" || x.position === pos) && (who === "all" || (who === "free" ? x.mapped && x.rostered_by_roster_id === null : x.yours))));
   const LIMIT = 60;
   const shown = $derived(showAll ? rows : rows.slice(0, LIMIT));
   const you = $derived(d?.you ?? null);
-  const free = $derived(d?.ownership ? (d?.rows ?? []).filter((x) => x.mapped && x.rostered_by_roster_id === null).length : null);
+  const free = $derived(d?.ownership ? (d?.n_rookies ?? 0) - (d?.unmapped ?? 0) - (d?.rostered ?? 0) : null);
+  // a rookie with no Sleeper id cannot be on a roster here, and is not one you can add: counted apart, never "free"
+  const known = $derived((d?.n_rookies ?? 0) - (d?.unmapped ?? 0));
   const fmtEcr = (v: number | null) => (v === null ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(1));
   const spread = (x: Rookie) => (x.best !== null && x.worst !== null ? `${x.best}–${x.worst}` : "—");
   const ownerWords = (x: Rookie) => (x.yours ? "you" : x.rostered_by_team ? x.rostered_by_team : !d?.ownership ? "" : x.mapped ? "free agent" : "not on Sleeper yet");
@@ -63,7 +65,7 @@
       {#if ready && d}
         <span data-testid="rookies-answer"
           >{d.n_rookies} rookies in the experts' consensus order ({d.stage_words}), from {d.source.name} on {d.source.date_words ?? "an unknown date"}.
-          {#if d.ownership}{free} of the {d.n_rookies} are free agents in {d.league_name}{you ? `; you have ${you.n}` : ""}.{/if}
+          {#if d.ownership}{free} of the {known} on Sleeper are free agents in {d.league_name}{d.unmapped ? ` (${d.unmapped} more are not on Sleeper yet)` : ""}{you ? `; you have ${you.n}` : ""}.{/if}
           These are FantasyPros's ranks, not ours: use them to see where a rookie pick sits before you trade it or make it.</span
         >
       {:else if d && !d.available}
@@ -82,7 +84,7 @@
       <p class="mt-1 text-sm text-ink-3">The board is read from {d.source.name} once a day; the last copy is used when the read fails. None has been read yet.</p>
     </Card>
   {:else if !ready}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="rookies-tiles">
       <StatTile label="Class" value={d.class_year ?? "—"} caption={d.stage === "pre_draft" ? "before the NFL draft" : "after the NFL draft"} testid="tile-class" />
@@ -145,7 +147,7 @@
           {/each}
         </div>
         {#if rows.length > shown.length}
-          <button type="button" class="mt-3 text-sm font-semibold text-accent" data-testid="rookies-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
+          <button type="button" class="mt-1 min-h-11 text-sm font-semibold text-accent" data-testid="rookies-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
         {:else if !rows.length}
           <p class="ll-empty" data-testid="rookies-empty">{who === "mine" ? "None of this class is on your roster." : who === "free" ? "Every rookie here is on a roster." : "No rookie matches."}</p>
         {/if}

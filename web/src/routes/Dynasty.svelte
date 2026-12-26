@@ -7,6 +7,7 @@
   // player the source does not value is simply not on the list (never a 0).
   import { dynastyPath, type Dynasty, type DynastyFlavour, type DynastyRow } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
+  import { isRef } from "../lib/refleague";
   import { openPane } from "../lib/pane.svelte";
   import { Remote } from "../lib/remote.svelte";
   import { route, setParams } from "../lib/router.svelte";
@@ -74,7 +75,7 @@
 </script>
 
 <main class="space-y-4" data-testid="dynasty">
-  <ScreenHead eyebrow="Research / Dynasty" title={d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
+  <ScreenHead eyebrow="Research / Dynasty" title={isRef(league) ? `${flavour === "sf" ? "Superflex" : "One QB"} dynasty values` : d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
     {#if ready && d}
       <!-- ISAF C4: two compact market lines (this roster's total and its top asset; without a team, the league's top
            asset) and one metadata line (format · source · date · coverage). Market value rank, never a weekly lineup rank. -->
@@ -110,7 +111,7 @@
       <p class="mt-1 text-sm text-ink-3">The values are read from {d.source.name} once a day; the last copy is used when the read fails. None has been read yet.</p>
     </Card>
   {:else if !ready}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
     <!-- the redesign: player values, roster totals and pick prices as three views on ?view= (market values, never weekly points) -->
     <Tabs items={VIEWS} current={view} onpick={(v) => setParams({ view: v === "players" ? null : v, all: null })} size="sm" label="View" testid="dynasty-views" />
@@ -142,7 +143,7 @@
               <button type="button" class="min-w-0 text-left" onclick={() => open(x)} title="Open his card">
                 <span class="block truncate text-sm font-semibold {x.yours ? 'text-accent' : 'text-ink'}">{x.name}</span>
                 <span class="block text-xs text-ink-3"
-                  ><span class="font-bold" style="color:{positionColor(x.position)}">{x.position}{x.ecr_pos != null ? Math.round(x.ecr_pos) : ""}</span> · {teamLabel(x.team) ?? "FA"}{x.age != null
+                  ><span class="font-bold" style="color:{positionColor(x.position)}">{x.position}{x.pos_rank ?? ""}</span> · {teamLabel(x.team) ?? "FA"}{x.age != null
                     ? ` · ${Math.floor(x.age)} yrs`
                     : ""}</span
                 >
@@ -157,7 +158,7 @@
           {/each}
         </div>
         {#if rows.length > shown.length}
-          <button type="button" class="mt-3 text-sm font-semibold text-accent" data-testid="dynasty-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
+          <button type="button" class="mt-1 min-h-11 text-sm font-semibold text-accent" data-testid="dynasty-more" onclick={() => setParams({ all: "1" })}>Show all {rows.length}</button>
         {:else if !rows.length}
           <p class="ll-empty">No valued player at {pos}.</p>
         {/if}
@@ -186,7 +187,7 @@
              outside a dynasty league or without a team -->
         {#if d.ownership && team !== null}<MyPicks {league} {team} {onauth} />{/if}
         <Card title="Draft picks" testid="dynasty-picks">
-          <p class="mb-2 text-sm text-ink-3">What the market pays for a pick, in {d.flavour_words}. A slot (1.01) once the order is known, a third of a round before it.</p>
+          <p class="mb-2 text-sm text-ink-3">What the market pays for a pick, in {d.flavour_words}. A slot (1.01) once the order is known, a third of a round before it. A season's picks leave the list once its drafts are over.</p>
           <ul class="divide-y divide-line">
             {#each picks.slice(0, showAll ? picks.length : PICKS_SHOWN) as p (p.label)}
               <li class="flex items-center justify-between gap-2 py-1" data-testid="dyn-pick">

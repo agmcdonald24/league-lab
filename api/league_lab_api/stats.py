@@ -161,6 +161,8 @@ NGS_NOT_BUILT = "Next Gen Stats arrive with the nightly update; they are not on 
 # ---- IM-1 (Wave I-M): the advanced mart's sources and reasons
 ADV_SRC = "nflverse play-by-play, summed per game"            # IX-3: distinct from PBP (catalogue() tells them apart)
 PFR = "Pro Football Reference advanced stats, weekly, via nflverse"
+ON_FIELD_REASON = ("no snap count for his games, or his own count is above the estimate of his team's plays with him on the "
+                   "field, so the estimate cannot be right")
 ADV_REASON = "no dropback turned into a run"
 PFR_REASON = ("Pro Football Reference has no row for his games in this window (it lists a player once he has a target, "
               "carry or pass), so this is unknown, not zero.")
@@ -174,7 +176,8 @@ CATALOGUE: list[dict] = [
        "games with an appearance", None, "count of games played", source=NFLV + " + snap counts", status="present",
        reason="no game in the window"),
     _c("points", "Fantasy points", "Pts", "count", "pts",
-       "Fantasy points in this league's scoring.", "points in this league's scoring", None, GAMES_AGG,
+       "Fantasy points in this league's scoring. The total counts every point; per game is over the games he played, so "
+       "a play on special teams alone is in the total only.", "points in this league's scoring", None, GAMES_AGG,
        source="this league's scoring over " + NFLV, status="derived", per_game=True),
     _c("expected_points_per_game", "Expected fantasy points per game", "xPts/G", "rate", "pts",
        "What his targets and carries were worth on average (an opportunity-based estimate of past games, not next "
@@ -275,13 +278,13 @@ CATALOGUE: list[dict] = [
        "snaps), because who was on the field each play is published after the season.",
        "targets (on the plays he was on the field)", "team targets on the plays he was on the field (2026: team targets x "
        "his snap share)", SHARE_AGG, source="nflverse play-by-play and participation (2016-2025); nflverse snap counts "
-       "(2026)", status="derived", reason="no snap count for his games", positions=RECV),
+       "(2026)", status="derived", reason=ON_FIELD_REASON, positions=RECV),
     _c("on_field_carry_share", "Carry share on the field", "Car % on", "share", "pct",
        "His carries / his team's carries on the plays he was on the field. 2016-2025: counted play by play; 2026: "
        "estimated as his carries / (his team's carries x his share of the snaps).",
        "carries (on the plays he was on the field)", "team carries on the plays he was on the field (2026: team carries "
        "x his snap share)", SHARE_AGG, source="nflverse play-by-play and participation (2016-2025); nflverse snap counts "
-       "(2026)", status="derived", reason="no snap count for his games", positions=("RB",)),
+       "(2026)", status="derived", reason=ON_FIELD_REASON, positions=("RB",)),
     # ---- end IX-1
     _c("rb_carry_share", "Backfield carry share (RBs only)", "RB Car %", "share", "pct",
        "His carries / the carries of his team's running backs and fullbacks in the games he played — quarterback runs "
@@ -412,9 +415,10 @@ CATALOGUE: list[dict] = [
     _c("rushing_points_share", "Share of his fantasy points from rushing", "Rush pts %", "share", "pct",
        "The fantasy points his rushing line is worth (yards, touchdowns, two-point runs and the league's rushing "
        "bonuses) / all his fantasy points, both in this league's scoring over the games he played. Fumbles stay in "
-       "the total, not in the rushing part. Signed: above 100% when his passing points are below zero (interceptions).",
+       "the total, not in the rushing part. Shown only when the rushing points are between zero and his total: with "
+       "passing points below zero (interceptions) they are not a part of it.",
        "points from his rushing line", "his fantasy points", RATE_AGG, source="this league's scoring over " + NFLV,
-       status="derived", positions=("QB",), reason="no fantasy points above zero in the window",
+       status="derived", positions=("QB",), reason="his rushing points are not a part of his total here (one of them is below zero)",
        minimum=("points", 20)),
     # air yards
     _c("wopr", "Weighted opportunity rating (WOPR)", "WOPR", "rate", "dec2",
@@ -1186,8 +1190,9 @@ def aggregate(g: pd.DataFrame) -> pd.DataFrame:
     out["target_share"] = ratio(out["targets"], out["team_targets"])
     out["carry_share"] = ratio(out["carries"], out["team_carries"])
     # ---- IX-1: on the field — summed on-field numerators / summed on-field denominators; the basis of the window
-    out["on_field_target_share"] = ratio(out["on_field_targets"], out["on_field_team_targets"]).clip(upper=1)
-    out["on_field_carry_share"] = ratio(out["on_field_carries"], out["on_field_team_carries"]).clip(upper=1)
+    # an estimated denominator (2026) under his own count is an estimate that failed, not a 100% share: unknown
+    out["on_field_target_share"] = ratio(out["on_field_targets"], out["on_field_team_targets"]).where(lambda s: s <= 1)
+    out["on_field_carry_share"] = ratio(out["on_field_carries"], out["on_field_team_carries"]).where(lambda s: s <= 1)
     out["on_field_basis"] = np.where(out["on_field_snap_games"] > 0,
                                      np.where(out["on_field_participation_games"] > 0, "mixed", "snaps"),
                                      np.where(out["on_field_participation_games"] > 0, "participation", None))
@@ -1307,10 +1312,14 @@ def points(league_rows: pd.DataFrame, g: pd.DataFrame, scoring: dict | None = No
     lp["pcx"] = lp["pc"].where(lp["xc"].notna())                     # IM-1: his points in the games with an expected value
     by = lp.groupby("gsis_id")
     lp["_pp"] = lp["played"] & lp["pc"].notna()   # the mart's games: played with a points row
+    # per game: the points of the games he played over those games; `points` stays every point he scored (a fumble or a
+    # touchdown on special teams alone counts in the total without making a game he played on offense)
+    lp["_ppc"] = lp["pc"].where(lp["_pp"])
     out = pd.DataFrame({"_pc": by["pc"].sum(min_count=1), "games_p": lp.groupby("gsis_id")["_pp"].sum(),
+                        "_ppc": lp.groupby("gsis_id")["_ppc"].sum(min_count=1),
                         "_xc": by["xc"].sum(min_count=1), "games_with_expected": by["xc"].count()})
     out["points"] = out["_pc"] / 100
-    out["points_per_game"] = ratio(out["_pc"], out["games_p"] * 100, 2)
+    out["points_per_game"] = ratio(out["_ppc"], out["games_p"] * 100, 2)
     out["expected_points_per_game"] = ratio(out["_xc"], out["games_with_expected"] * 100, 2)
     # ---- IM-1: totals in cents, then points; over expected = his points − expected on the same games
     poe = by["pcx"].sum(min_count=1) - out["_xc"]
@@ -1333,7 +1342,9 @@ def points(league_rows: pd.DataFrame, g: pd.DataFrame, scoring: dict | None = No
             q = q[q["pc"].notna()]                                  # the games with a points row, both sides
             rs = q.groupby("gsis_id")[["rc", "pc"]].sum(min_count=1)       # an unpriced line stays unknown
             out.loc[rs.index, "rushing_points"] = rs["rc"] / 100
-            out.loc[rs.index, "rushing_points_share"] = ratio(rs["rc"], rs["pc"].where(rs["pc"] > 0))
+            # a share is a part of a whole: unknown when the rushing part is below zero or above his total (adv1.1)
+            whole = rs["pc"].where((rs["pc"] > 0) & (rs["rc"] >= 0) & (rs["rc"] <= rs["pc"]))
+            out.loc[rs.index, "rushing_points_share"] = ratio(rs["rc"], whole)
     cols += ["rushing_points", "rushing_points_share"]
     # ---- end IM-1
     return out[cols].reset_index()

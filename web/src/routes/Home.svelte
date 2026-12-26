@@ -132,7 +132,7 @@
         <Tabs items={POSITIONS.map((p) => ({ key: p, label: p }))} current={pos} onpick={(k) => (pos = k as typeof pos)} size="sm" label="Position" testid="home-top-pos" />
       </div>
       {#if topRows === "loading" || topRows === undefined}
-        <ul class="space-y-1 p-4" aria-label="Loading">
+        <ul class="space-y-1 p-4" role="status"><span class="sr-only">Loading…</span>
           {#each [0, 1, 2] as i (i)}<li class="ll-skel h-12"></li>{/each}
         </ul>
       {:else if topRows === "failed"}
@@ -230,7 +230,7 @@
         <h2 class="text-lg leading-tight font-bold">How the projections have done</h2>
         {#if lead}<p class="mt-1 leading-snug" data-testid="home-record-lead">{lead}</p>{/if}
         {#if grades.length}
-          <table class="mt-3 w-full border-collapse text-sm" data-testid="home-grades">
+          <table class="mt-3 w-full border-collapse text-sm" data-testid="home-grades" aria-label="How each position's projections were graded">
             <thead>
               <tr class="text-left text-ink-3">
                 <th scope="col" class="ll-label py-1 pr-2">Position</th>

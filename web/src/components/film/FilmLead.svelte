@@ -36,7 +36,7 @@
 </script>
 
 {#if known === null}
-  <div class="ll-skel aspect-video min-h-[200px] w-full rounded-lg" aria-label="Loading film" data-testid={`${testid}-loading`}></div>
+  <div class="ll-skel aspect-video min-h-[200px] w-full rounded-lg" role="status" data-testid={`${testid}-loading`}><span class="sr-only">Loading film…</span></div>
 {:else if known && playing && now}
   {#key gsis}
     <section aria-label={`Film of ${name}`} data-testid={testid} data-gsis={gsis} data-video={playing.video_id}>

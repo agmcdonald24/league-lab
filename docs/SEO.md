@@ -30,8 +30,10 @@ scroll their tables sideways inside `.tw` instead of overflowing the page.
   per-path head between the `<!-- ll:seo -->` markers (IN-1, IP-2, IP-5). SEO-1 adds a real body: the page's HTML goes
   *inside* `<div id="app">`, and the Svelte app clears it when it mounts (`web/src/main.ts`, `web/src/lib/ssr.ts`) and
   then shows the same numbers on its own screens. Crawlers, readers without JavaScript and the first paint all get the
-  content. Visitors and crawlers get the same information: there is no separate crawler version. Google calls dynamic
-  rendering a workaround and recommends this approach (server-side rendering).
+  content. Visitors and crawlers get the same information: there is no separate crawler version. A public screen
+  opened with no league (a player, `/players`, `/trade-calc`, `/about` …) shows itself in Half PPR, never the league
+  setup; the screens that need a team (`/team`, `/waivers` …) show the setup. Google calls dynamic rendering a
+  workaround and recommends this approach (server-side rendering).
 * **Built from the caches that already exist.** The dynasty pages use `dynasty_values.table()` and
   `rookie_board.table()` (one GitHub fetch a day). Prospects use `prospects.answer()` (one query per 5 minutes). NFL
   pages use one bulk query cached 6 hours. Research uses a JSON file committed in the package. A crawler's visit never
@@ -49,20 +51,21 @@ scroll their tables sideways inside `.tw` instead of overflowing the page.
 | `/dynasty/draft-picks` | dynasty | ″ | ″ | both formats side by side |
 | `/dynasty/rookie-rankings/<class>` | dynasty | ″ | FantasyPros rookie consensus via DynastyProcess | only the class the board carries (2026 today; 2027 when FantasyPros flips, late Jan–early Feb) |
 | `/dynasty/rookie-rankings/<class>/1qb`, `…/superflex` | dynasty | ″ | DynastyProcess values | the class ordered by value, a different ordering from the consensus; needs at least 10 valued rookies |
-| `/dynasty/rookie-rankings/<next class>`, `…/1qb`, `…/superflex` | dynasty | while third-party is allowed (built from outside rankings) | the ISAF Consensus (DY-9, `prospects.consensus_rankings`: the mean of Draft Sharks, The Big Board, FantasyTrade Pro, and FreeGM for superflex), via each prospect row's `rk` | each format page exists once **10** prospects of the newest board class have a consensus rank in it; the class page is the overview of both. For a class that is also FantasyPros's, the consensus pages replace the DynastyProcess value pages at the same path. The SPA shows the server's page for `<class>` paths (`/dynasty/rookie-rankings` alone still opens Rookies) |
+| `/dynasty/rookie-rankings/<next class>`, `…/1qb`, `…/superflex` | dynasty | while third-party is allowed (built from outside rankings) | the ISAF Consensus (DY-9, `prospects.consensus_rankings`: the mean of Draft Sharks, The Big Board, FantasyTrade Pro, and FreeGM for superflex), via each prospect row's `rk` | each format page exists once **10** prospects of the newest board class have a consensus rank in it; the class page is the overview of both. For a class that is also FantasyPros's, the consensus pages replace the DynastyProcess value pages at the same path. The SPA shows the server's page for `<class>` paths (`/dynasty/rookie-rankings` alone opens Rookies, on the class FantasyPros's board carries, and its server page is that class too) |
 | `/prospects/<class>` | prospects | yes | ISAF's board (cfbfastR-data, CC BY 4.0) | **not a ranking** until `our_rank` is set: the page says it is ordered by college production |
 | `/prospects/<class>/<espn id>-<slug>` | prospects | published players only | ″ | see § 6. Shows our 1QB/superflex ranks when set, and the nearest drafted players by one college season's per-game line (`research_data/prospect_comps.json`, 2015–2023 classes, z-scored; "neighbours, not projections"; receiving TDs excluded) |
-| `/player/<gsis id>` | nfl | eligible players | nflverse | profile, last 3 regular seasons |
+| `/player/<gsis id>` | nfl | eligible players | nflverse | profile, last 3 regular seasons. An id that is no player's (not in `dim_player`) is a 404 |
 | `/nfl`, `/nfl/<season>/<qb\|rb\|wr\|te>` | nfl | yes | nflverse | leaderboards: top 100 by PPR, min 4 games |
 | `/research` | research | yes | ISAF analysis of nflverse (RM-1) | hub |
 | `/research/rookie-hit-rates-by-draft-capital` | research | yes | ″ | 715 players, 2015–2023 drafts |
 | `/research/college-production-vs-draft-capital` | research | yes | ″ + cfbfastR-data | the RM-1 finding |
 | `/data/prospects-<class>.csv`, `/data/rookie-hit-rates-by-draft-capital.csv`, `/data/college-production-vs-draft-capital.csv` | — | — | ISAF's own data only | **no download of third-party numbers** |
-| `/`, `/home`, `/blog`, `/blog/<slug>`, `/rankings`, `/players`, `/matchups`, `/trade-calc`, `/dfs` | (existing) | yes | — | unchanged head previews (IN-1, IP-2); `/` also gets a body of section links (`public/home.py`) |
+| `/`, `/home`, `/blog`, `/blog/<slug>`, `/rankings`, `/players`, `/matchups`, `/trade-calc`, `/dfs` | (existing) | yes | — | head previews (IN-1, IP-2); `/` also gets a body of section links (`public/home.py`), and `/blog`, `/blog/<slug>` and `/rankings` their own text (`public/articles.py`: the posts, one post with `BlogPosting` data, this week's top 50 from the board the process holds, never a query). An unknown slug is a noindex 404 without a canonical |
 
 **Aliases.** These are the app's existing screens and they keep working. Their head carries the canonical of the page
 they show, so no redirect is needed:
-* `/rookies` and `/dynasty/rookie-rankings` → `/dynasty/rookie-rankings/<class>`
+* `/rookies` and `/dynasty/rookie-rankings` → `/dynasty/rookie-rankings/<class>`, the class FantasyPros's board carries (the
+  one the Rookies screen shows); a later class with our own rankings is at its own path
 * `/prospects` and `/prospects?class=…` → `/prospects/<class>`; `/prospects?player=<id>` → that player's profile
 * any query parameter (`?position=`, `?all=1`, `?flavour=`) → the path without its query
 
@@ -102,7 +105,8 @@ official pages. Re-read them when the policy changes: OpenAI <https://developers
 
 * There is one `https://isuckatfantasy.io/sitemap.xml`, a `urlset`. The site has under 2,000 URLs, far below the 50,000
   URL / 50 MB limit for one file, so a sitemap index would add nothing. `blog.sitemap()` builds it from the fixed paths,
-  the posts, IP-5's held players, and every `registry.entries()` page that is indexable and `in_sitemap`. It is
+  the posts, IP-5's held players, and every `registry.entries()` page that is indexable and `in_sitemap`; an address two
+  sources list appears once, with the date either has. It is
   deduplicated and skips noindex pages, aliases, filters, redirects and errors.
 * **`lastmod`** is the date the page's *content* last changed. It comes from the publication record (`publish.pages`,
   § 7), else from the data's own date (the scrape date, the analysis date), else it is left out. It is never the time
@@ -115,7 +119,7 @@ official pages. Re-read them when the policy changes: OpenAI <https://developers
 | Family | Published when | Not published |
 |---|---|---|
 | Prospects | not hidden, `eligible = yes`, ≥ 6 games, and either ranked (`our_rank`, or an ISAF Consensus 1QB/superflex rank) or FBS within the production top N at his position (QB 15, RB 30, WR 40, TE 15); constants at the top of `prospect_pages.py` | the other ~1,850 of 1,954. The page still opens for a visitor (noindex, not in the sitemap); an unknown id is a 404 |
-| NFL players | QB/RB/WR/TE with ≥ 4 games in the newest season or the one before | everyone else: the app's player screen, with IP-5's weekly card when it has one |
+| NFL players | QB/RB/WR/TE with ≥ 4 games in the newest season or the one before | everyone else: the app's player screen, with IP-5's weekly card when it has one, else noindex (its HTML has nothing of his) |
 | Rookie value pages | ≥ 10 rookies of the class have a value | — |
 | ISAF rookie format pages | ≥ 10 prospects of the newest class have that format's rank | the format with fewer: no page, no link, not in the sitemap |
 | Leaderboards | at least one qualifying player | rendered but noindex |
@@ -175,7 +179,7 @@ is the scheduler and the one writer of Neon) → **`scripts/publish_pages.py`** 
   * pages and indexable pages per family, and publication records read;
   * the switches;
   * **crawler request counts by user agent family** since the process started (no address, no cookie; a user agent
-    can be spoofed, so these count what asked, not who).
+    can be spoofed, so these count what asked, not who), to an operator (docs/DEPLOY.md § Seeing it).
 * **`scripts/seo_check.py`** (standard library only) checks robots.txt and the sitemap (valid XML, ≤ 50,000 URLs, all
   on the canonical host, no duplicates), then for each sampled page:
   * one `<title>`, a description, a canonical equal to the URL, no noindex, one `<h1>`;

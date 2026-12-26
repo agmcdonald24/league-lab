@@ -22,17 +22,20 @@ if _nightly["stale"]:
 # ---- end IH-1
 
 # ---- INF-2 (Wave I-J): the API's memory in one line (its /api/status `memory` block; docs/DEPLOY.md § Memory). The
-# console does not run the API: LEAGUE_LAB_API_URL says where it is (hosted: https://isuckatfantasy.io), and
-# LEAGUE_LAB_API_TOKEN a token from its /api/login when the password gate is on.
+# console does not run the API: LEAGUE_LAB_API_URL says where it is (hosted: https://isuckatfantasy.io),
+# LEAGUE_LAB_OPERATOR_TOKEN is the same value as the server's (the block is an operator's), and LEAGUE_LAB_API_TOKEN a
+# token from its /api/login when the password gate is on.
 from league_lab.memo import directory_words, status_words  # noqa: E402
 
 
 @st.cache_data(ttl=60, show_spinner=False)
-def _api_memory(url: str, token: str) -> dict | None:
+def _api_memory(url: str, token: str, operator: str) -> dict | None:
     import json
     import urllib.request
-    req = urllib.request.Request(url.rstrip("/") + "/api/status",
-                                 headers={"Authorization": f"Bearer {token}"} if token else {})
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    if operator:
+        headers["X-League-Lab-Operator"] = operator
+    req = urllib.request.Request(url.rstrip("/") + "/api/status", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=5) as r:
             return json.loads(r.read()).get("memory")
@@ -42,10 +45,10 @@ def _api_memory(url: str, token: str) -> dict | None:
 
 _api = setting("API_URL")
 if _api:
-    _mem = _api_memory(_api, setting("API_TOKEN"))
-    st.caption("**API memory:** " + (status_words(_mem) + " " + directory_words(_mem) if _mem else f"{_api} did not answer /api/status."))  # IL-4
+    _mem = _api_memory(_api, setting("API_TOKEN"), setting("OPERATOR_TOKEN"))
+    st.caption("**API memory:** " + (status_words(_mem) + " " + directory_words(_mem) if _mem else f"not read from {_api} (is it up, and is LEAGUE_LAB_OPERATOR_TOKEN the server's?)."))  # IL-4
 else:
-    st.caption("**API memory:** set LEAGUE_LAB_API_URL (and LEAGUE_LAB_API_TOKEN when the gate is on) to read it here.")
+    st.caption("**API memory:** set LEAGUE_LAB_API_URL and LEAGUE_LAB_OPERATOR_TOKEN (and LEAGUE_LAB_API_TOKEN when the gate is on) to read it here.")
 # ---- end INF-2
 
 st.subheader("Sources")

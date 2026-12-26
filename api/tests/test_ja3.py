@@ -132,8 +132,8 @@ def test_in_use_is_given_back_when_the_statement_fails(fresh):
 
 
 @needs_db
-def test_status_carries_the_pool_and_no_dsn(client):
-    body = client.get("/api/status").json()
+def test_status_carries_the_pool_and_no_dsn(client, operator):
+    body = client.get("/api/status", headers=operator).json()
     pool = body["pool"]
     for k in ("size", "in_use", "waiting", "peak_in_use", "longest_wait_s", "longest_wait_route", "wait_limit_s"):
         assert k in pool

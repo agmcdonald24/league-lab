@@ -229,7 +229,7 @@ class InjuryFeed:
             feed = self._read()
         except (FeedUnavailable, ValueError) as exc:
             self.failures += 1
-            self.last_error = str(exc)[:200]
+            self.last_error = type(exc.__cause__ or exc).__name__      # a class name; the words stay out of /api/status
             if d is not None:
                 self.stale_served += 1
             return d

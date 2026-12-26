@@ -8,9 +8,14 @@
 --   the winners-bracket rounds x weeks per round - 1; Sleeper's `playoff_round_type` 1 adds a week to the final, 2 plays
 --   every round over two weeks), never past the board's last week. Weeks after the final count for nobody in the league.
 -- * Byes are excluded: a week with no regular-season dim_game row for his team is 0 games and 0 points, not a projection.
---   The current week counts whole until its last game kicks off (as the trade engine's market does).
+-- * A game that is over is not the rest of his season (the owner's decision, 2026-12-26; league_lab.ros_games holds the
+--   rule): final, or kicked off four hours ago, asked per team. A game in progress counts whole. This table knows what
+--   the nightly knew; the readers drop the games that ended since (`weeks_sd` lets them recompute the range). A player
+--   with no game left keeps his row: 0 games, NULL points.
+-- * A week the gate set to 0 (he is ruled out: `availability`) is a 0 in the sum and not a game he plays: it is in
+--   `weeks_out`, not in ros_games, so points and games come from the same weeks.
 -- * ros_points = sum of proj_points over the window (each week as the board rounds it, to the cent); ros_games = the
---   weeks summed; playoff_points / playoff_games = the same from the league's playoff start (dim_league_season).
+--   weeks he plays; playoff_points / playoff_games = the same from the league's playoff start (dim_league_season).
 -- * Range: each week's 80% range read as a normal, sd_week = (p90 - p10) / 2.563, weeks independent:
 --   sd_ros = sqrt(sum sd_week^2), ros_p10 / ros_p90 = ros_points -/+ 1.2816 sd_ros (centred on the projection, floored
 --   at 0). Independence understates the spread (a role change or an injury moves every later week together): see
@@ -76,50 +81,56 @@ board as (
 ),
 
 -- a bye (no game for his team that week) is not a projection
-weeks as (
-    select b.*
+scheduled as (
+    select b.*, b.availability is not null as is_out,
+           coalesce(g.kickoff_at <= now() and (g.is_final or g.kickoff_at <= now() - interval '4 hours'), false) as is_over
     from board as b
-    where exists (select 1 from {{ ref('dim_game') }} as g
-                  where g.season = b.season and g.week = b.week and g.season_type = 'REG'
-                    and b.team in (g.home_team, g.away_team))
+    join {{ ref('dim_game') }} as g
+      on g.season = b.season and g.week = b.week and g.season_type = 'REG' and b.team in (g.home_team, g.away_team)
 ),
+
+weeks as (select * from scheduled where not is_over),
 
 latest as (    -- name, team and NFL status as of the first week of his window
     select distinct on (league_id, player_key) league_id, player_key, gsis_id, position, player_name, team, roster_status,
            -- IS-1 (Wave I-S): out indefinitely by the gate's record on his first window week (`project` keeps that week at
            -- 0 with the reason and writes no later week): no rest-of-season number, unknown — never 0.0 over 1 game
            coalesce((availability::jsonb ->> 'out_indefinitely')::boolean, false) as out_indefinitely
-    from weeks
-    order by league_id, player_key, week
+    from scheduled
+    order by league_id, player_key, is_over, week
 ),
 
 totals as (
     select w.league_id, w.player_key,
-           count(*)                                                                     as ros_games,
+           count(*) filter (where not w.is_out)                                         as ros_games,
            sum(w.proj_points)                                                           as ros_points,
-           count(*) filter (where w.week >= l.playoff_week_start)                       as playoff_games,
+           count(*) filter (where w.week >= l.playoff_week_start and not w.is_out)      as playoff_games,
            coalesce(sum(w.proj_points) filter (where w.week >= l.playoff_week_start), 0) as playoff_points,
            case when count(w.p10) = count(*) and count(w.p90) = count(*)
                 then sqrt(sum(power((w.p90 - w.p10) / 2.563, 2))) end                   as ros_sd,
            count(w.implied_team_total)                                                  as weeks_with_lines,
            string_agg(distinct w.model_version, '+' order by w.model_version)          as model_versions,
-           jsonb_agg(jsonb_build_array(w.week, w.proj_points) order by w.week)         as weeks_json
+           jsonb_agg(jsonb_build_array(w.week, w.proj_points) order by w.week)         as weeks_json,
+           jsonb_agg(jsonb_build_array(w.week, round(((w.p90 - w.p10) / 2.563)::numeric, 4)) order by w.week) as weeks_sd,
+           coalesce(array_agg(w.week order by w.week) filter (where w.is_out), '{}')    as weeks_out
     from weeks as w
     join window_ as l on l.league_id = w.league_id
     group by w.league_id, w.player_key
 ),
 
 joined as (
-    select l.league_id, l.league_name, l.season, t.player_key, x.gsis_id, x.position, x.player_name, x.team,
+    select l.league_id, l.league_name, l.season, x.player_key, x.gsis_id, x.position, x.player_name, x.team,
            x.roster_status,
            (x.position = 'DEF' or coalesce(x.roster_status, 'ACT') = 'ACT') and not x.out_indefinitely   as is_ranked,
            x.out_indefinitely,
            l.from_week, l.last_week, l.playoff_week_start,
-           t.ros_games, case when not x.out_indefinitely then round(t.ros_points, 2) end as ros_points,
-           case when not x.out_indefinitely then round(t.ros_points / t.ros_games, 2) end as ros_points_per_game,
-           t.playoff_games, case when not x.out_indefinitely then round(t.playoff_points, 2) end as playoff_points,
+           coalesce(t.ros_games, 0) as ros_games, case when not x.out_indefinitely then round(t.ros_points, 2) end as ros_points,
+           case when not x.out_indefinitely then round(t.ros_points / nullif(t.ros_games, 0), 2) end as ros_points_per_game,
+           coalesce(t.playoff_games, 0) as playoff_games, case when not x.out_indefinitely then round(t.playoff_points, 2) end as playoff_points,
            round(t.ros_sd::numeric, 2)                                                   as ros_sd,
-           case when not x.out_indefinitely then round(greatest(0, t.ros_points - 1.2816 * t.ros_sd)::numeric, 1) end as ros_p10,
+           -- greatest() ignores a NULL: no range must stay NULL, not 0
+           case when not x.out_indefinitely and t.ros_sd is not null
+                then round(greatest(0, t.ros_points - 1.2816 * t.ros_sd)::numeric, 1) end as ros_p10,
            case when not x.out_indefinitely then round((t.ros_points + 1.2816 * t.ros_sd)::numeric, 1) end as ros_p90,
            -- his team's bye(s) inside the window (no game that week); the weeks he is not counted for
            array(select gs from generate_series(l.from_week, l.last_week) as gs
@@ -127,20 +138,22 @@ joined as (
                                    where g.season = l.season and g.week = gs and g.season_type = 'REG'
                                      and x.team in (g.home_team, g.away_team))
                  order by gs)                                                            as bye_weeks,
-           t.weeks_with_lines, t.model_versions, t.weeks_json
-    from totals as t
-    join window_ as l on l.league_id = t.league_id
-    join latest as x on x.league_id = t.league_id and x.player_key = t.player_key
+           coalesce(t.weeks_with_lines, 0) as weeks_with_lines, t.model_versions,
+           coalesce(t.weeks_json, '[]'::jsonb) as weeks_json, coalesce(t.weeks_sd, '[]'::jsonb) as weeks_sd,
+           coalesce(t.weeks_out, '{}') as weeks_out
+    from latest as x
+    join window_ as l on l.league_id = x.league_id
+    left join totals as t on t.league_id = x.league_id and t.player_key = x.player_key
 )
 
 select
     league_id, league_name, season, player_key, gsis_id, position, player_name, team, roster_status, is_ranked, out_indefinitely,
     from_week, last_week, playoff_week_start,
     ros_games, ros_points, ros_points_per_game, ros_p10, ros_p90, ros_sd, playoff_games, playoff_points,
-    case when is_ranked then rank() over (partition by league_id, position, is_ranked order by ros_points desc, player_key) end
+    case when is_ranked and ros_points is not null then rank() over (partition by league_id, position, is_ranked, ros_points is null order by ros_points desc, player_key) end
         as ros_rank_pos,
-    case when is_ranked then rank() over (partition by league_id, is_ranked order by ros_points desc, player_key) end
+    case when is_ranked and ros_points is not null then rank() over (partition by league_id, is_ranked, ros_points is null order by ros_points desc, player_key) end
         as ros_rank_all,
-    bye_weeks, weeks_with_lines, model_versions, weeks_json,
+    bye_weeks, weeks_with_lines, model_versions, weeks_json, weeks_sd, weeks_out,
     now() as built_at
 from joined

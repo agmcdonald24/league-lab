@@ -193,10 +193,11 @@ def test_the_house_market_is_asked_for_the_leagues_weeks_only(monkeypatch):
     seen = []
     monkeypatch.setattr(W, "_frame", lambda cur, q, params: seen.append((q, params)) or [])
     monkeypatch.setattr("league_lab.live_week.active_on", lambda conn: frozenset())
+    monkeypatch.setattr(T.clock, "now_floored", lambda: "now")
     cur = SimpleNamespace(connection=None, execute=lambda *a: None, fetchone=lambda: (False,))
     W.value_inputs(cur, "L", 2026, 16, 16, 16)
-    assert seen == [(T.MARKET_SQL, ("L", 2026, 16, 16)), (T.REPLACEMENT_SQL, ("L", 2026, 16, 16, "L"))]
-    assert "week between %s and %s" in T.MARKET_SQL and "week between %s and %s" in T.REPLACEMENT_SQL
+    assert seen == [(T.MARKET_SQL, T.market_params("L", 2026, 16, 16)), (T.REPLACEMENT_SQL, T.replacement_params("L", 2026, 16, 16))]
+    assert "p.week between %s and %s" in T.MARKET_SQL and "p.week between %s and %s" in T.REPLACEMENT_SQL
 
 
 def test_waivers_trades_and_team_say_the_leagues_season_is_over(monkeypatch):
@@ -242,3 +243,22 @@ def test_every_reader_of_the_horizon_stops_at_the_final(monkeypatch):
     D._horizon_rows("L", 2, True, {})
     D.house_horizon("L", None)
     assert [p for q, p in seen if q is not LWIN.LAST_WEEK_SQL] == [(16, "L", 16), (16, "L", 16, 2), (99, "L", 99)]
+
+
+def test_a_game_that_is_over_adds_nothing_to_the_market(monkeypatch):
+    """The owner's "drop finished games": on Saturday the Thursday team's week is not part of a player's market price, nor
+    of a team unit's; a player with no game left has no price (unknown), never 0."""
+    def rows(pr, w):
+        return [pd.DataFrame({"player_key": ["thu", "sun"], "team": ["PHI", "CHI"], "proj_points": [10.0 + w, 8.0]})]
+    monkeypatch.setattr(A, "week_rows", rows)
+    lw = SimpleNamespace(rest_weeks=[16, 17], priced={16: None, 17: None})
+    assert D.market_points(lw) == {"thu": 53.0, "sun": 16.0}
+    assert D.market_points(lw, frozenset({(16, "PHI")})) == {"thu": 27.0, "sun": 16.0}
+    lw.rest_weeks = [16]
+    assert D.market_points(lw, frozenset({(16, "PHI")})) == {"sun": 8.0}
+    assert "not is_over" in T.MARKET_SQL and "not is_over" in T.REPLACEMENT_SQL
+
+
+def test_the_market_statements_take_their_own_parameters():
+    assert T.MARKET_SQL.count("%s") == len(T.market_params("L", 2026, 16, 17)) == 5
+    assert T.REPLACEMENT_SQL.count("%s") == len(T.replacement_params("L", 2026, 16, 17)) == 6

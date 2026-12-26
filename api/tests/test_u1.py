@@ -249,14 +249,14 @@ def test_all_sessions_together_are_capped(monkeypatch):
 # ---------------------------------------------------------------- the off switch, the gate
 @needs_db
 @pytest.mark.parametrize("value", ["off", "OFF", "0", "false"])
-def test_usage_off_writes_nothing(usage_table, api, monkeypatch, value):
+def test_usage_off_writes_nothing(usage_table, api, monkeypatch, value, operator):
     monkeypatch.setenv(usage.ENV, value)
     before = len(rows())
     r = post(api, {"screen": "week", "league": SCRUBS, "roster_id": 2})
     assert r.status_code == 204 and "set-cookie" not in r.headers
     assert len(rows()) == before and usage.stats == {"written": 0, "failed": 0, "limited": 0, "dropped": 0,
                                                      "retried": 0}                             # ---- IQ-4: retried
-    assert api.get("/api/usage/summary").json()["enabled"] is False
+    assert api.get("/api/usage/summary", headers=operator).json()["enabled"] is False
 
 
 def test_behind_the_beta_gate(monkeypatch):
@@ -320,12 +320,12 @@ def test_the_row_is_allow_listed():
 
 # ---------------------------------------------------------------- reading it
 @needs_db
-def test_the_summary(usage_table, api, sql):
+def test_the_summary(usage_table, api, sql, operator):
     a = view(api, screen="week", league=SCRUBS, roster_id=6)[1]
     api.tick(1.1)
     view(api, a, screen="waivers", league=SCRUBS, roster_id=6)
     view(api, screen="week", league="mfl:70587", roster_id=8)
-    s = api.get("/api/usage/summary?days=7")
+    s = api.get("/api/usage/summary?days=7", headers=operator)
     assert s.status_code == 200 and s.headers["cache-control"] == "no-store"
     body = s.json()
     assert body["enabled"] is True and body["ready"] is True and body["days"] == 7
@@ -341,11 +341,11 @@ def test_the_summary(usage_table, api, sql):
     assert sum(x["views"] for x in body["by_day"]) == want["views"]
 
 
-def test_the_summary_before_the_table_exists(api, monkeypatch):
+def test_the_summary_before_the_table_exists(api, monkeypatch, operator):
     def missing(*_a, **_k):
         raise db.DataNotReady('relation "usage.events" does not exist')
     monkeypatch.setattr(db, "fresh", missing)
-    body = api.get("/api/usage/summary").json()
+    body = api.get("/api/usage/summary", headers=operator).json()
     assert body["ready"] is False and "next nightly" in body["words"]
 
 

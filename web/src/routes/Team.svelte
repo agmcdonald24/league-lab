@@ -8,6 +8,7 @@
   // against the league, the next four weeks, the decision record, the season line and "How to read this". Every
   // roster's lineup value moved to League (its "Rosters" view).
   import { get, peek, Unauthorized, decisionPaths, type Team, type TeamRosterRow } from "../lib/api";
+  import { scrollBehavior } from "../lib/focus";
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
   import { acquiredLine, closestCall, f1, ordinal, slotLabel, teamAnswer } from "../lib/decisions";
@@ -135,7 +136,7 @@
   function jumpToPicks(e: MouseEvent) {
     e.preventDefault(); // the router's URL stays as it is (no "#" entry); the section scrolls into view and takes focus
     const el = document.getElementById("team-picks");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     el?.focus({ preventScroll: true });
   }
   const REASON: Record<string, string> = {
@@ -216,7 +217,7 @@
   {:else if failure}
     <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-16"></div>
       <div class="ll-skel h-96"></div>
     </div>

@@ -146,19 +146,19 @@ def test_api_cards_say_why(client, league):
 
 # ------------------------------------------------------------------------------ Trends
 def test_trend_sentences():
-    below = {"position": "WR", "ppg": 3.6, "xppg": 10.5, "gap": -6.9, "work_games": 3, "tds": 0, "rz_targets": 4}
+    below = {"position": "WR", "actual_per_game": 3.6, "xppg": 10.5, "gap": -6.9, "work_games": 3, "tds": 0, "rz_targets": 4}
     assert research.trend_why(below) == "Getting the targets of a 10.5-point player, scoring 3.6: no touchdowns on 4 red-zone targets."
     one = {**below, "rz_targets": 1, "target_shares": [0.25, 0.22, 0.12]}
     assert research.trend_cause(one) == "his share of the targets fell from 25% to 12%"
-    qb = {"position": "QB", "ppg": 25.2, "xppg": 14.9, "gap": 10.3, "work_games": 2, "pass_tds": 4}
+    qb = {"position": "QB", "actual_per_game": 25.2, "xppg": 14.9, "gap": 10.3, "work_games": 2, "pass_tds": 4}
     assert research.trend_why(qb) == "Getting the throws and runs of a 14.9-point player, scoring 25.2: 4 touchdown passes in 2 games."
-    hot = {"position": "RB", "ppg": 28.0, "xppg": 18.6, "gap": 9.4, "work_games": 2, "tds": 4, "rz_carries": 9, "rz_targets": 2}
+    hot = {"position": "RB", "actual_per_game": 28.0, "xppg": 18.6, "gap": 9.4, "work_games": 2, "tds": 4, "rz_carries": 9, "rz_targets": 2}
     assert research.trend_why(hot) == ("Getting the carries and targets of an 18.6-point player, scoring 28.0: "
                                        "4 touchdowns in 2 games on 11 red-zone chances.")
     # no cause the numbers support: no guess
-    assert research.trend_why({"position": "TE", "ppg": 8.0, "xppg": 11.2, "gap": -3.2, "work_games": 2, "tds": 1}) == (
+    assert research.trend_why({"position": "TE", "actual_per_game": 8.0, "xppg": 11.2, "gap": -3.2, "work_games": 2, "tds": 1}) == (
         "Getting the targets of an 11.2-point player, scoring 8.0.")
-    assert research.trend_why({"position": "WR", "ppg": None, "xppg": 4.0}) is None
+    assert research.trend_why({"position": "WR", "actual_per_game": None, "xppg": 4.0}) is None
 
 
 @needs_db

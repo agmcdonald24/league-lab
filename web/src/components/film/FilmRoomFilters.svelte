@@ -6,6 +6,7 @@
   // active filters as chips that each clear one. Every change goes up as URL updates (`onfilter`); nothing is kept here
   // that the URL does not hold.
   import { get, paths, prospectsPath, Unauthorized, type FilmGroup, type FilmGroupFacets, type FilmLevel, type FilmPlayerRef, type Hit, type Prospects } from "../../lib/api";
+  import { teamLabel } from "../../lib/theme";
   import { coverageName, facetOptions, getFilm, isAbort, playerKey } from "../../lib/film";
   import { REF_DEFAULT } from "../../lib/refleague";
 
@@ -85,7 +86,7 @@
   const norm = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").trim();
   const fromRef = (p: FilmPlayerRef): Opt | null => {
     const id = playerKey(p);
-    return id ? { id, name: p.name, position: p.position, where: p.team ?? p.school ?? null } : null;
+    return id ? { id, name: p.name, position: p.position, where: teamLabel(p.team) ?? p.school ?? null } : null;
   };
   const local = $derived.by((): Opt[] => {
     const out: Opt[] = [];
@@ -95,7 +96,7 @@
     }
     for (const g of groups) {
       const o = fromRef(g.player);
-      if (o) out.push({ ...o, where: g.player.team ?? g.player.school ?? g.team ?? null });
+      if (o) out.push({ ...o, where: teamLabel(g.player.team) ?? g.player.school ?? teamLabel(g.team) });
     }
     return out;
   });
@@ -133,7 +134,7 @@
             if (pText.trim() !== text) return;
             remote = h
               .filter((x) => /^[0-9A-Za-z-]{4,20}$/.test(x.gsis_id))
-              .map((x) => ({ id: x.gsis_id, name: x.player_name, position: x.position ?? null, where: x.nfl_team ?? null }));
+              .map((x) => ({ id: x.gsis_id, name: x.player_name, position: x.position ?? null, where: teamLabel(x.nfl_team) ?? null }));
           })
           .catch((e) => e instanceof Unauthorized && onauth());
       }, 200);
@@ -203,7 +204,7 @@
       out.push({ key: "week", label: v.auto ? `Week ${v.week} · latest with film` : `Week ${v.week}`, clear: { week: "all", auto: null } });
     if (v.season !== null) out.push({ key: "season", label: level === "college" ? `${v.season} season` : String(v.season), clear: { season: null, ...(level === "nfl" ? { week: "all", auto: null } : {}) } });
     if (v.classYear !== null) out.push({ key: "class_year", label: `${v.classYear} class`, clear: { class_year: null } });
-    if (v.opponent) out.push({ key: "opponent", label: `vs ${v.opponent}`, clear: { opponent: null } });
+    if (v.opponent) out.push({ key: "opponent", label: `vs ${teamLabel(v.opponent)}`, clear: { opponent: null } });
     if (v.school) out.push({ key: "school", label: v.school, clear: { school: null } });
     if (v.position) out.push({ key: "position", label: v.position, clear: { position: null } });
     if (v.coverage) out.push({ key: "coverage", label: coverageName(v.coverage) ?? v.coverage, clear: { coverage: null } });
@@ -315,7 +316,7 @@
         <select class="{sel} max-w-52" value={v.opponent ?? ""} onchange={(e) => onfilter({ opponent: e.currentTarget.value || null })} data-testid="film-opponent">
           <option value="">Any opponent</option>
           {#each opponents as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
-          {#if v.opponent && !opponents.some((o) => o.value === v.opponent)}<option value={v.opponent}>{v.opponent}</option>{/if}
+          {#if v.opponent && !opponents.some((o) => o.value === v.opponent)}<option value={v.opponent}>{teamLabel(v.opponent)}</option>{/if}
         </select>
       </label>
     {/if}

@@ -37,7 +37,7 @@
   <section class="space-y-3 rounded-lg border border-line bg-surface p-4" style="box-shadow:var(--ll-shadow)" data-testid={testid} aria-live="polite">
     <h2 class="text-lg leading-tight font-extrabold">Who should I start?</h2>
     {#if !d}
-      <div class="ll-skel h-16" aria-label="Loading" data-testid={`${testid}-loading`}></div>
+      <div class="ll-skel h-16" role="status" data-testid={`${testid}-loading`}><span class="sr-only">Loading…</span></div>
     {:else if d.notice || !d.answer}
       <p class="text-ink-2" data-testid={`${testid}-notice`}>{d.notice ?? "Pick at least two players with a game this week."}</p>
       {#each d.missing as m (m.gsis_id)}<p class="text-sm text-ink-3">{nameOf(m.gsis_id)}: {m.why}.</p>{/each}

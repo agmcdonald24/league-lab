@@ -5,9 +5,11 @@
   // one table, a PNG and a CSV. Everything on screen is in the URL. The rules (unknown is "—", partial expected
   // points are withheld, ties share a rank) are in lib/compareResearch.ts.
   import type { StatsFrame, StatsRow } from "../../lib/api";
+  import { countWords } from "../../lib/combo";
+  import { scrollBehavior } from "../../lib/focus";
   import {
-    ACTUAL, baselineProblem, chartRows, csvOf, EXPECTED, framePath, incomplete, leadersOf, MAX_PLAYERS, measure, metricsOf, modeHref, norm, peersOf, PLAYER_KEYS,
-    PUBLIC_SCORING, RESEARCH_POSITIONS, show, tableKeys, weekCells, weekInPlay, weeksShown, type Metric, type Plot, type ResearchPosition, type TableGroup,
+    ACTUAL, baselineProblem, chartRows, completeFrame, csvOf, EXPECTED, framePath, leadersOf, MAX_PLAYERS, measure, metricsOf, modeHref, norm, peersOf, PLAYER_KEYS,
+    RESEARCH_POSITIONS, scoringOf, show, tableKeys, weekCells, weekInPlay, weeksShown, windowWords, type Metric, type Plot, type ResearchPosition, type TableGroup,
   } from "../../lib/compareResearch"; // prettier-ignore
   import type { LeagueOption } from "../../lib/leagues";
   import { withContext } from "../../lib/md";
@@ -33,11 +35,10 @@
   const params = $derived(route.current.params);
   const chosen = $derived(compareIds(params));
   const leagueName = $derived(isRef(league) ? refLabel(league) : (options.find((o) => o.league_id === league)?.name ?? "Your league"));
-  // `sc`: a public scoring read here only; the app's own league stays picked
-  const sc = $derived(PUBLIC_SCORING.some((s) => s.key === params.get("sc")) ? params.get("sc")! : league);
-  const scorings = $derived([...(PUBLIC_SCORING.some((s) => s.key === league) ? [] : [{ key: league, label: leagueName }]), ...PUBLIC_SCORING]);
-  // a private league's name never goes into a file made to be posted
-  const fileScoring = $derived(isRef(sc) ? (PUBLIC_SCORING.find((s) => s.key === sc)?.label ?? refLabel(sc)) : "My league's scoring");
+  const scoring = $derived(scoringOf(params, league, leagueName));
+  const sc = $derived(scoring.key);
+  const scorings = $derived(scoring.choices);
+  const fileScoring = $derived(scoring.file);
   const position = $derived.by((): ResearchPosition => {
     const p = params.get("position")?.toUpperCase() as ResearchPosition;
     return RESEARCH_POSITIONS.includes(p) ? p : chosen.length ? "ALL" : "WR";
@@ -77,13 +78,7 @@
     const t = frameRemote.data?.window.through_week;
     if (t) through = t;
   });
-  /** The answer, its weeks cut at the last one played: a link that asks for 14–18 in week 16 reads "Weeks 14–16". */
-  const frame = $derived.by((): Frame | null => {
-    const d = frameRemote.data;
-    if (!d || incomplete(d)) return null;
-    const { weeks, through_week: end } = d.window;
-    return weeks && end && weeks[1] > end ? { ...d, window: { ...d.window, weeks: [weeks[0], end] } } : d;
-  });
+  const frame = $derived(completeFrame(frameRemote.data));
   const pool = $derived(frame?.players ?? []);
   const cols = $derived(frame ? metricsOf(frame) : new Map<string, Metric>());
   const byId = $derived(new Map(pool.map((p) => [p.gsis_id, p])));
@@ -136,12 +131,7 @@
   // ------------------------------------------------------------------------------------------ the chart's words
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
   const baseline = $derived(frame?.vs?.window.weeks ? `Weeks ${frame.vs.window.weeks[0]}–${frame.vs.window.weeks[1]}` : "");
-  const now = $derived.by(() => {
-    const w = frame?.window;
-    if (!w) return "";
-    if (w.basis === "games") return `Last ${w.n} games`;
-    return w.weeks ? (w.weeks[0] === w.weeks[1] ? `Week ${w.weeks[0]}` : `Weeks ${w.weeks[0]}–${w.weeks[1]}`) : w.label;
-  });
+  const now = $derived(windowWords(frame));
   const heads = $derived.by((): [string, string, string] => (plot === "points" ? ["Expected", "Actual", "Gap"] : frame?.vs ? [baseline, now, "Change"] : ["", now, ""]));
   const rows = $derived(frame ? chartRows(frame, picked, cols, plot, metric, min) : []);
   const title = $derived(plot === "points" ? "Actual and expected points per game" : plot === "week" ? `${frame?.catalogue.find((c) => c.id === m?.id)?.label ?? ""} by week` : (m?.label ?? ""));
@@ -205,7 +195,7 @@
   let chartTop = $state<HTMLElement | null>(null);
   function chartIt(k: string) {
     set({ metric: k, plot: plot === "week" ? "week" : "metric" });
-    chartTop?.scrollIntoView({ block: "start", behavior: "smooth" });
+    chartTop?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }
   const keys = $derived(frame && enough ? tableKeys(cols, group, plot === "points" ? null : metric, picked.map((p) => p.position)) : []);
   const before = (p: StatsRow) => frame?.vs?.players[p.gsis_id];
@@ -270,6 +260,7 @@
           bind:value={query}
           data-testid="research-find"
         />
+        <span class="sr-only" role="status">{hits.length ? countWords(hits.length) : ""}</span>
         <button type="button" class="ll-control text-sm" disabled={!leaders.length} onclick={() => pick(leaders.map((p) => p.gsis_id))} data-testid="research-leaders">Top 4 by points per game</button>
         {#if chosen.length}<button type="button" class="ll-control text-sm" onclick={() => pick([])} data-testid="research-clear">Clear</button>{/if}
       </div>
@@ -284,7 +275,7 @@
           {/each}
         </ul>
       {:else if query && frame}
-        <p class="text-sm text-ink-2" data-testid="research-no-hit">No one by that name played in these weeks{position === "ALL" ? "" : ` at ${position}`}. Try another position or more weeks.</p>
+        <p class="text-sm text-ink-2" role="status" data-testid="research-no-hit">No one by that name played in these weeks{position === "ALL" ? "" : ` at ${position}`}. Try another position or more weeks.</p>
       {/if}
       {#if chosen.length}
         <ul class="flex flex-wrap gap-2" data-testid="research-picks">
@@ -320,7 +311,7 @@
   {:else if frameRemote.data && !frame}
     <p class="ll-error" data-testid="research-incomplete">This list is too long to rank fairly. Pick one position.</p>
   {:else if !frame}
-    <div class="ll-skel h-64" aria-label="Loading" data-testid="loading"></div>
+    <div class="ll-skel h-64" role="status" data-testid="loading"><span class="sr-only">Loading…</span></div>
   {:else if !enough}
     <div class="ll-empty text-center" data-testid="research-empty">
       <p class="font-semibold text-ink">{pool.length ? (chosen.length ? "Add another player to compare" : "Choose two to four players") : "No one has played in these weeks"}</p>
@@ -374,7 +365,7 @@
           {:else if grid}
             <CompareWeeks players={weekPlayers} />
           {:else}
-            <div class="ll-skel h-40" aria-label="Loading the weeks" data-testid="research-weeks-loading"></div>
+            <div class="ll-skel h-40" role="status" data-testid="research-weeks-loading"><span class="sr-only">Loading the weeks…</span></div>
           {/if}
 
           <div class="space-y-1 text-xs leading-snug text-ink-3" data-testid="research-notes">

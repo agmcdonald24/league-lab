@@ -197,9 +197,18 @@ class LogFake(FakeDB):
             self.calls.append(sql)
             board = {(r["class_year"], r["athlete_id"]): r for r in self.rows if not r["hidden"]}
             out = {(f["class_year"], board[(f["class_year"], f["athlete_id"])]["position"],
-                    board[(f["class_year"], f["athlete_id"])]["school"], f["season"])
+                    board[(f["class_year"], f["athlete_id"])]["school"], f["season"], f["athlete_id"])
                    for f in self.film if (f["class_year"], f["athlete_id"]) in board and f["season"] is not None}
-            return pd.DataFrame(sorted(out), columns=["class_year", "position", "school", "season"])
+            return pd.DataFrame(sorted(out), columns=["class_year", "position", "school", "season", "athlete_id"])
+        if sql == CL.SCHOOLS_SQL:
+            self.calls.append(sql)
+            if self.game_log is None:
+                raise psycopg.errors.UndefinedTable('relation "prospects.game_log" does not exist')
+            got: dict = {}
+            for r in self.game_log:
+                got.setdefault((r["class_year"], r["athlete_id"], r["season"]), set()).add(r["school"])
+            return pd.DataFrame([{"class_year": k[0], "athlete_id": k[1], "season": k[2], "schools": sorted(v)}
+                                 for k, v in got.items()], columns=["class_year", "athlete_id", "season", "schools"])
         if "f.clip_kind = 'season_reel' and f.athlete_id = any(%s)" in sql:
             self.calls.append(sql)
             return pd.DataFrame([f for f in self.film if f.get("clip_kind") == "season_reel" and f["athlete_id"] in params[0]])
@@ -233,14 +242,15 @@ class LogFake(FakeDB):
                          "position": b["position"], "school": b["school"], "highlight_url": b.get("highlight_url"),
                          "consensus_rank": (self.consensus or {}).get(aid), "our_rank": b["our_rank"],
                          "seed_rank": b["seed_rank"]})
+        if "unnest(%s::int[]" in where:
+            keys = set(zip(p.pop(0), p.pop(0), p.pop(0), strict=True))
+            rows = [r for r in rows if (r["class_year"], r["athlete_id"], r["season"]) in keys]
         for frag, key in (("ps.class_year = %s", "class_year"), ("b.position = %s", "position"),
-                          ("lower(regexp_replace(btrim(b.school)", "school"), ("ps.season = %s", "season"),
+                          ("ps.season = %s", "season"),
                           ("concat_ws(' ', b.name, b.school)", "q")):
             if frag in where:
                 val = p.pop(0)
-                if key == "school":
-                    rows = [r for r in rows if FA.norm_name(r["school"]) == val]
-                elif key == "q":
+                if key == "q":
                     rows = [r for r in rows if val.strip("%") in f"{r['name']} {r['school']}".lower()]
                 else:
                     rows = [r for r in rows if r[key] == val]
@@ -588,6 +598,40 @@ def test_the_landing_orders_by_the_consensus_and_filters(client, monkeypatch):
     assert d["items"] == [] and d["total"] == 4
     for bad in ("season=1800", "position=W%20R", "class_year=1"):
         assert client.get(f"/api/film/prospects?{bad}").status_code == 400, bad
+    PR.clear()
+
+
+def _transfer() -> LogFake:
+    """Smith was at Miami in 2025 (his log says so) and has a reel of 2024, a season with no game on record."""
+    log = [{**r, "school": "Miami"} if r["season"] == 2025 and r["athlete_id"] == SMITH else r for r in GAME_LOG + GILLMAN_LOG]
+    reel = next(f for f in SMITH_FILM if f["video_id"] == REEL25)
+    return LogFake(game_log=log, film=FILM + [f for f in SMITH_FILM if f["video_id"] != REEL25]
+                   + [{**reel, "video_id": "oldreel2024", "season": 2024, "published_at": reel["published_at"].replace(year=2025)}])
+
+
+def test_a_past_season_has_that_seasons_school(client, monkeypatch):
+    _use(monkeypatch, _transfer())
+    d = client.get("/api/film/prospects").json()
+    got = {x["season"]: x["school"] for x in d["items"] if x["player"]["athlete_id"] == SMITH}
+    assert got == {2026: "Ohio State", 2025: "Miami", 2024: None}                   # 2024: not known, never today's
+    assert "Miami" in d["facets"]["schools"]
+    m = client.get("/api/film/prospects?school=miami").json()
+    assert [(x["player"]["athlete_id"], x["season"]) for x in m["items"]] == [(SMITH, 2025)]
+    o = client.get("/api/film/prospects?school=Ohio%20State").json()
+    assert [(x["player"]["athlete_id"], x["season"]) for x in o["items"]] == [(SMITH, 2026)]
+    assert client.get("/api/film/prospects?school=nowhere").json()["total"] == 0
+    s = {x["season"]: x["schools"] for x in client.get(LOG).json()["seasons"]}
+    assert s == {2026: ["Ohio State"], 2025: ["Miami"], 2024: []}
+    PR.clear()
+
+
+def test_a_reel_of_a_season_without_games_opens_the_latest_season_with_games(client, monkeypatch):
+    _use(monkeypatch, _transfer())
+    d = client.get(LOG).json()
+    assert d["season"] == 2026 and d["season_explicit"] is False and len(d["rows"]) == 12
+    assert d["featured"] is None and d["older_reel"]["season"] == 2024
+    assert d["older_reel"]["item"]["video_id"] == "oldreel2024"
+    assert client.get(LOG + "?v=oldreel2024").json()["season"] == 2024              # a link to the reel itself
     PR.clear()
 
 

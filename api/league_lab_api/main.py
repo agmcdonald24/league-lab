@@ -23,12 +23,14 @@ Endpoints (all GET but login/logout; JSON; read-only role; cached 10 minutes lik
     /api/record?league=                  our record vs Sleeper's projections (house leagues; F3)
     /api/search?league=&q=               the player card's search box (any league: Sleeper's directory, H1)
     /api/about?league=                   About the numbers: the model, what it leans on most, its grades (H1)
-    /api/status                          the freshness line, the stale-injury warning, Sleeper's cache ages + budget;
+    /api/status                          the freshness line, the stale-injury warning, the injury feed's stamp, the warm-up;
                                          ---- IH-1: `nightly` = the stale state (a missed morning update: 30 hours)
-                                         ---- INF-2: `memory` = the RSS and the caches' byte budget by region
+                                         for an operator (operators.py) also the server's own numbers: Sleeper's cache
+                                         ages + budget, the pool, the slots, ---- INF-2: `memory` = the RSS and the
+                                         caches' byte budget by region
     /api/league/scoring-check?league=&week=  our points vs the league's own for a scored week (Wave I-C, IC-1)
-    POST /api/usage, /api/usage/summary  ---- U-1: one count per screen view (its own read-write transaction), the counts
-    /api/events?league=&team=&hours=     ---- IG-2: this roster's stored events (status moves, news, briefs; the PO's QA)
+    POST /api/usage, /api/usage/summary  ---- U-1: one count per screen view (its own read-write transaction), the counts (an operator's)
+    /api/events?league=&team=&hours=     ---- IG-2: this roster's stored events (status moves, news, briefs; an operator's)
     /api/account/*                       ---- IK-4: accounts (sign-in by an emailed link, saved leagues, preferences)
     /api/account/watchlist?league=&team= ---- IL-5: the saved players in one league (the watchlist screen)
     /api/ratelimit                       ---- IM-3: how this request was keyed by the rate limiter (never the address)
@@ -60,7 +62,17 @@ from league_lab import memo  # ---- INF-2: the memory budget
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import auth, availability, db, myweek, news, ondemand, player, research  # availability: I0-A; news: N1
+from . import (  # availability: I0-A; news: N1
+    auth,
+    availability,
+    db,
+    myweek,
+    news,
+    ondemand,
+    operators,
+    player,
+    research,
+)
 from .applib import cards, ui
 from .db import Busy, DataNotReady, query
 from .myweek import NotFound, SeasonOver
@@ -115,6 +127,15 @@ async def _not_found(_req: Request, exc: NotFound):
     return JSONResponse({"error": str(exc), "detail": str(exc), **extra}, status_code=404, headers={"Cache-Control": "no-store"})
 
 
+# a league key nothing answers for ("ref:nope", an id the platform does not have) on a route that did not say so itself:
+# 404 in words, never a 500
+@app.exception_handler(A.LeagueNotFound)
+async def _league_not_found(req: Request, exc: A.LeagueNotFound):
+    league = req.query_params.get("league") or req.path_params.get("league_id")
+    words = "Not a scoring we know." if refleague.is_reference(league) else str(exc)
+    return JSONResponse({"error": words, "detail": words}, status_code=404, headers={"Cache-Control": "no-store"})
+
+
 @app.exception_handler(ondemand.SleeperDown)
 async def _sleeper_down(_req: Request, exc: ondemand.SleeperDown):
     who = "MyFantasyLeague" if "MyFantasyLeague" in str(exc) else "Sleeper"      # I0-B: an MFL league says so
@@ -142,9 +163,16 @@ async def _busy(_req: Request, exc: Busy):
 
 @app.exception_handler(DataNotReady)
 async def _not_ready(_req: Request, exc: DataNotReady):
+    _log.warning("not ready: %s", exc)          # the table's name is the log's, not the answer's
     return JSONResponse({"error": "the numbers are not ready yet",
                          "detail": "This table is not on this database right now. If the data is being refreshed "
-                                   "(nightly), reload in a minute or two.", "relation": str(exc)}, status_code=503,
+                                   "(nightly), reload in a minute or two."}, status_code=503,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.exception_handler(operators.NotOperator)
+async def _not_operator(_req: Request, _exc: operators.NotOperator):
+    return JSONResponse({"error": operators.WORDS, "detail": operators.WORDS, "code": "operator_only"}, status_code=403,
                         headers={"Cache-Control": "no-store"})
 
 
@@ -173,17 +201,27 @@ def require_auth(request: Request) -> None:
     provider_gate(request.query_params.get("league") or request.path_params.get("league_id"))   # ---- IK-3
 
 
-# ---- IK-3 (Wave I-K): ESPN / Yahoo per request. (1) A private ESPN league read with one user's cookies is never served
-# from a cache to another: before any route (and its memo regions) answers for an `espn:` key, IK-1's
-# `require_access` checks this request's cookies (``provider_gate``, from ``require_auth``, which every data route
-# depends on; the trade POST checks its body's league). (2) STUB only: the stand-in Yahoo adapter's token
+# ---- IK-3 (Wave I-K): ESPN / Yahoo per request. (1) A league read as one user (a private ESPN league with his cookies,
+# any Yahoo league with his session) is never served from a cache to another: before any route (and its memo regions)
+# answers for an `espn:` or a `yahoo:` key, the adapter's `require_access` checks this request's own session
+# (``provider_gate``, from ``require_auth``, which every data route depends on; the trade POST checks its body's league). (2) STUB only: the stand-in Yahoo adapter's token
 # (``ondemand.YAHOO_TOKEN``); the real Yahoo session is IK-2's middleware (``yahoo_connect``, below).
 def provider_gate(league: str | None) -> None:
-    if league and A.platforms.is_espn(league):
-        try:
-            A.sleeper().serving(A.check_id(league))         # the Router runs the adapter's require_access
-        except A.LeagueNotFound as exc:
-            raise ondemand.provider_error("espn", league, exc) from exc
+    if not league or not (A.platforms.is_espn(league) or A.platforms.is_yahoo(league)):
+        return
+    provider = "espn" if A.platforms.is_espn(league) else "yahoo"
+    try:
+        A.sleeper().serving(A.check_id(league))             # the Router runs the adapter's require_access
+    except A.LeagueNotFound as exc:
+        raise ondemand.provider_error(provider, league, exc) from exc
+    except A.SleeperUnavailable as exc:
+        down = ondemand.SleeperDown(str(exc))
+        down.who = A.platforms.SHORT[provider]              # type: ignore[attr-defined]
+        raise down from exc
+    except RuntimeError as exc:                             # the server has no keys for it (…_not_configured)
+        if not str(getattr(exc, "code", "") or "").endswith("_not_configured"):
+            raise
+        raise ondemand.provider_error(provider, league, A.platforms.ProviderNotConfigured(provider)) from exc
 
 
 @app.middleware("http")
@@ -333,7 +371,7 @@ _warm.install()
 
 
 # ---- IH-1 (Wave I-H): the stale state (league_lab/freshness.py; docs/HOSTING.md § 5 "When the nightly is late or
-# fails"). /api/status reads as_of on the pool at every call (it is behind the password and asked once a screen
+# fails"). /api/status reads as_of on the pool at every call (it is asked once a screen
 # load, not every few seconds like the health check) and hands the newer value to the health state, so the two
 # never disagree for long; a failed read falls back to the health state's last value.
 from league_lab import freshness as _freshness  # noqa: E402 - the block stays self-contained
@@ -567,16 +605,34 @@ async def _route_for_pool(request: Request, call_next):
 
 
 @app.get("/api/status", dependencies=[Depends(require_auth)])
-def status(response: Response):
+def status(request: Request, response: Response):
+    """Everyone: the freshness line, the warnings, the injury feed's stamp, the nightly's age, the warm-up's progress (what
+    the screens and scripts/post_deploy_check.py read). An operator (operators.py): the server's own numbers too."""
+    operator = operators.is_operator(request)
     out = myweek.status()
     # ---- I0-A: the availability overlay's stamp; the stale-injury warning goes when ESPN was read within the hour
     try:
-        out["availability"] = availability.info()
+        av = availability.info()
+        out["availability"] = av if operator else {k: av.get(k) for k in PUBLIC_AVAILABILITY if k in av}
         if availability.fresh():
             out["warning"] = None
     except Exception as exc:  # noqa: BLE001 - a status line, never a failure
-        out["availability"] = {"enabled": availability.enabled(), "error": exc.__class__.__name__}
+        out["availability"] = {"enabled": availability.enabled(), **({"error": exc.__class__.__name__} if operator else {})}
     # ---- end I0-A
+    out["nightly"] = _status_nightly()      # ---- IH-1: {as_of, age_hours, stale, limit_hours, words}
+    out["warm"] = _warm.status()           # ---- JB-3: the warm-up after a publication (enabled, running, the last pass)
+    if operator:
+        _status_operations(out)
+        return JSONResponse(clean(out), headers={"Cache-Control": "no-store"})
+    return _json(out, response)
+
+
+PUBLIC_AVAILABILITY = ("enabled", "checked_at", "source_ages", "n_out", "n_questionable")
+
+
+def _status_operations(out: dict) -> None:
+    """The server's own numbers, added to ``out``: counts, ages, sizes and class names; never a league's id or an
+    exception's text."""
     try:                                    # ---- N1: the news line's feed (calls, failures, cached athletes)
         out["news"] = news.info()
     except Exception as exc:  # noqa: BLE001 - a status line, never a failure
@@ -586,12 +642,10 @@ def status(response: Response):
         out["events"] = _events.info()
     except Exception as exc:  # noqa: BLE001 - a status line, never a failure
         out["events"] = {"enabled": False, "error": exc.__class__.__name__}
-    out["nightly"] = _status_nightly()      # ---- IH-1: {as_of, age_hours, stale, limit_hours, words}
     out["sleeper"] = A.sleeper().stats()
     out["board_source"] = A.board_source()
     out["pool"] = db.pool_status()          # ---- JA-3: size, in use, waiting, the longest wait since the process started
     out["slots"] = ratelimit.slots().status()   # ---- JA-6: the CPU-slot limiter beside the pool (a 503 "busy" is its)
-    out["warm"] = _warm.status()           # ---- JB-3: the warm-up after a publication (enabled, running, the last pass)
     try:                                    # QA: the setting is "auto"; say which board the current week really uses
         season = int(ui.current_season())
         week = cards.decision_week(season)
@@ -603,7 +657,6 @@ def status(response: Response):
     out["ratelimit"] = {**ratelimit.limiter().info(), "cpu": ratelimit.slots().info(),   # ---- IM-3 fix
                         "usage": ratelimit.usage_ceiling().info()}   # ---- IM-3: the buckets, clients held, refusals, how clients were keyed
     out["gate"] = auth.gate()                       # ---- IM-3: open | password
-    return _json(out, response)
 
 
 # ---- IL-3 (Wave I-L): the week's win probability and the ranges, graded nightly on the decision record
@@ -887,7 +940,7 @@ def scoring_check(league: str, response: Response, week: int | None = None):
 # ---- U-1 (Wave I-F): usage tracking (league_lab_api/usage.py; docs/HOSTING.md § "Usage")
 #   POST /api/usage {screen, league, roster_id}   one row in usage.events per screen view; always 204. The server adds
 #                                                 the time, the platform, the version and the day's session cookie.
-#   GET  /api/usage/summary?days=7                views per screen per day, leagues and sessions per day (the PO's QA)
+#   GET  /api/usage/summary?days=7                views per screen per day, leagues and sessions per day (an operator's)
 from . import usage as usage_mod  # noqa: E402 - the block stays self-contained
 
 
@@ -910,7 +963,7 @@ async def usage_count(request: Request):
     return resp
 
 
-@app.get("/api/usage/summary", dependencies=[Depends(require_auth)])
+@app.get("/api/usage/summary", dependencies=[Depends(require_auth), Depends(operators.required)])
 def usage_summary(response: Response, days: int = 7):
     response.headers["Cache-Control"] = "no-store"
     return JSONResponse(clean(usage_mod.summary(days)), headers={"Cache-Control": "no-store"})
@@ -918,11 +971,11 @@ def usage_summary(response: Response, days: int = 7):
 
 # ---- IG-2 (Wave I-G): the event store (league_lab_api/events.py; docs/HOSTING.md § "Events")
 #   GET /api/events?league=&team=&hours=72   this roster's players' stored events of the last `hours` (1–720), newest
-#                                            first, live and superseded (`live` says which): the PO's QA of the store
+#                                            first, live and superseded (`live` says which): an operator's QA of the store
 from . import events as events_mod  # noqa: E402 - the block stays self-contained
 
 
-@app.get("/api/events", dependencies=[Depends(require_auth), Depends(needs_league)])
+@app.get("/api/events", dependencies=[Depends(require_auth), Depends(needs_league), Depends(operators.required)])
 def events_list(league: str, team: int, response: Response, hours: int = 72):
     hours = max(1, min(int(hours), 720))
     out: dict = {"league": league, "team": int(team), "hours": hours, "enabled": events_mod.enabled(), "players": 0,
@@ -1128,18 +1181,24 @@ def ratelimit_probe(request: Request) -> JSONResponse:
 
 app.add_middleware(ratelimit.RateLimit)
 app.add_middleware(security.Guard)
+app.add_middleware(security.Head)
 # ---- end IM-3
 
 
 # ---------------------------------------------------------------- the web app
 ASSET_CACHE = "public, max-age=31536000, immutable"     # vite's hashed file names
 SHELL_CACHE = "no-cache"                                # index.html, sw.js, manifest: revalidate every load
+PICTURE_CACHE = "public, max-age=86400"                 # /icons/*, /og.png: names without a hash, a day
+ROOT_ICONS = {"favicon.ico": "icons/favicon-64.png", "apple-touch-icon.png": "icons/apple-touch-icon.png",
+              "apple-touch-icon-precomposed.png": "icons/apple-touch-icon.png"}
 
 
 # ---- SEO-1: the public discovery layer (league_lab_api/public; docs/SEO.md): robots.txt, llms.txt, the IndexNow key
 # file, /api/public/page and /api/public/status — ahead of the /api catch-all and the web app's catch-all below
 from . import public as _public_pkg  # noqa: E402,F401 - the block stays self-contained
+from .public import articles as public_articles  # noqa: E402
 from .public import routes as public_routes  # noqa: E402
+from .public import spa  # noqa: E402
 
 app.include_router(public_routes.router)
 public_routes.install(app)
@@ -1160,8 +1219,11 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
     if path:
         f = (dist / path).resolve()
         if f.is_file() and dist in f.parents:
-            cache = ASSET_CACHE if Path(path).parts[0] == "assets" else SHELL_CACHE
+            cache = ASSET_CACHE if Path(path).parts[0] == "assets" else \
+                PICTURE_CACHE if Path(path).parts[0] == "icons" or path == "og.png" else SHELL_CACHE
             return FileResponse(f, headers={"Cache-Control": cache})
+        if path in ROOT_ICONS and (dist / ROOT_ICONS[path]).is_file():       # where a browser looks without being told
+            return FileResponse(dist / ROOT_ICONS[path], headers={"Cache-Control": PICTURE_CACHE})
         if Path(path).suffix and Path(path).parts[0] in ("assets", "icons"):
             raise HTTPException(status_code=404)
         if path.startswith("blog/img/"):            # ---- IN-1: a picture the blog's route did not serve is missing
@@ -1195,15 +1257,21 @@ def web(path: str, request: Request):  # ---- IO-2: the request (a League link's
     if path.strip("/") == "rankings":
         shaped_rankings = rankings_mod.shell(index, request.query_params)
         if shaped_rankings is not None:
+            if not league_q:
+                shaped_rankings = public_articles.inject_rankings(shaped_rankings, request.query_params)
             return HTMLResponse(player_share.noindex(shaped_rankings) if league_q else shaped_rankings,
                                 headers={"Cache-Control": SHELL_CACHE, **robots})      # PO (I-P merge): IP-5's robots
     # ---- end IP-2
     # ---- IN-1 (Wave I-N): the link preview for this path (title, description, canonical, Open Graph, Twitter) in the
     # shell's head — a shared post or tool unfurls in iMessage / X / Reddit / Discord; an unknown post answers 404
-    shaped = blog_mod.shell(index, path)
+    shaped = None if spa.private(path) else blog_mod.shell(index, path)       # the editor's screens: default_shell, below
     if shaped is not None and shaped[1] == 200 and not path.strip("/") and not league_q:   # ---- SEO-1: the home body
         from .public import home as public_home
         shaped = (public_home.inject(shaped[0]), shaped[1])
+    elif shaped is not None and shaped[1] == 200 and not league_q:                         # the blog's list, a post's text
+        shaped = (public_articles.inject(shaped[0], path), shaped[1])
+    if shaped is not None and shaped[1] == 404:                                 # no such post: not for search engines
+        shaped, robots = (public_routes.noindex_shell(shaped[0]), 404), {"X-Robots-Tag": "noindex"}
     if shaped is not None:
         unread = {"Cache-Control": "no-store", "Retry-After": "5"} if shaped[1] == 503 else {}   # ---- IY-3
         return HTMLResponse(player_share.noindex(shaped[0]) if league_q else shaped[0], status_code=shaped[1],

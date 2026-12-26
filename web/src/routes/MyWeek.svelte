@@ -1,6 +1,7 @@
 <script lang="ts">
   import { APP_NAME } from "../lib/brand"; // ---- IG-3
   import { ApiError, get, paths, peek, Unauthorized, type MyWeek, type Status, type UserLeagues } from "../lib/api";
+  import { scrollBehavior } from "../lib/focus";
   import { decisionPaths, type Waivers } from "../lib/api"; // ---- IE-1
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
@@ -144,7 +145,7 @@
   });
   function reviewCalls() {
     lineupView = "focus";
-    requestAnimationFrame(() => document.getElementById("week-lineup")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() => document.getElementById("week-lineup")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }));
   }
   const tdl = $derived(wctx?.trade_deadline && wctx.trade_deadline.state !== "none" ? wctx.trade_deadline : null);
   // ---- end WK-A
@@ -237,7 +238,7 @@
     {/if}
   {:else if !data}
     {#if failure?.kind === "slow"}<ErrorCard {failure} onretry={retry} />{/if}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-7 w-2/3"></div>
       <div class="ll-skel h-4 w-1/2"></div>
       {#each [0, 1, 2] as i (i)}<div class="ll-skel h-24"></div>{/each}

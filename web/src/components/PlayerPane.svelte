@@ -7,6 +7,7 @@
   // News — an Expand control (a modal lightbox with every section open), Add to compare and Full player page. The
   // league and its scoring stay in the head. × / Escape / Back close it; focus returns to the control that opened it.
   import { onMount, tick, untrack } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { ApiError, Unauthorized, type NewsItem, type PlayerCard } from "../lib/api";
   import { ago, cardSections, paneSplit } from "../lib/card"; // IG-1: projLabel (IP-4: in the head)
   import { learnLeagueName } from "../lib/names.svelte";
@@ -54,6 +55,9 @@
   let note = $state<string | null>(null); // "Added …" under Add to compare
 
   const ctx = $derived({ league, team });
+  // under 1024 px the pane covers the screen: a modal dialog (App.svelte makes everything behind it inert, so focus stays
+  // in here); from 1024 px a panel beside a live screen
+  const wide = new MediaQuery("min-width: 64rem");
   const gsis = $derived(drawer.key);
   const from = $derived(drawer.from);
   const context = $derived(drawer.context);
@@ -433,7 +437,7 @@
   {#if error}
     <p class="ll-error">{error}</p>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="pane-loading">
+    <div class="space-y-3" role="status" data-testid="pane-loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-28"></div>
       <div class="ll-skel h-10"></div>
       <div class="ll-skel h-24"></div>
@@ -471,9 +475,11 @@
 {/snippet}
 
 {#if gsis}
-  <aside
+  <div
     bind:this={box}
-    class="fixed inset-0 z-50 h-[100dvh] overflow-y-auto overscroll-contain bg-page pb-[env(safe-area-inset-bottom)]
+    role={wide.current ? "complementary" : "dialog"}
+    aria-modal={wide.current ? undefined : "true"}
+    class="pane fixed inset-0 z-50 h-[100dvh] overflow-y-auto overscroll-contain bg-page pb-[env(safe-area-inset-bottom)]
            wide:sticky wide:inset-auto wide:top-0 wide:z-auto wide:w-[25rem] wide:shrink-0 wide:border-l wide:border-line wide:pb-0"
     aria-labelledby="drawer-title"
     data-drawer
@@ -482,7 +488,7 @@
     data-from={from}
     data-section={shownSection}
   >
-    <header class="sticky top-0 z-10 border-b border-line bg-page/95 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
+    <div class="sticky top-0 z-10 border-b border-line bg-page px-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
       <div class="flex items-center gap-1">
         <div class="min-w-0 flex-1">
           <h2 bind:this={titleEl} id="drawer-title" tabindex="-1" class="ll-label truncate outline-none" data-testid="pane-title">{title}</h2>
@@ -526,7 +532,7 @@
           >
         {/each}
       </div>
-    </header>
+    </div>
 
     <div class="space-y-3 px-4 pt-3 pb-6" role="tabpanel" id="drawer-panel" aria-labelledby={`drawer-tab-${shownSection}`} tabindex="-1" data-testid="drawer-panel">
       {#if expanded}
@@ -535,7 +541,7 @@
         {@render body(shownSection)}
       {/if}
     </div>
-  </aside>
+  </div>
 
   <!-- Expand: a modal lightbox with every section open (dialog semantics: focus inside, Escape collapses it) -->
   <dialog
@@ -551,7 +557,7 @@
     data-testid="drawer-expanded"
   >
     {#if expanded}
-      <header class="sticky top-0 z-10 flex items-center gap-1 border-b border-line bg-page/95 px-4 py-2 backdrop-blur">
+      <div class="sticky top-0 z-10 flex items-center gap-1 border-b border-line bg-page px-4 py-2">
         <div class="min-w-0 flex-1">
           <h2 id="drawer-expanded-title" class="ll-label truncate">{title}</h2>
           {#if data}<p class="truncate text-xs text-ink-3">{scoringHead}{data.week ? ` · week ${data.week}` : ""}</p>{/if}
@@ -569,7 +575,7 @@
           onclick={closePlayer}
           data-testid="drawer-expanded-close">×</button
         >
-      </header>
+      </div>
       <div class="px-4 pt-3 pb-6">{@render body("all")}</div>
     {/if}
   </dialog>
@@ -577,7 +583,7 @@
 
 <style>
   /* the drawer is a phone's width at every size: the card's tiles two to a row (Metrics goes four across from 640 px) */
-  aside :global([data-testid="metrics"]) {
+  .pane :global([data-testid="metrics"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 </style>

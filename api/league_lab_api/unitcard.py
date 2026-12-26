@@ -117,6 +117,34 @@ def past_projections(code: str, league: str, ctx, week: int) -> list[dict]:
             for r in rows.itertuples(index=False)]
 
 
+def season_forecast(points: list[dict], proj: dict | None, *, locked: bool) -> dict:
+    """The card's three numbers (``player_decision.forecast``): the projection, its range, and the season's points per game —
+    the mean of the weekly points its own chart draws, None without a week."""
+    from . import player_decision as PD
+    pts = [w["points"] for w in points if w.get("points") is not None]
+    return PD.forecast(proj, locked=locked, season_ppg=round(sum(pts) / len(pts), 1) if pts else None,
+                       season_games=len(pts) if pts else None)
+
+
+def game_state(sched: pd.DataFrame, nfl: str, season: int, week: int | None, *, locked: bool) -> dict | None:
+    """The header's game line as a player's card says it (``player_decision.game_block``): kickoff, live, final or bye."""
+    from . import player_decision as PD
+    from .player import GAME_STATE_SQL
+    game = sched[sched["week"] == week] if week is not None and not sched.empty else pd.DataFrame()
+    row = game.iloc[0].to_dict() if not game.empty else None
+    final = None
+    if row is not None and locked:
+        try:
+            st = query(GAME_STATE_SQL, (int(season), int(week), nfl))
+            final = bool(st.iloc[0]["is_final"]) if not st.empty and pd.notna(st.iloc[0]["is_final"]) else None
+        except Exception:  # noqa: BLE001 - unknown: "live" until the schedule says final
+            final = None
+    opp = (row or {}).get("opponent")
+    place = NAMES.get(ALIASES.get(opp, opp), "").rpartition(" ")[0] or None
+    return PD.game_block(row, week, has_schedule=not sched.empty, now=clock.now(), is_final=final, opponent_name=place,
+                         started=locked)
+
+
 def defense_card(league: str, key: str, team: int | None = None) -> dict:
     from . import ondemand, refleague, research
     code = unit_code(key)
@@ -189,6 +217,8 @@ def defense_card(league: str, key: str, team: int | None = None) -> dict:
         "header": f"DEF · {nfl}", "league_id": league, "league_name": ctx.league_name, "season": season, "week": week,
         "rostered_by_roster_id": (owner or {}).get("rostered_by_roster_id"), "is_free_agent": bool((owner or {}).get("is_free_agent")),
         "injury_status": None, "locked": locked, "proj_points": pp,
+        "forecast": season_forecast(week_points(code, season, ctx.scoring), proj, locked=locked),
+        "game": game_state(sched, nfl, season, week, locked=locked),
         "sections": {"projection": projection, "availability": availability},
         "howto": HOWTO.format(league=ctx.league_name), "ros": None, "missing": [], "missing_keys": [], "news": [],
         "schedule": [{"week": int(r.week), "opponent": r.opponent, "is_home": bool(r.is_home), "opp_rank": None, "proj": None}

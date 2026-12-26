@@ -13,7 +13,7 @@
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
   import { setParams, route } from "../lib/router.svelte";
-  import { fmt } from "../lib/theme";
+  import { fmt, teamLabel } from "../lib/theme";
   import Chips from "../components/Chips.svelte";
   import Expander from "../components/Expander.svelte";
   import PosBadge from "../components/PosBadge.svelte";
@@ -257,9 +257,9 @@
   {@const h = href(p.gsis_id)}
   <span class="flex min-w-0 items-center gap-1.5">
     <PosBadge pos={p.position === "DEF" ? "DEF" : p.position} />
-    <span class="min-w-0 truncate">
+    <span class="min-w-0 sm:truncate">
       {#if h}<a class="ll-link font-semibold" href={h}>{name(p)}</a>{:else}<span class="font-semibold">{name(p)}</span>{/if}
-      <span class="text-sm text-ink-3"> {p.team ?? ""}</span>
+      <span class="text-sm text-ink-3"> {teamLabel(p.team) ?? ""}</span>
       {#if p.status}<span class="text-xs font-bold {p.out ? 'text-bad' : 'text-warn'}"> {p.status}</span>{/if}
     </span>
   </span>
@@ -350,7 +350,7 @@
         {#if projError}
           <p class="text-sm text-bad" role="alert">{projError}</p>
         {:else if !proj}
-          <div class="ll-skel h-40" aria-label="Loading"></div>
+          <div class="ll-skel h-40" role="status"><span class="sr-only">Loading…</span></div>
         {:else}
           <ol class="divide-y divide-line rounded-lg border border-line bg-surface px-3">
             {#each projRows as p, i (p.key)}
@@ -359,7 +359,7 @@
                   <span class="w-6 shrink-0 text-right text-xs text-ink-3">{i + 1}</span>
                   <div class="min-w-0 flex-1">
                     {@render who(p)}
-                    {#if p.matchup}<p class="truncate pl-9 text-xs text-ink-3">{p.matchup}</p>{/if}
+                    {#if p.matchup}<p class="pl-9 text-xs text-ink-3">{p.matchup}</p>{/if}
                   </div>
                   <span class="tabnum hidden text-sm text-ink-3 sm:inline">{fmt.pts(p.p10)}–{fmt.pts(p.p90)}</span>
                   <span class="tabnum w-12 text-right font-bold">{fmt.pts(p.proj)}</span>
@@ -418,7 +418,7 @@
         <Expander title={`See unmatched (${slate.unmatched.length + slate.skipped.length})`} testid="dfs-unmatched">
           <p class="mb-2 text-sm text-ink-3">We never guess a player: these are not valued and not in lineups.</p>
           <ul class="space-y-1 text-sm">
-            {#each slate.unmatched as u (u.key)}<li><span class="font-semibold">{u.name}</span> <span class="text-ink-3">{u.position} · {u.team} · {money(u.salary)}</span> — {u.reason}</li>{/each}
+            {#each slate.unmatched as u (u.key)}<li><span class="font-semibold">{u.name}</span> <span class="text-ink-3">{u.position} · {teamLabel(u.team)} · {money(u.salary)}</span> — {u.reason}</li>{/each}
             {#each slate.skipped as k (k.row)}<li><span class="font-semibold">Row {k.row}</span> {k.name} — {k.reason}</li>{/each}
           </ul>
         </Expander>
@@ -460,7 +460,7 @@
           {:else if key === "proj" || key === "p10" || key === "p90"}{fmt.pts(p[key])}
           {:else if key === "pts_per_k" || key === "ceil_per_k"}{fmt.pts(p[key], 2)}
           {:else if key === "value_gap"}<span class={p.value_call === "undervalued" ? "text-good" : p.value_call === "overpriced" ? "text-bad" : ""}>{gapWords(p.value_gap)}</span>
-          {:else if key === "opponent"}<span class="text-sm text-ink-2">{p.matchup ?? (p.opponent ? `vs ${p.opponent}` : "—")}</span>
+          {:else if key === "opponent"}<span class="text-sm text-ink-2">{p.matchup ?? (p.opponent ? `vs ${teamLabel(p.opponent)}` : "—")}</span>
           {:else if key === "context"}<Context signals={p.context ?? []} />
           {:else if key === "pick"}
             <select

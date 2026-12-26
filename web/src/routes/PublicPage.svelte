@@ -69,7 +69,7 @@
 
 <main class="space-y-4 pb-6" data-testid="public-page">
   {#if pageState === "loading"}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
   {:else if pageState === "missing"}
     <section class="space-y-2 rounded-lg border border-line bg-surface p-5" data-testid="public-missing">
       <h1 class="text-xl font-bold">No page at that address.</h1>
@@ -141,8 +141,28 @@
     overflow-x: auto;
     border: 1px solid var(--ll-line);
     border-radius: 0.5rem;
-    background: var(--ll-surface);
+    /* a shade at the right edge while there are more columns that way (the first layer rides with the content and covers
+       it at the end) */
+    background:
+      linear-gradient(to left, var(--ll-surface) 30%, transparent) right / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, color-mix(in oklab, var(--ll-ink-3) 45%, transparent), transparent) right / 0.75rem 100% no-repeat scroll,
+      var(--ll-surface);
     box-shadow: var(--ll-shadow);
+  }
+  /* the column that names the row stays in view */
+  .pub :global(tbody th),
+  .pub :global(.rh) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--ll-surface);
+  }
+  @media (max-width: 40rem) {
+    .pub :global(tbody th),
+    .pub :global(.rh) {
+      max-width: 9rem;
+      white-space: normal;
+    }
   }
   .pub :global(table) {
     width: 100%;
@@ -154,6 +174,13 @@
     text-align: left;
     font-weight: 600;
     color: var(--ll-ink-2);
+  }
+  /* the caption is as wide as the table: its words stay on the screen */
+  .pub :global(caption span) {
+    position: sticky;
+    left: 0.75rem;
+    display: inline-block;
+    max-width: calc(100vw - 4rem);
   }
   .pub :global(th),
   .pub :global(td) {
@@ -171,7 +198,12 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+    white-space: normal;
+    vertical-align: bottom;
     color: var(--ll-ink-3);
+  }
+  .pub :global(thead .rh) {
+    background: var(--ll-raised);
   }
   .pub :global(tbody th) {
     font-weight: 600;
@@ -190,7 +222,7 @@
   }
   .pub :global(dl.facts) {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: fit-content(55%) 1fr;
     gap: 0.25rem 1rem;
     margin: 0.5rem 0;
   }

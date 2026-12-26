@@ -77,6 +77,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import combinations
 
+from . import clock
 from .lineup import SKILL, UNVALUED, Lineup, Player, Start, solve
 from .roster_value import RosterBoard, _get, _r2, incoming_player
 from .waivers import entry_bar, prepare
@@ -87,25 +88,44 @@ TOL = 1e-6         # float noise of a solve (B1's tie-break terms move a total b
 # two market totals are "about even" when they differ by at most this many points or this share of the larger
 EVEN_POINTS, EVEN_SHARE = 10, 0.10
 
-# rest-of-season projected points per player key (gsis id; a DEF's Sleeper id) from this week on
-# params (league_id, season, first week, last week): this week to the league's final (``league_window``)
-MARKET_SQL = """
+# The projections a league still plays for: from this week to its final (``league_window``), a player's game that is over
+# left out (the owner's "drop finished games", 2026-12-26: ``ros_games.game_over``'s rule, per team, by the league's clock;
+# his team is the rest-of-season mart's, else his latest). A game in progress counts whole. Params: ``market_params``.
+_WEEKS_LEFT = """
+with ends as (
+    select g.season, g.week, t.team
+    from analytics.dim_game as g
+    cross join (select %s::timestamptz as now) as c
+    cross join lateral (values (g.home_team), (g.away_team)) as t (team)
+    where g.season_type = 'REG' and g.kickoff_at <= c.now
+      and (coalesce(g.is_final, false) or g.kickoff_at <= c.now - interval '4 hours')
+),
+weeks_left as (
+    -- ---- IS-2: `sits` = the stored record of availability_gate (project writes it for a player who sits this week;
+    -- to_jsonb reads a column that may not exist yet) - was the mart's injury_status ("Out" / "IR")
+    select p.gsis_id, p.proj_points, to_jsonb(p) ->> 'availability' is not null as sits, e.week is not null as is_over
+    from ops.projections as p
+    left join analytics.mart_player_ros_projection as r on r.league_id = p.league_id and r.player_key = p.gsis_id
+    left join analytics.dim_player as d on d.gsis_id = p.gsis_id
+    left join ends as e on e.season = p.season and e.week = p.week and e.team = coalesce(r.team, d.latest_team)
+    where p.league_id = %s and p.season = %s and p.week between %s and %s and p.proj_points is not null
+)"""
+
+# rest-of-season projected points per player key (gsis id; a DEF's Sleeper id); no game left = no row (unknown, not 0)
+MARKET_SQL = _WEEKS_LEFT + """
 select gsis_id as player_key, round(sum(round(proj_points::numeric, 2)), 2)::double precision as season_points,
        count(*) as weeks
-from ops.projections
-where league_id = %s and season = %s and week between %s and %s and proj_points is not null
+from weeks_left
+where not is_over
 group by gsis_id"""
 
 # the replacement level per position: the most rest-of-season projected points of a free agent (on an active NFL
-# roster, not left out this week by the stored availability record - IS-2) - params (league_id, season, first week, last week, league_id)
-REPLACEMENT_SQL = """
-with season_points as (
-    select gsis_id, round(sum(round(proj_points::numeric, 2)), 2) as season_points,
-           -- ---- IS-2: the stored record of availability_gate (project writes it for a player who sits this week;
-           -- to_jsonb reads a column that may not exist yet) - was the mart's injury_status ("Out" / "IR")
-           bool_or(to_jsonb(p) ->> 'availability' is not null) as sits
-    from ops.projections as p
-    where league_id = %s and season = %s and week between %s and %s and proj_points is not null
+# roster, not left out this week by the stored availability record - IS-2). Params: ``replacement_params``
+REPLACEMENT_SQL = _WEEKS_LEFT + """,
+season_points as (
+    select gsis_id, round(sum(round(proj_points::numeric, 2)) filter (where not is_over), 2) as season_points,
+           bool_or(sits) as sits
+    from weeks_left
     group by gsis_id
 )
 select a.position, max(s.season_points)::double precision as replacement,
@@ -113,8 +133,18 @@ select a.position, max(s.season_points)::double precision as replacement,
 from analytics.mart_player_availability a
 join season_points s on s.gsis_id = coalesce(a.gsis_id, a.sleeper_id)
 where a.league_id = %s and a.is_free_agent and (a.roster_status = 'ACT' or a.position = 'DEF')
-  and not s.sits                                                    -- ---- end IS-2
+  and not s.sits and s.season_points is not null                    -- ---- end IS-2
 group by a.position"""
+
+
+def market_params(league_id: str, season: int, first: int, last: int) -> tuple:
+    """MARKET_SQL's parameters: the league's clock (to five minutes: a cached query's key), the league and its weeks."""
+    return (clock.now_floored(), str(league_id), int(season), int(first), int(last))
+
+
+def replacement_params(league_id: str, season: int, first: int, last: int) -> tuple:
+    """REPLACEMENT_SQL's parameters: the market's own, then the league whose free agents are read."""
+    return (*market_params(league_id, season, first, last), str(league_id))
 
 
 def roster_limit(slots: Iterable[str]) -> int:
@@ -1361,6 +1391,7 @@ def week_story(weeks, by_week, span: str | None, *, this_week: int | None = None
     return {"this_week": tw, "window": win, "by_week": rows, "words": (words + ".") if words else ""}
 
 
+__all__ += ["market_params", "replacement_params"]
 __all__ += ["week_story"]
 # ---- end II-0
 

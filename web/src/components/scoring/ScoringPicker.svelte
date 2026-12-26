@@ -37,11 +37,11 @@
 
 <svelte:window onkeydown={onKey} onclick={onDoc} />
 
-<div class="relative flex min-w-0 items-center gap-2" bind:this={box} data-testid="ref-picker">
+<div class="relative flex min-w-0 items-center gap-2 max-[359px]:gap-1" bind:this={box} data-testid="ref-picker">
   <button
     type="button"
     bind:this={button}
-    class="ll-input inline-flex min-h-10 min-w-0 shrink items-center gap-1.5 py-1.5 text-sm font-semibold"
+    class="ll-input inline-flex min-h-10 min-w-[5.9rem] shrink items-center gap-1 px-2 py-1.5 text-sm font-semibold"
     aria-haspopup="dialog"
     aria-expanded={open}
     aria-controls="ll-scoring-panel"
@@ -53,8 +53,14 @@
     <span class="hidden truncate sm:inline" data-testid="ref-label">{refLabel(league)}</span>
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" class="shrink-0"><path d="M6 9l6 6 6-6" /></svg>
   </button>
-  <a href="/leagues" class="inline-flex min-h-10 shrink-0 items-center rounded-md bg-accent px-3 text-sm font-semibold whitespace-nowrap text-on-accent" data-testid="ref-open"
-    >Open your league</a
+  <!-- a narrow phone keeps the scoring's name readable: "+ League" under 460 px, the "+" alone under 390 px (the words
+       stay in the link for a screen reader) -->
+  <a
+    href="/leagues"
+    class="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md bg-accent px-3 text-sm font-semibold whitespace-nowrap text-on-accent max-[459px]:px-2.5"
+    data-testid="ref-open"
+    ><svg class="min-[460px]:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+    ><span class="max-[389px]:sr-only"><span class="max-[459px]:sr-only">Open your</span> <span class="inline-block max-[459px]:first-letter:uppercase">league</span></span></a
   >
 
   {#if open}

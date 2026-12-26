@@ -23,12 +23,12 @@ through `@theme inline`, so components write `bg-surface text-ink-2 border-line`
 | surface (panel) | `bg-surface` | `#141b26` | `#ffffff` | a card / panel |
 | raised | `bg-raised` | `#1a2331` | `#f3f5f8` | a tile inside a panel, a chip, hover |
 | sunken (shell) | `bg-sunken` | `#10161f` | `#e9edf2` | a bar's track |
-| line (rule) / line-strong (control-edge) | `border-line` / `border-line-strong` | `#303b4a` / `#68798f` | `#d6dce5` / `#9aa6b8` | hairlines / a control's edge |
+| line (rule) / line-strong (control-edge) | `border-line` / `border-line-strong` | `#303b4a` / `#68798f` | `#d6dce5` / `#76839a` | hairlines / a control's edge (≥ 3:1 on every surface, both modes) |
 | ink / ink-2 / ink-3 (text / body / secondary) | `text-ink` … | `#f6f8fc` / `#d6dfeb` / `#abb9cd` | `#0b1017` / `#39455a` / `#5c6579` | text: primary / body / labels, axes (ink-3 ≥ 4.5:1 on every surface, both modes: e2e `ie2` "contrast") |
-| accent (action) · on-accent (action-ink) · accent-soft (selected) | `bg-accent text-on-accent`, `text-accent`, `bg-accent-soft` | `#3dde78` · `#07140d` · `#122d26` | `#15803d` · `#ffffff` · `#e3f5ea` | solid green: **the current section and the strongest action only**; the tinted surface inside a green outline: a selected filter, sub-tab or window |
-| good / insight / warn / bad (gain / takeaway / risk / loss) | `text-good` `text-insight` `text-warn` `text-bad`, `bg-warn-soft` `bg-bad-soft` | `#3dde78` / `#a0ef55` / `#ffc168` / `#ff8b82`; washes `#31271b` / `#3a2224` | `#15803d` / `#4d7c0f` / `#8a4b00` / `#b42318`; `#fff1dc` / `#fde8e6` | deltas and states, always with a sign or an icon. Amber = risk or timing (a closed deadline, a lock), coral = a loss or an error, lime = a takeaway's check |
+| accent (action) · on-accent (action-ink) · accent-soft (selected) | `bg-accent text-on-accent`, `text-accent`, `bg-accent-soft` | `#3dde78` · `#07140d` · `#122d26` | `#127436` · `#ffffff` · `#e3f5ea` | solid green: **the current section and the strongest action only**; the tinted surface inside a green outline: a selected filter, sub-tab or window |
+| good / insight / warn / bad (gain / takeaway / risk / loss) | `text-good` `text-insight` `text-warn` `text-bad`, `bg-warn-soft` `bg-bad-soft` | `#3dde78` / `#a0ef55` / `#ffc168` / `#ff8b82`; washes `#31271b` / `#3a2224` | `#0d5f2b` / `#4d7c0f` / `#8a4b00` / `#a11d13`; `#fff1dc` / `#fde8e6` | good and bad read ≥ 4.5:1 on their own 22 % wash (e2e `isaf-a11y`); deltas and states, always with a sign or an icon. Amber = risk or timing (a closed deadline, a lock), coral = a loss or an error, lime = a takeaway's check |
 | focus | `outline-focus` | `#9bd4ff` | `#1d4ed8` | the 3 px ring on everything that takes focus (`:focus-visible`, offset 3 px) |
-| series-1 · hot / due | `--ll-series-1`, `--ll-div-hot` / `--ll-div-due` | `#3295ff`, `#ff9c37` / `#3295ff` | `#2a78d6`, `#eb6834` / `#2a78d6` | a chart's main series; over- vs under-performing |
+| series-1 · hot / due | `--ll-series-1`, `--ll-div-hot` / `--ll-div-due` | `#3295ff`, `#ff9c37` / `#3295ff` | `#226cc6`, `#eb6834` / `#226cc6` | a chart's main series; over- vs under-performing |
 | sequential | `seqFill(t)` | `#141b26` → `#86b6ef` | `#f3f7fd` → `#184f95` | heatmaps |
 | grid / axis | `--ll-grid` / `--ll-axis` | `#222c3a` / `#303b4a` | `#e3e6ec` / `#c3c8d2` | hairline, solid, never dashed |
 | positions | `--ll-pos-<p>` / `--ll-pos-<p>-bg` | RB `#1ad365` · WR `#62b1ff` (charts `#3295ff`) · QB `#ff9c37` · TE `#c286fa` · K `#71d8e5` · DEF `#bec9da`; washes `#103728` `#142f51` `#3b291c` `#322340` `#183139` `#313b4c` | the dark steps of the same hues on pale washes | the position tag (`PosBadge`): **the abbreviation in the position's color on its wash** — the letters carry the meaning |
@@ -134,7 +134,7 @@ trade sides.
 - **Wave I-B (IB-3) patterns.** *Tone chip* (Matchups): the signal of a matchup is a word — Favorable / Neutral /
   Difficult — in the state color (good / ink-3 / bad) on its 22 % wash, ▲ / ▼ before it (color never alone); the rank
   sits under it in 11 px `text-ink-3` ("#3 toughest vs RB"; a cornerback call's certainty — likely / unclear / no call —
-  takes that place). *Tone heatmap*: `Heatmap … tones` fills a cell with its tone's wash (30 %), prints ▲ / ▼ with the
+  takes that place). *Tone heatmap*: `Heatmap … tones` fills a cell with its tone's wash (22 %, the chip's), prints ▲ / ▼ with the
   number, and the legend names the three tones. *View toggle* (Season): `Tabs fill size="sm"` under the screen head
   ("Value to my lineup" · "Who scores the most"), in the URL (`?view=points`; the default left out). *Decision card*
   (My Week): the status chip first (Roster alert — IN-5, was Change needed — on `bg-warn-soft`, Already set on `bg-accent-soft`, Close call on
@@ -281,9 +281,10 @@ name on a league screen opens it — Players, Waivers, Receivers, Team and Seaso
 My Week, search hits, and a name inside a sentence (a name inside the drawer swaps the drawer). The screen under it keeps
 its search, filters, sort, page, selected rows and scroll. The player's page stays one tap away (**Full player page**).
 
-- **Layout**: from 900 px a panel beside the screen (`25rem`, sticky; the list stays usable and another name swaps the
-  player in place); **on a phone a full-height sheet** (the whole screen, the safe areas respected; × / Escape / Back
-  close it). The head keeps the player's name and **the active league and its scoring** ("League of Scrubs scoring ·
+- **Layout**: from 1024 px (`wide`) a panel beside the screen (`25rem`, sticky, `role="complementary"`; the list stays
+  usable and another name swaps the player in place); **under it a full-height sheet that is a modal dialog** (the whole
+  screen, the safe areas respected; the page and the bars under it are `inert`, so focus stays in the sheet; × / Escape
+  / Back close it). The head keeps the player's name and **the active league and its scoring** ("League of Scrubs scoring ·
   week 4"), the **Expand** control (⤢) and ×.
 - **Sections** (tabs, the ARIA pattern: arrows, Home / End): **Overview** — the card unit (this week's projection), the
   one-line reason ("8.1 targets → … → 12.7 points this week"), the actions, then the projection's tiles (projection,
@@ -302,7 +303,7 @@ its search, filters, sort, page, selected rows and scroll. The player's page sta
   closes the drawer before it leaves the screen**; a swap adds none; Full player page replaces it (Back from the page
   lands on the screen without the drawer). URL: `?pane=<key>&from=<from>` (IB-1's keys). **What the screen writes to
   the URL while the drawer is open stays when it closes** (II-6, Wave I-J: a search typed just before the tap — its
-  250 ms debounce lands on the drawer's entry —, a filter or sort changed beside the drawer from 900 px): the Back that
+  250 ms debounce lands on the drawer's entry —, a filter or sort changed beside the drawer from 1024 px): the Back that
   closes it rewrites the entry it lands on to the screen as it is now, minus `pane` / `from` (`screenUnderDrawer`, the
   router's pop hook), before the screen renders it — still one history entry per screen.
 - **API** (`lib/player-drawer.svelte.ts`): nothing to do for a plain `<a href="/player/<key>…">` (the router's link hook

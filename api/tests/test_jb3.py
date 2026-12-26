@@ -119,11 +119,11 @@ def test_no_lease_outside_a_slotted_request(fake_statement):
 
 
 @needs_db
-def test_a_research_request_gives_its_slot_back_around_statements_and_ends_with_none(client):
+def test_a_research_request_gives_its_slot_back_around_statements_and_ends_with_none(client, operator):
     R._slots = None
     try:
         client.get("/api/players?league=ref:half&position=RB&limit=5")
-        sl = client.get("/api/status").json()["slots"]
+        sl = client.get("/api/status", headers=operator).json()["slots"]
     finally:
         R._slots = None
     assert sl["released_for_statements"] >= 1 and sl["busy_answers"] == 0

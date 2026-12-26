@@ -177,6 +177,9 @@ def main(argv: list[str] | None = None) -> int:
         counts = {s: sum(1 for m in matches if m.status == s) for s in ("auto", "school_differs", "ambiguous", "unmatched")}
         print(f"rankings: {path.name}: {len(rows)} players; consensus reproduced in both formats; identity "
               + ", ".join(f"{v} {k}" for k, v in counts.items()))
+        for m in matches:            # shown as a ranked player with no board row until someone decides
+            if m.status != "auto":
+                print(f"  not linked: {m.player_name} ({m.position}, {m.school}): {m.status}; {m.note}")
         loaded.append((path, rows, results, matches, report, manifest))
         if a.report:
             with a.report.open("a" if len(loaded) > 1 else "w", encoding="utf-8") as fh:

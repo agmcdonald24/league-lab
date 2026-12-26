@@ -341,7 +341,7 @@ function cardFixture(p: string, q: URLSearchParams): { status: number; body: str
     return ok(
       JSON.stringify({
         position: pos,
-        scoring: c.league_name ?? null,
+        scoring: { league, name: c.league_name ?? null, reference: false }, // the API's shape (film_line.py)
         game_id: gameId,
         season: game.season,
         phase: (game.season_type ?? "REG") === "POST" ? "post" : "regular",
@@ -545,8 +545,16 @@ export async function serveFixtures(
       body = file(`dynasty_${q.get("league")}.json`); // ---- DY-3: the values (one flavour recorded)
     else if (p === "/api/rookies")
       body = file(`rookies_${q.get("league")}.json`); // ---- DY-5: the rookie board
-    else if (p === "/api/prospects")
-      body = file("prospects.json"); // ---- DY-7: our prospect board (one class recorded)
+    else if (p === "/api/prospects") {
+      // ---- DY-7: our prospect board (one class recorded); `player` narrows it to one row, as the API does
+      const raw = file("prospects.json");
+      const full = JSON.parse(raw ?? "{}") as { class_year: number; rows: { id: string }[]; source?: unknown };
+      const cy = q.get("class_year");
+      const id = q.get("player");
+      if (cy && Number(cy) !== full.class_year)
+        body = JSON.stringify({ available: false, reason: "empty", class_year: Number(cy), words: `We have no board for the ${cy} class.`, source: full.source });
+      else body = id ? JSON.stringify({ ...full, rows: full.rows.filter((r) => r.id === id) }) : raw;
+    } else if (p === "/api/prospects/classes") body = JSON.stringify({ available: true, class_year: 2027, classes: [2027] });
     else if (p === "/api/prospects/2027/5220473/film")
       body = file("prospect_film.json"); // ---- DY-8: one prospect's film recorded
     // ---- DY-11: a prospect's college game log and the College Film Room's list

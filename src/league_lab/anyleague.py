@@ -62,6 +62,7 @@ from . import availability_gate as AG  # ---- IT-3
 from . import clock, league_window, memo, provider_trouble  # ---- IP-5: provider_trouble
 from . import league_status as LS  # ---- IS-2: the one "can he play" question
 from . import lineup as LU
+from . import ros_games as RG  # the games a rest-of-season number counts
 from .scoring import (  # noqa: F401 - compute_points: the reference the vector form equals
     MAPPED_KEYS,
     LeagueScoring,
@@ -212,7 +213,7 @@ HAS_ROWS_SQL = f"select exists (select 1 from {NFL_WIDE['lines']} where season =
 
 # team / injury report / NFL roster status of the week (NFL-wide columns; read from whichever league's rows exist)
 STATUS_SQL = """
-select distinct on (gsis_id) gsis_id, team, report_status, roster_status, player_name, implied_team_total
+select distinct on (gsis_id) gsis_id, team, report_status, roster_status, player_name, implied_team_total, availability
 from analytics.mart_player_week_projections
 where season = %s and week = %s and gsis_id is not null
 order by gsis_id, league_id
@@ -1253,7 +1254,8 @@ from {NFL_WIDE['kd_ranges']} where season = %s and week between %s and %s
 order by {NFL_WIDE['scoring_name']}, week, position, {NFL_WIDE['kd_unit']}, {_FRESHEST}
 """
 STATUS_WINDOW_SQL = """
-select distinct on (week, gsis_id) week, gsis_id, team, report_status, roster_status, player_name, implied_team_total
+select distinct on (week, gsis_id) week, gsis_id, team, report_status, roster_status, player_name, implied_team_total,
+       availability
 from analytics.mart_player_week_projections
 where season = %s and week between %s and %s and gsis_id is not null
 order by week, gsis_id, league_id
@@ -1369,7 +1371,9 @@ def skill_window(win: Window, weeks: list[int], scoring: Mapping[str, float],
                 vals[~ex] = approx[q].to_numpy(dtype=float)
             sk[q] = vals
     st = win.status.astype({"week": int}) if not win.status.empty else win.status
-    sk = sk.merge(st[["week", "gsis_id", "team", "roster_status", "player_name", "implied_team_total"]],
+    # ``availability``: why the nightly's gate set the week to 0 (he sits it out), NULL for everyone else
+    sk = sk.merge(st[["week", "gsis_id", "team", "roster_status", "player_name", "implied_team_total",
+                      *(c for c in ("availability",) if c in st)]],
                   on=["week", "gsis_id"], how="left") if not st.empty else sk.assign(team=None, roster_status=None,
                                                                                      player_name=None, implied_team_total=None)
     sk["proj_points"] = sk["proj"].round(2)
@@ -1432,12 +1436,16 @@ def _week_lists(d: pd.DataFrame) -> pd.Series:
 
 
 def ros_table(query: Query, league_id: str, league: Mapping, from_week: int, last_week: int,
-              playoff_week_start: int | None, *, exclude_reference: str | None = None) -> pd.DataFrame:
+              playoff_week_start: int | None, *, exclude_reference: str | None = None,
+              over: RG.Over | None = None) -> pd.DataFrame:
     """Rest of season for every projected player in this league's scoring — mart_player_ros_projection's columns
     and rules, priced on request: each week of the window priced, byes (no regular-season game for his team that week)
     excluded, the sum, the playoff subtotal, the 80% range with the weeks read as independent normals, and the ranks by
     position / overall among every projected player on an active NFL roster (a team defense always ranked) — the same
     population the mart ranks, when the league is a house league.
+
+    A game that is over is not counted (``ros_games.over`` at the league's clock, unless ``over`` is given): a player
+    with none left keeps a row with ``ros_games`` 0 and no points. A week he is ruled out of is no game (``weeks_out``).
 
     Wave H (H1): on the NFL-wide board the whole window is read in one round of queries (``load_window``), every
     week's stat lines priced in one vectorised pass, the ranges and K / DEF the same way (``skill_window`` /
@@ -1446,13 +1454,15 @@ def ros_table(query: Query, league_id: str, league: Mapping, from_week: int, las
     scoring, slots = league_scoring(league)
     season = int(league["season"])
     src = board_source()
+    over = RG.over(query, season) if over is None else over
+    over = frozenset(x for x in over if int(from_week) <= x[0] <= int(last_week))
     key = (str(league_id), _scoring_key(scoring), tuple(slots), season, int(from_week), int(last_week), playoff_week_start,
-           exclude_reference, src)
+           exclude_reference, src, over)
     hit = _ros_cache.get(key)
     if hit is None:
         with provider_trouble.watch() as w:          # ---- IP-5: a unit's name read refused -> not kept (busy)
             hit = _ros_table(query, league_id, scoring, slots, season, from_week, last_week, playoff_week_start,
-                             exclude_reference, src)
+                             exclude_reference, src, over)
         if w.troubled:
             raise SleeperBusy("busy, try again in a minute")
         if w.clean:                                  # ---- IP-5 fix round: stale only — served, kept for nobody
@@ -1462,7 +1472,7 @@ def ros_table(query: Query, league_id: str, league: Mapping, from_week: int, las
     return res
 
 
-def _priced_frames(pr: Priced, w: int) -> list[pd.DataFrame]:
+def week_rows(pr: Priced, w: int) -> list[pd.DataFrame]:
     """One week priced by ``price_week`` as the rest-of-season rows (skill players, then K / DEF)."""
     st = pr.board.status
     sk = pd.DataFrame({"player_key": pr.proj.index, "gsis_id": pr.proj.index,
@@ -1470,7 +1480,7 @@ def _priced_frames(pr: Priced, w: int) -> list[pd.DataFrame]:
                        "proj_points": pr.proj.round(2).to_numpy(),
                        "p10": pr.ranges["p10"].reindex(pr.proj.index).to_numpy(dtype=float),
                        "p90": pr.ranges["p90"].reindex(pr.proj.index).to_numpy(dtype=float)})
-    for c in ("team", "roster_status", "player_name", "implied_team_total"):
+    for c in ("team", "roster_status", "player_name", "implied_team_total", "availability"):
         sk[c] = st[c].reindex(pr.proj.index).to_numpy() if c in st else None
     # ---- IA-3 (Wave I-A): the stat line rides along (the rest-of-season pieces)
     for c in STAT_LINE:
@@ -1495,7 +1505,8 @@ def _kd_frame(kd: pd.DataFrame, pos: str) -> pd.DataFrame:
 
 
 def _ros_table(query: Query, league_id: str, scoring: dict[str, float], slots: list[str], season: int, from_week: int,
-               last_week: int, playoff_week_start: int | None, exclude_reference: str | None, src: str) -> pd.DataFrame:
+               last_week: int, playoff_week_start: int | None, exclude_reference: str | None, src: str,
+               over: RG.Over = frozenset()) -> pd.DataFrame:
     g = query(ROS_GAMES_SQL, (season,))
     plays = {(int(r.week), t) for r in g.itertuples() for t in (r.home_team, r.away_team)}
     starts = tuple(p for p in ("K", "DEF") if p in {str(x).upper() for x in slots})
@@ -1525,7 +1536,7 @@ def _ros_table(query: Query, league_id: str, scoring: dict[str, float], slots: l
             continue
         pr = price_week(query, league_id, scoring, slots, season, w, exclude_reference=exclude_reference)
         refs.add(pr.reference)
-        fr = _priced_frames(pr, w)
+        fr = week_rows(pr, w)
         if "K" not in starts:                                                    # ---- IC-4: priced for TMPK only
             fr = [f for f in fr if not (len(f) and (f["position"] == "K").all())]
         uf = units_priced_frame(pr, w) if units else pd.DataFrame()
@@ -1533,7 +1544,7 @@ def _ros_table(query: Query, league_id: str, scoring: dict[str, float], slots: l
     cols = ["player_key", "gsis_id", "position", "player_name", "team", "roster_status", "is_ranked", "from_week",
             "last_week", "playoff_week_start", "ros_games", "ros_points", "ros_points_per_game", "ros_p10", "ros_p90",
             "ros_sd", "playoff_games", "playoff_points", "ros_rank_pos", "ros_rank_all", "bye_weeks", "weeks_with_lines",
-            "weeks_json", *ROS_LINE]                                                                  # ---- IA-3
+            "weeks_json", "weeks_out", *ROS_LINE]                                                                  # ---- IA-3
     if units:
         cols += UNIT_ROS_EXTRA                                                   # ---- IC-4
     if not frames:
@@ -1544,21 +1555,26 @@ def _ros_table(query: Query, league_id: str, scoring: dict[str, float], slots: l
     if d.empty:
         return pd.DataFrame(columns=cols)
     d = d.sort_values(["player_key", "week"])
+    everyone = d.groupby("player_key", sort=False).head(1).set_index("player_key")
+    d = d[[(int(w), t) not in over for w, t in zip(d["week"], d["team"], strict=True)]]      # his game is over
+    d["out"] = d["availability"].notna() if "availability" in d else False                   # ruled out: a 0, not a game
     pws = playoff_week_start if playoff_week_start else 10 ** 6
     d["var"] = ((d["p90"] - d["p10"]) / SD_PER_80) ** 2
     d["in_po"] = d["week"] >= pws
     grp = d.groupby("player_key", sort=False)
     first = grp.head(1).set_index("player_key")
     out = pd.DataFrame({
-        "ros_games": grp.size(),
+        "ros_games": (~d["out"].astype(bool)).groupby(d["player_key"], sort=False).sum().astype(int),
         "ros_points_raw": grp["proj_points"].sum(),
-        "playoff_games": grp["in_po"].sum().astype(int),
+        "playoff_games": (d["in_po"] & ~d["out"].astype(bool)).groupby(d["player_key"], sort=False).sum().astype(int),
         "playoff_points": d[d["in_po"]].groupby("player_key")["proj_points"].sum(),
         "ros_sd_raw": np.sqrt(grp["var"].sum()).where(grp["var"].count() == grp.size()),
         "weeks_with_lines": grp["implied_team_total"].count(),
         "weeks_json": _week_lists(d),
     })
     out["playoff_points"] = out["playoff_points"].fillna(0.0).round(2)
+    sat = d[d["out"].astype(bool)].groupby("player_key")["week"].agg(lambda s: [int(w) for w in s]).to_dict()
+    out["weeks_out"] = pd.Series({k: sat.get(k, []) for k in out.index}, dtype=object)
     # ---- IA-3 (Wave I-A): the window's stat line, summed over the weeks counted (byes out): ros_<stat>; NULL for a
     # kicker / defense (no stat line), never 0
     comps = [c for c in STAT_LINE if c in d]
@@ -1566,6 +1582,12 @@ def _ros_table(query: Query, league_id: str, scoring: dict[str, float], slots: l
     for comp, stat in STAT_LINE.items():
         out[f"ros_{stat}"] = sums[comp].round(3) if comp in sums else np.nan
     # ---- end IA-3
+    out = out.reindex(everyone.index)                  # a player with no game left: a row, 0 games, no number
+    for c in ("ros_games", "playoff_games", "weeks_with_lines"):
+        out[c] = out[c].fillna(0).astype(int)
+    for c in ("weeks_json", "weeks_out"):
+        out[c] = pd.Series([v if isinstance(v, list) else [] for v in out[c]], index=out.index, dtype=object)
+    first = pd.concat([first, everyone[~everyone.index.isin(first.index)]]).reindex(everyone.index)
     for c in ("gsis_id", "position", "player_name", "team", "roster_status"):
         out[c] = first[c]
     if units:                                       # ---- IC-4: the decision week's starter / kicker of a unit
@@ -1575,19 +1597,18 @@ def _ros_table(query: Query, league_id: str, scoring: dict[str, float], slots: l
     out.index.name = None
     out["player_key"] = out.index
     out["is_ranked"] = (out["position"] == "DEF") | (out["roster_status"].fillna("ACT") == "ACT")
-    out["from_week"], out["last_week"], out["playoff_week_start"] = int(from_week), int(last_week), playoff_week_start
+    out["last_week"], out["playoff_week_start"] = int(last_week), playoff_week_start
+    out["from_week"] = [RG.first_week(int(from_week), int(last_week), t, over) for t in out["team"]]
     out["ros_points"] = out["ros_points_raw"].round(2)
-    out["ros_points_per_game"] = (out["ros_points_raw"] / out["ros_games"]).round(2)
+    out["ros_points_per_game"] = (out["ros_points_raw"] / out["ros_games"].where(out["ros_games"] > 0)).round(2)
     out["ros_sd"] = out["ros_sd_raw"].round(2)
     out["ros_p10"] = np.clip(out["ros_points_raw"] - Z80 * out["ros_sd_raw"], 0, None).round(1)
     out["ros_p90"] = (out["ros_points_raw"] + Z80 * out["ros_sd_raw"]).round(1)
     teams_weeks = {(w, t) for (w, t) in plays}
-    out["bye_weeks"] = [[w for w in range(int(from_week), int(last_week) + 1) if (w, t) not in teams_weeks]
-                        for t in out["team"]]
-    ranked = out[out["is_ranked"]].sort_values(["ros_points", "player_key"], ascending=[False, True])
-    out["ros_rank_pos"] = ranked.groupby("position").cumcount() + 1
-    out["ros_rank_all"] = pd.Series(np.arange(1, len(ranked) + 1), index=ranked.index)
+    out["bye_weeks"] = [[w for w in range(int(f), int(last_week) + 1) if (w, t) not in teams_weeks]
+                        for t, f in zip(out["team"], out["from_week"], strict=True)]
     out = out.reset_index(drop=True)
+    out = RG.ranks(out)
     out = unit_keys(league_id, out) if units else out                            # ---- IC-4
     out.attrs["references"] = sorted(r for r in refs if r)
     return out[cols]

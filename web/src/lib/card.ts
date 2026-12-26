@@ -101,7 +101,7 @@ function clearer(key: SectionKey, sec: Section): Section {
 export function paneSplit(key: SectionKey, sec: Section): { main: Section; more: Section["blocks"] } {
   const isMore = (b: Section["blocks"][number]) => {
     const t = b.text ?? "";
-    if (key === "projection") return /^Week by week/.test(t) || /^Next 4:/.test(t) || /^\[Every /.test(t);
+    if (key === "projection") return /^Week by week/.test(t) || /^Next \d+:/.test(t) || /^\[Every /.test(t);
     if (key === "value") return !!b.metrics;
     return false;
   };

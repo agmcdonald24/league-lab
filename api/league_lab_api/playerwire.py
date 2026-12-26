@@ -237,10 +237,10 @@ def _ok() -> None:
 
 def _failed(exc: Exception) -> None:
     global _warned, _down_until, _last_error
-    msg = f"{exc.__class__.__name__}: {str(exc).splitlines()[0] if str(exc) else ''}".strip()
+    msg = f"{exc.__class__.__name__}: {str(exc).splitlines()[0] if str(exc) else ''}".strip()      # the log's alone
     with _lock:
         first = not _warned
-        _warned, _down_until, _last_error = True, time.monotonic() + BACKOFF_S, msg[:200]
+        _warned, _down_until, _last_error = True, time.monotonic() + BACKOFF_S, exc.__class__.__name__
     if first:
         _log.warning("PlayerWire briefs unavailable (%s): the news line shows ESPN only until they are back", msg)
 
@@ -269,7 +269,8 @@ def for_card(gsis: str, now: datetime | None = None) -> list[dict]:
 
 
 def info() -> dict:
-    """/api/status -> news.playerwire."""
+    """/api/status -> news.playerwire (an operator's block). ``sync_failed``: the Mac's last run failed; its words are in
+    ``playerwire.sync_state`` and the Mac's log."""
     if not enabled():
         return {"enabled": False}
     try:
@@ -287,7 +288,7 @@ def info() -> dict:
                     "withdrawn": sum(1 for b in fx.get("briefs", []) if b.get("deleted")),
                     "newest_published_at": _iso(max(dates)) if dates else None,
                     "unmapped": sum(1 for r in resolved if r is None),
-                    "last_sync_at": st.get("last_sync_at"), "last_error": st.get("last_error")}
+                    "last_sync_at": st.get("last_sync_at"), "sync_failed": bool(_s(st.get("last_error")))}
         counts = _records(query(STATUS_SQL, ttl=CACHE_TTL_S))
         state = _records(query(SYNC_STATE_SQL, ttl=CACHE_TTL_S))
         _ok()
@@ -297,7 +298,7 @@ def info() -> dict:
         return {"enabled": True, "source": "database", "rows": int(c.get("rows") or 0),
                 "withdrawn": int(c.get("withdrawn") or 0), "newest_published_at": _iso(newest) if newest else None,
                 "unmapped": int(c.get("unmapped") or 0), "conflicting": int(c.get("conflicting") or 0),
-                "last_sync_at": _iso(last) if last else None, "last_error": _s(s.get("last_error"))}
+                "last_sync_at": _iso(last) if last else None, "sync_failed": bool(_s(s.get("last_error")))}
     except Exception as exc:  # noqa: BLE001 - a status line, never a failure
         _failed(exc)
         return {"enabled": True, "available": False, "error": _last_error}

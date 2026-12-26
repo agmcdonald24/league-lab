@@ -103,7 +103,7 @@
         {#each leagues as l, ix (`${l.league_id}#${ix}`)}
           <option value={l.league_id}>{l.name}</option>
         {/each}
-        <option value={OTHER}>Other leagues (Sleeper or MFL)…</option><!-- IE-0: both platforms -->
+        <option value={OTHER}>Other leagues (Sleeper, MFL or ESPN)…</option><!-- IE-0: every platform that works today -->
       </select>
     </div>
     <div class="flex flex-col gap-1">

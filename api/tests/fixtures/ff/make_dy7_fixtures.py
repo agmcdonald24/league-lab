@@ -1,11 +1,14 @@
 """DY-7 (Iteration 39): the prospect-board fixture — the top rows of the real 2027 seed (cfbfastR-data's 2026 rosters
 and play-level stats, CC BY 4.0: public college statistics, attributed in docs/SOURCES.md) as the ``prospects.board``
 table would hold them, with a few hand columns filled in so the API's ordering (our ranks first, ties, the unranked in
-seed order, a hidden row) is tested. Run from the repository root with the two files downloaded (never committed):
+seed order, a hidden row) is tested. The committed CSV is the seed of 2026-12-16, from before a line had a source
+(``stats_source``): it stands for a table the seed has not rewritten yet. Run from the repository root with the four
+files downloaded (never committed):
 
     curl -sSo /tmp/cfb/rosters_2026.parquet https://raw.githubusercontent.com/sportsdataverse/cfbfastR-data/main/rosters/parquet/rosters_2026.parquet
     curl -sSo /tmp/cfb/player_stats_2026.csv https://raw.githubusercontent.com/sportsdataverse/cfbfastR-data/main/player_stats/csv/player_stats_2026.csv
-    uv run python api/tests/fixtures/ff/make_dy7_fixtures.py /tmp/cfb/rosters_2026.parquet /tmp/cfb/player_stats_2026.csv
+    (cfb_schedules_2026.parquet and player_box_2026.parquet: league_lab.college_games.URLS)
+    uv run python api/tests/fixtures/ff/make_dy7_fixtures.py /tmp/cfb/{rosters_2026.parquet,player_stats_2026.csv,cfb_schedules_2026.parquet,player_box_2026.parquet}
 """
 
 from __future__ import annotations
@@ -33,10 +36,10 @@ HAND = {
 }
 
 
-def main(rosters: str, stats: str) -> None:
-    rows = P.build(Path(rosters), Path(stats), season=2026)[:TOP]
+def main(rosters: str, stats: str, schedule: str, box: str) -> None:
+    rows = P.build(Path(rosters), Path(stats), schedule_path=Path(schedule), box_path=Path(box), season=2026)[:TOP]
     cols = ["class_year", "athlete_id", *[f.name for f in P.Prospect.__dataclass_fields__.values()
-                                          if f.name not in ("athlete_id",)],
+                                          if f.name not in ("athlete_id", "play_line")],
             "seeded_at", "our_rank", "tier", "notes", "hidden", "fp_id", "sleeper_id", "highlight_url", "updated_at", "updated_by"]
     with (HERE / "prospects_board.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
@@ -52,4 +55,4 @@ def main(rosters: str, stats: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:5])

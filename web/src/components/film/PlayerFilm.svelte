@@ -137,7 +137,7 @@
       </div>
     {/if}
     {#if !mine || filmState.loading}
-      <div class="ll-skel mt-2 {player ? 'aspect-video min-h-[200px]' : 'h-11'} w-full @2xl:w-3/5" aria-label="Loading film" data-testid={`${testid}-loading`}></div>
+      <div class="ll-skel mt-2 {player ? 'aspect-video min-h-[200px]' : 'h-11'} w-full @2xl:w-3/5" role="status" data-testid={`${testid}-loading`}><span class="sr-only">Loading film…</span></div>
       {@render seasonsRow()}
     {:else if !playing}
       <p class="mt-2 text-sm text-ink-3" data-testid={`${testid}-none`}>

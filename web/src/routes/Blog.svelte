@@ -137,7 +137,7 @@
     <div class="grid gap-6 wide:grid-cols-[minmax(0,1fr)_18rem] wide:items-start wide:gap-10">
       <section aria-label="Posts">
         {#if listState === "loading"}
-          <div class="space-y-3" aria-label="Loading"><div class="ll-skel h-24"></div><div class="ll-skel h-24"></div></div>
+          <div class="space-y-3" role="status"><span class="sr-only">Loading…</span><div class="ll-skel h-24"></div><div class="ll-skel h-24"></div></div>
         {:else if listState === "failed"}
           <p class="rounded-lg bg-raised p-4 text-base" data-testid="blog-failed">The posts did not load. Try again in a minute.</p>
         {:else if !posts?.length}
@@ -181,7 +181,7 @@
           <p class="ll-context">{APP_NAME} / Blog</p>
         </div>
         {#if postState === "loading"}
-          <div class="mt-3 space-y-3" aria-label="Loading"><div class="ll-skel h-10 w-3/4"></div><div class="ll-skel h-64"></div></div>
+          <div class="mt-3 space-y-3" role="status"><span class="sr-only">Loading…</span><div class="ll-skel h-10 w-3/4"></div><div class="ll-skel h-64"></div></div>
         {:else if postState === "missing"}
           <section class="mt-3 space-y-2 rounded-lg border border-line bg-surface p-5" data-testid="post-missing">
             <h1 class="text-xl font-bold">No post at that address.</h1>

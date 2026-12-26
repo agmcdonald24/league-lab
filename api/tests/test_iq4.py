@@ -109,7 +109,7 @@ def test_card_carries_a_bye_players_rest_of_season(client, week5, league):
 @needs_db
 def test_trade_market_counts_a_bye_players_remaining_weeks(sql, week5):
     from league_lab import trades as T
-    rows = sql(T.MARKET_SQL, (SCRUBS, 2026, 5, 16))
+    rows = sql(T.MARKET_SQL, T.market_params(SCRUBS, 2026, 5, 16))
     pts = {r["player_key"]: float(r["season_points"]) for r in rows}
     for g in (MAHOMES, KELCE, HUBBARD):
         assert pts.get(g, 0) > 0, f"{g} has no rest-of-season market value in the house league"

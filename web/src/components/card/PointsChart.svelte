@@ -90,7 +90,7 @@
   {#if failed}
     <p class="mt-2 text-sm text-ink-3">The game log did not load. Open the page again in a minute.</p>
   {:else if !games || !proj}
-    <div class="ll-skel mt-3 h-44" aria-label="Loading"></div>
+    <div class="ll-skel mt-3 h-44" role="status"><span class="sr-only">Loading…</span></div>
   {:else if rows.length === 0}
     <p class="mt-2 text-sm text-ink-3" data-testid="card-points-empty">No games in {season} yet.</p>
   {:else}

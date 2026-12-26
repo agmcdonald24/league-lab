@@ -1,7 +1,10 @@
 <script lang="ts">
   import { APP_NAME } from "./lib/brand";
   import { onMount } from "svelte";
-  import { ApiError, clearCache, forget, get, paths, Unauthorized, type League, type Status, type UserLeagues } from "./lib/api";
+  import { MediaQuery } from "svelte/reactivity";
+  import { drawer } from "./lib/player-drawer.svelte";
+  import { focusNewScreen, focusMain } from "./lib/focus";
+  import { ApiError, clearCache, forget, get, paths, Unauthorized, type League, type Roster, type Status, type UserLeagues } from "./lib/api";
   import { leagueOptions, type LeagueOption } from "./lib/leagues";
   import { leagueNames } from "./lib/names.svelte";
   import { prefs } from "./lib/prefs";
@@ -28,7 +31,7 @@
   import { pause as gaPause, screenView, trackLogin } from "./lib/analytics"; // ---- INF-1: Google Analytics
   import { INVITE_WORDS, isRef, NEEDS_LEAGUE, REF_DEFAULT, refScoringLabel } from "./lib/refleague"; // ---- IM-3: no league
   import { normPath } from "./lib/ssr"; // ---- ISAF build review §2: the tab title (lib/title.svelte.ts)
-  import { pageTitle, routeTitle, serverTitle } from "./lib/title.svelte";
+  import { pageTitle, routeTitle, serverTitle, SETUP_TITLE } from "./lib/title.svelte";
   // ---- IN-1 (Wave I-N): the home page (in the first bundle: it is a stranger's first screen) and the blog (its chunk)
   import HomePage from "./routes/Home.svelte";
   const loadBlog = () => import("./routes/Blog.svelte");
@@ -104,13 +107,28 @@
   // ---- ISAF build review §2: the tab's title on every route change — a screen's own (a profile, a post, a player), else
   // the server's for the public path it rendered, else the route's default (lib/title.svelte.ts)
   $effect(() => {
-    document.title = pageTitle() ?? serverTitle(normPath(r.path)) ?? routeTitle(r.name, r.params);
+    document.title = setup ? SETUP_TITLE : pageTitle() ?? serverTitle(normPath(r.path), r.params) ?? routeTitle(r.name, r.params);
+  });
+  // under 1024 px the player pane covers the screen: the bar and the screen behind it take no focus and no taps until it
+  // closes (PlayerPane has the dialog's half); from 1024 px it is a panel beside a live screen
+  const wide = new MediaQuery("min-width: 64rem");
+  const covered = $derived(!!drawer.key && !wide.current);
+  // a link inside a screen takes the focused element away with the old screen: the new one's heading gets the focus
+  let shownPath: string | null = null;
+  $effect(() => {
+    const p = r.path;
+    const moved = shownPath !== null && shownPath !== p;
+    shownPath = p;
+    if (moved) return focusNewScreen();
   });
   // ---- IN-1: the screens anyone opens without a league — the home, the blog, a post: in the frame (the tabs, the search,
   // the drawer) on the league in the URL or remembered, else on the reference league (Half PPR)
   // ---- SEO-1: + the public pages and the screens their canonical paths open (Dynasty, Rookies, Prospects: a search
   // result lands there, and a chip moves to the screen's own path): at once, on the reference league without one
-  const PUBLIC_DOORS: readonly string[] = ["public", "dynasty", "rookies", "prospects", "film"]; // ---- DY-8b: + film
+  // + a player's page, the research screens, the trade calculator and About: they are in the sitemap or linked from the
+  // public pages, so a visitor (or a crawler running the app) sees the page, not the setup screen. The URL stays as it was
+  // opened, and the reference league is never remembered. The screens that need a team keep the setup (NEEDS_LEAGUE).
+  const PUBLIC_DOORS: readonly string[] = ["public", "dynasty", "rookies", "prospects", "film", "player", "players", "receivers", "compare", "trends", "trade-calc", "about", "notfound"]; // ---- DY-8b: + film
   const openDoor = $derived(r.name === "home" || r.name === "blog" || r.name === "post" || r.name === "write" || PUBLIC_DOORS.includes(r.name)); // ---- IO-3: + write
 
   // ---- IN-5 (Wave I-N): the boundaries below (a render error shows ErrorCard, never a blank screen) start again when
@@ -151,29 +169,50 @@
     return prefs.team(league) ?? mine?.leagues.find((l) => l.league_id === league)?.roster_id ?? null;
   });
 
-  // ---- the PO's merge (IM-3 + IM-5): /dfs with no league at all → the same screen on the reference league
+  // ---- IM-3 + IM-5 (/dfs), IN-3 (/matchups), IP-2 (/rankings): with no league at all → the same screen on the reference
+  // league, written in the URL (a shared link opens for anyone)
+  const REF_IN_URL: readonly string[] = ["dfs", "matchups", "rankings"];
   $effect(() => {
-    if (phase === "ready" && r.name === "dfs" && !league) setParams({ league: REF_DEFAULT });
+    if (phase === "ready" && REF_IN_URL.includes(r.name) && !league) setParams({ league: REF_DEFAULT });
   });
-  // ---- IN-3: /matchups with no league at all → the board on the reference league (a shared board link opens for anyone)
-  $effect(() => {
-    if (phase === "ready" && r.name === "matchups" && !league) setParams({ league: REF_DEFAULT });
-  });
-  // ---- end IN-3
-  // ---- IP-2 (Wave I-P): /rankings with no league at all → the rankings on the reference league (a shared link opens for anyone)
-  $effect(() => {
-    if (phase === "ready" && r.name === "rankings" && !league) setParams({ league: REF_DEFAULT });
-  });
-  // ---- end IP-2
+  // the setup screen stands in for a screen that needs a league (My Week, Team, Waivers …)
+  const setup = $derived(!league && !openDoor && !REF_IN_URL.includes(r.name) && r.name !== "leagues" && r.name !== "account");
 
-  // remember the pick and keep the URL shareable (replace: no extra Back step)
+  // remember the pick, once the league is known to exist: its rosters are read first (the bar reads the same answer), so
+  // a link to a league or a team that is not there never becomes this device's own. A league that cannot be read just now
+  // is not remembered either; what the device had stays.
+  const holdsPick = $derived(phase === "ready" && !!league && !["leagues", "player", "account", "notfound"].includes(r.name)); // ---- IK-4: account
+  let known = $state<{ league: string; teams: number[] } | null>(null);
   $effect(() => {
-    if (phase !== "ready" || !league || r.name === "leagues" || r.name === "player" || r.name === "account") return; // ---- IK-4: account
-    if (!isRef(league)) {
-      // ---- IM-3: a reference key (`ref:half`) is never a remembered league: it lives in the URL only
-      prefs.setLeague(league);
-      if (team !== null) prefs.setTeam(league, team);
+    const l = league;
+    if (!holdsPick || !l || isRef(l)) return; // ---- IM-3: a reference key (`ref:half`) is never a remembered league
+    get<Roster[]>(paths.rosters(l))
+      .then((rows) => (known = { league: l, teams: rows.map((x) => x.roster_id) }))
+      .catch((e) => {
+        // the platform says there is no such league: one remembered from an old link is let go
+        const gone = e instanceof ApiError && e.status === 404 && (e.body as { code?: string } | null)?.code === "sleeper_league_unknown";
+        if (gone && prefs.league() === l) prefs.forgetLeague(l);
+      });
+  });
+  $effect(() => {
+    if (!holdsPick || !league || known?.league !== league) return;
+    prefs.setLeague(league);
+    if (!known.teams.length) return;
+    let mineHere = prefs.team(league);
+    if (mineHere !== null && !known.teams.includes(mineHere)) {
+      // remembered from an old link, and not a team of this league
+      prefs.setTeam(league, null);
+      if (r.params.get("team") === String(mineHere)) return setParams({ team: null });
+      mineHere = null;
     }
+    // the first team seen here is remembered; a link to another team shows it for the visit and changes nothing (My team
+    // changes in the switcher and on the setup screen)
+    const own = mine?.leagues.find((l) => l.league_id === league)?.roster_id ?? null;
+    if (mineHere === null && team !== null && known.teams.includes(team) && (own === null || own === team)) prefs.setTeam(league, team);
+  });
+  // keep the URL shareable (replace: no extra Back step)
+  $effect(() => {
+    if (!holdsPick || !league) return;
     const want = { league, team: team === null ? null : String(team) };
     if (r.params.get("league") !== want.league || r.params.get("team") !== want.team) setParams(want);
   });
@@ -277,65 +316,73 @@
     <ErrorCard failure={failure ?? { kind: "down", status: null, words: `Cannot reach ${APP_NAME} right now. Try again in a minute.` }} onretry={signedIn} />
   </div>
 {:else if phase === "loading" && !league && !openDoor}<!-- IN-1: the home and the blog render at once -->
-  <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" aria-label="Loading"></div></div>
+  <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" role="status"><span class="sr-only">Loading…</span></div></div>
 {:else if r.name === "account"}
   <!-- ---- IK-4: the account, outside the league frame like the setup screen -->
   {#await accountChunk()}
-    <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" aria-label="Loading"></div></div>
+    <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" role="status"><span class="sr-only">Loading…</span></div></div>
   {:then m}
     <m.default current={league} onauth={needLogin} />
   {/await}
 <!-- ---- IM-5 + IM-3 (the PO's merge): DFS needs no league — without one it opens in the frame on the reference
      league (Half PPR), so the tabs stay and a player's name opens his card; the effect below writes the URL -->
-{:else if r.name === "dfs" && !league}
-  <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" aria-label="Loading"></div></div>
+<!-- ---- IP-2, IN-3: /rankings and /matchups the same way -->
+{:else if REF_IN_URL.includes(r.name) && !league}
+  <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" role="status"><span class="sr-only">Loading…</span></div></div>
 <!-- ---- end IM-5 -->
-<!-- ---- IP-2: /rankings without a league: the frame on the reference league (the effect above writes the URL) -->
-{:else if r.name === "rankings" && !league}
-  <div class="mx-auto max-w-xl p-4"><div class="ll-skel h-40" aria-label="Loading"></div></div>
-<!-- ---- end IP-2 -->
 {:else if r.name === "leagues" || (!league && !openDoor)}<!-- IN-1: the home / blog without a league stay in the frame -->
   <LeaguesPage {mine} current={league} onuser={signedInUser} onauth={needLogin} />
 {:else}
   {@const league = frameLeague}<!-- IN-1: the frame's league (the reference league on the home / blog without one) -->
   <!-- the league's screens: one bar (picker + tabs + search), then the screen, the research pane beside it (1024 px+) or
        over it (a phone). IB-1: a player's page sits in the same frame (the tab bar stays). -->
-  <TopBar {options} {league} {team} {season} onauth={needLogin} />
+  <div inert={covered}>
+    <a class="ll-skip" href="#content" onclick={(e) => (e.preventDefault(), focusMain())} data-testid="skip">Skip to content</a>
+    <TopBar {options} {league} {team} {season} onauth={needLogin} />
+  </div>
   <div class="wide:flex wide:items-start">
-    <div class="ll-under-bar mx-auto w-full max-w-content min-w-0 px-gutter pt-3 wide:flex-1 wide:pt-6" data-section={destOf(r.name, r.params, isRef(league), r.path)}>
+    <div class="ll-under-bar mx-auto w-full max-w-content min-w-0 px-gutter pt-3 wide:flex-1 wide:pt-6" inert={covered} data-section={destOf(r.name, r.params, isRef(league), r.path)}>
       <!-- ---- IN-5: each screen behind a boundary (a render error: ErrorCard, the bar stays; a new screen starts again) -->
       <svelte:boundary onerror={(e, reset) => crashed(e, reset, "screen")}>
       {#snippet failed()}<ErrorCard crashed={r.name} />{/snippet}
       <!-- ---- end IN-5 -->
       {#if r.name === "home"}
         <HomePage /><!-- ---- IN-1 -->
+      {:else if r.name === "notfound"}
+        <section class="space-y-2 rounded-lg border border-line bg-surface p-5" data-testid="not-found">
+          <h1 class="text-xl font-bold">No page at that address.</h1>
+          <p class="text-ink-2">
+            Check the link, or start from <a class="ll-link" href="/home">the home page</a>, <a class="ll-link" href={withContext("/players", { league, team })}>every player's stats</a> or
+            <a class="ll-link" href={withContext("/rankings", { league, team })}>the rankings</a>.
+          </p>
+        </section>
       {:else if r.name === "blog" || r.name === "post"}
         <!-- ---- IN-1: the blog's list and a post (their own chunk) -->
         {#await blogPage()}
-          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
+          <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
         {:then m}
           <m.default slug={r.slug} {league} />
         {/await}
       {:else if r.name === "public"}
         <!-- ---- SEO-1: the server's public page (NFL stats, research, a rookie ranking per format) -->
         {#await publicPage()}
-          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
+          <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
         {:then m}
           <m.default path={r.path} />
         {/await}
       {:else if r.name === "write"}
         <!-- ---- IO-3: the blog's editor (its own chunk) -->
         {#await editorPage()}
-          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
+          <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
         {:then m}
           <m.default id={r.slug === "new" ? null : r.slug} {league} />
         {/await}
       {:else if isRef(league) && NEEDS_LEAGUE.has(r.name)}
         <!-- ---- IM-3: a screen that needs a league and a team, opened without one: the invitation, never an error -->
-        <section class="mx-auto max-w-xl space-y-3 rounded-lg border border-line bg-surface p-5" style="box-shadow:var(--ll-shadow)" data-testid="invite-card">
-          <h2 class="text-xl font-bold">{INVITE_WORDS}</h2>
+        <main class="mx-auto max-w-xl space-y-3 rounded-lg border border-line bg-surface p-5" style="box-shadow:var(--ll-shadow)" data-testid="invite-card">
+          <h1 class="text-xl font-bold">{INVITE_WORDS}</h1>
           <p class="leading-snug text-ink-2">
-            You are browsing without a league, in {refScoringLabel(league)} scoring. Open your league on Sleeper, MyFantasyLeague, ESPN or Yahoo and this
+            You are browsing without a league, in {refScoringLabel(league)} scoring. Open your league on Sleeper, MyFantasyLeague or ESPN and this
             screen shows your own team.
           </p>
           <div class="flex flex-wrap gap-2">
@@ -344,21 +391,21 @@
               >Keep browsing players</a
             >
           </div>
-        </section>
+        </main>
       {:else if r.name === "player" && r.gsis}
         <PlayerPage gsis={r.gsis} {league} {team} onauth={needLogin} />
       {:else if r.name === "ros"}
         <RosPage {options} {league} {team} onauth={needLogin} />
       {:else if isLazy(r.name)}
         {#await lazy(r.name)}<!-- II-2: one promise per screen -->
-          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
+          <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
         {:then m}
           <m.default {options} {league} {team} onauth={needLogin} />
         {/await}
       {:else if isDecision(r.name)}
         <!-- G4 decisions: Waivers, Trades, Team, League -->
         {#await decisionPage(r.name)}
-          <div class="ll-skel h-40" aria-label="Loading"></div>
+          <div class="ll-skel h-40" role="status"><span class="sr-only">Loading…</span></div>
         {:then Page}
           <Page {options} {league} {team} onauth={needLogin} />
         {/await}

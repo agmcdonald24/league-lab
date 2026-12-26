@@ -24,10 +24,10 @@ board and profiles link to
 **College production comparisons** (published profiles): the ``COMPS`` drafted players of the same position from the
 2015–2023 classes whose final college season, per game, is nearest the prospect's season. Pool and features come from
 ``research_data/prospect_comps.json`` (scripts/build_research_data.py ``comps()`` over
-analysis/rookie_model/out/dataset.csv; both sides are ``league_lab.prospects.aggregate`` over cfbfastR-data's play
-file, games = distinct games with a stat row). Each feature is z-scored with the pool's mean and population standard
-deviation; the distance is Euclidean over those z-scores, ties broken by gsis_id. Receiving touchdowns are left out
-(the play file credits a touchdown catch to the passer only, on both sides). Statistical neighbours, never a
+analysis/rookie_model/out/dataset.csv; both sides are cfbfastR-data's play file, games = distinct games with a stat
+row: the prospect's side is the answer's ``play_lines``, **not** the box-score line the page shows above). Each feature is z-scored with the pool's mean and population standard
+deviation; the distance is Euclidean over those z-scores, ties broken by gsis_id. Passing and receiving touchdowns are
+left out (the play file misses a share of them that changes with the season). Statistical neighbours, never a
 projection, and the page says draft capital explains NFL outcomes far better (ISAF's own research).
 
 Data: ``league_lab_api.prospects.answer(class_year)`` only (one cached bulk read, five minutes). The seed order is
@@ -192,21 +192,34 @@ def _int_words(v: Any) -> str:
 
 
 def line(r: Mapping[str, Any]) -> str:
-    """The position-relevant season line (plain text, no games)."""
+    """The position-relevant season line (plain text, no games). A number we do not have is left out, never a 0."""
     pos = r.get("position")
+
+    def words(*parts: tuple[str, str]) -> str:
+        return ", ".join(f"{r[k]:,} {w}" for k, w in parts if isinstance(r.get(k), int))
+
+    if r.get("games") is None:
+        return "no stat line on file"
     if pos == "QB":
-        s = f"{_int_words(r.get('pass_yds'))} pass yds, {r.get('pass_td')} TD, {r.get('pass_int')} INT"
+        s = words(("pass_yds", "pass yds"), ("pass_td", "TD"), ("pass_int", "INT"))
         if (r.get("rush_yds") or 0) >= 200 or (r.get("rush_td") or 0) >= 3:
-            s += f"; {_int_words(r.get('rush_yds'))} rush yds, {r.get('rush_td')} TD"
+            s += "; " + words(("rush_yds", "rush yds"), ("rush_td", "TD"))
     elif pos == "RB":
-        s = f"{r.get('rush_att')} car, {_int_words(r.get('rush_yds'))} rush yds, {r.get('rush_td')} TD"
+        s = words(("rush_att", "car"), ("rush_yds", "rush yds"), ("rush_td", "TD"))
         if (r.get("rec") or 0) >= 10:
-            s += f"; {r.get('rec')} rec, {_int_words(r.get('rec_yds'))} yds"
+            s += "; " + words(("rec", "rec"), ("rec_yds", "yds"))
     else:
-        s = f"{r.get('rec')} rec, {_int_words(r.get('rec_yds'))} yds, {r.get('rec_td')} TD"
+        s = words(("rec", "rec"), ("rec_yds", "yds"), ("rec_td", "TD"))
         if (r.get("rush_yds") or 0) >= 100:
-            s += f"; {_int_words(r.get('rush_yds'))} rush yds"
+            s += "; " + words(("rush_yds", "rush yds"))
     return s
+
+
+def _in_games(r: Mapping[str, Any]) -> str:
+    """' in 12 games', with what the line rests on when it is not every game's box score; '' with no line."""
+    from .. import prospects as PR
+    g = r.get("games")
+    return "" if g is None else f" in {g} game{'' if g == 1 else 's'}{PR.coverage_words(dict(r))}"
 
 
 def _class_words(r: Mapping[str, Any]) -> str:
@@ -286,7 +299,7 @@ def _consensus_names(fmt: str) -> str:
 
 CONSENSUS_NOTE = (f"The 1QB and Superflex ranks are the ISAF Consensus, the equal-weight mean of outside dynasty rookie "
                   f"rankings (1QB: {_consensus_names('1qb')}; Superflex: {_consensus_names('superflex')}). "
-                  f"{PRK.DISCLOSURE}")
+                  f"{PRK.disclosure(False)}")
 FORMAT_COLS = [("Superflex rank", "num"), ("1QB rank", "num")]
 
 
@@ -324,8 +337,7 @@ def board_page(d: dict) -> Page:
     total = d.get("total", len(d.get("rows") or []))
     h1 = board_title(cy)
 
-    parts = [M.breadcrumbs(_crumbs(cy)), f"<h1>{M.esc(h1)}</h1>",
-             M.p("Dynasty rookie rankings, college production and prospect comparisons for the "
+    parts = [M.p("Dynasty rookie rankings, college production and prospect comparisons for the "
                  f"{cy} NFL draft class.")]
     if ranked:
         how = []
@@ -444,7 +456,7 @@ def profile_page(d: dict, r: dict) -> Page:
     crumbs = _crumbs(cy, (name, path))
     updated = _max_date(d.get("seeded_at"), r.get("updated"))
     season = r.get("season") or d.get("season")
-    n_pos = (d.get("by_position") or {}).get(pos)
+    n_pos = (d.get("by_position_ranked") or d.get("by_position") or {}).get(pos)   # those with a production rank
 
     facts = [("Position", M.esc(POS_WORDS.get(pos, pos) + (f" ({pos})" if pos in POS_WORDS else ""))),
              ("School", M.esc(school or "—")), ("Conference", M.esc(r.get("conference") or "—")),
@@ -464,9 +476,8 @@ def profile_page(d: dict, r: dict) -> Page:
                for f, k, _w in sorted(FORMATS, key=lambda t: t[0] != "sf") if r.get(k) is not None]
         ranks = (f" The ISAF Consensus ranks him {' and '.join(got)} among {cy} dynasty rookies." if got
                  else " He is not ranked by the ISAF Consensus.")
-    parts = [M.breadcrumbs(crumbs), f"<h1>{M.esc(h1)}</h1>",
-             M.p(f"{name} is a {cy} NFL draft prospect.{ranks} {season} college season: "
-                 f"{line(r)} in {r.get('games')} games."),
+    parts = [M.p(f"{name} is a {cy} NFL draft prospect.{ranks} {season} college season: "
+                 f"{line(r)}{_in_games(r)}."),
              M.dl(facts)]
     parts.append(M.section("Season stats", _stat_table(r), "stats"))
     spr = r.get("seed_pos_rank")
@@ -478,7 +489,7 @@ def profile_page(d: dict, r: dict) -> Page:
             ("College production rank, all positions", M.num(r.get("seed_rank")))]
     parts.append(M.section("Production", M.dl(prod) + M.p(
         f"Points are {d.get('scoring_words') or P.SCORING_WORDS}. The production rank orders the {cy} class by these "
-        "points; it is not a talent grade."), "production"))
+        "points, players with box scores only; it is not a talent grade."), "production"))
     if r.get("our_rank") is not None or r.get("tier") or r.get("notes"):
         ours = []
         if r.get("our_rank") is not None:
@@ -495,7 +506,7 @@ def profile_page(d: dict, r: dict) -> Page:
             M.link(profile_path(cy, x), x.get("name") or "") + M.esc(
                 f" — {x.get('school')}, production rank {x.get('seed_pos_rank')} at {pos}") for x in near), "nearby"))
     if is_pub:
-        comp = comps_section(r)
+        comp = comps_section(r, play=(d.get("play_lines") or {}).get(str(r.get("athlete_id"))))
         if comp:
             parts.append(comp)
     parts.append(M.section("More", M.ul([M.link(board_path(cy), f"The {board_title(cy)}"), *_format_links(cy, d),
@@ -505,8 +516,8 @@ def profile_page(d: dict, r: dict) -> Page:
     parts.append(_source(d))
 
     desc = (f"{name}, {pos}, {school}" + (f" ({r.get('level')})" if r.get("level") else "")
-            + f", {cy} NFL draft prospect. {season} season: {line(r)} in {r.get('games')} games, "
-            + f"{_pts(r.get('points'))} half-PPR points."
+            + f", {cy} NFL draft prospect. {season} season: {line(r)}{_in_games(r)}"
+            + (f", {_pts(r.get('points'))} half-PPR points." if r.get("points") is not None else ".")
             + (" ISAF Consensus: " + ", ".join(f"{w} No. {r[k]}" for _f, k, w in sorted(FORMATS, key=lambda t: t[0] != "sf")
                                               if r.get(k) is not None) + "."
                if r.get("rank_sf") is not None or r.get("rank_1qb") is not None else ""))
@@ -590,9 +601,15 @@ def _slot(p: dict) -> str:
     return f"{p['draft_year']} round {p['draft_round']}{pick}"
 
 
-def comps_section(r: Mapping[str, Any], data: dict | None = None) -> str:
-    """The "College production comparisons" section, or "" when there is nothing comparable (never an empty table)."""
+def comps_section(r: Mapping[str, Any], data: dict | None = None, play: Mapping[str, Any] | None = None) -> str:
+    """The "College production comparisons" section, or "" when there is nothing comparable (never an empty table).
+    ``play``: the play file's line of his season, the pool's own definition. A row with a source (``stats_source``) and
+    no such line has no comparison; a row from before the sources is the play file's line itself."""
     data = comps_data() if data is None else data
+    if play:
+        r = {**r, **play}
+    elif r.get("stats_source"):
+        return ""
     got = nearest_comps(r, data)
     if got is None:
         return ""
@@ -620,9 +637,9 @@ def comps_section(r: Mapping[str, Any], data: dict | None = None) -> str:
     warn = M.p_html(M.esc("These are statistical neighbours in one college season, not projections. isuckatfantasy's "
                           "own research found that draft capital explains NFL outcomes far better than college "
                           "production: ") + M.link(RM1_PATH, "college production vs draft capital") + ".")
-    tds = (" Receiving touchdowns are left out: the play file credits a touchdown catch to the passer only, so "
-           "receivers' touchdown counts are incomplete on the board and in the historical seasons alike."
-           if pos in ("WR", "TE", "RB") else "")
+    tds = (" Both sides come from play-by-play, which charges no sack to the runner and misses some plays, so these "
+           "numbers can differ from his box-score line above. "
+           + ("Passing" if pos == "QB" else "Receiving") + " touchdowns are left out: that file does not have all of them.")
     method = M.p(f"Method: each per-game stat is turned into a z-score with the mean and standard deviation of the "
                  f"{block.get('n', len(block['players']))} drafted {pos_word}s in the pool ({lo}–{hi} classes, at least "
                  f"{min_g} games in the final college season); the distance is the Euclidean distance across those "

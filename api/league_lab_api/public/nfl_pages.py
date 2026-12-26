@@ -1,7 +1,8 @@
 """SEO-1: the NFL player pages — server-rendered season stats a crawler (or a reader without JavaScript) can read.
 
 * ``/player/<gsis_id>``          the NFL player profile (the web app's own URL; the IP-5 share card answers for every
-                                  player this family does not publish: ``resolve`` returns None for those).
+                                  player this family does not publish: ``resolve`` returns None for those). An id that
+                                  is no player's (not in ``analytics.dim_player``) is a 404.
 * ``/nfl``                       the hub: every season × position leaderboard and what the columns mean.
 * ``/nfl/<season>/<qb|rb|wr|te>`` a season's regular-season leaderboard by full-PPR points (top ``TOP_N``).
 
@@ -27,10 +28,12 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from league_lab import memo
+from league_lab.teams import OFF_ROSTER, team_label
 
-from .. import blog, db
+from .. import blog, db, unitcard
 from . import config
 from . import markup as M
 from .page import Page, PageNotFound
@@ -48,6 +51,8 @@ POSITIONS = ("QB", "RB", "WR", "TE")
 POSITION_WORDS = {"QB": "Quarterback", "RB": "Running Back", "WR": "Wide Receiver", "TE": "Tight End"}
 POSITION_PLURAL = {"QB": "quarterbacks", "RB": "running backs", "WR": "wide receivers", "TE": "tight ends"}
 GSIS = re.compile(r"^/player/(00-\d{7})$")
+PLAYER = re.compile(r"^/player/([^/]+)$")
+MFL_UNIT = re.compile(r"^mfl:(?:\d+|[A-Z]+-[A-Z]{2,3})$")  # a team unit in an MFL league ("mfl:0656", "mfl:TMQB-KC")
 BOARD = re.compile(r"^/nfl/([^/]+)/([^/]+)$")
 
 SOURCE_NAME = "nflverse (play-by-play and player stats via nflverse-data)"
@@ -77,12 +82,17 @@ gd as (
     group by g.season
 )
 select m.*, wk.through_week, gd.through_date,
-       d.player_name as bio_name, d.position as bio_position, d.latest_team, d.birth_date, d.height, d.weight,
+       d.player_name as bio_name, d.position as bio_position, d.latest_team,
+       coalesce(nm.roster_status, d.status) as roster_status, d.birth_date, d.height, d.weight,
        d.college_name, d.draft_year, d.draft_round, d.draft_pick, d.draft_team
 from m join wk using (season) left join gd using (season) left join analytics.dim_player as d using (gsis_id)
+     left join analytics.mart_player_next_matchup as nm using (gsis_id)
 order by m.season, m.gsis_id
 """
 db.not_kept(BULK_SQL)       # the memo below keeps what is built from it (six hours); the SQL cache would hold it twice
+
+KNOWN_SQL = "select gsis_id from analytics.dim_player where gsis_id is not null"
+db.not_kept(KNOWN_SQL)
 
 _cache = memo.region("seo_nfl", ttl=TTL, max_entries=2, published=True)
 _load_lock = threading.Lock()
@@ -133,7 +143,7 @@ class Data:
     bio: dict[str, dict] = field(default_factory=dict)
     eligible: set[str] = field(default_factory=set)
     boards: dict[tuple[int, str], list[dict]] = field(default_factory=dict)
-    yprr_any: dict[tuple[int, str], bool] = field(default_factory=dict)
+    known: np.ndarray | None = None                            # every player's id, the digits, sorted; None = not read
 
     @property
     def current(self) -> int:
@@ -164,6 +174,8 @@ def build(df: pd.DataFrame) -> Data | None:
             bpos = (_s(r.get("bio_position")) or "").upper()
             out.bio[g] = {"_season": season, "name": _s(r.get("bio_name")) or _s(r.get("player_name")) or g,
                           "position": bpos if bpos in POSITIONS else pos, "team": _s(r.get("latest_team")),
+                          # the bio's team is the last one he was on: a player let go since is on none
+                          "on_team": _s(r.get("roster_status")) not in OFF_ROSTER,
                           "birth_date": _d(r.get("birth_date")), "height": _f(r.get("height")),
                           "weight": _f(r.get("weight")), "college": _s(r.get("college_name")),
                           "draft_year": _i(r.get("draft_year")), "draft_round": _i(r.get("draft_round")),
@@ -179,12 +191,27 @@ def build(df: pd.DataFrame) -> Data | None:
                     if x["season"] == season and x["position"] == pos and (_i(x.get("games_played")) or 0) >= MIN_GAMES]
             pool.sort(key=lambda x: (-(_f(x.get("nflverse_fantasy_points_ppr")) or 0.0), x["gsis_id"]))
             out.boards[(season, pos)] = pool[:TOP_N]
-            out.yprr_any[(season, pos)] = any(_f(x.get("yards_per_route_run")) is not None for x in pool)
     return out
 
 
 def _fetch() -> pd.DataFrame:
     return db.query(BULK_SQL, (SEASONS,))
+
+
+def _fetch_known() -> pd.DataFrame:
+    return db.query(KNOWN_SQL, ())
+
+
+def _known() -> np.ndarray | None:
+    """Every player's gsis id as a sorted array of its digits (small: read with the pages' data, never per request);
+    None when it cannot be read, and then no player is called unknown."""
+    try:
+        ids = _fetch_known()["gsis_id"]
+    except Exception as exc:  # noqa: BLE001 - the pages stand without it
+        log.warning("public nfl: the player ids are not readable (%s)", type(exc).__name__)
+        return None
+    out = np.array(sorted({int(g[3:]) for g in ids if isinstance(g, str) and GSIS.fullmatch(f"/player/{g}")}), dtype=np.int32)
+    return out if out.size else None
 
 
 def data() -> Data | None:
@@ -203,6 +230,8 @@ def data() -> Data | None:
                         str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
             _cache.put(_KEY, ("fail", None), ttl=FAIL_TTL)
             return None
+        if got is not None:
+            got.known = _known()
         _cache.put(_KEY, ("ok", got), ttl=TTL if got is not None else FAIL_TTL)
         return got
 
@@ -215,6 +244,12 @@ def reset() -> None:
 def _through_words(d: Data, season: int) -> str:
     wk = d.through.get(season, (None, None))[0]
     return f"through week {wk} of the {season} regular season" if wk else f"the {season} regular season"
+
+
+def _in_words(d: Data, season: int) -> str:
+    """The same after a count: "points through week 16 of …" while it is played, "points in the 2025 …" once it is over."""
+    words = _through_words(d, season)
+    return words if words.startswith("through") else f"in {words}"
 
 
 def _height(inches: float | None) -> str:
@@ -250,7 +285,7 @@ def _pct(v: Any) -> str:
 
 def _team_text(v: Any) -> str:
     t = _s(v)
-    return M.esc(t.replace(",", ", ")) if t else M.DASH
+    return M.esc(", ".join(team_label(x) or x for x in t.split(","))) if t else M.DASH
 
 
 def _plain_pct(v: Any) -> str | None:
@@ -265,8 +300,8 @@ def _plain(v: Any, digits: int = 0) -> str | None:
 
 # ------------------------------------------------------------------ columns per position
 # (heading, kind, cell(row) -> escaped HTML)
-COMMON_TAIL = [("PPR pts", "num", lambda r: _n(r.get("nflverse_fantasy_points_ppr"), 1)),
-               ("PPR/G", "num", lambda r: _n(r.get("nflverse_ppr_per_game"), 1))]
+POINTS = [("PPR pts", "num", lambda r: _n(r.get("nflverse_fantasy_points_ppr"), 1)),
+          ("PPR/G", "num", lambda r: _n(r.get("nflverse_ppr_per_game"), 1))]
 STAT_COLUMNS: dict[str, list] = {
     "QB": [("G", "num", lambda r: _n(r.get("games_played"))),
            ("Att", "num", lambda r: _n(r.get("attempts"))),
@@ -301,7 +336,8 @@ STAT_COLUMNS["WR"] = STAT_COLUMNS["TE"] = [
 
 
 def _cols(pos: str) -> list:
-    return STAT_COLUMNS[pos] + COMMON_TAIL
+    """Games, then the fantasy points the board is ordered by (on a phone they are on the first screen), then the rest."""
+    return STAT_COLUMNS[pos][:1] + POINTS + STAT_COLUMNS[pos][1:]
 
 
 def _line_words(pos: str, r: dict) -> str:
@@ -329,7 +365,7 @@ def _methodology(d: Data) -> str:
             "scoring; kicking is not included). PPR/G divides them by games played (games in which the player "
             "recorded a snap, a pass, a carry or a target)."),
         M.p("Target share is targets divided by the team's targets, and carry share is carries divided by the team's "
-            "carries, both counted over the games the player appeared in (docs: METRICS.md). aDOT is receiving air "
+            "carries, both counted over the games the player appeared in. aDOT is receiving air "
             "yards divided by targets. YPRR is receiving yards per route run, shown only where a licensed route feed "
             "has been imported; a dash means the number is not available, not zero."),
         M.p(f"Regular season only. Seasons shown: {', '.join(str(s) for s in d.seasons)}; the newest is "
@@ -381,14 +417,9 @@ def _hub(d: Data) -> Page:
                 updated=d.through.get(d.current, (None, None))[1])
 
 
-TITLE_TAIL = {"QB": "Passing Yards, TDs, Y/A", "RB": "Carries, Carry Share, Targets"}
-
-
 def _board(d: Data, season: int, pos: str) -> Page:
     rows = d.boards.get((season, pos), [])
     word = POSITION_WORDS[pos]
-    tail = TITLE_TAIL.get(pos) or ("Targets, Target Share, YPRR" if d.yprr_any.get((season, pos))
-                                   else "Targets, Target Share, aDOT")
     cols = [("Rank", "num"), ("Player", "text"), ("Team", "text")] + [(h, k) for h, k, _ in _cols(pos)]
     cells, items = [], []
     for i, r in enumerate(rows, 1):
@@ -404,13 +435,13 @@ def _board(d: Data, season: int, pos: str) -> Page:
     others += [M.link(_board_path(season, p), f"{season} {POSITION_PLURAL[p]}") for p in POSITIONS if p != pos]
     if rows:
         lead = rows[0]
-        intro = (f"The {len(rows)} {POSITION_PLURAL[pos]} with the most full-PPR fantasy points in "
-                 f"{_through_words(d, season)} (at least {MIN_GAMES} games). Leader: {d.bio[lead['gsis_id']]['name']}, "
+        intro = (f"The {len(rows)} {POSITION_PLURAL[pos]} with the most full-PPR fantasy points "
+                 f"{_in_words(d, season)} (at least {MIN_GAMES} games). Leader: {d.bio[lead['gsis_id']]['name']}, "
                  f"{_line_words(pos, lead)}.")
         table = M.table(cols, cells, caption=f"{season} {word} leaders by PPR points (top {len(rows)} shown; the full "
                                                 f"list is in the app)", row_header=1)
     else:
-        intro = f"No {word.lower()} has played {MIN_GAMES} games yet in {_through_words(d, season)}."
+        intro = f"No {word.lower()} has played {MIN_GAMES} games yet {_in_words(d, season)}."
         table = ""
     body = "".join([
         M.p(intro), table,
@@ -428,7 +459,7 @@ def _board(d: Data, season: int, pos: str) -> Page:
     else:
         desc = f"{season} {word} stats and fantasy leaders, {_through_words(d, season)}."
     return Page(path=_board_path(season, pos), family=FAMILY,
-                title=f"{season} {word} Stats & Fantasy Leaders — {tail} | {blog.APP_NAME}",
+                title=f"{season} {word} Stats & Fantasy Leaders | {blog.APP_NAME}",
                 description=desc, h1=f"{season} {word.lower()} stats and fantasy leaders", body=body,
                 breadcrumbs=[("Home", "/home"), ("NFL player stats", "/nfl"),
                              (f"{season} {POSITION_PLURAL[pos]}", _board_path(season, pos))],
@@ -440,10 +471,11 @@ def _board(d: Data, season: int, pos: str) -> Page:
 def _profile(d: Data, g: str) -> Page:
     b = d.bio[g]
     rows = d.rows[g]
-    pos, name, team = b["position"], b["name"], b["team"]
+    pos, name, last = b["position"], b["name"], team_label(b["team"])
+    team = last if b["on_team"] else None
     latest = rows[-1]
     upd = d.through.get(latest["season"], (None, None))[1]
-    facts = [("Position", M.esc(pos)), ("Team", M.esc(team) if team else M.DASH),
+    facts = [("Position", M.esc(pos)), ("Team", M.esc(team)) if team or not last else ("Last team", M.esc(last)),
              ("Age", _age(b["birth_date"], upd)),
              ("Height / weight", _height(b["height"]) + M.esc(" / ")
               + (M.esc(f"{int(round(b['weight']))} lb") if b["weight"] else M.DASH)),
@@ -482,13 +514,35 @@ def _profile(d: Data, g: str) -> Page:
 
 
 # ------------------------------------------------------------------ the family interface
+def _is_player(d: Data, g: str) -> bool:
+    if g in d.rows or d.known is None:
+        return True
+    n = int(g[3:])
+    i = int(np.searchsorted(d.known, n))
+    return i < d.known.size and int(d.known[i]) == n
+
+
+def unpublished_player(path: str) -> bool:
+    """A player's path with no page of its own while the pages can be read (the bare shell: nothing for an index)."""
+    m = PLAYER.fullmatch(path)
+    d = data() if m is not None else None
+    return d is not None and m.group(1) not in d.eligible
+
+
 def resolve(path: str, params: Mapping[str, str]) -> Page | None:
     m = GSIS.fullmatch(path)
     if m is not None:
         d = data()
         if d is None or m.group(1) not in d.eligible:
+            if d is not None and not _is_player(d, m.group(1)):
+                raise PageNotFound(path)
             return None                                 # the IP-5 share shell answers (the web app shows him)
         return _profile(d, m.group(1))
+    m = PLAYER.fullmatch(path)
+    if m is not None:                                   # a team defense's card or an MFL team unit; else no player's id
+        if unitcard.unit_code(m.group(1)) is None and MFL_UNIT.fullmatch(m.group(1)) is None:
+            raise PageNotFound(path)
+        return None
     if path != "/nfl" and not path.startswith("/nfl/"):
         return None
     d = data()

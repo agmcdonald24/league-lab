@@ -85,13 +85,14 @@ class FakeDB:
         self.calls.append(sql)
         if self.fail:
             raise self.fail
-        if sql == PR.ROWS_SQL and self.no_tapes:
+        if sql in (PR.ROWS_SQL, PR.ROWS_SQL_BEFORE_BOX) and self.no_tapes:
             raise psycopg.errors.UndefinedColumn('column "highlight_url" does not exist')
-        if sql in (PR.ROWS_SQL, PR.ROWS_SQL_BEFORE_TAPES):
+        if sql in (PR.ROWS_SQL, PR.ROWS_SQL_BEFORE_BOX, PR.ROWS_SQL_BEFORE_TAPES):
             rows = [r for r in self.rows if r["class_year"] == params[0] and not r["hidden"]]
             if sql == PR.ROWS_SQL_BEFORE_TAPES:
                 rows = [{k: v for k, v in r.items() if k != "highlight_url"} for r in rows]
-            rows.sort(key=lambda r: (r["our_rank"] is None, r["our_rank"] or 0, r["seed_rank"]))
+            rows.sort(key=lambda r: (r["our_rank"] is None, r["our_rank"] or 0, r["seed_rank"] is None,
+                                     r["seed_rank"] or 0))
             return pd.DataFrame(rows)
         if sql == PR.RK_PUBLICATION_SQL:                       # ---- DY-12: no switch row (the consensus is public)
             return pd.DataFrame(columns=["consensus_public"])
@@ -250,6 +251,60 @@ def test_record_e2e_answer(client, fake):
     f = ROOT / "web" / "fixtures" / "prospects.json"
     f.write_text(json.dumps(r.json(), separators=(",", ":")) + "\n")
     assert Path(f).stat().st_size > 10_000
+
+
+def _sourced(rows: list[dict]) -> dict[str, dict]:
+    """Three rows as the seed writes them since a line has a source: a box-score season (the play file's line beside
+    it), a play-by-play line whose touchdowns are unknown, and a player with no line at all."""
+    by = {r["name"]: r for r in rows}
+    none = dict.fromkeys(("games", "pass_cmp", "pass_att", "pass_yds", "pass_td", "pass_int", "rush_att", "rush_yds",
+                          "rush_td", "rec", "rec_yds", "rec_td", "points", "ppg", "seed_rank", "seed_pos_rank"))
+    qb = next(r for r in rows if r["position"] == "QB" and r["our_rank"] is None and r["level"] == "FBS" and not r["hidden"])
+    wr = next(r for r in rows if r["position"] == "WR" and r["our_rank"] is None and not r["hidden"])
+    rb = next(r for r in rows if r["position"] == "RB" and r["our_rank"] is None and not r["hidden"])
+    qb.update(games=11, pass_yds=3926, pass_td=34, pass_int=11, rush_yds=181, rush_td=5, points=326.14, ppg=29.65,
+              stats_source="box", team_games=12, box_games=11,
+              play_line={"games": 12, "pass_yds": 3960, "pass_int": 11, "rush_yds": 277, "rush_td": 5, "rec": 1, "rec_yds": 5})
+    wr.update(rec=60, rec_yds=900, rec_td=None, pass_td=None, rush_td=None, rush_yds=0, points=None, ppg=None, games=12,
+              stats_source="play", team_games=12, box_games=1, play_line=None, seed_rank=None, seed_pos_rank=None)
+    rb.update(**none, stats_source=None, team_games=13, box_games=13, play_line=None)
+    return {"qb": qb, "wr": wr, "rb": rb} if by else {}
+
+
+def test_a_line_says_its_source_and_unknown_is_null(client, monkeypatch):
+    rows = _rows()
+    s = _sourced(rows)
+    f = FakeDB(rows=rows)
+    monkeypatch.setattr(db, "query", f.query)
+    monkeypatch.setattr(db, "scalar", f.scalar)
+    PR.clear()
+    d = client.get(ROUTE).json()
+    got = {k: next(r for r in d["rows"] if r["athlete_id"] == v["athlete_id"]) for k, v in s.items()}
+    assert got["qb"]["line"] == ("3,926 yds, 34 TD, 11 INT passing; 181 yds, 5 TD rushing in 11 games "
+                                 "(box scores for 11 of the team's 12 games)")
+    assert got["wr"]["line"] == "60 catches, 900 yds in 12 games (from play-by-play; touchdowns not known)"
+    assert (got["wr"]["rec_td"], got["wr"]["points"], got["wr"]["rank"]) == (None, None, None)
+    assert got["rb"]["line"] == "No stat line in the season's files"
+    assert {got["rb"][k] for k in ("games", "rush_yds", "rush_td", "rec", "points", "rank", "pos_rank")} == {None}
+    placed = [r["rank"] for r in d["rows"] if r["rank"] is not None]
+    assert placed == list(range(1, len(placed) + 1)) and len(placed) == d["total"] - 2
+    assert d["by_position_ranked"]["RB"] == d["by_position"]["RB"] - 1
+    assert "play_lines" not in d and not any("play_line" in r for r in d["rows"])        # the server's own, not the page's
+    PR.clear()
+
+
+def test_one_player_and_the_class_list_are_small_answers(client, monkeypatch):
+    f = FakeDB()
+    monkeypatch.setattr(db, "query", f.query)
+    monkeypatch.setattr(db, "scalar", f.scalar)
+    PR.clear()
+    full = client.get(ROUTE).json()
+    one = client.get(ROUTE, params={"player": "5220473"}).json()
+    assert one["rows"] == [r for r in full["rows"] if r["id"] == "5220473"] and len(one["rows"]) == 1
+    assert one["total"] == full["total"] and one["classes"] == full["classes"]
+    assert client.get(ROUTE, params={"player": "nobody"}).json()["rows"] == []
+    assert client.get(ROUTE + "/classes").json() == {"available": True, "class_year": 2027, "classes": full["classes"]}
+    PR.clear()
 
 
 def test_a_board_without_the_tape_column_yet_still_answers(client, monkeypatch):

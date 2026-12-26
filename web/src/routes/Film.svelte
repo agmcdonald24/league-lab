@@ -23,7 +23,7 @@
   import { filmGroupsPath, filmProspectsPath, Unauthorized, type CollegeLog, type FilmGroup, type FilmGroups, type FilmLevel, type FilmProspects, type FilmProspectSeason, type FilmRoomItem, type FilmScope, type FilmType } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { errorWords } from "../lib/remote.svelte";
-  import { coverageLabel, getFilm, groupGameWords, isAbort, materialLabel, parsePlayerKey, peekFilm, playerKey, validId } from "../lib/film";
+  import { coverageLabel, getFilm, groupGameWords, groupWhen, isAbort, materialLabel, parsePlayerKey, peekFilm, playerKey, validId } from "../lib/film";
   import { allWeeksCount, countsOf, countWords, rememberAllWeeks } from "../lib/film"; // ---- PR 1: the archive's count
   import { isRef, refScoringLabel } from "../lib/refleague";
   import { navigate, restoreScroll, route, setParams } from "../lib/router.svelte";
@@ -41,6 +41,7 @@
   import FilmRoomFilters, { type FilterValues } from "../components/film/FilmRoomFilters.svelte";
   import FilmSources from "../components/film/FilmSources.svelte";
   import CollegeLogView from "../components/film/CollegeLogView.svelte"; // ---- DY-11
+  import { dateWords } from "../lib/college-log";
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -50,7 +51,8 @@
   const text = (v: string | null, n = 80) => (v && v.trim() ? v.trim().slice(0, n) : null);
   const level = $derived<FilmLevel>(P("level") === "college" ? "college" : "nfl");
   const season = $derived(int(P("season")));
-  const weekRaw = $derived(level === "nfl" ? P("week") : null);
+  // a week no season has (an old or mistyped link) is no week: every week, or the latest when nothing else is asked
+  const weekRaw = $derived(level === "nfl" && !(Number(P("week")) > 30) ? P("week") : null);
   const week = $derived(level === "nfl" ? int(weekRaw) : null);
   const auto = $derived(level === "nfl" && P("auto") === "1" && week !== null);
   const player = $derived(parsePlayerKey(P("player")));
@@ -117,7 +119,7 @@
     scope,
     league,
     team,
-    per_page: PER_PAGE,
+    per_page: collegeLanding ? 1 : PER_PAGE, // the college list wants this answer's menus (uploaders, opponents) only
   });
   const basePath = $derived(filmGroupsPath(query));
 
@@ -135,6 +137,7 @@
   $effect(() => {
     const path = basePath;
     const fresh = scoped;
+    if (collegeWho) return; // a prospect's log: nothing of the grouped answer is on screen
     // a change of league, team or scope: the old answer is someone else's — gone at once, never shown while loading
     const ctx = `${scope}|${scoped ? `${league}|${team}` : ""}|${level}`;
     if (ctx !== lastCtx) {
@@ -213,7 +216,7 @@
   let mineDone = $state(false);
   const wantWho = $derived(who ?? (!phone && !asked && groups[0] ? playerKey(groups[0].player) : null));
   $effect(() => {
-    const w = wantWho;
+    const w = grouped ? wantWho : null; // the college list and a prospect's log have no pick
     const lv = level;
     mine = [];
     mineFor = null;
@@ -440,6 +443,12 @@
     return `/film?${qs.toString()}`;
   }
   let collegeLog = $state<CollegeLog | null>(null);
+  let collegeNone = $state(false); // a 404: no such prospect on the board
+  $effect(() => {
+    void collegeWho?.aid;
+    collegeLog = null;
+    collegeNone = false;
+  });
   function backToCollegeList() {
     if (history.state?.collegeOpen === true) history.back();
     else setParams({ player: null, season: null, vs: null, v: null, log: null });
@@ -534,7 +543,7 @@
         {#if landError && !land}
           <p class="ll-error" data-testid="film-error">{landError}</p>
         {:else if !land || (landLoading && !landItems.length)}
-          <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div></div>
+          <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div><div class="ll-skel h-16"></div></div>
         {:else if land.available === false}
           <p class="ll-empty" data-testid="film-unavailable">{land.words ?? "The film library is not available right now."}</p>
         {:else if !landItems.length}
@@ -585,7 +594,13 @@
       </section>
     {:else if collegeWho}
       <!-- ---- DY-11: one prospect's reel and game log (the same view as his page) -->
-      <section class="min-w-0 min-[801px]:col-span-2" aria-labelledby="film-college-player-h" data-testid="film-college-player">
+      {#if collegeNone}
+        <div class="rounded-lg border border-line bg-surface p-5 text-center min-[801px]:col-span-2" data-testid="film-college-none">
+          <p class="text-base text-ink-2">No such prospect on our board: the link is old, or he is hidden.</p>
+          <button type="button" class="ll-control mt-3" onclick={backToCollegeList}>All college film</button>
+        </div>
+      {/if}
+      <section class="min-w-0 min-[801px]:col-span-2" class:hidden={collegeNone} aria-labelledby="film-college-player-h" data-testid="film-college-player">
         <header class="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div class="flex min-w-0 items-start gap-2">
             {#if collegeLog?.player.position}<span class="mt-1"><PosBadge pos={collegeLog.player.position} size="md" /></span>{/if}
@@ -597,7 +612,11 @@
           {#if collegeProspectPath}<a class="ll-link text-sm" href={collegeProspectPath} data-testid="film-prospect">Prospect page ›</a>{/if}
         </header>
         {#key `${collegeWho.cy}:${collegeWho.aid}`}
-          <CollegeLogView classYear={collegeWho.cy} athleteId={collegeWho.aid} name={collegeLog?.player.name ?? "this prospect"} {onauth} onlog={(l) => (collegeLog = l)} />
+          <CollegeLogView classYear={collegeWho.cy} athleteId={collegeWho.aid} name={collegeLog?.player.name ?? "this prospect"} {onauth} onlog={(l, failed) => {
+              collegeLog = l;
+              collegeNone = l === null && !failed;
+            }}
+          />
         {/key}
       </section>
     {:else}
@@ -606,7 +625,7 @@
       {#if error && !list}
         <p class="ll-error" data-testid="film-error">{error}</p>
       {:else if !list || (loading && !groups.length)}
-        <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div></div>
+        <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div><div class="ll-skel h-20"></div></div>
       {:else if list.available === false}
         <p class="ll-empty" data-testid="film-unavailable">{list.words ?? "The film library is not available right now."}</p>
       {:else if !groups.length}
@@ -659,7 +678,7 @@
               {picked.player?.name ?? "Unknown player"}
             </h2>
             <p class="text-sm text-ink-2" data-testid="film-player-when">
-              {[teamThen, picked.season, groupGameWords(picked), picked.game_date].filter((x) => x !== null && x !== "").join(" · ")}
+              {[teamThen, groupWhen(picked), dateWords(picked.game_date)].filter(Boolean).join(" · ")}
             </p>
             {#if picked.stat_line}<p class="text-xs text-ink-3" data-testid="film-player-line">{picked.stat_line}</p>{/if}
             {#if picked.kind === "condensed"}
@@ -719,7 +738,7 @@
             ><span aria-hidden="true">←</span> Back to results</button
           >
         {/if}
-        <div class="ll-skel h-48" aria-label="Loading"></div>
+        <div class="ll-skel h-48" role="status"><span class="sr-only">Loading…</span></div>
       </section>
     {/if}
     {/if}

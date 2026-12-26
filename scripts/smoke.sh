@@ -116,9 +116,9 @@ else
   printf '%-4s %-44s %s\n' "ok" "gate" "no password on this server (LEAGUE_LAB_APP_PASSWORD unset): open to anyone with the link"
 fi
 
-# 4. freshness and the Sleeper budget
-check "status" 200 GET /api/status 'b["freshness"] and "sleeper" in b' \
-  'b["freshness"][:80] + " ... sleeper " + b["sleeper"]["mode"] + ", " + str(b["sleeper"]["calls"]) + " calls"' "" "$TOKEN"
+# 4. freshness and the nightly's age
+check "status" 200 GET /api/status 'b["freshness"] and "nightly" in b' \
+  'b["freshness"][:80] + " ... nightly " + str(b["nightly"]["age_hours"]) + " h old"' "" "$TOKEN"
 
 # 5. the house leagues, a team picker, a My Week
 check "leagues (house)" 200 GET /api/leagues 'isinstance(b, list) and len(b) >= 1' \

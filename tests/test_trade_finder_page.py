@@ -78,7 +78,14 @@ def sim_state(at) -> dict:
 def board_for(conn, league_id):
     from league_lab.league_window import LAST_WEEK_SQL, cap
     from league_lab.roster_value import RosterBoard
-    from league_lab.trades import MARKET_SQL, REPLACEMENT_SQL, market_by_player, price_by_player
+    from league_lab.trades import (
+        MARKET_SQL,
+        REPLACEMENT_SQL,
+        market_by_player,
+        market_params,
+        price_by_player,
+        replacement_params,
+    )
 
     rows = _frame(conn, """select roster_id, week, this_week, role, slot, slot_type, sleeper_player_id, gsis_id, player_name, position,
                                  fantasy_positions, player_value, value_source, lineup_margin, is_locked, reason
@@ -87,8 +94,8 @@ def board_for(conn, league_id):
                                  (league_id,)).fetchone()
     week = int(rows["this_week"].iloc[0])
     final = cap(_frame(conn, LAST_WEEK_SQL, (league_id,))["last_week"].iloc[0])
-    mk = _frame(conn, MARKET_SQL, (league_id, season, week, final))
-    repl = _frame(conn, REPLACEMENT_SQL, (league_id, season, week, final, league_id))
+    mk = _frame(conn, MARKET_SQL, market_params(league_id, season, week, final))
+    repl = _frame(conn, REPLACEMENT_SQL, replacement_params(league_id, season, week, final))
     b = RosterBoard(rows.to_dict("records"), list(slots))
     market = market_by_player(b, dict(zip(mk["player_key"], mk["season_points"], strict=True)))
     prices = price_by_player(b, market, dict(zip(repl["position"], repl["replacement"], strict=True)))

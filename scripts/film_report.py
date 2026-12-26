@@ -229,7 +229,8 @@ select count(*) filter (where x.athlete_id is not null),
                            coalesce(x.rush_yds, 0), coalesce(x.rush_td, 0), coalesce(x.pass_yds, 0),
                            coalesce(x.pass_td, 0))))
   from prospects.board b join scope s using (class_year, athlete_id)
-  left join box x on x.athlete_id = b.athlete_id and x.season = b.season
+  -- a line counted from the play file is another source, not a discrepancy
+  left join box x on x.athlete_id = b.athlete_id and x.season = b.season and b.stats_source = 'box'
 """
 COLLEGE_KEYS = ("prospects", "with_season_reel", "with_game_film", "exact_game_matches", "unresolved_clips",
                 "condensed_games", "videos_indexed", "videos_playback_confirmed")

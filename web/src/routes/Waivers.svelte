@@ -223,7 +223,7 @@
   {:else if failure}
     <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-24"></div>
       <div class="ll-skel h-48"></div>
     </div>

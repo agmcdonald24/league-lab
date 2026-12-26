@@ -686,7 +686,7 @@ budget (the sync's size check counts the marts only; the line above is how to wa
 **Reading it.**
 * The console: **Usage** (`app/pages/99_Usage.py`, last in the page list) — views per screen per day, views /
   leagues / browser-days per day, the last 7 / 14 / 30 days (New York days).
-* The API: `GET /api/usage/summary?days=7` (behind the password; `no-store`) — `{enabled, ready, days,
+* The API: `GET /api/usage/summary?days=7` (an operator's, DEPLOY § Seeing it; `no-store`) — `{enabled, ready, days,
   views_by_screen_day, by_day: [{day, views, leagues, sessions}], by_screen, totals, process: {written, failed,
   limited, dropped}}` (`process`: this server process's counters since it started). `ready: false` until the table
   exists.
@@ -700,7 +700,7 @@ budget (the sync's size check counts the marts only; the line above is how to wa
    the sync, which creates `usage.events` and its grants; the sync's log shows `usage: 0 events kept, 32 kB` (an
    empty table: 32 kB). Until then every insert fails quietly (`process.failed` in the summary counts them) and
    nothing else changes.
-3. **Check** (PO or Andrew, on the phone): About ends with the notice; `GET /api/usage/summary` (signed in) →
+3. **Check** (PO or Andrew, on the phone): About ends with the notice; `GET /api/usage/summary` (as an operator, DEPLOY § Seeing it) →
    `ready: true`; open two screens, reload the summary: `totals.views` up by 2. Or the console's Usage page.
 
 **Local development.** The table in the local database too (the Mac's database is owned by the pipeline role):
@@ -828,9 +828,9 @@ every run (below, "Retention (events)").
   `origin`, `verification`).
 * The matchup evidence (Compare, the card, Matchups): each missing corner's `event` (source, URL, date, id) and `url`;
   `changed.events` lists them (docs/METRICS.md § Matchups "Current personnel").
-* `GET /api/status` → `events: {enabled, ready, rows, live, newest, process: {queued, written, duplicate, superseded,
+* `GET /api/status` (as an operator, DEPLOY § Seeing it) → `events: {enabled, ready, rows, live, newest, process: {queued, written, duplicate, superseded,
   failed, dropped, moves}}`.
-* `GET /api/events?league=&team=&hours=72` (behind the password; `no-store`; 1–720 hours): the roster's players' events,
+* `GET /api/events?league=&team=&hours=72` (an operator's; `no-store`; 1–720 hours): the roster's players' events,
   newest first, live and superseded (`live`), each with `player_name` — the PO's QA.
 * SQL on the hosted copy: `select kind, status, count(*) from events.events where ingested_at > now() - interval '1 day'
   group by 1, 2 order by 3 desc;`
@@ -920,8 +920,7 @@ timeline; an approved app has also lost access again). The server knows this sta
 `https://isuckatfantasy.io/api/yahoo/connect` (Yahoo's consent → back to the setup screen), then
 `https://isuckatfantasy.io/api/yahoo/status?probe=1`: `"probe": {"ok": true, "game_key": "…"}` means Yahoo answers
 this app — remove the switch; `{"ok": false, "code": "yahoo_not_configured"}` with `access.last_refusal`
-(`status`, `problem`, `resource`, the description's first words; never a token) is Yahoo's answer, word for word. The
-same line is in Render's logs: `yahoo refused: HTTP 403 problem=additional_authorization_required resource=game/nfl …`.
+(`status`, `problem`, the kind of `resource`) is Yahoo's answer; its own words are in Render's logs, the line `yahoo refused: HTTP 403 problem=additional_authorization_required resource=game/nfl …`.
 
 ### 2. The secrets on Render (2 minutes)
 
@@ -1079,7 +1078,7 @@ process (nothing prints it); `api/tests/test_ik4.py` shows how a test reads it (
 
 `prospects.board` is our board for the next NFL draft class (docs/DYNASTY.md § 4b): seeded every night by the sync
 (`scripts/hosted_prospects.sql` then `scripts/prospects_seed.py`, both as the owner; ~65 MB downloaded from
-cfbfastR-data into the runner's cache, a few seconds) and ranked by hand. `LEAGUE_LAB_PROSPECTS_SEED=0` skips the
+cfbfastR-data into the runner's cache, plus the season's schedule and box scores that the game-log step reuses) and ranked by hand. `LEAGUE_LAB_PROSPECTS_SEED=0` skips the
 seed step (the SQL still runs). The schema is never dropped: the hand columns survive every nightly and every
 re-seed (the script names only the seed columns in its upsert).
 
@@ -1231,7 +1230,8 @@ What changed for you (the full contract is `docs/FILM_ROOM.md`):
    have `game_id`, `season` and `week` (filled from the hints when they were unambiguous).
 5. **Removal.** Set `hidden = true` (this video) or `channel_hidden = true` (every video of that channel) in the inbox,
    or insert into `film.suppress (kind, ref, reason)`. It leaves every public view at once. `film.source.enabled =
-   false` only stops scanning.
+   false` only stops scanning. To remove a channel for good, add it to the owner's list in `scripts/hosted_film.sql`
+   (under `film.suppress`): every sync hides it and disables its source, and the list wins over the inbox.
 6. **Publish rules now**: public (unlisted is omitted), processed, in date, not suppressed, not blocked in the US.
    A board `highlight_url` plays only after the scan has checked it (`film.published_pin`); until the first scan after
    this deploy, an unchecked pin is a link, not a player.

@@ -63,7 +63,8 @@ def test_a_one_quarterback_league_answers_in_its_flavour_with_owners(client):
     assert all(x["n_valued"] > 0 and x["top"]["value"] >= 0 and x["team_name"] for x in rs)
     assert sum(x["n_valued"] for x in rs) == 136
     picks = d["picks"]
-    assert len(picks) == 85 and picks[0]["label"] == "2026 Pick 1.01" and picks[0]["value"] == 6336
+    # the source keeps the 60 slots of the 2026 class all season; the pinned day (3 October 2026) is after its drafts
+    assert len(picks) == 25 and picks[0]["label"] == "2027 Early 1st" and {x["season"] for x in picks} == {2027, 2028}
     assert [x["value"] for x in picks] == sorted((x["value"] for x in picks), reverse=True)
 
 
@@ -73,7 +74,7 @@ def test_the_superflex_override_moves_the_quarterbacks_up(client):
     assert sf["flavour"] == "sf" and sf["league_flavour"] == "1qb" and sf["flavour_words"] == "superflex"
     assert sf["rows"][0]["name"] == "Josh Allen" and sf["rows"][0]["value"] == 10136
     assert one["rows"][0]["name"] != "Josh Allen"
-    assert sf["picks"][0]["value"] == 7724
+    assert sf["picks"][0]["label"] == "2027 Early 1st" and sf["picks"][0]["value"] != one["picks"][0]["value"]
     assert client.get(ROUTE, params={"league": TEST_LEAGUE, "flavour": "2QB"}).json()["flavour"] == "sf"
     assert client.get(ROUTE, params={"league": TEST_LEAGUE, "flavour": "nonsense"}).json()["flavour"] == "1qb"
 
@@ -82,6 +83,31 @@ def test_a_superflex_league_answers_superflex_by_default(client):
     d = client.get(ROUTE, params={"league": DYNASTY}).json()
     assert d["league_flavour"] == "sf" and d["flavour"] == "sf"
     assert d["flavour_reason"] == "this league starts two quarterback slots" and len(d["rosters"]) == 12
+
+
+def test_a_position_rank_is_a_place_one_player_each(client):
+    for fl in ("1qb", "sf"):
+        rows = client.get(ROUTE, params={"league": TEST_LEAGUE, "flavour": fl}).json()["rows"]
+        for pos in ("QB", "RB", "WR", "TE"):
+            mine = [x for x in rows if x["position"] == pos]
+            assert [x["pos_rank"] for x in mine] == list(range(1, len(mine) + 1))      # not the rounded average rank
+        only = client.get(ROUTE, params={"league": TEST_LEAGUE, "flavour": fl, "position": "WR"}).json()["rows"]
+        assert [x["pos_rank"] for x in only] == list(range(1, len(only) + 1))
+
+
+def test_team_codes_are_the_warehouses(client):
+    teams = {x["team"] for x in client.get(ROUTE, params={"league": TEST_LEAGUE}).json()["rows"]}
+    assert "LA" in teams and "JAX" in teams and not teams & {"LAR", "JAC"}
+
+
+def test_a_seasons_picks_are_priced_until_its_drafts_are_over(client):
+    from league_lab import clock
+    with clock.pinned("2026-08-20T12:00:00Z"):
+        DYA.clear()
+        assert client.get(ROUTE, params={"league": "ref:half"}).json()["picks"][0]["label"] == "2026 Pick 1.01"
+    assert DYA._pick_season({"season": "2026", "status": "in_season"}) == 2027
+    assert DYA._pick_season({"season": "2026", "status": "pre_draft"}) == 2026      # its own draft is still to come
+    assert DYA._pick_season(None) == 2027
 
 
 def test_the_position_filter(client):

@@ -612,9 +612,12 @@ export interface TrendRow extends PlayerHead, Owned {
   points_l3: number | null;
   points_change: number | null;
   games_with_expected: number | null;
+  league_games?: number | null; // every game he played (the games `ppg` is over)
   ppg: number | null; // points per game, this league's scoring
+  // the next three are over the same games (games_with_expected): actual_per_game = xppg + gap
+  actual_per_game: number | null;
   xppg: number | null; // expected points per game (what his work is usually worth)
-  gap: number | null; // ppg − xppg
+  gap: number | null; // actual_per_game − xppg
   direction: "over" | "under" | "even";
   role_alert: RoleAlert | null;
   // ---- IA-1: the work per game (last 3 games and the season), snaps over the last 3, the reason in a sentence
@@ -633,7 +636,9 @@ export interface TrendRow extends PlayerHead, Owned {
 
 export interface Trends {
   league_id: string;
+  league_name?: string | null;
   season: number;
+  league_season?: number | null; // the season the league is in: `week` belongs to it
   week: number | null;
   players: TrendRow[];
 }
@@ -4248,7 +4253,8 @@ export interface DynastyRow {
   draft_year: number | null;
   value: number | null; // in the flavour asked for
   ecr: number | null; // the experts' consensus rank in that flavour
-  ecr_pos: number | null;
+  ecr_pos: number | null; // the experts' AVERAGE rank at his position (2.2): never a label
+  pos_rank: number | null; // his place at his position in this list's order, one player a place
   value_1qb: number | null;
   value_sf: number | null;
   sleeper_id: string | null;
@@ -4303,6 +4309,7 @@ export interface Dynasty {
   ownership?: boolean;
   picks?: DynastyPick[];
   unmapped?: number;
+  returned?: number; // players of the source's list left out: still in college
   source: DynastySource;
   you?: (DynastyRoster & { of: number; players: DynastyRow[] }) | null;
 }
@@ -4367,6 +4374,7 @@ export interface Rookies {
   n_rookies?: number;
   by_position?: Record<"QB" | "RB" | "WR" | "TE", number>;
   unmapped?: number;
+  returned?: number; // players of the source's list left out: still in college
   rostered?: number | null;
   ownership?: boolean;
   source: DynastySource;
@@ -4436,21 +4444,25 @@ export interface Prospect {
   weight_lb: number | null;
   headshot_url: string | null;
   season: number | null;
-  games: number;
-  pass_cmp: number;
-  pass_att: number;
-  pass_yds: number;
-  pass_td: number;
-  pass_int: number;
-  rush_att: number;
-  rush_yds: number;
-  rush_td: number;
-  rec: number;
-  rec_yds: number;
-  rec_td: number;
+  // the season's line, one source for every number of it; null: unknown (no line, or a number its source misses), never 0
+  stats_source?: "box" | "play" | null; // box scores · play-by-play · no line (undefined: an older API)
+  team_games?: number | null; // his team's completed games
+  box_games?: number | null; // …of those, the games whose box score we have
+  games: number | null;
+  pass_cmp: number | null;
+  pass_att: number | null;
+  pass_yds: number | null;
+  pass_td: number | null;
+  pass_int: number | null;
+  rush_att: number | null;
+  rush_yds: number | null;
+  rush_td: number | null;
+  rec: number | null;
+  rec_yds: number | null;
+  rec_td: number | null;
   points: number | null; // the season's half-PPR points
   ppg: number | null;
-  seed_rank: number | null;
+  seed_rank: number | null; // production order, players with box scores only
   seed_pos_rank: number | null;
   our_rank: number | null; // null = not ranked by us yet
   tier: string | null;
@@ -4500,6 +4512,9 @@ export interface Prospects {
 }
 export const prospectsPath = (classYear: number | null) =>
   `/api/prospects${classYear != null ? `?class_year=${classYear}` : ""}`;
+/** One prospect's row alone (the class's facts beside it): a profile opened directly does not read the whole class. */
+export const prospectPath = (classYear: number, id: string) => `/api/prospects?class_year=${classYear}&player=${encodeURIComponent(id)}`;
+export const PROSPECT_CLASSES = "/api/prospects/classes"; // the class menu
 // ---- end DY-7
 
 // ---- DY-8 (Iteration 39): the film library — approved YouTube film of a prospect, read on demand when his sheet opens
@@ -5102,14 +5117,16 @@ export interface FilmLineMetric {
   label: string;
   game: number | null; // null: unavailable (an em dash), 0: a real zero
   season_avg: number | null;
+  n?: number; // the games the average covers
 }
 export interface FilmLine {
   position: string | null;
-  scoring: string | null; // the league's scoring label
+  scoring: { league: string | null; name: string | null; reference: boolean } | null; // the scoring both columns are in
   game_id: string;
   season: number | null;
   phase: string | null;
   sample_n: number | null; // the appearances averaged (the selected game included)
+  sample_words?: string | null;
   metrics: FilmLineMetric[];
   words: string | null;
 }

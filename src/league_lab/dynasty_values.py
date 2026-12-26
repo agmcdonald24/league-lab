@@ -17,6 +17,10 @@ A value is a number on a 0 … 10,000 scale that falls off steeply with the cons
   slots (QB, SUPER_FLEX) → superflex. A screen says which one it shows and lets the reader switch.
 * **Picks**: ``"2026 Pick 1.01"`` (season, round, slot), ``"2027 Early 1st"`` / ``Mid`` / ``Late`` (a third of a round)
   and ``"2028 1st"`` (the round as a whole); ``parse_pick`` reads the label, nothing else is inferred.
+  The source keeps a class's slot prices all season, after every rookie draft is over: a pick stops being a pick when
+  its season kicks off (``pick_season``, ``open_picks``), and no screen offers it as one after that.
+* **Position rank** (``pos_ranks``): his place in the flavour's own order at his position, 1 … N. ``ecr_pos`` is the
+  experts' AVERAGE rank ("2.2"), so two players round to the same place and nobody to the first: never a label.
 
 Nothing here is League Lab's own number: every value and rank is the source's, and the answer names the source and
 the day it was scraped (``SOURCE``, ``scrape_date``).
@@ -34,10 +38,13 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+from . import clock
 from . import player_ids as PI
 from .sleeper_client import cache_dir
+from .teams import spell
 
 CSV_URL = "https://raw.githubusercontent.com/dynastyprocess/data/master/files/values.csv"
 CSV_ENV = "LEAGUE_LAB_DYNASTY_VALUES_CSV"
@@ -139,6 +146,20 @@ def flavour_for(slots: list[str] | tuple[str, ...] | None) -> str:
     return "sf" if n >= 2 else "1qb"
 
 
+def kickoff_day(season: int) -> date:
+    """The season's first game day as the league schedules it: the Thursday after Labor Day (September's first Monday)."""
+    first = date(season, 9, 1)
+    return first + timedelta(days=(7 - first.weekday()) % 7 + 3)
+
+
+def pick_season(now: datetime | None = None) -> int:
+    """The first season whose picks are still picks. A rookie draft is held between the NFL draft in April and the
+    season's kickoff, so until kickoff day the year's own picks are open (a league that has not drafted yet needs their
+    prices); from that day they are players."""
+    d = (now or clock.now()).astimezone(UTC).date()
+    return d.year if d < kickoff_day(d.year) else d.year + 1
+
+
 @dataclass
 class ValueTable:
     """The file in memory: players mapped to ids, the unmapped rows, the picks, the scrape date."""
@@ -167,9 +188,24 @@ class ValueTable:
     def for_gsis(self, gsis_id: str | None) -> Player | None:
         return self.by_gsis.get(str(gsis_id or "").strip())
 
-    def picks_ranked(self, flavour: str = "1qb") -> list[Pick]:
+    def pos_ranks(self, flavour: str = "1qb") -> dict[str, int]:
+        """``fp_id`` -> his place at his position in ``ranked(flavour)``: 1 … N, one player a place."""
+        counts: dict[str, int] = {}
+        out: dict[str, int] = {}
+        for p in self.ranked(flavour):
+            counts[p.position] = counts.get(p.position, 0) + 1
+            out[p.fp_id] = counts[p.position]
+        return out
+
+    def open_picks(self, first_season: int | None = None) -> list[Pick]:
+        """The picks not yet drafted: of ``first_season`` or later (``pick_season()`` when not given)."""
+        first = pick_season() if first_season is None else first_season
+        return [p for p in self.picks if p.season >= first]
+
+    def picks_ranked(self, flavour: str = "1qb", first_season: int | None = None) -> list[Pick]:
+        """The open picks with a value in that flavour, best first."""
         fl = flavour if flavour in FLAVOURS else "1qb"
-        rows = [p for p in self.picks if p.value(fl) is not None]
+        rows = [p for p in self.open_picks(first_season) if p.value(fl) is not None]
         rows.sort(key=lambda p: (-(p.value(fl) or 0), p.season, p.round, p.slot or 0))
         return rows
 
@@ -205,7 +241,7 @@ def read(path: str | Path, ids: PI.IdTable | None = None) -> ValueTable:
             if pos not in POSITIONS:
                 continue
             fp = _str(raw.get("fp_id"))
-            pl = Player(fp or "", label, pos, _str(raw.get("team")), _num(raw.get("age")), _int(raw.get("draft_year")),
+            pl = Player(fp or "", label, pos, spell(_str(raw.get("team"))), _num(raw.get("age")), _int(raw.get("draft_year")),
                         _num(raw.get("ecr_1qb")), _num(raw.get("ecr_2qb")), _num(raw.get("ecr_pos")),
                         _int(raw.get("value_1qb")), _int(raw.get("value_2qb")), date)
             row = ids.row_by_fp(fp) if fp else None

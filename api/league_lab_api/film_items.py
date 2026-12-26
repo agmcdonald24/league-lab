@@ -90,10 +90,10 @@ def seconds_words(n: int | None) -> str | None:
 
 
 def coverage_words(coverage: str | None, verified: bool) -> str | None:
-    if not coverage:
+    w = F.COVERAGE_WORDS.get(coverage or "")          # 'other': the uploader claims nothing, so there is nothing to say
+    if w is None:
         return None
-    w = F.COVERAGE_WORDS.get(coverage, "Film")
-    if coverage in ("highlights", "other") or verified:
+    if coverage == "highlights" or verified:
         return w
     return f"{w}, as the uploader describes it"
 

@@ -56,6 +56,7 @@ from fastapi import APIRouter, Response
 from league_lab import anyleague as A
 from league_lab import clock, memo
 from league_lab import decisions as WP
+from league_lab import ros_games as RG
 
 from . import availability as AV  # ---- IR-1
 from . import matchup_board as MB
@@ -93,8 +94,9 @@ TIER_RULE = ("A new tier starts at the first player the tier's first player outs
 WEEK_ASSUMES = ("Projected points this week in {scoring} scoring, with the range 8 weeks in 10 land in. The matchup is "
                 "the defense against his position (it is in the projection); who plays cornerback is not, and is not "
                 "shown here.")
-SEASON_ASSUMES = ("Projected points over the weeks left (weeks {first}–{last}) in {scoring} scoring, whoever rosters "
-                  "him: no roster, no lineup and no cost considered. The range is 8 seasons in 10, the weeks read as "
+SEASON_ASSUMES = ("Projected points over the games he has left ({span}) in {scoring} scoring, whoever rosters him: no "
+                  "roster, no lineup and no cost considered. A game that is over is not counted; one in progress is, "
+                  "until it ends. The range is 8 seasons in 10, the weeks read as "
                   "independent.")
 # the honest floor under every head-to-head answer (D6's grade, docs/METRICS.md § "The decision probability")
 START_MULTI = "The chance of being the highest of three or four is not graded yet; each pair's chance is."
@@ -378,20 +380,17 @@ def _week_frame(ctx: R.Ctx, season: int, week: int, pos: str) -> pd.DataFrame | 
     return d[FRAME_COLS]
 
 
-ROS_HOUSE_SQL = "select {cols} from analytics.mart_player_ros_projection where league_id = %s and position = any(%s)"
-
-
 def _season_frame(ctx: R.Ctx, season: int, week: int, pos: str) -> tuple[pd.DataFrame | None, dict]:
     """One position's rest-of-season rows (the table /api/ros's projections view reads) + the window."""
     want = list(FLEX) if pos == "FLEX" else [pos]
     if ctx.house:
         if missing_relations(("mart_player_ros_projection",)):      # a fresh copy: the notice, never a 500
             return None, {}
-        df = query(ROS_HOUSE_SQL.format(cols=ROS.ROS_COLUMNS), (ctx.league_id, want))
+        df = ROS.board(query, ctx.league_id)
     else:
         from .ondemand import ros_on_demand
         _lg, df = ros_on_demand(ctx.league_id)
-        df = df[df["position"].isin(want)] if not df.empty else df
+    df = df[df["position"].isin(want)] if not df.empty else df
     if df.empty:
         return pd.DataFrame(columns=FRAME_COLS), {}
     # ---- IR-1: the rows the mart does not rank (off an active roster) are kept aside: one out indefinitely is listed
@@ -472,7 +471,8 @@ def ranked(ctx: R.Ctx, view: str, pos: str) -> tuple[pd.DataFrame | None, dict]:
     fixed = _starters_corrected(season, int(week)) if pos == "QB" and week is not None else {}   # ---- IQ-2
     gate = _gate(season, week, view)                                                            # ---- IR-1
     key = ("rk", R._ctx_key(ctx), _defense_source(ctx), season, week, view, pos, tuple(sorted(flagged)),
-           tuple(sorted(fixed)), gate["key"])
+           tuple(sorted(fixed)), gate["key"],
+           frozenset(x for x in RG.over(query, season) if x[0] >= int(week)) if view == "season" and week is not None else None)
     hit = _cache.get(key)
     if hit is not None:
         return hit
@@ -593,8 +593,11 @@ def _flag(s: dict | None, position: str | None = None) -> dict | None:
     """A ranked player's status label (Questionable): who said it and when, and how often such players play — IT-2:
     the rate of his position where the counts allow, and the short words beside the label ("Questionable: about 2 in 3
     play")."""
-    if not s or AV.sits(s):
+    if not s:
         return None
+    if AV.sits(s):              # he sits this week: not on the week's list; on the season's he keeps his place, said so
+        return {"status": s.get("status"), "code": s.get("code"), "why": s.get("why"), "source": s.get("source"),
+                "as_of": s.get("as_of"), "p_play": s.get("p_play"), "words": s.get("words"), "short": None}
     from league_lab import availability_gate as AG
     p = AG.p_play_for(s.get("code"), position)
     p = s.get("p_play") if p is None else p
@@ -702,7 +705,7 @@ def rankings(league: str, *, position: str | None = None, view: str | None = Non
         first = extra.get("from_week") or ctx.week
         last = extra.get("last_week") or first
         meta.update(from_week=int(first), last_week=int(last),
-                    assumes=SEASON_ASSUMES.format(first=int(first), last=int(last), scoring=scoring))
+                    assumes=SEASON_ASSUMES.format(span=ROS.weeks_span(first, last), scoring=scoring))
     meta["tiers"] = int(pd.to_numeric(df["tier"], errors="coerce").max()) if len(df) and df["tier"].notna().any() else 0
     # ---- IR-1: who is not ranked and why (the search filters it like the list; never paged: a position's list is short)
     np_rows = list(extra.get("not_playing") or [])
