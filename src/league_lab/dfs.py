@@ -43,8 +43,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .teams import ALIASES as TEAM_ALIASES  # noqa: F401 - the sites' codes -> nflverse's (one map, league_lab.teams)
-from .teams import NFL_TEAMS, team_code  # noqa: F401
+from .teams import team_code  # the sites' codes -> nflverse's
 
 # ------------------------------------------------------------------------------------------------ limits
 MAX_BYTES = 1_000_000          # the file's size cap (a real slate file is 20-120 KB)

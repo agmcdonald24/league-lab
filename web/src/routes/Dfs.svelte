@@ -13,7 +13,7 @@
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
   import { setParams, route } from "../lib/router.svelte";
-  import { fmt } from "../lib/theme";
+  import { fmt, teamLabel } from "../lib/theme";
   import Chips from "../components/Chips.svelte";
   import Expander from "../components/Expander.svelte";
   import PosBadge from "../components/PosBadge.svelte";
@@ -259,7 +259,7 @@
     <PosBadge pos={p.position === "DEF" ? "DEF" : p.position} />
     <span class="min-w-0 truncate">
       {#if h}<a class="ll-link font-semibold" href={h}>{name(p)}</a>{:else}<span class="font-semibold">{name(p)}</span>{/if}
-      <span class="text-sm text-ink-3"> {p.team ?? ""}</span>
+      <span class="text-sm text-ink-3"> {teamLabel(p.team) ?? ""}</span>
       {#if p.status}<span class="text-xs font-bold {p.out ? 'text-bad' : 'text-warn'}"> {p.status}</span>{/if}
     </span>
   </span>
@@ -418,7 +418,7 @@
         <Expander title={`See unmatched (${slate.unmatched.length + slate.skipped.length})`} testid="dfs-unmatched">
           <p class="mb-2 text-sm text-ink-3">We never guess a player: these are not valued and not in lineups.</p>
           <ul class="space-y-1 text-sm">
-            {#each slate.unmatched as u (u.key)}<li><span class="font-semibold">{u.name}</span> <span class="text-ink-3">{u.position} · {u.team} · {money(u.salary)}</span> — {u.reason}</li>{/each}
+            {#each slate.unmatched as u (u.key)}<li><span class="font-semibold">{u.name}</span> <span class="text-ink-3">{u.position} · {teamLabel(u.team)} · {money(u.salary)}</span> — {u.reason}</li>{/each}
             {#each slate.skipped as k (k.row)}<li><span class="font-semibold">Row {k.row}</span> {k.name} — {k.reason}</li>{/each}
           </ul>
         </Expander>
@@ -460,7 +460,7 @@
           {:else if key === "proj" || key === "p10" || key === "p90"}{fmt.pts(p[key])}
           {:else if key === "pts_per_k" || key === "ceil_per_k"}{fmt.pts(p[key], 2)}
           {:else if key === "value_gap"}<span class={p.value_call === "undervalued" ? "text-good" : p.value_call === "overpriced" ? "text-bad" : ""}>{gapWords(p.value_gap)}</span>
-          {:else if key === "opponent"}<span class="text-sm text-ink-2">{p.matchup ?? (p.opponent ? `vs ${p.opponent}` : "—")}</span>
+          {:else if key === "opponent"}<span class="text-sm text-ink-2">{p.matchup ?? (p.opponent ? `vs ${teamLabel(p.opponent)}` : "—")}</span>
           {:else if key === "context"}<Context signals={p.context ?? []} />
           {:else if key === "pick"}
             <select

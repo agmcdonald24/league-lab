@@ -62,7 +62,8 @@ export function opponentName(d: PlayerCard): string | null {
   const opp = d.game?.opponent ?? nextGame(d)?.opponent ?? null;
   if (!opp) return null;
   const full = TEAMS[opp]?.name ?? null;
-  return full ? full.replace(/\s+\S+$/, "") : (teamLabel(opp) ?? opp);
+  // two teams share New York and Los Angeles: say which one, as the API does ("New York (Giants)")
+  return full ? full.replace(/^(New York|Los Angeles) (\S+)$/, "$1 ($2)").replace(/\s+[^\s()]+$/, "") : (teamLabel(opp) ?? opp);
 }
 
 /** The matchup line and its basis: the API's, else the matchup evidence's first sentence, else the schedule's rank. */

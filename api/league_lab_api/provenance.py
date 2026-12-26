@@ -43,6 +43,7 @@ from collections.abc import Iterable, Mapping
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+from league_lab import teams
 
 from . import ros_grade, starters
 from .db import query
@@ -261,13 +262,9 @@ def _last(name: str) -> str:
     return starters.last_name(name)
 
 
-TEAM_ALIASES = {"LAR": "LA", "JAC": "JAX", "WSH": "WAS", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}
-
-
 def _team(t) -> str:
     """One spelling of a team code (the schedule writes the Rams "LA"; MFL and Sleeper write "LAR")."""
-    s = str(t or "").strip().upper()
-    return TEAM_ALIASES.get(s, s)
+    return teams.spell(str(t or "")) or ""
 
 
 def _who(p: Mapping) -> str:
