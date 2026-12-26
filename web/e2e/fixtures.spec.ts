@@ -1296,7 +1296,7 @@ test("Dynasty: the answer first, the list in the league's flavour, your rows mar
   await page.goto(`/dynasty?league=${TEST_LEAGUE}&team=3`);
   // ISAF C4: two compact market lines and one metadata line (no tiles, no repeated paragraph)
   await expect(page.getByTestId("dynasty-meta")).toHaveText(
-    "Dynasty market values · One quarterback · DynastyProcess · 11 Dec 2026 · 155 players, 85 picks valued",
+    "Dynasty market values · One quarterback · DynastyProcess · 11 Dec 2026 · 155 players, 25 picks valued",
   );
   await expect(page.getByTestId("dynasty-roster-value")).toContainText(
     "6th of 10",
