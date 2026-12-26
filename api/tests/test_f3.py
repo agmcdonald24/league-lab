@@ -417,7 +417,7 @@ def test_player_card_ros_is_the_marts(client, sql, monkeypatch, league):
     """The house-league card carries `ros` from the mart; served on demand (source=sleeper, NFL-wide board) the
     same player's `ros` is the same."""
     row = sql("""select gsis_id, ros_points, ros_games, ros_rank_pos from analytics.mart_player_ros_projection
-                 where league_id = %s and position = 'WR' order by ros_points desc limit 1""", (league,))[0]
+                 where league_id = %s and position = 'WR' order by ros_points desc nulls last limit 1""", (league,))[0]
     d = client.get(f"/api/player/{row['gsis_id']}?league={league}").json()
     assert d["source"] == "database" and d["missing"] == []
     assert d["ros"]["points"] == pytest.approx(float(row["ros_points"])) and d["ros"]["pos_rank"] == row["ros_rank_pos"]
