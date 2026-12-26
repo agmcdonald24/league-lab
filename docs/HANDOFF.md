@@ -6,6 +6,9 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **QA sweep of the live site (2026-12-26)**: `docs/handbacks/QA_SWEEP_2026-12-26/README.md` is the triage index (13 work
+  packages, ~105 distinct findings, none fixed). Nothing was changed; re-reproduce an entry before fixing it. Security
+  findings are not in the repository (the owner has them).
 * **Backfield split, bs1.0 (2026-12-26)**: STATUS § "Backfield split". Traps: his own table counts the games he played,
   the all-backs table every team game (both labelled), so the two differ by design; snap share is summed snaps, not
   the mean of weekly shares that Stats shows. No return offered for a back: check `player_team_history.roster_status`.
