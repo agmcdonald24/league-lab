@@ -257,7 +257,7 @@
   {@const h = href(p.gsis_id)}
   <span class="flex min-w-0 items-center gap-1.5">
     <PosBadge pos={p.position === "DEF" ? "DEF" : p.position} />
-    <span class="min-w-0 truncate">
+    <span class="min-w-0 sm:truncate">
       {#if h}<a class="ll-link font-semibold" href={h}>{name(p)}</a>{:else}<span class="font-semibold">{name(p)}</span>{/if}
       <span class="text-sm text-ink-3"> {p.team ?? ""}</span>
       {#if p.status}<span class="text-xs font-bold {p.out ? 'text-bad' : 'text-warn'}"> {p.status}</span>{/if}
@@ -350,7 +350,7 @@
         {#if projError}
           <p class="text-sm text-bad" role="alert">{projError}</p>
         {:else if !proj}
-          <div class="ll-skel h-40" aria-label="Loading"></div>
+          <div class="ll-skel h-40" role="status"><span class="sr-only">Loading…</span></div>
         {:else}
           <ol class="divide-y divide-line rounded-lg border border-line bg-surface px-3">
             {#each projRows as p, i (p.key)}
@@ -359,7 +359,7 @@
                   <span class="w-6 shrink-0 text-right text-xs text-ink-3">{i + 1}</span>
                   <div class="min-w-0 flex-1">
                     {@render who(p)}
-                    {#if p.matchup}<p class="truncate pl-9 text-xs text-ink-3">{p.matchup}</p>{/if}
+                    {#if p.matchup}<p class="pl-9 text-xs text-ink-3">{p.matchup}</p>{/if}
                   </div>
                   <span class="tabnum hidden text-sm text-ink-3 sm:inline">{fmt.pts(p.p10)}–{fmt.pts(p.p90)}</span>
                   <span class="tabnum w-12 text-right font-bold">{fmt.pts(p.proj)}</span>

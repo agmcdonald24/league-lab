@@ -46,7 +46,7 @@
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     const u = username.trim();
-    if (!u) return;
+    if (!u) return void (error = "Type your Sleeper username, or paste a league link.");
     busy = true;
     error = errorCode = errorFix = null;
     sleeperLeague = null; // ---- II-5
@@ -96,7 +96,7 @@
   async function findMfl(e: SubmitEvent) {
     e.preventDefault();
     const t = mflText.trim();
-    if (!t) return;
+    if (!t) return void (mflError = "Paste your league link, or type your league's name.");
     mflBusy = true;
     mflError = mflErrorCode = mflErrorFix = null; // II-5
     mfl = null;
@@ -245,7 +245,7 @@
   async function findProvider(p: "espn" | "yahoo", e?: SubmitEvent) {
     e?.preventDefault();
     const t = (p === "espn" ? espnText : yahooText).trim();
-    if (!t) return;
+    if (!t) return void (provError = p === "espn" ? "Paste your ESPN league link, or type its id." : "Paste your Yahoo league link.");
     provBusy = true;
     provError = provErrorCode = provErrorFix = null;
     provLeague = null;
@@ -461,7 +461,7 @@
       <div class="grid grid-cols-2 gap-2"><!-- IK-3: four platforms, two by two (MyFantasyLeague does not fit a quarter of the column) -->
         {#each PLATFORMS.map((x) => [x.key, x.name]) as [key, name] (key)}
           <label
-            class="flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-center text-base font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent has-[:focus-visible]:ring-offset-2 {platform === key ? 'border-accent bg-accent-soft text-ink' : 'border-line-strong bg-page text-ink-2 hover:border-accent'}"
+            class="flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-1.5 py-2 text-center text-base font-semibold max-[359px]:text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent has-[:focus-visible]:ring-offset-2 {platform === key ? 'border-accent bg-accent-soft text-ink' : 'border-line-strong bg-page text-ink-2 hover:border-accent'}"
             data-testid="platform-{key}"
           >
             <input class="sr-only" type="radio" name="ll-platform" value={key} checked={platform === key} onchange={() => choose(key as Platform)} />
@@ -482,10 +482,10 @@
     {#if platform === "sleeper"}
     <form class="space-y-2" onsubmit={submit} data-testid="username-form">
       <label class="ll-label block" for="ll-username">Your Sleeper username, or a league link</label>
-      <div class="flex gap-2">
+      <div class="flex gap-2 max-[359px]:flex-col">
         <input
           id="ll-username"
-          class="ll-input flex-1 py-2.5"
+          class="ll-input flex-1 py-2.5 max-[359px]:flex-none"
           type="text"
           autocomplete="username"
           autocapitalize="none"
@@ -493,11 +493,13 @@
           spellcheck="false"
           placeholder="Username or league link"
           bind:value={username}
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={error ? "ll-setup-error" : undefined}
           data-testid="username"
         />
         <button
           class="ll-control primary shrink-0 px-4"
-          disabled={busy || !username.trim()}
+          disabled={busy}
           aria-busy={busy}
           data-testid="username-go">{busy ? "Looking…" : "Find my leagues"}</button
         >
@@ -517,7 +519,7 @@
           </li>
         </ul>
       </details>
-      {#if error}<p class="text-base text-bad" role="alert" data-testid="username-error" data-code={errorCode}>{error}</p>{/if}
+      {#if error}<p class="text-base text-bad" role="alert" id="ll-setup-error" data-testid="username-error" data-code={errorCode}>{error}</p>{/if}
       {#if error && errorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{errorFix}</p>{/if}
       {#if error && RETRYABLE.test(error)}<button type="submit" class="ll-control px-4" disabled={busy} data-testid="setup-retry">Try again</button>{/if}
     </form>
@@ -525,10 +527,10 @@
     <!-- I0-B: MyFantasyLeague -->
     <form class="space-y-2" onsubmit={findMfl} data-testid="mfl-form">
       <label class="ll-label block" for="ll-mfl">Find your MyFantasyLeague league</label><!-- II-5: was "On MyFantasyLeague? …" -->
-      <div class="flex gap-2">
+      <div class="flex gap-2 max-[359px]:flex-col">
         <input
           id="ll-mfl"
-          class="ll-input min-w-0 flex-1 py-2.5"
+          class="ll-input min-w-0 flex-1 py-2.5 max-[359px]:flex-none"
           type="text"
           enterkeyhint="search"
           autocapitalize="none"
@@ -536,11 +538,13 @@
           spellcheck="false"
           placeholder="Your league link or name"
           bind:value={mflText}
+          aria-invalid={mflError ? "true" : undefined}
+          aria-describedby={mflError ? "ll-setup-error" : undefined}
           data-testid="mfl-link"
         />
         <button
           class="ll-control primary shrink-0 px-4"
-          disabled={mflBusy || !mflText.trim()}
+          disabled={mflBusy}
           data-testid="mfl-go">{mflBusy ? "Looking…" : "Find my league"}</button
         >
       </div>
@@ -556,7 +560,7 @@
           whole link or just the number. The MFL app hides the address: type the league's name instead.
         </p>
       </details>
-      {#if mflError}<p class="text-base text-bad" role="alert" data-testid="mfl-error" data-code={mflErrorCode}>{mflError}</p>{/if}
+      {#if mflError}<p class="text-base text-bad" role="alert" id="ll-setup-error" data-testid="mfl-error" data-code={mflErrorCode}>{mflError}</p>{/if}
       {#if mflError && mflErrorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{mflErrorFix}</p>{/if}
       {#if mflError && RETRYABLE.test(mflError)}<button type="submit" class="ll-control px-4" disabled={mflBusy} data-testid="setup-retry">Try again</button>{/if}
     </form>
@@ -567,10 +571,10 @@
     {:else if platform === "espn"}
     <form class="space-y-2" onsubmit={(e) => findProvider("espn", e)} data-testid="espn-form">
       <label class="ll-label block" for="ll-espn">Your ESPN league link or id</label>
-      <div class="flex gap-2">
+      <div class="flex gap-2 max-[359px]:flex-col">
         <input
           id="ll-espn"
-          class="ll-input min-w-0 flex-1 py-2.5"
+          class="ll-input min-w-0 flex-1 py-2.5 max-[359px]:flex-none"
           type="text"
           inputmode="url"
           enterkeyhint="search"
@@ -579,11 +583,13 @@
           spellcheck="false"
           placeholder="League link or id"
           bind:value={espnText}
+          aria-invalid={provError ? "true" : undefined}
+          aria-describedby={provError ? "ll-setup-error" : undefined}
           data-testid="espn-link"
         />
         <button
           class="ll-control primary shrink-0 px-4"
-          disabled={provBusy || !espnText.trim()}
+          disabled={provBusy}
           data-testid="espn-go">{provBusy ? "Looking…" : "Find my league"}</button
         >
       </div>
@@ -599,7 +605,7 @@
           League Visibility.
         </p>
       </details>
-      {#if provError}<p class="text-base text-bad" role="alert" data-testid="espn-error" data-code={provErrorCode}>{provError}</p>{/if}
+      {#if provError}<p class="text-base text-bad" role="alert" id="ll-setup-error" data-testid="espn-error" data-code={provErrorCode}>{provError}</p>{/if}
       {#if provError && provErrorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{provErrorFix}</p>{/if}
       {#if provError && RETRYABLE.test(provError)}<button type="submit" class="ll-control px-4" disabled={provBusy} data-testid="setup-retry">Try again</button>{/if}
     </form>
@@ -678,10 +684,10 @@
       {#if !(caps?.yahoo_configured === false || yahooMe?.configured === false)}
         <form class="space-y-2 pt-1" onsubmit={(e) => findProvider("yahoo", e)} data-testid="yahoo-form">
           <label class="ll-label block" for="ll-yahoo">Or a Yahoo league link</label>
-          <div class="flex gap-2">
+          <div class="flex gap-2 max-[359px]:flex-col">
             <input
               id="ll-yahoo"
-              class="ll-input min-w-0 flex-1 py-2.5"
+              class="ll-input min-w-0 flex-1 py-2.5 max-[359px]:flex-none"
               type="text"
               inputmode="url"
               enterkeyhint="search"
@@ -690,11 +696,13 @@
               spellcheck="false"
               placeholder="football.fantasysports.yahoo.com/f1/…"
               bind:value={yahooText}
-              data-testid="yahoo-link"
+              aria-invalid={provError ? "true" : undefined}
+          aria-describedby={provError ? "ll-setup-error" : undefined}
+          data-testid="yahoo-link"
             />
             <button
               class="ll-control shrink-0 px-4"
-              disabled={provBusy || !yahooText.trim()}
+              disabled={provBusy}
               data-testid="yahoo-go">{provBusy ? "Looking…" : "Open"}</button
             >
           </div>
@@ -705,7 +713,7 @@
               <span class="font-mono text-xs break-all">football.fantasysports.yahoo.com/f1/<strong>12345</strong></span> is league 12345.
             </p>
           </details>
-          {#if provError}<p class="text-base text-bad" role="alert" data-testid="yahoo-error" data-code={provErrorCode}>{provError}</p>{/if}
+          {#if provError}<p class="text-base text-bad" role="alert" id="ll-setup-error" data-testid="yahoo-error" data-code={provErrorCode}>{provError}</p>{/if}
           {#if provError && provErrorFix}<p class="text-sm leading-snug text-ink-2" data-testid="setup-fix">{provErrorFix}</p>{/if}
           {#if provError && RETRYABLE.test(provError)}<button type="submit" class="ll-control px-4" disabled={provBusy} data-testid="setup-retry">Try again</button>{/if}
         </form>

@@ -5,6 +5,8 @@
   // one table, a PNG and a CSV. Everything on screen is in the URL. The rules (unknown is "—", partial expected
   // points are withheld, ties share a rank) are in lib/compareResearch.ts.
   import type { StatsFrame, StatsRow } from "../../lib/api";
+  import { countWords } from "../../lib/combo";
+  import { scrollBehavior } from "../../lib/focus";
   import {
     ACTUAL, baselineProblem, chartRows, csvOf, EXPECTED, framePath, incomplete, leadersOf, MAX_PLAYERS, measure, metricsOf, modeHref, norm, peersOf, PLAYER_KEYS,
     PUBLIC_SCORING, RESEARCH_POSITIONS, show, tableKeys, weekCells, weekInPlay, weeksShown, type Metric, type Plot, type ResearchPosition, type TableGroup,
@@ -205,7 +207,7 @@
   let chartTop = $state<HTMLElement | null>(null);
   function chartIt(k: string) {
     set({ metric: k, plot: plot === "week" ? "week" : "metric" });
-    chartTop?.scrollIntoView({ block: "start", behavior: "smooth" });
+    chartTop?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }
   const keys = $derived(frame && enough ? tableKeys(cols, group, plot === "points" ? null : metric, picked.map((p) => p.position)) : []);
   const before = (p: StatsRow) => frame?.vs?.players[p.gsis_id];
@@ -270,6 +272,7 @@
           bind:value={query}
           data-testid="research-find"
         />
+        <span class="sr-only" role="status">{hits.length ? countWords(hits.length) : ""}</span>
         <button type="button" class="ll-control text-sm" disabled={!leaders.length} onclick={() => pick(leaders.map((p) => p.gsis_id))} data-testid="research-leaders">Top 4 by points per game</button>
         {#if chosen.length}<button type="button" class="ll-control text-sm" onclick={() => pick([])} data-testid="research-clear">Clear</button>{/if}
       </div>
@@ -284,7 +287,7 @@
           {/each}
         </ul>
       {:else if query && frame}
-        <p class="text-sm text-ink-2" data-testid="research-no-hit">No one by that name played in these weeks{position === "ALL" ? "" : ` at ${position}`}. Try another position or more weeks.</p>
+        <p class="text-sm text-ink-2" role="status" data-testid="research-no-hit">No one by that name played in these weeks{position === "ALL" ? "" : ` at ${position}`}. Try another position or more weeks.</p>
       {/if}
       {#if chosen.length}
         <ul class="flex flex-wrap gap-2" data-testid="research-picks">
@@ -320,7 +323,7 @@
   {:else if frameRemote.data && !frame}
     <p class="ll-error" data-testid="research-incomplete">This list is too long to rank fairly. Pick one position.</p>
   {:else if !frame}
-    <div class="ll-skel h-64" aria-label="Loading" data-testid="loading"></div>
+    <div class="ll-skel h-64" role="status" data-testid="loading"><span class="sr-only">Loading…</span></div>
   {:else if !enough}
     <div class="ll-empty text-center" data-testid="research-empty">
       <p class="font-semibold text-ink">{pool.length ? (chosen.length ? "Add another player to compare" : "Choose two to four players") : "No one has played in these weeks"}</p>
@@ -374,7 +377,7 @@
           {:else if grid}
             <CompareWeeks players={weekPlayers} />
           {:else}
-            <div class="ll-skel h-40" aria-label="Loading the weeks" data-testid="research-weeks-loading"></div>
+            <div class="ll-skel h-40" role="status" data-testid="research-weeks-loading"><span class="sr-only">Loading the weeks…</span></div>
           {/if}
 
           <div class="space-y-1 text-xs leading-snug text-ink-3" data-testid="research-notes">

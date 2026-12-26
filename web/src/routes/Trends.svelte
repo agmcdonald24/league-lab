@@ -115,7 +115,7 @@
   {:else if r.failure?.kind === "slow"}
     <ErrorCard failure={r.failure} onretry={() => r.retry()} /><!-- ---- IH-1: still waiting after 25 s -->
   {:else if !r.data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading">
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span>
       <div class="ll-skel h-28"></div>
       {#each [0, 1, 2, 3] as i (i)}<div class="ll-skel h-14"></div>{/each}
     </div>
@@ -211,7 +211,7 @@
                   context={ownerWord(p, team)}
                   yours={team !== null && p.rostered_by_roster_id === team}
                   selected={picked?.gsis_id === p.gsis_id}
-                  onselect={() => (window.innerWidth < 900 ? openPane(p.gsis_id, { from: "list", context: { name: p.player_name } }) : setParams({ pick: p.gsis_id }))}
+                  onselect={() => (window.innerWidth < 1024 ? openPane(p.gsis_id, { from: "list", context: { name: p.player_name } }) : setParams({ pick: p.gsis_id }))}
                 >
                   {#snippet trailing()}{@render gapBar(p)}{/snippet}
                 </PlayerRow>

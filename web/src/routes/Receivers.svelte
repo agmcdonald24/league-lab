@@ -5,6 +5,7 @@
   // target share, targets per game, air-yard share, how far downfield, first-read share, snaps; then the share over his
   // last 3 and 5 games vs the season. GET /api/receivers (mart_player_season + mart_player_recent_form).
   import { researchPaths, type ReceiverRow, type Receivers } from "../lib/api";
+  import { scrollBehavior } from "../lib/focus";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
   import { ownerWord, whoFilter, type Who } from "../lib/research";
@@ -67,7 +68,7 @@
 
   function pick(p: ReceiverRow) {
     setParams({ pick: p.gsis_id });
-    if (window.innerWidth < 900) document.querySelector('[data-testid="receivers-detail"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.innerWidth < 1024) document.querySelector('[data-testid="receivers-detail"]')?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   }
 </script>
 
@@ -78,7 +79,7 @@
         <span data-testid="receivers-answer"
           ><strong>Biggest share of his team's targets: {top.player_name}</strong> ({fmt.pct(top.target_share)}; the top-12 {position}s average {fmt.pct(
             ys.target_share ?? null,
-          )}).{#if riser && riser.target_share_l3! - riser.target_share! > 0.02}
+          )}). {#if riser && riser.target_share_l3! - riser.target_share! > 0.02}
             <strong>Rising: {riser.player_name}</strong> ({fmt.pct(riser.target_share_l3)} over his last 3 games, {fmt.pct(riser.target_share)} for the season).{/if}</span
         >
       {:else if r.data}
@@ -108,7 +109,7 @@
   {:else if r.failure?.kind === "slow"}
     <ErrorCard failure={r.failure} onretry={() => r.retry()} /><!-- ---- IH-1: still waiting after 25 s -->
   {:else if !r.data}
-    <div class="space-y-3" aria-label="Loading" data-testid="loading"><div class="ll-skel h-48"></div>{#each [0, 1, 2] as i (i)}<div class="ll-skel h-14"></div>{/each}</div>
+    <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-48"></div>{#each [0, 1, 2] as i (i)}<div class="ll-skel h-14"></div>{/each}</div>
   {:else}
     <ListDetail detailFirst>
       {#snippet list()}

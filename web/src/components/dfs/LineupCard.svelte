@@ -45,7 +45,7 @@
     {#each lineup.slots as s, i (i)}
       <li class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-sm">
         <span class="w-10 shrink-0 text-xs font-bold text-ink-3">{slotWord(s.slot, s.position)}</span>
-        <span class="min-w-0 flex-1 truncate">
+        <span class="min-w-0 flex-1 sm:truncate">
           {#if s.gsis_id && league}
             <a class="ll-link font-semibold" href={withContext(`/player/${s.gsis_id}`, { league, team })}>{s.name}</a>
           {:else}

@@ -6,6 +6,8 @@
   // trade (stated, not added in); what a league would add. The package is the URL (a copied link opens the same trade).
   // GET /api/trade-calc/free (api/league_lab_api/freetrade.py).
   import { ApiError, freeTradePath, get, paths, Unauthorized, type FreeTrade, type FreeTradePlayer, type FreeTradeSide, type Hit } from "../../lib/api";
+  import { MediaQuery } from "svelte/reactivity";
+  import { comboMove, countWords } from "../../lib/combo";
   import { openPane } from "../../lib/pane.svelte";
   import { route, setParams } from "../../lib/router.svelte";
   import { CALC_FOOT, refAssumes, refLabel } from "../../lib/refleague";
@@ -75,6 +77,7 @@
 
   // the search per side: two letters → /api/search on this scoring (a 150 ms pause)
   let q = $state<{ give: string; get: string }>({ give: "", get: "" });
+  let asked = $state<{ give: string; get: string }>({ give: "", get: "" }); // the search the hits answer
   let hits = $state<{ give: Hit[]; get: Hit[] }>({ give: [], get: [] });
   const timers: Record<string, ReturnType<typeof setTimeout> | undefined> = {};
   function onSearch(side: "give" | "get") {
@@ -88,11 +91,26 @@
     timers[side] = setTimeout(() => {
       get<Hit[]>(paths.search(l, text))
         .then((h) => {
-          if (q[side].trim() === text) hits[side] = h.filter((x) => ID.test(x.gsis_id)).slice(0, 8);
+          if (q[side].trim() !== text) return;
+          hits[side] = h.filter((x) => ID.test(x.gsis_id)).slice(0, 8);
+          active[side] = 0;
+          asked[side] = text;
         })
         .catch((e) => e instanceof Unauthorized && onauth());
     }, 150);
   }
+  let active = $state<{ give: number; get: number }>({ give: 0, get: 0 }); // the hit the arrows are on
+  function searchKeys(e: KeyboardEvent, side: "give" | "get") {
+    const to = comboMove(e, active[side], hits[side].length);
+    if (to !== null) {
+      e.preventDefault();
+      active[side] = to;
+      document.getElementById(`ft-${side}-opt-${to}`)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && hits[side][active[side]]) pickHit(side, hits[side][active[side]]);
+    else if (e.key === "Escape") hits[side] = [];
+  }
+  // under 1024 px the two sides come first (the fields stay in reach while the trade is built), the verdict under them
+  const wide = new MediaQuery("min-width: 64rem");
   function pickHit(side: "give" | "get", h: Hit) {
     add(side, h);
     q[side] = "";
@@ -104,6 +122,7 @@
   const tone = $derived(answer?.verdict.even ? "even" : answer?.verdict.lean === "get" ? "good" : answer?.verdict.lean === "give" ? "bad" : "none");
   const maxV = $derived(Math.max(1, answer?.give.value ?? 0, answer?.get.value ?? 0));
   const shown = $derived(answer);
+  const both = $derived(!!shown?.give.players.length && !!shown.get.players.length); // an empty side is not worth 0: nothing to compare yet
   // ---- IZ-2 (Wave I-Z): the five questions without a league — what applies here (who cannot play, no projection, how
   // sure the numbers are), and what a league would add (both lineups, the cut, the claim beside the trade)
   const flags = $derived(
@@ -177,16 +196,20 @@
         disabled={ids.length >= MAX}
         bind:value={q[side]}
         oninput={() => onSearch(side)}
-        onkeydown={(e) => {
-          if (e.key === "Enter" && hits[side][0]) pickHit(side, hits[side][0]);
-        }}
+        onkeydown={(e) => searchKeys(e, side)}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={hits[side].length > 0}
+        aria-controls={`ft-${side}-opts`}
+        aria-activedescendant={hits[side].length ? `ft-${side}-opt-${active[side]}` : undefined}
         data-testid={`ft-search-${side}`}
       />
+      <span class="sr-only" role="status">{asked[side] && asked[side] === q[side].trim() ? countWords(hits[side].length) : ""}</span>
       {#if hits[side].length}
-        <ul class="mt-1 max-h-72 overflow-y-auto rounded-md border border-line" data-testid={`ft-hits-${side}`}>
-          {#each hits[side] as h (h.gsis_id)}
-            <li>
-              <button type="button" class="block min-h-11 w-full px-3 py-2 text-left text-base hover:bg-raised" onclick={() => pickHit(side, h)} data-testid={`ft-hit-${side}`}>{h.label}</button>
+        <ul id={`ft-${side}-opts`} role="listbox" aria-label="Players" class="mt-1 max-h-72 overflow-y-auto rounded-md border border-line" data-testid={`ft-hits-${side}`}>
+          {#each hits[side] as h, i (h.gsis_id)}
+            <li role="presentation">
+              <button type="button" id={`ft-${side}-opt-${i}`} role="option" aria-selected={i === active[side]} tabindex="-1" class="block min-h-11 w-full px-3 py-2 text-left text-base hover:bg-raised {i === active[side] ? 'bg-accent-soft' : ''}" onclick={() => pickHit(side, h)} data-testid={`ft-hit-${side}`}>{h.label}</button>
             </li>
           {/each}
         </ul>
@@ -208,6 +231,16 @@
   </Card>
 {/snippet}
 
+{#snippet sides()}
+  <div class="grid grid-cols-1 gap-3 wide:grid-cols-2">
+    {@render sideCard("give", give, "You give")}
+    {@render sideCard("get", getIds, "You get")}
+  </div>
+  {#if give.length || getIds.length}
+    <div class="flex justify-center"><button type="button" class="min-h-10 rounded-md border border-line px-4 text-sm font-semibold" onclick={swap} data-testid="ft-swap">Swap sides</button></div>
+  {/if}
+{/snippet}
+
 <main class="space-y-4" data-testid="free-trade">
   <ScreenHead eyebrow="Trades" title="Trade calculator">
     {#snippet answer()}
@@ -216,17 +249,19 @@
     {/snippet}
   </ScreenHead>
 
+  {#if !wide.current}{@render sides()}{/if}
+
   <Card tone={shown && tone !== "none" ? "accent" : "plain"} testid="ft-verdict">
     {#if error}
       <p class="text-bad" data-testid="ft-error">{error}</p>
     {:else if !shown}
-      <p class="text-base text-ink-2" data-testid="ft-empty">Add a player to each side to compare them. Values are {refAssumes(league).replace(/^Value/, "for")}.</p>
+      <p class="text-base text-ink-2" data-testid="ft-empty">Add a player to each side to compare them. Values are {refAssumes(league).replace(/^Value in/, "for")}.</p>
     {:else}
       <p class="text-lg leading-snug font-bold {tone === 'good' ? 'text-good' : tone === 'bad' ? 'text-bad' : ''}" data-testid="ft-words" aria-live="polite">
         {shown.verdict.words}{#if loading}<span class="sr-only"> (updating)</span>{/if}
       </p>
       {#if shown.verdict.one_player}<p class="mt-1 text-sm text-ink-2" data-testid="ft-one">{shown.verdict.one_player.words}</p>{/if}
-      {#if shown.give.value !== null && shown.get.value !== null}
+      {#if both && shown.give.value !== null && shown.get.value !== null}
         <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="ft-bars">
           {#each [{ k: "You give", s: shown.give }, { k: "You get", s: shown.get }] as x (x.k)}
             <div>
@@ -238,7 +273,7 @@
       {/if}
       {#if shown.roster_spots}<p class="mt-3 text-sm text-ink-2" data-testid="ft-spots">{shown.roster_spots.words}</p>{/if}
       <!-- ---- DY-4: the dynasty market's price of each side (DynastyProcess, from FantasyPros), beside the verdict, never in it -->
-      {#if shown.dynasty && shown.dynasty.give !== null}<p class="mt-3 text-sm text-ink-2" data-testid="ft-dynasty"><span class="font-semibold text-ink">Dynasty value</span> ({shown.dynasty.flavour_words}, not part of the verdict): {shown.dynasty.words}</p>{/if}
+      {#if both && shown.dynasty && shown.dynasty.give !== null}<p class="mt-3 text-sm text-ink-2" data-testid="ft-dynasty"><span class="font-semibold text-ink">Dynasty value</span> ({shown.dynasty.flavour_words}, not part of the verdict): {shown.dynasty.words}</p>{/if}
     {/if}
     <p class="mt-3 text-sm text-ink-3" data-testid="ft-assumes">{refAssumes(league)}. <a class="ll-link" href="/leagues" data-testid="ft-open">{CALC_FOOT}</a></p>
     <!-- ---- IQ-4: what we know about the rest of season (the values are rest-of-season points) -->
@@ -262,13 +297,7 @@
     </Card>
   {/if}
 
-  <div class="grid grid-cols-1 gap-3 wide:grid-cols-2">
-    {@render sideCard("give", give, "You give")}
-    {@render sideCard("get", getIds, "You get")}
-  </div>
-  {#if give.length || getIds.length}
-    <div class="flex justify-center"><button type="button" class="min-h-10 rounded-md border border-line px-4 text-sm font-semibold" onclick={swap} data-testid="ft-swap">Swap sides</button></div>
-  {/if}
+  {#if wide.current}{@render sides()}{/if}
 
   {#if shown}
     <Expander title="How this is priced" testid="ft-how">

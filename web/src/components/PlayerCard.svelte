@@ -63,14 +63,18 @@
       {#if context}<div class="mt-1 w-full truncate text-xs text-ink-3">{context}</div>{/if}
     </div>
   {:else}
-  <div class="flex items-start gap-3 {compact ? 'p-3' : 'p-4'}">
+  <!-- a narrow card with a headline number gives the name a row of its own: beside the number and the face a long surname
+       has no room (it broke inside the word) -->
+  {@const own = number !== undefined && !compact}
+  <div class="@container">
+  <div class="flex items-start gap-3 {own ? 'flex-wrap @md:flex-nowrap' : ''} {compact ? 'p-3' : 'p-4'}">
     {#if number !== undefined}
       <div class="shrink-0 text-center">
         {#if numberLabel}<div class="ll-label">{numberLabel}</div>{/if}
         <div class="{compact ? 'text-3xl' : 'text-num'} mt-0.5 font-extrabold tracking-tight text-ink" data-testid="card-number">{number ?? "—"}</div>
       </div>
     {/if}
-    <div class="min-w-0 flex-1">
+    <div class="min-w-0 {own ? 'order-last basis-full @md:order-none @md:flex-1 @md:basis-0' : 'flex-1'}">
       {#if name[0]}<div class="truncate text-sm leading-tight font-medium text-ink-2">{name[0]}</div>{/if}
       <h2 class="{compact ? 'text-xl' : 'text-2xl'} leading-tight font-extrabold tracking-tight break-words uppercase" data-testid="card-name">
         {#if href}<a class="ll-name" {href} {@attach paneLink(pane ? player.gsis_id : null, pane)}>{name[1]}</a>{:else}{name[1]}{/if}
@@ -81,7 +85,8 @@
         {#if context}<span class="text-sm text-ink-3">{context}</span>{/if}
       </div>
     </div>
-    <Headshot url={player.headshot_url} name={player.player_name} team={player.team} size={compact ? 56 : 76} eager />
+    <div class="shrink-0 {own ? 'ml-auto' : ''}"><Headshot url={player.headshot_url} name={player.player_name} team={player.team} size={compact ? 56 : 76} eager /></div>
+  </div>
   </div>
   {/if}
   {#if line}
