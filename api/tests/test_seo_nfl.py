@@ -229,3 +229,13 @@ def test_http_profile_is_server_rendered(client, dist, fed):
     # a player this family does not publish: not a 404 (the web app may still show him)
     assert client.get(f"/player/{OLD}", headers={"host": "isuckatfantasy.io"}).status_code == 200
     registry.reset()
+
+
+def test_a_released_player_has_a_last_team_and_no_affiliation(monkeypatch):
+    monkeypatch.setattr(N, "_fetch", lambda: frame().assign(roster_status=lambda d: ["CUT" if g == QB1 else "ACT" for g in d["gsis_id"]]))
+    N.reset()
+    cut, on = N.resolve(f"/player/{QB1}", {}), N.resolve(f"/player/{EVIL}", {})
+    N.reset()
+    assert "Last team" in cut.body and cut.h1 == "Lamar Jackson — QB" and "BAL" not in cut.title
+    assert "affiliation" not in str(cut.jsonld) and "affiliation" in str(on.jsonld)
+    assert "LAR" in on.h1 and "Last team" not in on.body

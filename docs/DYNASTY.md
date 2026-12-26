@@ -58,6 +58,10 @@ id table (`src/league_lab/dynasty_values.py`: downloaded once a day, a failed do
 mode for tests), not loaded into Postgres: the values are league-independent and change weekly, and the app's
 any-league path is request-time. A history (for "steals and busts over time") would be a raw archive written by the
 nightly; not built. Every answer names the source, its derivation and the scrape date.
+Two rules of ours on top (2026-12-26): a position label ("WR4") is his **place** among the players of his position in
+the file, never the consensus average rounded (averages tie and skip: two WR2, no WR1); and a class's picks leave the
+list when that season kicks off, except in a league whose rookie draft for it has not happened (the file itself keeps
+listing them).
 
 ## 4. Rookie evaluations — built as a labelled board (DY-5, 2026-12-15)
 
