@@ -2,6 +2,12 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-27 — The film scan finishes again (DY-11 fix)
+
+- The scan stopped at its per-season summary whenever an upload had no known season ("unknown" compared with a year), so
+  approved clips were not re-checked and the run was not logged. Unknown seasons now come last.
+- The scan writes to the database in batches instead of a round trip a row, so it stays inside its 900 s limit.
+
 ## 2026-12-27 — In the Trenches: every run game's line and front (TR-1)
 
 - **New view** at Matchups → Everyone → RB (`panel=trenches`): the projected line at its spots, who led the snaps in the last

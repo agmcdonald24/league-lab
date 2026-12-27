@@ -2,6 +2,21 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## DY-11 fix · the film scan finishes again — 2026-12-27
+
+* **Symptom**: of the nine nightlies from 2026-12-23 to 12-27 that ran the scan, none finished it. Six stopped on
+  `TypeError: '<' not supported between instances of 'int' and 'str'` (`run`, the `film: college <season>` lines); three
+  hit the sync's `timeout 900`. New clips were still found and saved before that point. What was skipped: the refresh of approved
+  uploads (cached YouTube data expires after 30 days), the board pins' check and `film.scan_log`.
+* **Cause**: `college_season_counts` keys a missing season as "unknown", sorted together with integer years. The slowness:
+  one round trip per row in `put_cache`, `put_playback`, `put_memberships`, `propose`, `auto_approve`, `reconcile_college`.
+* **Fix**: `film_scan.newest_first`; those writes go as one batch (`executemany`, or a pipeline). The sync runs the scan unbuffered
+  and its warning tells the time limit from an error.
+* **Evidence**: 3,002 cached uploads behind 5 ms of added delay: 93.5 s before (sort fixed only), 4.6 s after, the same
+  `film.review` rows by hash. Film tests with a scratch database: 133 passed; the new scan test fails on the old code.
+  They are skipped without `LEAGUE_LAB_FILM_TEST_DSN`, which is how this was missed.
+* **Limits**: the simulation has no real YouTube calls. The production proof is the next scan's `film: done in` line.
+
 ## TR-1 · In the Trenches — 2026-12-27
 
 Andrew's brief (a permanent view beside the RB board). Contract: `docs/TRENCHES.md`. Branch `claude/zealous-sagan-bmmkwi`.

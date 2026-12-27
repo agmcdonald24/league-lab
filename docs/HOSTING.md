@@ -1236,7 +1236,8 @@ What changed for you (the full contract is `docs/FILM_ROOM.md`):
    A board `highlight_url` plays only after the scan has checked it (`film.published_pin`); until the first scan after
    this deploy, an unchecked pin is a link, not a player.
 7. **Without the key** the sync still runs `film_scan.py --cleanup-only` (expiry of cached YouTube data), so the 30-day
-   rule holds when scanning is off. A failed source now prints `film: FAILED …`.
+   rule holds when scanning is off. A failed source now prints `film: FAILED …`; the sync's own
+   warning says whether the scan hit its 900 s limit or exited with an error.
 
 NFL targets are `film.nfl_target` (your list, by `gsis_id`) plus the current season's QB/RB/WR/TE who played. The app
 role reads `film.published_prospect`, `film.published_nfl` and `film.published_pin` only.

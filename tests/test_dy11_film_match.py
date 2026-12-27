@@ -531,6 +531,40 @@ def test_pg_the_scan_resolves_new_uploads_logs_per_season_and_searches_reels_and
     assert _q("select kind, game_id from film.search_log where kind = 'prospect_game'") == [("prospect_game", "888880001")]
 
 
+def test_the_seasons_sort_newest_first_with_an_unknown_one_last():
+    """2026-12-20 to 27: an upload with no season made the scan compare 'unknown' with a year and stop there."""
+    S = _scan()
+    assert [k for k, _ in S.newest_first({2025: {}, "unknown": {}, 2026: {}})] == [2026, 2025, "unknown"]
+    assert S.newest_first({}) == []
+
+
+@pg
+def test_pg_a_scan_with_an_unknown_season_reaches_its_end():
+    """The refresh of approved uploads and the scan's own log come after the per-season lines: both must happen."""
+    import psycopg
+
+    from tests.test_film_auto import AutoTube, _it
+    S = _scan()
+    _reset()
+    _q("delete from film.source")
+    cat = [_it("jsnoseason1", "Jeremiah Smith Highlights", at(2026, 11, 29), "df"),
+           _it("jsmichigan1", "Jeremiah Smith vs Michigan 2026 | Ohio State WR", at(2026, 11, 29), "df")]
+    for vid, title in (("jsnoseason1", cat[0]["snippet"]["title"]), ("jsmichigan1", cat[1]["snippet"]["title"])):
+        _cache(vid, title, at(2026, 11, 29))
+    _review("jsnoseason1", decision="pending", reviewer=None)
+    _review("jsmichigan1", season=2026, scope="game", coverage="highlights")
+    _q("update film.video_cache set checked_at = now() - interval '25 days', expires_at = now() + interval '5 days'")
+    _q("update film.video_cache set published_at = null where video_id = 'jsnoseason1'")      # no year, no upload date
+    lines: list[str] = []
+    with psycopg.connect(DSN) as conn:
+        st = S.run(conn, S.YouTube("unused", http=AutoTube(cat, {})), pages=1, backfill_since=None, dry_run=False,
+                   log=lines.append, auto=False, targets=[SMITH], nfl_targets=[])
+    assert set(st["college_seasons"]) == {2026, "unknown"}, st["college_seasons"]
+    assert [x.split(":")[1] for x in lines if x.startswith("film: college ")] == [" college 2026", " college unknown"]
+    assert _q("select count(*) from film.video_cache where video_id like 'js%' and expires_at < now() + interval '20 days'") == [(0,)]
+    assert _q("select count(*) from film.scan_log") == [(1,)]
+
+
 @pg
 def test_pg_the_report_counts_the_top_50_and_the_board_apart():
     import importlib.util
