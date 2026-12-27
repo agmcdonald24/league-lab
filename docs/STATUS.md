@@ -50,7 +50,7 @@ METRICS § "The game picture" (gx1.0). **No production input, mart, page or proj
   with this change stashed).
 * **Next**: nothing ships. Re-run `gx_health` with 2026 as a sixth test season once it is complete (QB only); if it
   holds, it is a v3.9 candidate. Separately, the corner / pass-rusher absences are ready to be shown as evidence on a
-  matchup card (`ops.gx_team_week` has them by team and week); that needs a backlog row and Andrew's OK.
+  matchup card (`ops.gx_team_week` has them by team and week); that is UH-2 in the backlog (Andrew's OK 2026-12-27; display only, not started).
 
 ## QA-1 · the 2026-12-26 QA sweep, fixed — 2026-12-26
 
