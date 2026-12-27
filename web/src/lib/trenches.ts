@@ -10,6 +10,8 @@ export const OWN_KEYS = ["tw", "tg", "offense", "tq", "tmine", "tchg"] as const;
 const DRAWER_KEYS = ["pane", "from", "tab", "vs", "v", "t"];
 export const isTrenches = (p: URLSearchParams) => p.get("panel") === "trenches" && (p.get("bpos") ?? "").toUpperCase() === "RB";
 
+export const TRENCHES_PATH = "/matchups?view=everyone&bpos=RB&panel=trenches";
+
 export interface TrenchTarget {
   offense?: string | null;
   game_id?: string | null;
@@ -80,6 +82,16 @@ export const otherSide = (rows: TrSlateRow[], r: TrSlateRow) => rows.find((x) =>
 
 export const SLOT_WORDS: Record<TrRosterSlot, string> = { starter: "Your starter", bench: "Your bench", ir: "Your IR", taxi: "Your taxi" };
 export const STATE_WORDS = { started: "Started", final: "Final" } as const;
+
+/** The Week page's and home's few rows: the games of your backs still to play (starters' first), else the next games
+ *  with a change. */
+export function promoRows(rows: TrSlateRow[], mine: MineMap, limit = 3): { own: boolean; rows: { r: TrSlateRow; names: string[] }[] } {
+  const next = rows.filter((r) => !r.state).sort(byKickoff);
+  const starts = (r: TrSlateRow) => r.backs.some((b) => mine.get(b.gsis_id) === "starter");
+  const own = next.filter((r) => r.backs.some((b) => mine.has(b.gsis_id))).sort((a, b) => Number(starts(b)) - Number(starts(a)));
+  const pick = own.length ? own : next.filter((r) => r.has_change);
+  return { own: own.length > 0, rows: pick.slice(0, limit).map((r) => ({ r, names: r.backs.filter((b) => mine.has(b.gsis_id)).map((b) => b.player_name) })) };
+}
 
 // ---- words
 export const pairWords = (r: { offense: string; defense: string; is_home: boolean }) =>

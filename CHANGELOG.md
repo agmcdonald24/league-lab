@@ -2,6 +2,13 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-27 — In the Trenches gets a front door; the dynasty public pages publish again
+
+- In the Trenches is in the Research menu and its quick links, a tab on Matchups, a card on the Week page (your backs' games)
+  and on the public home, and at `/trenches`. It was only reachable through Matchups → Everyone → RB.
+- The nightly's page publisher loaded the dynasty pages through an import cycle and published none of them; the live ones
+  stayed up unrefreshed. The app's main module now loads first, as the prospect pages already did.
+
 ## 2026-12-27 — The film scan finishes again (DY-11 fix)
 
 - The scan stopped at its per-season summary whenever an upload had no known season ("unknown" compared with a year), so

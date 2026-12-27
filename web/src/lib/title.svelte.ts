@@ -8,6 +8,7 @@
 //     crawlers indexed is the one the reader sees), unless a screen names a more specific one.
 import { APP_NAME } from "./brand";
 import type { RouteName } from "./router.svelte";
+import { isTrenches } from "./trenches";
 
 const LABELS: Record<RouteName, string | null> = {
   week: "My Week",
@@ -50,6 +51,7 @@ export const SETUP_TITLE = `Open your league · ${APP_NAME}`;
 export function routeTitle(name: RouteName, params: URLSearchParams): string {
   let label = LABELS[name] ?? null;
   if (name === "film" && params.get("scope") === "my_team") label = "Team Film";
+  if (name === "matchups" && isTrenches(params)) label = "In the Trenches"; // ---- TR-1
   if (name === "prospects" && /^\d{4}$/.test(params.get("class") ?? "")) label = `${params.get("class")} Draft Class`;
   return label ? `${label} · ${APP_NAME}` : APP_NAME;
 }
