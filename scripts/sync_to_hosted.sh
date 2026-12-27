@@ -641,10 +641,15 @@ fi
 if psql "$LEAGUE_LAB_HOSTED_ADMIN_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f scripts/hosted_film.sql; then
   film_cleanup=1
   if [ -n "${LEAGUE_LAB_YOUTUBE_API_KEY:-}" ] && [ "${LEAGUE_LAB_FILM_SCAN:-1}" = 1 ]; then
-    if LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" timeout 900 uv run python scripts/film_scan.py; then
+    if LEAGUE_LAB_HOSTED_ADMIN_URL="$LEAGUE_LAB_HOSTED_ADMIN_URL" timeout 900 uv run python -u scripts/film_scan.py; then
       film_cleanup=0                     # the scan's own run expired the cache
     else
-      echo "WARNING: scripts/film_scan.py failed (see the 'film: FAILED' line): the film library keeps what it had (the publish itself is fine)" >&2
+      film_rc=$?
+      case "$film_rc" in
+        124) film_why="stopped at its 900 s limit" ;;
+        *) film_why="exit $film_rc: see the 'film: FAILED' line or the traceback above" ;;
+      esac
+      echo "WARNING: scripts/film_scan.py failed ($film_why): the film library keeps what it had and what the scan had already saved (the publish itself is fine)" >&2
     fi
   else
     echo "film: the scan is off (no LEAGUE_LAB_YOUTUBE_API_KEY, or LEAGUE_LAB_FILM_SCAN=0)"
