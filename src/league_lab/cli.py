@@ -711,17 +711,20 @@ def teams_cmd():
 
 
 @app.command("game-picture")
-def game_picture_cmd():
+def game_picture_cmd(season: str | None = typer.Option(None, help="One season's rows only: a year, or 'current' (the nightly's; the other seasons stay)")):
     """Plan UH-1: rebuild ops.gx_team_week and ops.gx_player_week (the game picture: both lines, both secondaries, both
-    quarterbacks, recent form, script) from the warehouse. Research tables: nothing in production reads them."""
+    quarterbacks, recent form, script) from the warehouse. UH-2: the matchup evidence shows the defense's absences from
+    ops.gx_team_week; no projection reads either table."""
     import psycopg
 
     from . import game_picture as G
     from .config import get_settings
+    from .ingest.nflverse import current_nfl_season
 
+    which = None if season is None else current_nfl_season() if season == "current" else int(season)
     with psycopg.connect(get_settings().pipeline_dsn()) as conn:
-        G.build(conn)
-    console.print(f"[green]built {G.TEAM_TABLE} and {G.TABLE} ({G.VERSION})[/green]")
+        G.build(conn, season=which)
+    console.print(f"[green]built {G.TEAM_TABLE} and {G.TABLE} ({G.VERSION}, {which or 'every season'})[/green]")
 
 
 @app.command("experiment")

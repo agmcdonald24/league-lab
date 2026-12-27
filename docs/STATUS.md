@@ -2,6 +2,40 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## UH-2 · The defense's absences as matchup evidence — 2026-12-27
+
+Task UH-2 (PROJECT_PLAN § "UH-1" table), on `claude/sleepy-johnson-8v2xuj`, which carries UH-1 by a merge. Display only: no
+projection, lineup call, tone or rank reads it. Definitions: METRICS § "The defense's absences" (do1.0).
+
+* **Built**: `league_lab.defense_out` (rules and words), `matchup_evidence.defense_out` (`research._defense_out`), the line in
+  `MatchupEvidence` (Compare, the Matchups board), on the cornerback cards and in the player card's matchup section; a board row
+  with the line also links to In the Trenches for the same defense's front. `ops.gx_team_week` gains `d_cb_out_ids`, `d_cb1_id`,
+  `d_top_rusher_id`. `league-lab game-picture --season current`, a soft nightly step after the build and before the sync, under
+  the run's lock; `ops.gx_player_week` is left out of the hosted copy.
+* **Schema**: `defense_out` = `{method, starters_out, corners_out, situations, missing[{gsis_id, name, role, starter}], effect{situation,
+  n, points, lo, hi, clear, seasons}, who_words, history_words, treatment_words, detail, built_at}` or null.
+* **Decisions**: one size is quoted, the most-seen situation clear of zero for his position, never the largest; "no clear
+  difference" without a size otherwise. The plan's example paired "top two corners" with the numbers of "a starting corner out"
+  (872 team-games): the copy says "at least one starting corner". When the depth chart still starts a corner the report has
+  out (Green Bay, week 15), the evidence no longer says "expected to start".
+* **Evidence** (a local warehouse of 2024–2026, both leagues): `dbt build` 814 pass, 5 warn, 0 error, plus `assert_personnel_ol_count_from_raw` run alone
+  (pass; its plan runs away on a database without statistics). `game-picture`: a 2026-only build equals the full build in every
+  row and column (544 team-weeks, 10,502 player-weeks), with and without earlier tables; about 22 s. `test_uh2`: the line and its
+  count equal the table for every defense, weeks 1–18, and on the Board; every missing player named. Lines: 12 defenses in week 4, 11
+  in week 16, none in week 1 or in week 17 (no report yet). `tests/test_defense_out.py`; the phone and desktop e2e
+  (`web/e2e/uh2`; IF-3, IN-3, IO-4 and Compare's specs still pass); `scripts/gate.sh` passed. Full suites: root 2,224 passed, 11
+  failed; api 2,231 passed, 179 failed. Each of these also fails on the commit before this change, on the same database: most pin
+  October's data or a fuller warehouse, and ESPN is closed here. Five needed the same conditions to show it: three in
+  `tests/test_il4.py` read a filled `.cache` (they pass with an empty one), and two in `api/tests/test_ip5.py` fail only after the
+  files that run before them in the shard (they pass alone). The api suite started around the last wording fix; the gate and the
+  evidence suites were run again on the final code.
+  `test_trenches`' "nobody reads it" check now allows UH-1's own word `gx_trench_form`: the merge of the two tripped it
+* **Limits**: the counts are the last refresh's, while In the Trenches and the corner check lay ESPN's feed over the reports, so they
+  can differ until the next run. A week's report arrives with practice notes first: until the designations (Friday), only
+  reserve-list and roster absences show. One data set and many comparisons (UH-1): the sizes are history, and small beside a
+  quarterback's ±11 points. Built on three seasons here, not production's eleven; the counts read the current season only.
+* **Next**: the first nightly after the merge builds the table on production; until then the line is absent.
+
 ## DY-11 fix · the film scan finishes again — 2026-12-27
 
 * **Symptom**: of the nine nightlies from 2026-12-23 to 12-27 that ran the scan, none finished it. Six stopped on
@@ -89,7 +123,7 @@ METRICS § "The game picture" (gx1.0). **No production input, mart, page or proj
   with this change stashed).
 * **Next**: nothing ships. Re-run `gx_health` with 2026 as a sixth test season once it is complete (QB only); if it
   holds, it is a v3.9 candidate. Separately, the corner / pass-rusher absences are ready to be shown as evidence on a
-  matchup card (`ops.gx_team_week` has them by team and week); that is UH-2 in the backlog (Andrew's OK 2026-12-27; display only, not started).
+  matchup card (`ops.gx_team_week` has them by team and week); that is UH-2 (built the same day, § "UH-2").
 
 ## QA-1 · the 2026-12-26 QA sweep, fixed — 2026-12-26
 

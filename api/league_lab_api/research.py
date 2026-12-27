@@ -22,6 +22,7 @@ Rules (the brief's contract):
 from __future__ import annotations
 
 import importlib.util
+import logging
 import re
 import sys
 from dataclasses import dataclass, field
@@ -30,6 +31,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 from league_lab import anyleague as A
+from league_lab import defense_out as DO  # ---- UH-2
 from league_lab import memo as budget  # ---- INF-2: the memory budget
 from league_lab import research as R
 from league_lab.teams import spell, team_label
@@ -43,6 +45,8 @@ from .db import missing_relations, query
 from .myweek import NotFound, known_league, league_row
 from .ondemand import SleeperDown, ros_card
 from .settings import APP_LIB
+
+log = logging.getLogger(__name__)
 
 
 class BadRequest(ValueError):
@@ -1708,9 +1712,34 @@ def matchup_evidence(ctx: Ctx, gsis: str, week: int | None = None, *, dvp: pd.Da
                       "listed": p["listed"], "missing": p["missing"], "expected": p["expected"], "words": changed_words,
                       "events": cited},                                                                  # ---- IG-2
           "implication": implication, "forecast_treatment": treatment, "matchup_uncertain": kind == "less_representative",
-          "caveat": cards.personnel_caveat(p, place)}
+          "caveat": cards.personnel_caveat(p, place),
+          "defense_out": _defense_out(ctx.season, int(week), opp, pos, place)}                          # ---- UH-2
     ev["sentences"] = evidence_sentences(ev)
     return ev
+
+
+# ---- UH-2: who is missing from the defense he faces (ops.gx_team_week, built by the nightly) and what happened in games
+# like it (league_lab.defense_out). Quarterbacks and pass catchers only; display only. Names by id (dim_player).
+def _defense_out(season: int, week: int, opponent: str, position: str, place: str) -> dict | None:
+    if position not in DO.POSITIONS:
+        return None
+    try:
+        there = query("""select count(*) as n from information_schema.columns
+                         where table_schema = 'ops' and table_name = 'gx_team_week' and column_name = 'd_cb_out_ids'""")
+        if not int(there.iloc[0]["n"]):
+            return None                                 # the deploy lands before the first night that builds it
+        t = query(DO.WEEK_SQL, (int(season), int(week)))
+        row = next((r for r in _records(t) if r["team"] == spell(opponent)), None)
+        if not DO.situations(row):
+            return None
+        ids = sorted(p["gsis_id"] for p in DO.missing(row))
+        n = query("select gsis_id, player_name from analytics.dim_player where gsis_id = any(%s)", (ids,))
+        names = {r["gsis_id"]: r["player_name"] for r in _records(n) if isinstance(r["player_name"], str)}
+        return DO.line(row, position, place, names)
+    except Exception:  # noqa: BLE001 - context: the rest of the evidence stands without it
+        log.exception("defense out: %s %s week %s", opponent, season, week)
+        return None
+# ---- end UH-2
 
 
 # ---- IG-2 (Wave I-G): the event behind each missing regular. The store's newest live availability event of the
@@ -1779,6 +1808,13 @@ def _changed_words(p: dict, place: str) -> str | None:
     return None
 
 
+def _listed_but_missing(ev: dict) -> list[dict]:
+    """UH-2: the regular corners the depth chart still starts while ``defense_out`` has them missing (the chart lags the
+    report): the sentences may not say "expected to start" above a line that says the team is without him."""
+    out = {p["gsis_id"] for p in (ev.get("defense_out") or {}).get("missing", [])}
+    return [r for r in ev["changed"]["regulars"] if r["gsis_id"] in out]
+
+
 def evidence_sentences(ev: dict) -> list[str]:
     """The two sentences the screens show (the review's illustrative copy is the model): the history with what changed,
     then the implication with the forecast's treatment."""
@@ -1796,12 +1832,19 @@ def evidence_sentences(ev: dict) -> list[str]:
         what = ev["implication"]["words"].split(": ", 1)[-1]
         s2 = (f"The historical rank is less representative this week ({what}), so treat it cautiously: it does not settle "
               f"a close call. Who plays corner is {FORECAST_WORDS}.")
+    elif kind == "stands" and (gone := _listed_but_missing(ev)):                     # ---- UH-2
+        s1 += f"; its depth chart still starts its regular corners ({cards._names(c['regulars'])})."
+        s2 = (f"The injury report and roster have {cards._names(gone)} missing, so treat the rank cautiously. Who plays corner "
+              f"is {FORECAST_WORDS} (the projection counts the points allowed).")
     elif kind == "stands":
         s1 += f"; {c['words']}."
         s2 = f"The rank stands: the same corners. Who plays corner is {FORECAST_WORDS} (the projection counts the points allowed)."
     elif kind == "unknown":
         s1 += "."
         s2 = f"{c['words'][0].upper()}{c['words'][1:]}; who plays corner is {FORECAST_WORDS}."
+    elif ev.get("defense_out"):                 # ---- UH-2: the line under this one says who is missing
+        s1 += "."
+        s2 = f"Who plays on defense for {place} is {FORECAST_WORDS}; the projection counts the points it has allowed."
     else:
         s1 += "."
         s2 = (f"Who plays on defense for {place} is checked for receivers (the corners) only; the projection counts the "

@@ -146,10 +146,12 @@ def unit_health(window: pd.DataFrame, roles: pd.DataFrame, status: dict, team: s
     out["d_out"] = len(so)
     for u in ("dl", "lb", "cb", "s"):
         out[f"d_{u}_out"] = int((so["unit"] == u).sum())
+    out["d_cb_out_ids"] = ",".join(sorted(so.loc[so["unit"] == "cb", "gsis_id"]))      # UH-2: who they are
     out["d_new_out"] = int(so["gsis_id"].isin(played_last).sum())
     out["d_share_out"] = round(_rate(so["snaps"].sum(), team_def * DEF_STARTERS), 4) if team_def else np.nan
     cbs = dt[dt["unit"] == "cb"]
     out["d_cb1_out"] = int(is_out(cbs.iloc[0]["gsis_id"])) if len(cbs) else np.nan
+    out["d_cb1_id"] = cbs.iloc[0]["gsis_id"] if len(cbs) else None
     out["d_out_ids"] = ",".join(sorted(so["gsis_id"]))
 
     # ---- roles over the longer window: whose pressures, coverage targets and tackles are missing this week
@@ -161,9 +163,9 @@ def unit_health(window: pd.DataFrame, roles: pd.DataFrame, status: dict, team: s
         out[name] = round(_rate(rt.loc[rt["out"], col].sum(), total), 4) if pd.notna(total) and total > 0 else np.nan
     top = rt.dropna(subset=["def_pressures"]).sort_values(["def_pressures", "gsis_id"], ascending=[False, True])
     if len(top) and top.iloc[0]["def_pressures"] >= TOP_RUSHER_MIN_PRESSURES:
-        out["d_top_rusher_out"] = int(bool(top.iloc[0]["out"]))
+        out["d_top_rusher_out"], out["d_top_rusher_id"] = int(bool(top.iloc[0]["out"])), top.iloc[0]["gsis_id"]
     else:
-        out["d_top_rusher_out"] = np.nan
+        out["d_top_rusher_out"], out["d_top_rusher_id"] = np.nan, None
     return out
 
 
@@ -211,13 +213,14 @@ def script_lean(games: pd.DataFrame, n: int = SCRIPT_GAMES) -> dict:
 
 # ------------------------------------------------------------------------------ team-week
 def team_week(spine: pd.DataFrame, pg: pd.DataFrame, facts: pd.DataFrame, status: pd.DataFrame, reports: set,
-              slots: pd.DataFrame) -> pd.DataFrame:
+              slots: pd.DataFrame, season_only: int | None = None) -> pd.DataFrame:
     """One team's rows of ``ops.gx_team_week`` (``team_week_by_team`` calls it per team and adds the league-wide
     inputs). ``spine``: every team x scheduled REG game (season, week, team, opponent, game_id,
     is_played, starting_qb_id, kickoff_at). ``pg``: player-games. ``facts``: team-game facts of played games.
     ``status``: (gsis_id, season, week) -> report_status, roster_status, roster_team. ``reports``: the (season, week,
     team) whose injury report is out. ``slots``: (gsis_id, season, week) -> slot, as of before the week.
-    ``skill``: (season, week, team) -> target_share_out, carry_share_out (D5's window)."""
+    ``skill``: (season, week, team) -> target_share_out, carry_share_out (D5's window). ``season_only``: that season's rows only (the
+    earlier seasons are still read, for the form that reaches back)."""
     spine = spine.sort_values(["team", "season", "week"]).reset_index(drop=True)
     pg_by = {k: v for k, v in pg.groupby(["season", "team"], sort=False)}
     st_by = {k: v for k, v in status.groupby(["season", "week"], sort=False)}
@@ -226,6 +229,8 @@ def team_week(spine: pd.DataFrame, pg: pd.DataFrame, facts: pd.DataFrame, status
     facts_by = {k: v for k, v in facts.groupby("team", sort=False)}
     rows = []
     for (team, season), sp in spine.groupby(["team", "season"], sort=False):
+        if season_only is not None and season != season_only:
+            continue
         tpg = pg_by.get((season, team))
         played_games = sp[sp["is_played"]]
         for r in sp.itertuples(index=False):
@@ -510,7 +515,9 @@ def load_facts(conn) -> pd.DataFrame:
     return facts.merge(twin, on=["game_id", "opponent"], how="left")
 
 
-def build_frames(conn) -> tuple[pd.DataFrame, pd.DataFrame]:
+def build_frames(conn, season: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """(team-weeks, player-weeks, team-game facts); ``season``: that season's rows only, the same numbers a full build
+    gives them."""
     spine = _read(conn, SQL_SPINE)
     pg = _read(conn, SQL_PLAYER_GAMES)
     pg["team"] = pg["team"].map(team_code)
@@ -523,16 +530,21 @@ def build_frames(conn) -> tuple[pd.DataFrame, pd.DataFrame]:
     roster = _read(conn, SQL_ROSTER)
     status = week_status(spine, pg, report, roster)
     reports = set(zip(report["season"], report["week"], report["report_team"], strict=True))
-    slots = slots_asof(spine, _read(conn, SQL_SLOTS_LEGACY), _read(conn, SQL_SLOTS_NEW))
+    with conn.cursor() as cur:             # only a database with 2016-2024 loaded has it; no later season reads it
+        cur.execute("select to_regclass('raw.nfl_depth_charts_legacy') is not null")
+        has_legacy = cur.fetchone()[0]
+    slots = slots_asof(spine, _read(conn, SQL_SLOTS_LEGACY) if has_legacy else pd.DataFrame(), _read(conn, SQL_SLOTS_NEW))
     skill = _read(conn, SQL_SKILL)
     for c in ("o_target_share_out", "o_carry_share_out"):
         skill[c] = pd.to_numeric(skill[c], errors="coerce").astype(float).fillna(0.0)
-    tw = team_week_by_team(spine, pg, facts, status, reports, slots, skill)
+    tw = team_week_by_team(spine, pg, facts, status, reports, slots, skill, season)
     universe = _read(conn, SQL_UNIVERSE)
+    if season is not None:
+        universe = universe[universe["season"] == season]
     return tw, player_week(universe, tw), facts
 
 
-def team_week_by_team(spine, pg, facts, status, reports, slots, skill) -> pd.DataFrame:
+def team_week_by_team(spine, pg, facts, status, reports, slots, skill, season_only: int | None = None) -> pd.DataFrame:
     """``ops.gx_team_week``: ``team_week`` per team (a traded player has a status row per team in a week), then the
     quarterback's career starts (league-wide: he may have started elsewhere) and D5's skill-group shares
     (``skill``: season, week, team -> o_target_share_out, o_carry_share_out)."""
@@ -541,7 +553,7 @@ def team_week_by_team(spine, pg, facts, status, reports, slots, skill) -> pd.Dat
     empty = status.iloc[0:0]
     for team, sp in spine.groupby("team", sort=False):
         parts.append(team_week(sp, pg[pg["team"] == team], facts[facts["team"] == team], st_by_team.get(team, empty),
-                               reports, slots))
+                               reports, slots, season_only))
     out = pd.concat(parts, ignore_index=True)
     # career starts are league-wide: recompute the inexperience flag over the whole spine
     starts: Counter = Counter()
@@ -561,12 +573,34 @@ def team_week_by_team(spine, pg, facts, status, reports, slots, skill) -> pd.Dat
     return out
 
 
-def build(conn, force: bool = True) -> bool:
-    """(Re)build ``ops.gx_team_week`` and ``ops.gx_player_week`` from the warehouse (about a minute)."""
+def _columns(conn, table: str) -> set[str]:
+    schema, name = table.split(".")
+    with conn.cursor() as cur:
+        cur.execute("select column_name from information_schema.columns where table_schema = %s and table_name = %s", (schema, name))
+        return {r[0] for r in cur.fetchall()}
+
+
+def _replace_season(conn, table: str, df: pd.DataFrame, season: int) -> None:
+    """Swap one season's rows, in one transaction with the caller's commit: a reader never sees the season missing."""
+    from psycopg import sql
+
+    from .feature_groups.player_prior import _py
+    ident = sql.Identifier(*table.split("."))
+    with conn.cursor() as cur:
+        cur.execute(sql.SQL("delete from {} where season = %s").format(ident), (season,))
+        with cur.copy(sql.SQL("copy {} ({}) from stdin").format(ident, sql.SQL(", ").join(sql.Identifier(c) for c in df.columns))) as cp:
+            for r in df.itertuples(index=False, name=None):
+                cp.write_row(tuple(_py(v) for v in r))
+
+
+def build(conn, season: int | None = None) -> bool:
+    """(Re)build ``ops.gx_team_week`` and ``ops.gx_player_week`` from the warehouse (about four minutes for 2016 on).
+    ``season`` (UH-2, the nightly's): that season's rows only; the other seasons' rows stay as they are. A database
+    whose tables predate a column is rebuilt whole; one without the tables gets them with that season only."""
     from .feature_groups.player_prior import _write
 
     t0 = time.monotonic()
-    tw, pw, _ = build_frames(conn)
+    tw, pw, _ = build_frames(conn, season)
     tw["built_at"], pw["built_at"] = datetime.now(UTC), datetime.now(UTC)
     tw["version"], pw["version"] = VERSION, VERSION
 
@@ -584,7 +618,20 @@ def build(conn, force: bool = True) -> bool:
                 parts.append(f'"{c}" double precision')
         return ", ".join(parts)
 
-    tw_text = ("opponent", "game_id", "ol_out_ids", "d_out_ids", "version")
+    if season is not None:
+        if tw.empty:
+            raise RuntimeError(f"game picture: no {season} games in the schedule; the tables are unchanged")
+        have = {t: _columns(conn, t) for t in (TEAM_TABLE, TABLE)}
+        if all(have.values()):
+            if have[TEAM_TABLE] != set(tw.columns) or have[TABLE] != set(pw.columns):
+                log.warning("game picture: the tables predate a column; rebuilding every season")
+                return build(conn)
+            _replace_season(conn, TEAM_TABLE, tw, season)
+            _replace_season(conn, TABLE, pw, season)
+            conn.commit()
+            log.info("game picture %s: %s team-weeks, %s player-weeks in %.0f s", season, len(tw), len(pw), time.monotonic() - t0)
+            return True
+    tw_text = ("opponent", "game_id", "ol_out_ids", "d_out_ids", "d_cb_out_ids", "d_cb1_id", "d_top_rusher_id", "version")
     _write(conn, TEAM_TABLE, tw, ddl(tw, ("season", "week", "team"), tw_text), ["season", "week", "team"])
     _write(conn, TABLE, pw, ddl(pw, ("gsis_id", "season", "week"), ("version",)), ["gsis_id", "season", "week"])
     log.info("game picture: %s (%s rows), %s (%s rows) in %.0f s", TEAM_TABLE, len(tw), TABLE, len(pw), time.monotonic() - t0)

@@ -3,6 +3,13 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 27 (later) · who the defense is missing
+
+- **A short-handed defense, said plainly.** For quarterbacks, receivers and tight ends, Compare, Matchups and the player card now
+  say when the defense they face is missing a starting corner, its best pass rusher or three or more starters, by name.
+- **With what happened before.** Quarterbacks facing a defense without a starting corner have finished about a point and a
+  half better against our projection, over 872 games. That is history: it changes no projection.
+
 ## Dec 27 · In the Trenches
 
 - **Who blocks and who defends this week.** Matchups, Everyone, RB has a second view: each game's projected line, the last

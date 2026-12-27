@@ -66,7 +66,7 @@ without ownership, a house or on-demand league adds `rostered_by_roster_id` / `r
  rows: [{gsis_id, player_name, position, team, headshot_url, report_status, opponent, is_home, kickoff_at, game_id,
          proj_points, p10, p25, p75, p90, [rostered_by_roster_id, rostered_by_team],
          context: <matchup_context's entry>, cb_detail: {n_ranked, certainty_words, history, named: [...]} | null,
-         matchup_evidence: <research.matchup_evidence> | null}],
+         matchup_evidence: <research.matchup_evidence> | null}],   # UH-2: .defense_out = <league_lab.defense_out.line> | null (QB / WR / TE)
  notice?: "The regular season is over." | "This week's matchups arrive with the next data refresh."}
 ```
 

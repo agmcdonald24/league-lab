@@ -6746,7 +6746,7 @@ up, but their defense might be really good. And so the whole nature of the game 
 very short term": a good player one year might not be good the next. D5 (`oline`) and E4 (`oline_quality`) tested the
 player's own line alone, with career starts, draft capital and last season's snaps as the quality, and dropped it.
 This is the rest of the game, with no input older than the current season's games except recent form in the first
-weeks. Research only: nothing in production reads the tables. The findings in plain words: `docs/GAME_PICTURE.md`.
+weeks. No projection reads the tables; UH-2 shows the defense's absences (§ "The defense's absences"). The findings in plain words: `docs/GAME_PICTURE.md`.
 
 **Who is a starter.** Per team and week W, from the team's newest four played games of the season before W
 (`STARTER_GAMES`; no window before a team's first game, so every health input is NULL in week 1): the five offensive
@@ -6826,3 +6826,24 @@ QB ΔSpearman by season, `gx_all`: +0.0214 / +0.0276 / +0.0036 / −0.0018 / +0.
 ships: the recommendation and the descriptive tables (what happened to offenses and to starters' points against the
 projection, by situation; a least-squares fit with every unit in it; a walk-forward lineup-call check; training on
 shorter history) are in `docs/GAME_PICTURE.md`, the files in `docs/evidence/uh1/`.
+
+## The defense's absences (do1.0, plan UH-2, 2026-12-27; `league_lab.defense_out`, `matchup_evidence.defense_out`)
+
+One line in the matchup evidence of a quarterback, wide receiver or tight end, about the defense he faces that week.
+**Display only**: no projection, lineup call, tone or rank reads it.
+
+* **When.** The opponent's `ops.gx_team_week` row has at least one of: a starting corner missing (`d_cb_out` ≥ 1), its top
+  corner (`d_cb1_out`), its top pass rusher (`d_top_rusher_out`), three or more starters (`d_out` ≥ 3). No line when
+  `report_known` is false or the counts are NULL (before the week's report; a team's first game): unknown is not zero.
+  Starter and missing are § "The game picture"'s definitions; the counts are the table's, never recounted.
+* **Who.** Every missing starter (`d_out_ids`), plus the top corner or top pass rusher when he is missing and not one of the
+  eleven. Names from `dim_player` by id; an id without a name is counted ("and 1 other").
+* **What happened before.** The row of `docs/evidence/uh1/effects.csv` for the situation and position, outcome `resid_*`: actual
+  minus projected points (reference scoring, players projected as starters), games with the situation minus games
+  without it, 2017–2026; n = team-games. When several apply, the one quoted is the most-seen of those whose 95% interval
+  leaves zero out; the sizes overlap and are never added. None clear: "no clear difference", with the sample, no size.
+* **Clear of zero**: a starting corner (QB +1.6, n 872; WR +0.9, 868; TE +0.6, 668), the top pass rusher (QB +1.5, 218),
+  three or more starters (QB +2.4, 182). Not clear: the top corner alone, at every position.
+* **Not shown**: running backs (no effect in UH-1), the player's own offensive line (not distinguishable).
+* The sizes are copied into `defense_out.EFFECTS` (the evidence files are not in the server's image);
+  `tests/test_defense_out.py` holds them equal to the file. Re-running `scripts/uh/describe.py` means updating both.

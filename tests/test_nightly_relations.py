@@ -68,7 +68,7 @@ def test_every_relation_a_route_reads_is_named():
 
 def test_ops_left_out_of_the_hosted_copy_is_read_by_no_one():
     excluded = set(_shell_list(SYNC, "OPS_EXCLUDE"))
-    assert excluded == {"ops.player_prior_oof", "ops.player_prior_oof_pred"}
+    assert excluded == {"ops.player_prior_oof", "ops.player_prior_oof_pred", "ops.gx_player_week"}
     named = set().union(*_hosted_relations().relations().values())
     assert not excluded & named
 

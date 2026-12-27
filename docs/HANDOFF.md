@@ -6,6 +6,10 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **UH-2, the defense's absences as matchup evidence (2026-12-27)**: METRICS § "The defense's absences"; STATUS § "UH-2".
+  Traps: `league_lab.defense_out` holds copies of `docs/evidence/uh1/effects.csv` rows (a test compares them; the file is not
+  in the image); the counts are last night's `ops.gx_team_week`, while In the Trenches and the corner check lay ESPN's
+  feed over the reports, so they can differ for a few hours; never let a projection read it.
 * **TR-1, In the Trenches (2026-12-27)**: `docs/TRENCHES.md` is the contract; STATUS § "TR-1". Traps: the API and the record
   run the same `league_lab.trenches.build`, so a rule changes in one place; after kickoff the page answers from
   `ops.trench_snapshots`, never recomputed; `INA` in the weekly roster counts only for its own played week; a depth chart

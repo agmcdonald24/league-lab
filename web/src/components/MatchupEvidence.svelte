@@ -5,6 +5,7 @@
   // Compare, the player card / pane's matchup section and Matchups' cornerback rows (IF-4 places it in the pane).
   import type { MatchupEvidence } from "../lib/api";
   import { teamLabel } from "../lib/theme";
+  import DefenseOut from "./DefenseOut.svelte"; // ---- UH-2
 
   let {
     ev,
@@ -28,6 +29,7 @@
     {/if}
     <p class="text-ink-2" data-testid="evidence-history">{ev.sentences[0]}</p>
     {#if ev.sentences[1]}<p class="text-ink-2" data-testid="evidence-implication">{ev.sentences[1]}</p>{/if}
+    {#if ev.defense_out}<DefenseOut out={ev.defense_out} />{/if}<!-- ---- UH-2 -->
     {#if details}
       <details class="text-xs text-ink-3" data-testid="evidence-details">
         <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold">The evidence</summary>
@@ -68,6 +70,12 @@
             <dt class="font-semibold text-ink-2">The forecast</dt>
             <dd data-testid="evidence-forecast">{cap(ev.forecast_treatment.words)}. {ev.forecast_treatment.detail}</dd>
           </div>
+          {#if ev.defense_out}
+            <div>
+              <dt class="font-semibold text-ink-2">The missing defenders</dt>
+              <dd data-testid="evidence-defense-out">{ev.defense_out.detail}</dd>
+            </div>
+          {/if}
         </dl>
       </details>
     {/if}

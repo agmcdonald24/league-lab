@@ -169,3 +169,20 @@ def test_groups_validate_and_cover_every_column_once():
     assert len(set(G.ALL)) == len(G.ALL) and all(c.startswith("gx_") for c in G.ALL)
     assert set(FG.GROUPS["gx_all"]["columns"]) == set(FG.HEALTH) | set(FG.TRENCH) | set(G.SCRIPT)
     assert set(FG.PASS_DEFENSE) <= set(G.OPP_DEFENSE)
+
+
+# ------------------------------------------------------------------------------ UH-2: who they are
+def test_the_missing_corners_and_the_two_roles_are_named_by_id():
+    h = G.unit_health(WINDOW, WINDOW, _status(DL0=("Out", "ACT", "AAA"), CB0=(None, "RES", "AAA"), CB1=("Out", "ACT", "AAA")), "AAA", "g4", SLOTS)
+    assert h["d_cb_out_ids"] == "CB0,CB1" and h["d_cb_out"] == 2
+    assert (h["d_cb1_id"], h["d_top_rusher_id"]) == ("CB0", "DL0")
+    whole = G.unit_health(WINDOW, WINDOW, _status(), "AAA", "g4", SLOTS)
+    assert whole["d_cb_out_ids"] == "" and (whole["d_cb1_id"], whole["d_cb1_out"]) == ("CB0", 0)     # named, and playing
+
+
+def test_the_nightly_rebuilds_the_tables_under_its_lock_before_the_sync():
+    from pathlib import Path
+    sh = (Path(__file__).resolve().parents[1] / "scripts" / "nightly.sh").read_text()
+    step = sh.index("league-lab game-picture --season current")
+    assert sh.index("hard dbt-build") < step < sh.index("hard sync-hosted")
+    assert "mkdir" in sh[:sh.index("hard migrate")] or "flock" in sh[:sh.index("hard migrate")]
