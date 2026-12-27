@@ -710,6 +710,20 @@ def teams_cmd():
     console.print(t)
 
 
+@app.command("game-picture")
+def game_picture_cmd():
+    """Plan UH-1: rebuild ops.gx_team_week and ops.gx_player_week (the game picture: both lines, both secondaries, both
+    quarterbacks, recent form, script) from the warehouse. Research tables: nothing in production reads them."""
+    import psycopg
+
+    from . import game_picture as G
+    from .config import get_settings
+
+    with psycopg.connect(get_settings().pipeline_dsn()) as conn:
+        G.build(conn)
+    console.print(f"[green]built {G.TEAM_TABLE} and {G.TABLE} ({G.VERSION})[/green]")
+
+
 @app.command("experiment")
 def experiment_cmd(
     groups: list[str] | None = typer.Argument(None, help="Feature group(s) to evaluate, or 'baseline' to refit the cached no-extra-features run"),

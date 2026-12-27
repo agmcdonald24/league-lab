@@ -6738,3 +6738,91 @@ sets of regular-season games. It changes nothing in `roles.role_change`, the usa
   inactive or reserve, on the team throughout. It names a date. It never names a reason for the absence, nor for a change in shares.
 * **Small sample**: fewer than 3 games, or a denominator under 20, on either side.
 * **Checked** against the live Stats table's sums on 2026-12-26 (`tests/test_backfield.py`, Denver 2026).
+
+## The game picture (gx1.0, plan UH-1, 2026-12-27; `league_lab.game_picture`, `ops.gx_team_week`, `ops.gx_player_week`, feature groups `gx_*`)
+
+Andrew: "an O-line could be banged up, but the defense's cornerback could be injured ... their O-line might be banged
+up, but their defense might be really good. And so the whole nature of the game could be changed", and "football is
+very short term": a good player one year might not be good the next. D5 (`oline`) and E4 (`oline_quality`) tested the
+player's own line alone, with career starts, draft capital and last season's snaps as the quality, and dropped it.
+This is the rest of the game, with no input older than the current season's games except recent form in the first
+weeks. Research only: nothing in production reads the tables. The findings in plain words: `docs/GAME_PICTURE.md`.
+
+**Who is a starter.** Per team and week W, from the team's newest four played games of the season before W
+(`STARTER_GAMES`; no window before a team's first game, so every health input is NULL in week 1): the five offensive
+linemen (snap-file codes T / G / C / OL / OT / OG) with the most offensive snaps, and the eleven defenders (DE / DT /
+NT = line, LB, CB, FS / SS / DB = safeties) with the most defensive snaps. A player who has been out for a month is no
+longer a starter: his absence is already in the team's recent form.
+
+**Who is missing** (`game_picture.unavailable`; D5's rule, extended to defenders and to roster moves). For week W: Out or
+Doubtful on the week's injury report, or on a reserve list with this team (RES, PUP, SUS, EXE, NON) = out; otherwise
+not on this team's weekly roster as ACT / INA (traded, released, practice squad) = gone. Both count as missing. ACT vs
+INA is never read (INA is the game-day inactive list). Questionable counts as available. A team whose report for the
+week is not out has NULL health inputs (unknown, not "nobody hurt"). The line count agrees with D5's
+`pn_ol_starters_out` on 5,322 of 5,402 team-weeks (98.5%); the 80 differences are trades and practice-squad moves,
+which D5's count does not read (hand check: IND 2026 week 8, Quenton Nelson traded to SEA).
+
+**The line by slot.** Left tackle, left guard, center, right guard, right tackle from the newest depth chart of a week
+before W (2016-2024: nflverse's weekly chart, `raw.nfl_depth_charts_legacy`; 2025 on: the newest dated snapshot at
+least a day before kickoff). Where no chart names him, only tackle / guard / center is known (the snap file's code)
+and the left / right counts leave him out (`ol_slot_known` says how many of the five have a slot).
+
+| input (`ops.gx_team_week`) | definition |
+|---|---|
+| `ol_out`, `ol_t_out` / `ol_g_out` / `ol_c_out` | line starters missing; by kind |
+| `ol_lt_out`, `ol_rt_out`, `ol_left_out`, `ol_right_out` | by slot; left = LT or LG, right = RT or RG |
+| `ol_new_out` | missing starters who played the team's last game (the new absence, as against one a few weeks old) |
+| `ol_share_out` | the missing starters' share of the window's offensive snaps, summed (0-5) |
+| `ol_lineups` | how many different top-five-by-snaps sets the window's games had (1 = the same five every game) |
+| `d_out`, `d_dl_out` / `d_lb_out` / `d_cb_out` / `d_s_out` | defensive starters missing; by unit |
+| `d_new_out`, `d_share_out` | as for the line; the share is of the eleven starters' snaps (0-1) |
+| `d_cb1_out` | the corner with the most snaps over the window is missing |
+| `d_top_rusher_out` | the defender with the most pressures over the newest eight games (`ROLE_GAMES`; at least 4 pressures) is missing; PFR, 2018 on |
+| `d_press_share_out`, `d_cov_share_out`, `d_tackle_share_out` | the share of the defense's pressures / targets as the nearest defender / tackles over the newest eight games that belongs to missing players (any of them, starter or not); PFR, 2018 on |
+| `o_qb_changed`, `o_qb_inexp` | this week's projected starter is not the one who started most of the last four games; he has fewer than 8 career starts |
+| `o_target_share_out`, `o_carry_share_out` | D5's window (`int_pn_window_player`): the target / carry share of the missing skill players |
+
+**Recent form** (`rolling_form`): the newest five played games before W (`FORM_GAMES`; reaches into last season in
+weeks 1-5), sums divided once, never an average of rates. `f_o_*` is the offense, `f_d_*` what the defense allowed:
+`pressure_rate` (PFR times pressured / dropbacks, 2018 on), `sack_rate`, `rb_success` (RB carries with EPA > 0),
+`rb_stuff` (gained 0 or less), `rb_ypc`, `ybc` (PFR yards before contact per carry, 2018 on), `pass_epa` (per
+dropback), `rush_epa`, `explosive_pass` (dropbacks gaining 20+), `ppg`. **Script lean** (`script_lean`): the offense's
+RB run rate in the second half when ahead by 9+ and when behind by 9+ (`mart_rb_team_game`'s buckets) over the newest
+sixteen games; NULL under 30 plays in a state.
+
+**The player's row** (`ops.gx_player_week`, one per `int_player_week_universe` row): his team's line (`gx_ol_*`), the
+defense he faces (`gx_opp_d_*`), the other half of the game (`gx_own_d_*`, `gx_opp_ol_out`, `gx_opp_o_*`), form
+(`gx_f_o_*` his offense, `gx_f_opp_d_*` the defense he faces, `gx_f_own_d_*`, `gx_f_opp_o_*`), and:
+
+| input | definition |
+|---|---|
+| `gx_mx_pressure`, `gx_mx_sack`, `gx_mx_rb_success`, `gx_mx_rb_stuff` | the average of his offense's rate and the rate the defense he faces allows |
+| `gx_mx_net_health` | the defense's missing starter-snap share minus his line's (as a share of five): above 0 = the defense is the more depleted |
+| `gx_mx_ol_out_x_pressure`, `gx_mx_ol_out_x_dl_out` | his line's missing starters x the defense's pressure rate / its missing linemen |
+| `gx_mx_both_hobbled` | his line and the defense he faces are both missing a starter |
+| `gx_mx_pass_d_holes` | corners + safeties missing |
+| `gx_sc_team_spread`, `gx_sc_win_prob` | the closing spread from his team's side (positive = favored); Phi(spread / 13.5) |
+| `gx_sc_run_rate_lead` / `_trail`, `gx_sc_run_lean`, `gx_sc_exp_run_rate` | his offense's run rate ahead / behind, the difference, and win probability x ahead + (1 - win probability) x behind |
+
+**As of.** History is played games with week < W (`gx_asof_week` < week on every row; the harness's no-peek check
+passes every group, 0 refusals). Availability is week W's report and roster. The harness warns of the same serve gap
+as D5: the report of a week not yet played is not out, so the health inputs of the next week are NULL until Friday.
+
+**Verdicts** (harness fx1.0, test seasons 2021-2025, both leagues, against production v3.8; `OMP_NUM_THREADS=2`; keep =
+mean ΔSpearman ≥ +0.005 or ΔMAE ≤ −0.05 and better in at least 4 of 5 seasons; (n) = seasons better of 5). Baseline:
+Spearman QB 0.5754 / RB 0.6714 / WR 0.6237 / TE 0.5656; MAE 6.540 / 4.483 / 4.441 / 3.277.
+
+| group (inputs) | QB ΔSpearman / ΔMAE | RB | WR | TE | verdict | s |
+|---|---|---|---|---|---|---|
+| `gx_all` (65) | **+0.0124 (4) / −0.071 (5)** keep | −0.0008 (2) / +0.007 | −0.0007 (2) / +0.009 | −0.0048 (1) / +0.023 | keep (QB) | 713 |
+| `gx_health` (30) | **+0.0093 (4)** / −0.046 (4) keep | +0.0005 (2) / +0.008 | +0.0002 (3) / +0.010 | −0.0000 (2) / −0.011 (4) | keep (QB) | 639 |
+| `gx_opp_defense` (12) | **+0.0055 (4)** / −0.036 (3) keep | +0.0005 (3) / +0.009 | +0.0006 (3) / +0.001 | +0.0001 (2) / −0.007 (5) | keep (QB) | 575 |
+| `gx_own_line` (10) | +0.0036 (3) / −0.001 (2) | −0.0002 (2) / +0.001 | +0.0004 (3) / +0.002 | −0.0004 (3) / −0.003 (5) | drop | 535 |
+| `gx_trench_form` (25) | +0.0054 (3) / −0.027 (4) | −0.0008 (2) / +0.002 | −0.0005 (2) / +0.008 | −0.0027 (0) / +0.025 | drop | 613 |
+| `gx_script` (10) | −0.0011 (3) / +0.013 (2) | −0.0006 (2) / +0.010 | −0.0006 (1) / +0.009 | +0.0012 (4) / +0.014 | drop | 575 |
+| `gx_pass_defense` (6; chosen after the descriptive table, so not a clean test) | +0.0023 (3) / −0.023 (4) | −0.0009 (1) / +0.002 | +0.0006 (3) / +0.004 | −0.0002 (3) / −0.002 | drop | 545 |
+
+QB ΔSpearman by season, `gx_all`: +0.0214 / +0.0276 / +0.0036 / −0.0018 / +0.0111 (2021 ... 2025): larger early. Nothing
+ships: the recommendation and the descriptive tables (what happened to offenses and to starters' points against the
+projection, by situation; a least-squares fit with every unit in it; a walk-forward lineup-call check; training on
+shorter history) are in `docs/GAME_PICTURE.md`, the files in `docs/evidence/uh1/`.
