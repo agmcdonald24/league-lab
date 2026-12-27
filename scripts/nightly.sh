@@ -296,6 +296,10 @@ RECORD_TABLES="$RECORD_TABLES ops.horizon_record"
 STATE_TABLES="$STATE_TABLES ops.starter_record"
 RECORD_TABLES="$RECORD_TABLES ops.starter_record"
 # ---- end IW-1
+# ---- TR-1: In the Trenches: each game's last build before kickoff and the dated status changes; never rebuilt
+STATE_TABLES="$STATE_TABLES ops.trench_snapshots ops.trench_status_log"
+RECORD_TABLES="$RECORD_TABLES ops.trench_snapshots ops.trench_status_log"
+# ---- end TR-1
 # ---- IV-1 (Wave I-V): fr1.1, the live week's overlays (LEAGUE_LAB_FREEZE=game): a game that kicked off keeps the last
 # live number written before its kickoff until the week is over, so they are state (not record: no grade reads them).
 # `db migrate` creates them; a copy that does not have them yet is "not published there"; empty with the switch unset.
@@ -579,6 +583,10 @@ SOFT_WHY="the record's kept weeks are untouched; a week missed tonight is rebuil
 # full build's (one night behind).
 SOFT_WHY="the record keeps last night's picks; tonight's kickoffs keep the pick from the last run before them" soft starter-record uv run league-lab starter-record
 # ---- end IW-1
+# ---- TR-1: In the Trenches (league-lab trenches-record; idempotent): the unplayed games' line, front and backs as they
+# stand, rewritten until kickoff (docs/TRENCHES.md). The game-day refreshes (HOSTING.md § 5) run after the inactives.
+SOFT_WHY="the games keep the last copy saved before; the view itself is computed at request time" soft trenches-record uv run league-lab trenches-record
+# ---- end TR-1
 # plan E1: Sleeper's projections for the next week to kick off, one snapshot a night, so the record has the last one
 # saved before the first kickoff (the moment this board freezes). Soft: a failed pull loses one night's snapshot.
 if [ "${NIGHTLY_SLEEPER_OFFLINE:-}" = 1 ]; then

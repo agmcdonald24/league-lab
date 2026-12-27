@@ -3,6 +3,14 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 27 · In the Trenches
+
+- **Who blocks and who defends this week.** Matchups, Everyone, RB has a second view: each game's projected line, the last
+  four games' lines, and how much of the defensive front is out or in question. Every game, both ways.
+- **Changes only** shows the games where something moved since last week. **My backs** finds yours, bench included.
+- **It is a look, not a verdict.** The projected five is right on all five spots about three times in four, and nothing here
+  changes a projection or a start or sit call.
+
 ## Dec 26 · routes, coverage and touchdown points
 
 - **More stats to plot.** Route participation, targets, yards and first downs per route, and yards and targets per route

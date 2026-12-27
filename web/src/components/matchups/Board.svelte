@@ -9,7 +9,7 @@
   import { withContext } from "../../lib/md";
   import { givesUpShort, type Tone } from "../../lib/research";
   import { Remote } from "../../lib/remote.svelte";
-  import { route, setParams } from "../../lib/router.svelte";
+  import { navigate, route, setParams } from "../../lib/router.svelte";
   import { fmt, teamLabel } from "../../lib/theme";
   import Chips from "../Chips.svelte";
   import Headshot from "../Headshot.svelte";
@@ -17,6 +17,9 @@
   import ToneChip from "./ToneChip.svelte";
   import NotPlaying from "../availability/NotPlaying.svelte"; // ---- IR-1
   import RbWatch from "./RbWatch.svelte"; // ---- RB-W
+  import { isTrenches } from "../../lib/trenches"; // ---- TR-1
+  import Trenches from "./Trenches.svelte";
+  import TrenchesLink from "./TrenchesLink.svelte"; // ---- end TR-1
 
   let { league, team, onauth, owners }: { league: string; team: number | null; onauth: () => void; owners: boolean } = $props();
 
@@ -56,7 +59,28 @@
   const path = $derived(
     boardShowPath(boardPath(league, { position: pos, q: qParam, game, tone, sort: pos === "WR" || sort !== "corner" ? sort : "projection", offset, limit: LIMIT, team }), show),
   );
-  $effect(() => b.load(path, onauth, true));
+  // ---- TR-1: In the Trenches takes the board's place (RB only). A board already open stays behind it, unseen, so Back
+  // finds its open row and story as they were; a link straight into the trenches never asks for the board
+  const trenches = $derived(isTrenches(params));
+  let seen = $state(false);
+  $effect.pre(() => {
+    if (!trenches) seen = true;
+  });
+  function openPanel(panel: string) {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy of the query string
+    const qs = new URLSearchParams(location.search);
+    if (panel === "trenches") qs.set("panel", "trenches");
+    else qs.delete("panel");
+    navigate(`${location.pathname}?${qs.toString()}`, { keepScroll: true });
+  }
+  const PANELS = [
+    { key: "board", label: "Board" },
+    { key: "trenches", label: "In the Trenches" },
+  ];
+  $effect(() => {
+    if (!trenches) b.load(path, onauth, true);
+  });
+  // ---- end TR-1
 
   let open = $state<string | null>(null);
   $effect(() => {
@@ -109,7 +133,14 @@
 <section class="space-y-3" data-testid="board">
   <div class="space-y-2.5 rounded-lg border border-line bg-surface p-3" style="box-shadow:var(--ll-shadow)">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Chips items={POS} current={pos} label="Position" testid="board-pos" onpick={(k) => setParams({ bpos: k === "WR" ? null : k, boff: null, ...(k !== "WR" && sort === "corner" ? { bsort: null } : {}) })} />
+      <Chips items={POS} current={pos} label="Position" testid="board-pos" onpick={(k) => setParams({ bpos: k === "WR" ? null : k, boff: null, panel: null, ...(k !== "WR" && sort === "corner" ? { bsort: null } : {}) })} />
+      {#if pos === "RB"}
+        <!-- ---- TR-1: two views of the backs -->
+        <div class="flex gap-1.5" role="group" aria-label="Running back view" data-testid="board-panel">
+          {#each PANELS as p (p.key)}<button type="button" class="ll-control px-3 text-sm" aria-pressed={(p.key === "trenches") === trenches} onclick={() => (p.key === "trenches") !== trenches && openPanel(p.key)} data-testid={`board-panel-${p.key}`}>{p.label}</button>{/each}
+        </div>
+      {/if}
+      {#if !trenches}
       <label class="flex min-w-0 flex-1 basis-56 items-center gap-2">
         <span class="sr-only">Search a player by name</span>
         <input
@@ -123,7 +154,9 @@
           data-testid="board-search"
         />
       </label>
+      {/if}
     </div>
+    {#if !trenches}
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       {#if (b.data?.started_games ?? 0) > 0}
         <Chips items={showItems} current={b.data?.show ?? "to_play"} label="Games" testid="board-show" onpick={(k) => setParams({ bshow: k, boff: null })} />
@@ -159,7 +192,12 @@
         {#if b.data.position_note}{b.data.position_note}{/if}
       </p>
     {/if}
+    {/if}
   </div>
+
+  {#if trenches}<Trenches {league} {team} {onauth} />{/if}
+  {#if !trenches || seen}
+  <div class="space-y-3" hidden={trenches}><!-- ---- TR-1: the board, kept while the trenches show -->
 
   <!-- ---- RB-W: the weekly "Matchups to watch" feature under the RB selector (hidden when no story qualifies) -->
   {#if pos === "RB" && b.data?.position === "RB" && b.data.rb_feature?.status === "ready" && b.data.rb_feature.stories.length > 0}
@@ -255,6 +293,9 @@
                   <p class="text-xs text-ink-3">No evidence to show for this game yet.</p>
                 {/if}
                 <a class="ll-link text-sm font-semibold" href={withContext(`/player/${r.gsis_id}`, ctx)} data-testid="board-player-link">{r.player_name}: his numbers ›</a>
+                {#if r.position === "RB" && r.team}
+                  <div><TrenchesLink id={`board:${r.gsis_id}`} target={{ offense: r.team, game_id: r.game_id, week: b.data.week }} {league} {team} testid="board-trenches-link" /></div><!-- ---- TR-1 -->
+                {/if}
               </div>
             {/if}
           </li>
@@ -286,5 +327,7 @@
       {b.data.tone_words}
     </p>
     <NotPlaying rows={b.data.not_playing ?? []} words="Not playing this week: not on the board." testid="board-not-playing" /><!-- ---- IR-1 -->
+  {/if}
+  </div>
   {/if}
 </section>

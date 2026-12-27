@@ -474,6 +474,19 @@ the calls add up (both + ours only + Sleeper only + neither = `pairs_n`); both s
 kickoff; ranges of the scores. Read by `app/pages/13_Record.py` ("Our record"); published to the hosted copy
 (the sync picks up every `analytics.` relation a page names).
 
+### In the Trenches (TR-1, 2026-12-27) — `docs/TRENCHES.md`
+
+Grains and tests are in `dbt/models/marts/nfl/trenches.yml`. Read by `league_lab.trenches` only.
+
+| Relation | What it holds |
+|---|---|
+| `mart_trench_chart` | each team's newest depth chart published before a game's kickoff, one row per listed player and spot |
+| `mart_trench_game` | one team in one game: snap totals and its designed-run counts, for and against |
+| `mart_trench_player_game` | one player in one team-game: his offensive or defensive snaps, by canonical id |
+| `mart_trench_player_week` | one player, team and week: roster status and the official injury report |
+| `ops.trench_snapshots` | what the view said before kickoff, one row per different answer (`league-lab trenches-record`) |
+| `ops.trench_status_log` | a row each time a player's status changed, with when we saw it |
+
 ### Proposed, not built: `mart_market_line` (IA-3, Wave I-A, 2026-10-03)
 
 The market line ("Sleeper has him at 16.2") needs Sleeper's number per player; `mart_projection_record` keeps only

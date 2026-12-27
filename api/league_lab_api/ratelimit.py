@@ -191,6 +191,8 @@ def bucket_for(method: str, path: str, query: str = "") -> str | None:
     # ---- IN-3 (Wave I-N): the matchup board prices the week and aggregates (matchup_board.py)
     if path in ("/api/matchups/board", "/api/matchups/rb/story"):      # ---- RB-W: the RB story's evidence
         return "research"
+    if path == "/api/matchups/trenches" or path.startswith("/api/matchups/trenches/"):   # ---- TR-1: In the Trenches
+        return "research"
     # ---- end IN-3
     # ---- IO-1 (Wave I-O): the context record's grade — a cached read of a ~20-row table (context_record.py)
     if path == "/api/context/record":

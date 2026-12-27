@@ -11,6 +11,7 @@
   import { fmtValue, isReady, rateCounts, rateLine, rateUnavailable, rateValue, THIN_WORDS } from "../../lib/rbwatch";
   import { Remote } from "../../lib/remote.svelte";
   import { fmt, teamLabel } from "../../lib/theme";
+  import TrenchesLink from "./TrenchesLink.svelte"; // ---- TR-1
 
   let { league, team, onauth, gsis, card }: { league: string; team: number | null; onauth: () => void; gsis: string; card: RbStoryCard } = $props();
 
@@ -385,6 +386,7 @@
       <!-- (5) Check the evidence -->
       <section class="space-y-2 border-t border-line pt-3" data-testid="rbstory-check" aria-labelledby={`rbstory-h5-${card.id}`}>
         <h4 class="text-base font-bold" id={`rbstory-h5-${card.id}`}>Check the evidence</h4>
+        <TrenchesLink id={`story:${card.id}`} target={{ offense: d.offense, game_id: d.game_id, week: d.week }} {league} {team} testid="rbstory-trenches-link" /><!-- ---- TR-1 -->
         {#if d.links}
           <ul class="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold" data-testid="rbstory-links">
             <li class="flex min-h-11 items-center"><a class="ll-link" href={withContext(d.links.player, ctx)} {@attach playerLink(d.player.gsis_id, { origin: "matchups" })} data-testid="rbstory-link-player">Player card ›</a></li>

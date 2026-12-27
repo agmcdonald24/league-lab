@@ -6689,6 +6689,21 @@ read the projection's carries, targets and points and never write one (`api/test
   numerator and no "known" denominator. Rates need ≥ 80 % charted; his 8+ vs ≤ 7 efficiency needs ≥ 20 carries and 3
   games in each; the blitz rate ≥ 75 known dropbacks. Kept apart from NGS `stacked_box_rate`.
 
+## In the Trenches (tr1.0, TR-1, 2026-12-27; `mart_trench_*`, `src/league_lab/trenches.py`, `api/league_lab_api/trenches.py`) — research only
+
+The contract, the status order and the gaps are `docs/TRENCHES.md`. No projection, start / sit call or rank reads it
+(`tests/test_trenches.py` checks the imports and the tables written).
+
+* **Window.** Completed regular-season games of earlier weeks, this season only, byes skipped: four for the line, the front
+  and the backs, six for the run table. Everything is as of the target game's kickoff.
+* **Share of a front unavailable** (`trench_group_unavailable_share`): the defensive snaps of the group's players confirmed
+  unavailable ÷ all of the group's snaps. Doubtful, questionable and unresolved are separate counts over the same
+  denominator; the five counts are disjoint and sum to it. No snaps: null. Under 90 % of the front classified: suppressed.
+* **Same five** (`trench_same_five_games`): snap leaders, compared as a set. Spots are counted apart.
+* **Runs** (`trench_rush_success`, `trench_rush_stopped`): designed runs by any ball carrier. `rb_rush_success` counts running
+  backs only, so the two differ on purpose.
+* **Carry share** (`trench_carry_share`): over every team game of the window, missed games included.
+
 ## The backfield split (bs1.0, 2026-12-26; `src/league_lab/backfield.py`, `api/league_lab_api/backfield.py`) — a description, never an input
 
 `GET /api/player/{gsis}/backfield?season=&mode=&week=&back=`: a running back's share of his team's work over two stated

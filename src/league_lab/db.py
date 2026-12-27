@@ -289,6 +289,11 @@ def migrate(conn: psycopg.Connection) -> None:
         from . import starter_record
         cur.execute(starter_record.DDL)
         # ---- end IW-1
+        # ---- TR-1: the trenches' pre-kickoff copies and status revisions (STATE_TABLES / RECORD_TABLES)
+        from . import trenches
+        cur.execute(trenches.DDL)
+        cur.execute(trenches.LOG_DDL)
+        # ---- end TR-1
     conn.commit()
     # plan D3: raw.nfl_weather + the stadium reference (dbt resolves venues before any weather is fetched)
     from .ingest import weather

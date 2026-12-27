@@ -1063,6 +1063,11 @@ app.include_router(matchup_board_mod.router, dependencies=[Depends(require_auth)
 from . import rb_matchups as rb_matchups_mod  # noqa: E402 - the block stays self-contained
 
 app.include_router(rb_matchups_mod.router, dependencies=[Depends(require_auth)])
+# ---- TR-1: In the Trenches — GET /api/matchups/trenches, /mine, /{game_id} (league_lab_api/trenches.py; docs/TRENCHES.md)
+from . import trenches as trenches_mod  # noqa: E402 - the block stays self-contained
+
+app.include_router(trenches_mod.router, dependencies=[Depends(require_auth)])
+# ---- end TR-1
 # ---- end IN-3
 
 

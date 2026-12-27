@@ -1,0 +1,1254 @@
+{
+ "slate_row": {
+  "game_id": "2026_16_JAX_DAL",
+  "offense": "JAX",
+  "defense": "DAL",
+  "is_home": false,
+  "kickoff_at": "2026-12-28T01:20:00+00:00",
+  "state": null,
+  "backs": [
+   {
+    "gsis_id": "00-0040719",
+    "player_name": "Bhayshul Tuten",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ryjnphuyjbedmgpx5qqj",
+    "carries": 41,
+    "team_rushes": 118
+   },
+   {
+    "gsis_id": "00-0038611",
+    "player_name": "Chris Rodriguez Jr.",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/pknd5uajvpvfd8c744im",
+    "carries": 23,
+    "team_rushes": 118
+   },
+   {
+    "gsis_id": "00-0036158",
+    "player_name": "J.K. Dobbins",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/cevotvl3ho5h1mioruyg",
+    "carries": 23,
+    "team_rushes": 118
+   },
+   {
+    "gsis_id": "00-0032104",
+    "player_name": "Ameer Abdullah",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/k8teyeiqchljlm0h5te4",
+    "carries": 20,
+    "team_rushes": 118
+   },
+   {
+    "gsis_id": "00-0040238",
+    "player_name": "LeQuint Allen Jr.",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/i0utigksuuvo2njb9wtk",
+    "carries": 1,
+    "team_rushes": 118
+   }
+  ],
+  "back_ids": [
+   "00-0032104",
+   "00-0036158",
+   "00-0038611",
+   "00-0040238",
+   "00-0040719",
+   "00-0041217"
+  ],
+  "fact": {
+   "key": "line:00-0036655",
+   "words": "JAX LT Cole Van Lanen on injured reserve",
+   "tone": "out"
+  },
+  "changes": [
+   {
+    "key": "line:00-0036655",
+    "tone": "out",
+    "is_new": true,
+    "words": "JAX LT Cole Van Lanen on injured reserve"
+   },
+   {
+    "key": "moved:00-0040146",
+    "tone": "new",
+    "is_new": true,
+    "words": "Wyatt Milum moves to LT on JAX's depth chart"
+   },
+   {
+    "key": "five:00-0038118",
+    "tone": "new",
+    "is_new": true,
+    "words": "Daniel Faalele back in the projected five at RT for JAX"
+   },
+   {
+    "key": "line:00-0038118",
+    "tone": "q",
+    "is_new": true,
+    "words": "JAX RT Daniel Faalele questionable (ankle)"
+   },
+   {
+    "key": "front:00-0037270",
+    "tone": "q",
+    "is_new": true,
+    "words": "DAL NT Otito Ogbonnia questionable (ankle), 16% of the interior snaps"
+   }
+  ],
+  "has_change": true,
+  "report": {
+   "status": "in",
+   "fetched_at": "2026-12-27T15:36:25.207134+00:00",
+   "words": "Official report in: 4 players with a game designation."
+  },
+  "coverage": {
+   "line": "slots",
+   "front": "ready"
+  }
+ },
+ "detail": {
+  "season": 2026,
+  "week": 16,
+  "game_id": "2026_16_JAX_DAL",
+  "offense": "JAX",
+  "defense": "DAL",
+  "is_home": false,
+  "kickoff_at": "2026-12-28T01:20:00+00:00",
+  "state": null,
+  "method": "tr1.0",
+  "updated_at": "2026-12-27T15:36:25.207134+00:00",
+  "basis": "live",
+  "basis_words": null,
+  "reports": {
+   "offense": {
+    "status": "in",
+    "fetched_at": "2026-12-27T15:36:25.207134+00:00",
+    "words": "Official report in: 4 players with a game designation."
+   },
+   "defense": {
+    "status": "in",
+    "fetched_at": "2026-12-27T15:36:25.207134+00:00",
+    "words": "Official report in: 3 players with a game designation."
+   }
+  },
+  "takeaway": [
+   {
+    "words": "JAX's projected line keeps 4 of the five who led the snaps last game. In: Daniel Faalele. Out of it: Cole Van Lanen (on injured reserve).",
+    "tone": "new"
+   },
+   {
+    "words": "9% of DAL's recent edge snaps were by players confirmed unavailable.",
+    "tone": "out"
+   }
+  ],
+  "line": {
+   "status": "slots",
+   "reason": null,
+   "projected": [
+    {
+     "slot": "LT",
+     "gsis_id": "00-0040146",
+     "player_name": "Wyatt Milum",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/g2oqodrisukyvsy0ktdq",
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "change": "moved",
+     "change_words": "Listed at RT last game."
+    },
+    {
+     "slot": "LG",
+     "gsis_id": "00-0041050",
+     "player_name": "Emmanuel Pregnon",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ujjke8d6jxr3wrwsslqh",
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "change": null,
+     "change_words": null
+    },
+    {
+     "slot": "C",
+     "gsis_id": "00-0040227",
+     "player_name": "Jonah Monheim",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/h1fegs3rrlvyrkcdx4dy",
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "change": null,
+     "change_words": null
+    },
+    {
+     "slot": "RG",
+     "gsis_id": "00-0036327",
+     "player_name": "Ezra Cleveland",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/klbtf9vddho85uv3azli",
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "change": null,
+     "change_words": null
+    },
+    {
+     "slot": "RT",
+     "gsis_id": "00-0038118",
+     "player_name": "Daniel Faalele",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/hptdmznhagkpd4dlcmje",
+     "availability": {
+      "code": "questionable",
+      "label": "Questionable",
+      "tone": "q",
+      "confirmed_out": false,
+      "practice": "Limited",
+      "injury": "Ankle",
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Questionable (ankle) · official report"
+     },
+     "change": "returning",
+     "change_words": "Not in the last game's five; last in it in Week 14."
+    }
+   ],
+   "projected_words": "Projected from the newest depth chart, skipping anyone confirmed out.",
+   "history": [
+    {
+     "week": 12,
+     "game_id": "2026_12_TEN_JAX",
+     "opponent": "TEN",
+     "has_slots": true,
+     "chart_at": "2026-11-29T07:01:16+00:00",
+     "team_snaps": 59,
+     "players": [
+      {
+       "slot": "LT",
+       "gsis_id": "00-0036975",
+       "player_name": "Walker Little",
+       "offense_snaps": 42,
+       "projected": false
+      },
+      {
+       "slot": "LG",
+       "gsis_id": "00-0041050",
+       "player_name": "Emmanuel Pregnon",
+       "offense_snaps": 55,
+       "projected": true
+      },
+      {
+       "slot": "C",
+       "gsis_id": "00-0040227",
+       "player_name": "Jonah Monheim",
+       "offense_snaps": 59,
+       "projected": true
+      },
+      {
+       "slot": "RG",
+       "gsis_id": "00-0036327",
+       "player_name": "Ezra Cleveland",
+       "offense_snaps": 59,
+       "projected": true
+      },
+      {
+       "slot": "RT",
+       "gsis_id": "00-0036655",
+       "player_name": "Cole Van Lanen",
+       "offense_snaps": 59,
+       "projected": false
+      }
+     ]
+    },
+    {
+     "week": 13,
+     "game_id": "2026_13_JAX_CHI",
+     "opponent": "CHI",
+     "has_slots": true,
+     "chart_at": "2026-12-06T07:01:03+00:00",
+     "team_snaps": 66,
+     "players": [
+      {
+       "slot": "LT",
+       "gsis_id": "00-0036655",
+       "player_name": "Cole Van Lanen",
+       "offense_snaps": 39,
+       "projected": false
+      },
+      {
+       "slot": "LG",
+       "gsis_id": "00-0041050",
+       "player_name": "Emmanuel Pregnon",
+       "offense_snaps": 66,
+       "projected": true
+      },
+      {
+       "slot": "C",
+       "gsis_id": "00-0036985",
+       "player_name": "Robert Hainsey",
+       "offense_snaps": 66,
+       "projected": false
+      },
+      {
+       "slot": "RG",
+       "gsis_id": "00-0036327",
+       "player_name": "Ezra Cleveland",
+       "offense_snaps": 66,
+       "projected": true
+      },
+      {
+       "slot": "RT",
+       "gsis_id": "00-0038118",
+       "player_name": "Daniel Faalele",
+       "offense_snaps": 66,
+       "projected": true
+      }
+     ]
+    },
+    {
+     "week": 14,
+     "game_id": "2026_14_PIT_JAX",
+     "opponent": "PIT",
+     "has_slots": true,
+     "chart_at": "2026-12-14T17:01:10+00:00",
+     "team_snaps": 64,
+     "players": [
+      {
+       "slot": "LT",
+       "gsis_id": "00-0036655",
+       "player_name": "Cole Van Lanen",
+       "offense_snaps": 64,
+       "projected": false
+      },
+      {
+       "slot": "LG",
+       "gsis_id": "00-0041050",
+       "player_name": "Emmanuel Pregnon",
+       "offense_snaps": 64,
+       "projected": true
+      },
+      {
+       "slot": "C",
+       "gsis_id": "00-0040227",
+       "player_name": "Jonah Monheim",
+       "offense_snaps": 64,
+       "projected": true
+      },
+      {
+       "slot": "RG",
+       "gsis_id": "00-0036327",
+       "player_name": "Ezra Cleveland",
+       "offense_snaps": 64,
+       "projected": true
+      },
+      {
+       "slot": "RT",
+       "gsis_id": "00-0038118",
+       "player_name": "Daniel Faalele",
+       "offense_snaps": 64,
+       "projected": true
+      }
+     ]
+    },
+    {
+     "week": 15,
+     "game_id": "2026_15_JAX_HOU",
+     "opponent": "HOU",
+     "has_slots": true,
+     "chart_at": "2026-12-20T17:01:17+00:00",
+     "team_snaps": 69,
+     "players": [
+      {
+       "slot": "LT",
+       "gsis_id": "00-0036655",
+       "player_name": "Cole Van Lanen",
+       "offense_snaps": 52,
+       "projected": false
+      },
+      {
+       "slot": "LG",
+       "gsis_id": "00-0041050",
+       "player_name": "Emmanuel Pregnon",
+       "offense_snaps": 69,
+       "projected": true
+      },
+      {
+       "slot": "C",
+       "gsis_id": "00-0040227",
+       "player_name": "Jonah Monheim",
+       "offense_snaps": 69,
+       "projected": true
+      },
+      {
+       "slot": "RG",
+       "gsis_id": "00-0036327",
+       "player_name": "Ezra Cleveland",
+       "offense_snaps": 69,
+       "projected": true
+      },
+      {
+       "slot": "RT",
+       "gsis_id": "00-0040146",
+       "player_name": "Wyatt Milum",
+       "offense_snaps": 42,
+       "projected": true
+      }
+     ]
+    }
+   ],
+   "continuity": {
+    "same_five_games": 1,
+    "at_least": false,
+    "same_slots_games": 1,
+    "words": "The last game's five linemen had not led the snaps together in the game before."
+   },
+   "opening": {
+    "week": 1,
+    "retained": 2,
+    "players": [
+     "Anton Harrison",
+     "Emmanuel Pregnon",
+     "Ezra Cleveland",
+     "Robert Hainsey",
+     "Cole Van Lanen"
+    ],
+    "words": "2 of the 5 Week 1 snap leaders are in the projected five."
+   },
+   "absent": [
+    {
+     "gsis_id": "00-0036655",
+     "player_name": "Cole Van Lanen",
+     "slot": "LT",
+     "availability": {
+      "code": "reserve",
+      "label": "Injured reserve",
+      "tone": "out",
+      "confirmed_out": true,
+      "practice": null,
+      "injury": null,
+      "source": "Weekly roster",
+      "as_of": "2026-12-27T15:36:22.775700+00:00",
+      "words": "Injured reserve · weekly roster"
+     },
+     "is_new": true,
+     "in_last_five": true,
+     "words": "Injured reserve · weekly roster"
+    },
+    {
+     "gsis_id": "00-0038118",
+     "player_name": "Daniel Faalele",
+     "slot": "RT",
+     "availability": {
+      "code": "questionable",
+      "label": "Questionable",
+      "tone": "q",
+      "confirmed_out": false,
+      "practice": "Limited",
+      "injury": "Ankle",
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Questionable (ankle) · official report"
+     },
+     "is_new": true,
+     "in_last_five": false,
+     "words": "Questionable (ankle) · official report"
+    }
+   ]
+  },
+  "front": {
+   "status": "ready",
+   "reason": null,
+   "spots": [
+    {
+     "gsis_id": "00-0033120",
+     "player_name": "Kenny Clark",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/nigxygewltiq49894pkt",
+     "group": "interior",
+     "listed": "RDE",
+     "snaps": 176,
+     "group_snaps": 658,
+     "share_pct": 26.7,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0035718",
+     "player_name": "Quinnen Williams",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/lijqxjhytjakehnusgmn",
+     "group": "interior",
+     "listed": "LDE",
+     "snaps": 160,
+     "group_snaps": 658,
+     "share_pct": 24.3,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": "Full",
+      "injury": "Ribs",
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report (ribs) · practice: full · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0037270",
+     "player_name": "Otito Ogbonnia",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/oyayc8mxpu7grfwqgzrz",
+     "group": "interior",
+     "listed": "NT",
+     "snaps": 108,
+     "group_snaps": 658,
+     "share_pct": 16.4,
+     "games": 4,
+     "availability": {
+      "code": "questionable",
+      "label": "Questionable",
+      "tone": "q",
+      "confirmed_out": false,
+      "practice": "Limited",
+      "injury": "Ankle",
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Questionable (ankle) · official report"
+     },
+     "is_new": true
+    },
+    {
+     "gsis_id": "00-0040725",
+     "player_name": "Donovan Ezeiruaku",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/e8ajbchys6mqj7agkqxf",
+     "group": "edge",
+     "listed": "SLB",
+     "snaps": 157,
+     "group_snaps": 498,
+     "share_pct": 31.5,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0034967",
+     "player_name": "Rashan Gary",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ew8xw9vqpcmeily0m3fk",
+     "group": "edge",
+     "listed": "WLB",
+     "snaps": 142,
+     "group_snaps": 498,
+     "share_pct": 28.5,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    }
+   ],
+   "rotation": [
+    {
+     "gsis_id": "00-0033120",
+     "player_name": "Kenny Clark",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/nigxygewltiq49894pkt",
+     "group": "interior",
+     "listed": "RDE",
+     "snaps": 176,
+     "group_snaps": 658,
+     "share_pct": 26.7,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0035718",
+     "player_name": "Quinnen Williams",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/lijqxjhytjakehnusgmn",
+     "group": "interior",
+     "listed": "LDE",
+     "snaps": 160,
+     "group_snaps": 658,
+     "share_pct": 24.3,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": "Full",
+      "injury": "Ribs",
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report (ribs) · practice: full · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0037270",
+     "player_name": "Otito Ogbonnia",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/oyayc8mxpu7grfwqgzrz",
+     "group": "interior",
+     "listed": "NT",
+     "snaps": 108,
+     "group_snaps": 658,
+     "share_pct": 16.4,
+     "games": 4,
+     "availability": {
+      "code": "questionable",
+      "label": "Questionable",
+      "tone": "q",
+      "confirmed_out": false,
+      "practice": "Limited",
+      "injury": "Ankle",
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Questionable (ankle) · official report"
+     },
+     "is_new": true
+    },
+    {
+     "gsis_id": "00-0037051",
+     "player_name": "Elijah Garcia",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/frixlfufg2vdswusiy24",
+     "group": "interior",
+     "listed": "RDE",
+     "snaps": 102,
+     "group_snaps": 658,
+     "share_pct": 15.5,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0033093",
+     "player_name": "Jonathan Bullard",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/xbebftotzf6hrqfrfnah",
+     "group": "interior",
+     "listed": "NT",
+     "snaps": 73,
+     "group_snaps": 658,
+     "share_pct": 11.1,
+     "games": 2,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0040880",
+     "player_name": "LT Overton",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/f7qnzlq019tmi9o6f1ld",
+     "group": "interior",
+     "listed": "LDE",
+     "snaps": 39,
+     "group_snaps": 658,
+     "share_pct": 5.9,
+     "games": 2,
+     "availability": {
+      "code": "reserve",
+      "label": "Injured reserve",
+      "tone": "out",
+      "confirmed_out": true,
+      "practice": null,
+      "injury": null,
+      "source": "Weekly roster",
+      "as_of": "2026-12-27T15:36:22.775700+00:00",
+      "words": "Injured reserve · weekly roster"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0040725",
+     "player_name": "Donovan Ezeiruaku",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/e8ajbchys6mqj7agkqxf",
+     "group": "edge",
+     "listed": "SLB",
+     "snaps": 157,
+     "group_snaps": 498,
+     "share_pct": 31.5,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0034967",
+     "player_name": "Rashan Gary",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ew8xw9vqpcmeily0m3fk",
+     "group": "edge",
+     "listed": "WLB",
+     "snaps": 142,
+     "group_snaps": 498,
+     "share_pct": 28.5,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0037310",
+     "player_name": "James Houston",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/zmjl8vpdr8fjeefnsnec",
+     "group": "edge",
+     "listed": "SLB",
+     "snaps": 100,
+     "group_snaps": 498,
+     "share_pct": 20.1,
+     "games": 4,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0041537",
+     "player_name": "Malachi Lawrence",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/fyhju3zbedckstcoufxp",
+     "group": "edge",
+     "listed": "WLB",
+     "snaps": 55,
+     "group_snaps": 498,
+     "share_pct": 11.0,
+     "games": 2,
+     "availability": {
+      "code": "not_listed",
+      "label": "Not on the report",
+      "tone": "ok",
+      "confirmed_out": false,
+      "practice": null,
+      "injury": null,
+      "source": "Official report",
+      "as_of": "2026-12-27T15:36:25.207134+00:00",
+      "words": "Not on the report · official report"
+     },
+     "is_new": false
+    },
+    {
+     "gsis_id": "00-0027940",
+     "player_name": "Von Miller",
+     "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/jeupufpwbvikxkjpurt8",
+     "group": "edge",
+     "listed": "WLB",
+     "snaps": 44,
+     "group_snaps": 498,
+     "share_pct": 8.8,
+     "games": 2,
+     "availability": {
+      "code": "left_team",
+      "label": "Now with NYG",
+      "tone": "out",
+      "confirmed_out": true,
+      "practice": null,
+      "injury": null,
+      "source": "Weekly roster",
+      "as_of": "2026-12-27T15:36:22.775700+00:00",
+      "words": "Now with NYG · weekly roster"
+     },
+     "is_new": false
+    }
+   ],
+   "groups": {
+    "interior": {
+     "status": "ready",
+     "reason": null,
+     "games": 4,
+     "weeks": [
+      11,
+      12,
+      13,
+      15
+     ],
+     "snaps": 658,
+     "out": 39,
+     "doubtful": 0,
+     "questionable": 108,
+     "unresolved": 0,
+     "available": 511,
+     "out_pct": 5.9,
+     "doubtful_pct": 0.0,
+     "questionable_pct": 16.4,
+     "unresolved_pct": 0.0,
+     "available_pct": 77.7,
+     "words": "39 of 658 snaps (6%) by players confirmed unavailable; 108 of 658 snaps (16%) by players questionable."
+    },
+    "edge": {
+     "status": "ready",
+     "reason": null,
+     "games": 4,
+     "weeks": [
+      11,
+      12,
+      13,
+      15
+     ],
+     "snaps": 498,
+     "out": 44,
+     "doubtful": 0,
+     "questionable": 0,
+     "unresolved": 0,
+     "available": 454,
+     "out_pct": 8.8,
+     "doubtful_pct": 0.0,
+     "questionable_pct": 0.0,
+     "unresolved_pct": 0.0,
+     "available_pct": 91.2,
+     "words": "44 of 498 snaps (9%) by players confirmed unavailable."
+    }
+   },
+   "coverage": {
+    "classified_snaps": 1156,
+    "unclassified_snaps": 0,
+    "words": "1156 of 1156 front snaps are by players a depth chart places on the line or edge."
+   }
+  },
+  "backs": [
+   {
+    "gsis_id": "00-0040719",
+    "player_name": "Bhayshul Tuten",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ryjnphuyjbedmgpx5qqj",
+    "carries": 41,
+    "team_rushes": 118,
+    "carry_pct": 34.7,
+    "rz_carries": 9,
+    "team_rz_rushes": 27,
+    "offense_snaps": 71,
+    "team_snaps": 258,
+    "snap_pct": 27.5,
+    "games": 2,
+    "team_games": 4,
+    "availability": {
+     "code": "not_listed",
+     "label": "Not on the report",
+     "tone": "ok",
+     "confirmed_out": false,
+     "practice": "Full",
+     "injury": "Ankle",
+     "source": "Official report",
+     "as_of": "2026-12-27T15:36:25.207134+00:00",
+     "words": "Not on the report (ankle) · practice: full · official report"
+    },
+    "returning": false,
+    "note": null
+   },
+   {
+    "gsis_id": "00-0038611",
+    "player_name": "Chris Rodriguez Jr.",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/pknd5uajvpvfd8c744im",
+    "carries": 23,
+    "team_rushes": 118,
+    "carry_pct": 19.5,
+    "rz_carries": 6,
+    "team_rz_rushes": 27,
+    "offense_snaps": 54,
+    "team_snaps": 258,
+    "snap_pct": 20.9,
+    "games": 3,
+    "team_games": 4,
+    "availability": {
+     "code": "not_listed",
+     "label": "Not on the report",
+     "tone": "ok",
+     "confirmed_out": false,
+     "practice": "Full",
+     "injury": "Neck",
+     "source": "Official report",
+     "as_of": "2026-12-27T15:36:25.207134+00:00",
+     "words": "Not on the report (neck) · practice: full · official report"
+    },
+    "returning": false,
+    "note": null
+   },
+   {
+    "gsis_id": "00-0036158",
+    "player_name": "J.K. Dobbins",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/cevotvl3ho5h1mioruyg",
+    "carries": 23,
+    "team_rushes": 118,
+    "carry_pct": 19.5,
+    "rz_carries": 6,
+    "team_rz_rushes": 27,
+    "offense_snaps": 35,
+    "team_snaps": 258,
+    "snap_pct": 13.6,
+    "games": 2,
+    "team_games": 4,
+    "availability": {
+     "code": "not_listed",
+     "label": "Not on the report",
+     "tone": "ok",
+     "confirmed_out": false,
+     "practice": null,
+     "injury": null,
+     "source": "Official report",
+     "as_of": "2026-12-27T15:36:25.207134+00:00",
+     "words": "Not on the report · official report"
+    },
+    "returning": false,
+    "note": null
+   },
+   {
+    "gsis_id": "00-0032104",
+    "player_name": "Ameer Abdullah",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/k8teyeiqchljlm0h5te4",
+    "carries": 20,
+    "team_rushes": 118,
+    "carry_pct": 16.9,
+    "rz_carries": 3,
+    "team_rz_rushes": 27,
+    "offense_snaps": 52,
+    "team_snaps": 258,
+    "snap_pct": 20.2,
+    "games": 3,
+    "team_games": 4,
+    "availability": {
+     "code": "not_listed",
+     "label": "Not on the report",
+     "tone": "ok",
+     "confirmed_out": false,
+     "practice": null,
+     "injury": null,
+     "source": "Official report",
+     "as_of": "2026-12-27T15:36:25.207134+00:00",
+     "words": "Not on the report · official report"
+    },
+    "returning": false,
+    "note": null
+   },
+   {
+    "gsis_id": "00-0040238",
+    "player_name": "LeQuint Allen Jr.",
+    "headshot_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/i0utigksuuvo2njb9wtk",
+    "carries": 1,
+    "team_rushes": 118,
+    "carry_pct": 0.8,
+    "rz_carries": 0,
+    "team_rz_rushes": 27,
+    "offense_snaps": 45,
+    "team_snaps": 258,
+    "snap_pct": 17.4,
+    "games": 4,
+    "team_games": 4,
+    "availability": {
+     "code": "out",
+     "label": "Out",
+     "tone": "out",
+     "confirmed_out": true,
+     "practice": "DNP",
+     "injury": "Shoulder",
+     "source": "Official report",
+     "as_of": "2026-12-27T15:36:25.207134+00:00",
+     "words": "Out (shoulder) · official report"
+    },
+    "returning": false,
+    "note": null
+   }
+  ],
+  "splits": {
+   "status": "ready",
+   "words": "Bhayshul Tuten and Chris Rodriguez Jr.: 11 games together, 3 games with only one of them, this season.",
+   "together": {
+    "games": 11,
+    "weeks": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     15
+    ],
+    "rows": [
+     {
+      "gsis_id": "00-0040719",
+      "player_name": "Bhayshul Tuten",
+      "carries": 179,
+      "team_rushes": 307
+     },
+     {
+      "gsis_id": "00-0038611",
+      "player_name": "Chris Rodriguez Jr.",
+      "carries": 67,
+      "team_rushes": 307
+     }
+    ]
+   },
+   "apart": {
+    "games": 3,
+    "weeks": [
+     12,
+     13,
+     14
+    ],
+    "rows": [
+     {
+      "gsis_id": "00-0040719",
+      "player_name": "Bhayshul Tuten",
+      "carries": 20,
+      "team_rushes": 76
+     },
+     {
+      "gsis_id": "00-0038611",
+      "player_name": "Chris Rodriguez Jr.",
+      "carries": 19,
+      "team_rushes": 76
+     }
+    ]
+   }
+  },
+  "run": {
+   "status": "ready",
+   "offense": {
+    "team": "JAX",
+    "games": 6,
+    "weeks": [
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "attempts": 169,
+    "epa_known": 169,
+    "success_n": 64,
+    "success_pct": 37.9,
+    "yards_known": 169,
+    "stuff_n": 35,
+    "stuff_pct": 20.7
+   },
+   "defense": {
+    "team": "DAL",
+    "games": 6,
+    "weeks": [
+     9,
+     10,
+     11,
+     12,
+     13,
+     15
+    ],
+    "attempts": 165,
+    "epa_known": 165,
+    "success_n": 87,
+    "success_pct": 52.7,
+    "yards_known": 165,
+    "stuff_n": 17,
+    "stuff_pct": 10.3
+   },
+   "league": {
+    "team": null,
+    "games": 192,
+    "weeks": [],
+    "attempts": 4752,
+    "epa_known": 4752,
+    "success_n": 1985,
+    "success_pct": 41.8,
+    "yards_known": 4752,
+    "stuff_n": 853,
+    "stuff_pct": 18.0
+   },
+   "definition": "Designed runs in each team's last six completed games. Successful: expected points added above zero. Stopped: no gain or a loss."
+  },
+  "sources": [
+   {
+    "key": "chart:JAX",
+    "label": "JAX depth chart",
+    "provider": "nflverse",
+    "fetched_at": "2026-12-27T07:01:06+00:00",
+    "note": "The newest published before kickoff.",
+    "stale": false
+   },
+   {
+    "key": "report:JAX",
+    "label": "JAX official report",
+    "provider": "nflverse",
+    "fetched_at": "2026-12-27T15:36:25.207134+00:00",
+    "note": "Official report in: 4 players with a game designation.",
+    "stale": false
+   },
+   {
+    "key": "chart:DAL",
+    "label": "DAL depth chart",
+    "provider": "nflverse",
+    "fetched_at": "2026-12-27T07:01:06+00:00",
+    "note": "The newest published before kickoff.",
+    "stale": false
+   },
+   {
+    "key": "report:DAL",
+    "label": "DAL official report",
+    "provider": "nflverse",
+    "fetched_at": "2026-12-27T15:36:25.207134+00:00",
+    "note": "Official report in: 3 players with a game designation.",
+    "stale": false
+   },
+   {
+    "key": "roster",
+    "label": "Weekly rosters",
+    "provider": "nflverse",
+    "fetched_at": "2026-12-27T15:36:22.775700+00:00",
+    "note": "Reserve lists, practice squads, team changes.",
+    "stale": false
+   },
+   {
+    "key": "snaps",
+    "label": "Snap counts",
+    "provider": "Pro Football Reference via nflverse",
+    "fetched_at": "2026-12-27T15:36:23.326033+00:00",
+    "note": "Offensive and defensive snaps; special teams left out.",
+    "stale": false
+   },
+   {
+    "key": "espn",
+    "label": "Injury feed",
+    "provider": "ESPN",
+    "fetched_at": null,
+    "note": "Not available right now; the official report stands.",
+    "stale": true
+   }
+  ],
+  "definitions": [
+   {
+    "term": "Snap leaders",
+    "words": "The five offensive linemen with the most offensive snaps in a game. Snap counts do not say who started."
+   },
+   {
+    "term": "Projected five",
+    "words": "The newest depth chart before kickoff: at each spot the first listed player who is not confirmed out. It is a projection, not an announced lineup."
+   },
+   {
+    "term": "Spots",
+    "words": "Left tackle to right tackle, from the last depth chart before that game. When the chart does not settle all five, only names are shown."
+   },
+   {
+    "term": "Interior and edge",
+    "words": "Snaps by players the depth chart lists at the position, not where they lined up on a play."
+   },
+   {
+    "term": "Share unavailable",
+    "words": "Defensive snaps in the last four games by the group's players who are confirmed unavailable, divided by all of the group's snaps. Players in question are counted apart."
+   },
+   {
+    "term": "Confirmed unavailable",
+    "words": "Out on the official report or in ESPN's feed, on a reserve list, suspended, on the game-day inactive list, or no longer with the team. A missed practice alone is not."
+   },
+   {
+    "term": "Successful run",
+    "words": "A designed run (no scrambles or kneels) with expected points added above zero."
+   },
+   {
+    "term": "Stopped run",
+    "words": "A designed run that gained nothing or lost yards."
+   }
+  ],
+  "snapshot_id": "4ff54652a6ab"
+ }
+}

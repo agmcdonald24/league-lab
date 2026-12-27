@@ -804,6 +804,25 @@ def starter_record_cmd():
 # ---- end IW-1
 
 
+# ---- TR-1: In the Trenches — each game's last build before its kickoff, and the availability revisions behind it
+@app.command("trenches-record")
+def trenches_record_cmd():
+    """Write ops.trench_snapshots (the week's unplayed games, rewritten until kickoff) and ops.trench_status_log (each
+    availability that changed). Idempotent: safe at any time; ESPN's feed is laid over the reports when it answers."""
+    from . import injury_feed, trenches
+
+    try:
+        feed = injury_feed.InjuryFeed().snapshot()
+    except Exception as exc:  # noqa: BLE001 - one source down never costs the others
+        feed = None
+        console.print(f"trenches record: no ESPN feed ({type(exc).__name__})")
+    with connect() as conn:
+        r = trenches.record(conn, feed=feed)
+    console.print(f"trenches record {r['season']} week {r['week']}: {r['written']} written, {r['revisions']} status changes, "
+                  f"ESPN {'read' if feed else 'not read'}")
+# ---- end TR-1
+
+
 @app.command("version")
 def version_cmd():
     from .manifest import code_version

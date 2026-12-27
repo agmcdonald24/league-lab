@@ -2,6 +2,31 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## TR-1 · In the Trenches — 2026-12-27
+
+Andrew's brief (a permanent view beside the RB board). Contract: `docs/TRENCHES.md`. Branch `claude/zealous-sagan-bmmkwi`.
+
+* **Built**: `mart_trench_chart` (newest chart before each kickoff), `mart_trench_player_game`, `mart_trench_game`,
+  `mart_trench_player_week` (grains and tests in `dbt/models/marts/nfl/trenches.yml`); `league_lab.trenches` (method tr1.0);
+  `GET /api/matchups/trenches`, `/{game_id}?offense=`, `/mine`; `ops.trench_snapshots` and `ops.trench_status_log`
+  (`league-lab trenches-record`, nightly and game-day refreshes); the web view at `panel=trenches` and its links.
+* **Coverage** (`docs/trenches/COVERAGE.md`): a chart before every kickoff, 1,024 of 1,024 team-games; every defensive snap
+  mapped to one id; spots shown for 97.2 % (2025) and 99.4 % (2026) of projected lines; no front suppressed (lowest 90.1 %
+  classified, the floor is 90). Median chart age at kickoff 10.8 h and 6.1 h.
+* **Named cases**: Minnesota 2025 Week 5 reproduces the old measure (3 linemen, 1.8703) and each of the three is Out on the
+  official report. Bye, trade, late scratch and game injury: `api/tests/test_trenches.py`.
+* **Not a forecast**: the projected five had all five snap leaders right in 64.5 % (2025) and 77.0 % (2026) of team-games,
+  graded with the final reports and inactive lists. Nothing here was tested against fantasy points or rush success.
+* **Limits**: ESPN's feed is closed in the build container, so its part is tested on made-up entries only. The status log
+  starts today. The full list is TRENCHES.md § Known gaps.
+* **Evidence**: 34 rule tests on a made-up 32-team league (`tests/test_trenches.py`), 7 route tests on real weeks; the four
+  marts pass their 12 dbt tests. Root tests: 2,203 passed, 4 failed (`test_m4`, `test_projections_ev`, `test_v1`, `test_v2`);
+  all four fail on ed027a7 too. API suite: 153 failures on this local warehouse, 151 of them on ed027a7 too; the other two
+  (`test_ip5`) read `web/dist` during a rebuild and pass alone. Trenches and RB story e2e at 390 and 1300: 53 passed, 5 skipped.
+  Real app and data at 360, 390, 768 and 1280: no sideways scroll, no page error, Back returns to the same view
+  (`docs/handbacks/tr1/`).
+
+
 ## QA-1 · the 2026-12-26 QA sweep, fixed — 2026-12-26
 
 The sweep's files are on `claude/gracious-knuth-uj599m` (`docs/handbacks/QA_SWEEP_2026-12-26/`); the ids below are theirs.

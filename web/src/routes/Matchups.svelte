@@ -22,6 +22,8 @@
   // ---- IN-3 (Wave I-N): matchups for everyone — the board (every player at a position this week, with search); with a
   // league and a team the screen gains "My players · Everyone" (default: mine, as before; Everyone adds who has him)
   import Board from "../components/matchups/Board.svelte";
+  import TrenchesLink from "../components/matchups/TrenchesLink.svelte"; // ---- TR-1
+  import { isTrenches } from "../lib/trenches"; // ---- TR-1
   import { isRef, refLabel } from "../lib/refleague";
   import { route, setParams } from "../lib/router.svelte";
   import WeekSlider from "../components/stretch/WeekSlider.svelte"; // ---- JA-2: the weeks you choose (JA-1's control)
@@ -62,6 +64,7 @@
   const leagueName = $derived(isRef(league) ? refLabel(league) : (options.find((o) => o.league_id === league)?.name ?? "this league"));
   const browsing = $derived(isRef(league) || team === null);
   const view = $derived(browsing || route.current.params.get("view") === "everyone" ? "everyone" : "mine");
+  const trenches = $derived(view === "everyone" && isTrenches(route.current.params)); // ---- TR-1
   // ---- end IN-3
   const cell = $derived(new Map((d.data?.teams ?? []).map((t) => [`${t.defense}|${t.position}`, t])));
   const nDef = $derived(new Set((d.data?.teams ?? []).map((t) => t.defense)).size || 32);
@@ -253,9 +256,11 @@
 {/snippet}
 
 <main class="space-y-5" data-testid="matchups">
-  <ScreenHead eyebrow="Research / Matchups" title={d.data?.week ? `${view === "everyone" ? "Matchups" : "Your matchups"}, week ${d.data.week}` : "Matchups"}>
+  <ScreenHead eyebrow="Research / Matchups" title={d.data?.week && !trenches ? `${view === "everyone" ? "Matchups" : "Your matchups"}, week ${d.data.week}` : "Matchups"}>
     {#snippet answer()}
-      {#if view === "everyone"}
+      {#if trenches}
+        <span data-testid="trenches-answer">Who has been blocking and defending each run game, and who is missing this week.</span><!-- ---- TR-1 -->
+      {:else if view === "everyone"}
         <span data-testid="board-answer"
           >Every player's matchup this week: the defense against his position and, for a receiver, the corner likely across from him.</span
         >
@@ -289,7 +294,7 @@
   {#if view === "everyone"}
     <div class="grid grid-cols-1 gap-5">
       <Board {league} {team} {onauth} owners={!isRef(league)} />
-      {@render defenseCard()}
+      {#if !trenches}{@render defenseCard()}{/if}<!-- ---- TR-1: the trenches view stands alone -->
     </div>
   {:else if d.error}
     <!-- ---- end IN-3 -->
@@ -326,6 +331,9 @@
                       <span data-testid="allowed-unit">{allowedUnit(s.position)}</span>:
                       <span class="tabnum font-semibold whitespace-nowrap text-ink" data-testid="rank-small">{rankWords(s.m)}</span>
                     </p>
+                  {/if}
+                  {#if s.position === "RB" && s.team}
+                    <p class="-mt-2 pr-3 pb-1 pl-16"><TrenchesLink id={`mine:${s.gsis_id}`} target={{ offense: s.team, week: d.data?.week }} {league} {team} testid="starter-trenches-link" /></p><!-- ---- TR-1 -->
                   {/if}
                 </li>
               {/each}
