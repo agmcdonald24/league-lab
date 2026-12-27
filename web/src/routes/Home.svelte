@@ -16,6 +16,7 @@
   import PosBadge from "../components/PosBadge.svelte";
   import TeamBadge from "../components/TeamBadge.svelte";
   import Tabs from "../components/Tabs.svelte";
+  import TrenchesPromo from "../components/matchups/TrenchesPromo.svelte"; // ---- TR-1
   import { fromBoard, fromRos, gradeLead, gradeRows, longDate, posWords, TONE_WORDS, toneOf, type TopRow } from "../components/home/home";
 
   const L = REF_DEFAULT; // the home's numbers: Half PPR, one scale for every visitor
@@ -184,6 +185,8 @@
     </section>
 
   </div>
+
+  <TrenchesPromo league={L} team={null} /><!-- ---- TR-1 -->
 
   <div class="grid gap-5 wide:grid-cols-2 wide:items-start">
     <!-- two across from 1024 px: the board and the record; without the board, the record and the blog -->

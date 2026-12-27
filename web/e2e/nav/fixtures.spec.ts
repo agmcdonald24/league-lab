@@ -130,11 +130,11 @@ test("the Research chooser: grouped, quick links by format, Escape restores focu
   await expect(page.getByTestId("decision-card").first()).toBeAttached();
   for (const g of ["watch", "players", "dynasty"]) await expect(page.getByTestId(`tools-group-${g}`)).toBeVisible();
   await expect(page.getByTestId("tools-group-watch").getByRole("link")).toHaveText(["Film Room", "My Team Film"]);
-  await expect(page.getByTestId("tools-group-players").getByRole("link")).toHaveText(["Player Stats", "Rankings", "Trends", "Player Matchups", "Compare"]);
+  await expect(page.getByTestId("tools-group-players").getByRole("link")).toHaveText(["Player Stats", "Rankings", "Trends", "Player Matchups", "In the Trenches", "Compare"]);
   // the class years come from the boards (the rookie class and the next draft class), never a fixed year
   await expect(page.getByTestId("tools-group-dynasty").getByRole("link")).toHaveText(["Dynasty Values", "2026 NFL Rookies", "2027 Draft Class"]);
   // a dynasty league's quick links
-  await expect(page.getByTestId("tools-quick").getByRole("link")).toHaveText(["2027 Draft Class", "Dynasty Values", "Film Room"]);
+  await expect(page.getByTestId("tools-quick").getByRole("link")).toHaveText(["In the Trenches", "2027 Draft Class", "Dynasty Values", "Film Room"]);
   const teamFilm = new URL((await page.getByTestId("tool-teamfilm").getAttribute("href"))!, "http://x");
   expect(Object.fromEntries(teamFilm.searchParams)).toMatchObject({ level: "nfl", scope: "my_team", week: "all", season: "2026", league: DYNASTY, team: "12" });
   // Escape: closed, focus back on Research
@@ -163,10 +163,10 @@ test("the Research chooser: grouped, quick links by format, Escape restores focu
   await expect(page.getByTestId("tab-myteam")).toHaveAttribute("aria-current", "page");
 });
 
-test("redraft quick links: Rankings, Compare, Film Room (the full set stays below)", async ({ page, isMobile }) => {
+test("redraft quick links: In the Trenches, Rankings, Compare, Film Room (the full set stays below)", async ({ page, isMobile }) => {
   await page.goto(`/trends?${SCR}`);
   await tap(page, page.getByTestId("all-tools"), isMobile);
-  await expect(page.getByTestId("tools-quick").getByRole("link")).toHaveText(["Rankings", "Compare", "Film Room"]);
+  await expect(page.getByTestId("tools-quick").getByRole("link")).toHaveText(["In the Trenches", "Rankings", "Compare", "Film Room"]);
   await expect(page.getByTestId("tool-dynasty")).toBeVisible();
   await expect(page.getByTestId("tool-trends")).toHaveAttribute("aria-current", "page");
   // the chooser scrolls vertically inside itself, never sideways

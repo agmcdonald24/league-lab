@@ -36,6 +36,7 @@
   import WeekIdentity from "../components/week/WeekIdentity.svelte";
   import WeekScoreboard from "../components/week/WeekScoreboard.svelte";
   import WeekDecision from "../components/week/WeekDecision.svelte";
+  import TrenchesPromo from "../components/matchups/TrenchesPromo.svelte"; // ---- TR-1
   import WeekLineup from "../components/week/WeekLineup.svelte";
   import WeekNews from "../components/week/WeekNews.svelte";
   // ---- end WK-A
@@ -332,6 +333,7 @@
               </section>
             {/if}
           </div>
+          <div class="order-1 min-w-0 wide:order-none"><TrenchesPromo {league} {team} /></div><!-- ---- TR-1 -->
           {#snippet shortcuts()}
             {#if team !== null}
               {#if dynasty}<LongTermRow {league} {team} />{:else if redraftWrap && wctx}<SeasonWrap c={wctx} {league} {team} compact note={wrapNote} />{/if}

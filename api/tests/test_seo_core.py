@@ -223,6 +223,21 @@ def test_spa_paths_match_the_web_apps_router():
     assert named | {"/"} <= spa.NAMED, f"add to public/spa.py NAMED: {sorted(named - spa.NAMED)}"
 
 
+def test_the_dynasty_pages_load_first_in_a_fresh_process():
+    """scripts/publish_pages.py asks for them before anything loaded main: rookies → dynasty → main → dynasty was a
+    cycle, and the nightly published none of the family (2026-12-27)."""
+    import subprocess
+    import sys
+    code = ("import sys\n"
+            "from league_lab_api.public import dynasty_pages as D\n"
+            "try:\n    D._board()\n"
+            "except (ImportError, AttributeError):\n    raise\n"
+            "except Exception:\n    pass\n"                              # no database here: only the import is asked
+            "print('league_lab_api.rookies' in sys.modules)\n")
+    r = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "api", capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and r.stdout.strip().endswith("True"), r.stderr[-800:]
+
+
 def test_the_web_apps_own_screens_carry_their_own_canonical(dist, family, client):
     # before SEO-1 every screen without a preview claimed the home page as its canonical
     t = client.get("/trends", headers=CANON).text

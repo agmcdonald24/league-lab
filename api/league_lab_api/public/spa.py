@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 NAMED = frozenset({
-    "/", "/leagues", "/ros", "/about", "/record", "/trends", "/matchups", "/players", "/receivers", "/compare",
+    "/", "/leagues", "/ros", "/about", "/record", "/trends", "/matchups", "/trenches", "/players", "/receivers", "/compare",
     "/waivers", "/trades", "/team", "/league", "/trade-calc", "/account", "/watchlist", "/dfs", "/home", "/blog",
     "/rankings", "/draft", "/dynasty", "/rookies", "/prospects", "/recap", "/film",
 })

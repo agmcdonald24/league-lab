@@ -98,7 +98,7 @@ test("browsing: every receiver's matchup, a search, a row opens the evidence", a
   await expect(page.getByTestId("board-count")).toContainText(/Showing 1–25 of \d+ wide receivers/);
   await expect(page.getByTestId("board-honest-short")).toContainText("Projected points in Half PPR scoring. The defense is in the projection; the corner is not");
   await expect(page.getByTestId("board-honest")).toContainText("Who plays cornerback is not in it");
-  await expect(page.getByTestId("matchups-view")).toHaveCount(0); // no switch without a league
+  await expect(page.getByTestId("matchups-view").getByRole("button")).toHaveText(["Everyone", "In the Trenches"]); // no "My players" without a league (TR-1)
   await expect(page.getByTestId("matchups")).not.toContainText(/No league|rostered by|Free agent/i);
   await expect(page.getByTestId("board-corner").first()).toBeVisible();
   await noSideways(page);
