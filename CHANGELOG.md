@@ -2,6 +2,18 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-27 — Research: injuries on both sides of the ball (UH-1)
+
+- **No change to any projection, lineup or page.** A study of what line and defensive injuries did to fantasy points,
+  2017–2026, with the whole game on the table: both lines by slot, both secondaries, both quarterbacks, recent form and
+  game script. Findings in `docs/GAME_PICTURE.md`.
+- **What it found.** A defense missing a starting corner gives up about a point and a half more to quarterbacks than
+  the projection expects, and the betting total does not fully carry it. A player's own line being short-handed does
+  little on its own; which lineman is out cannot be told apart. In the model the full picture helps quarterbacks a
+  little and nobody else, so nothing ships.
+- New research tables `ops.gx_team_week` and `ops.gx_player_week` (`league-lab game-picture`), seven feature groups, a
+  new nflverse source for 2016–2024 depth charts.
+
 ## 2026-12-26 — Scatterplot: routes, coverage, touchdown points and a season picker (SCT-2)
 
 - **Season picker** on the scatterplot (this season and the two before it). An axis list also names the stats these

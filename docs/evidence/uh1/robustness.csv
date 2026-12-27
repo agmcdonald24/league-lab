@@ -1,0 +1,43 @@
+situation,outcome,n,n_ref,mean,mean_ref,diff,lo,hi,clear
+a starting corner out: any reason,pts_vs_implied,1029,3867,0.754,-0.201,0.954,0.325,1.584,True
+a starting corner out: any reason,pts_qb_d,1025,3857,1.347,-0.358,1.706,0.887,2.524,True
+a starting corner out: any reason,pts_wr_d,1029,3867,1.204,-0.32,1.525,0.465,2.584,True
+a starting corner out: any reason,resid_QB,872,2904,1.248,-0.375,1.622,0.777,2.468,True
+a starting corner out: any reason,resid_WR,868,2913,0.656,-0.196,0.852,0.305,1.399,True
+a starting corner out: any reason,resid_RB,865,2883,-0.051,0.015,-0.066,-0.677,0.546,False
+a starting corner out: any reason,resid_TE,668,2233,0.491,-0.147,0.638,0.054,1.222,True
+a starting corner out: named Out / Doubtful on the report,pts_vs_implied,657,3867,0.724,-0.201,0.925,0.177,1.673,True
+a starting corner out: named Out / Doubtful on the report,pts_qb_d,654,3857,1.092,-0.358,1.451,0.445,2.456,True
+a starting corner out: named Out / Doubtful on the report,pts_wr_d,657,3867,1.44,-0.32,1.76,0.468,3.053,True
+a starting corner out: named Out / Doubtful on the report,resid_QB,548,2904,1.283,-0.375,1.658,0.613,2.703,True
+a starting corner out: named Out / Doubtful on the report,resid_WR,542,2913,0.454,-0.196,0.649,-0.025,1.324,False
+a starting corner out: named Out / Doubtful on the report,resid_RB,541,2883,-0.009,0.015,-0.024,-0.77,0.722,False
+a starting corner out: named Out / Doubtful on the report,resid_TE,425,2233,0.043,-0.147,0.19,-0.509,0.889,False
+a starting corner out: reserve list or off the roster only,pts_vs_implied,368,3867,0.645,-0.201,0.845,-0.146,1.837,False
+a starting corner out: reserve list or off the roster only,pts_qb_d,367,3857,1.782,-0.358,2.14,0.905,3.375,True
+a starting corner out: reserve list or off the roster only,pts_wr_d,368,3867,0.68,-0.32,1.0,-0.628,2.628,False
+a starting corner out: reserve list or off the roster only,resid_QB,321,2904,1.098,-0.375,1.472,0.198,2.747,True
+a starting corner out: reserve list or off the roster only,resid_WR,322,2913,0.962,-0.196,1.158,0.333,1.983,True
+a starting corner out: reserve list or off the roster only,resid_RB,318,2883,-0.117,0.015,-0.133,-1.045,0.78,False
+a starting corner out: reserve list or off the roster only,resid_TE,244,2233,1.011,-0.147,1.158,0.255,2.06,True
+3+ defensive starters out: any reason,pts_vs_implied,211,2453,1.299,-0.324,1.623,0.231,3.015,True
+3+ defensive starters out: any reason,pts_qb_d,211,2446,2.866,-0.652,3.518,1.836,5.2,True
+3+ defensive starters out: any reason,pts_wr_d,211,2453,2.624,-0.681,3.305,1.247,5.364,True
+3+ defensive starters out: any reason,resid_QB,182,1800,1.846,-0.522,2.368,0.577,4.158,True
+3+ defensive starters out: any reason,resid_WR,185,1802,0.829,-0.19,1.02,-0.083,2.123,False
+3+ defensive starters out: any reason,resid_RB,180,1787,-0.324,-0.022,-0.302,-1.607,1.003,False
+3+ defensive starters out: any reason,resid_TE,131,1375,0.665,-0.188,0.853,-0.308,2.014,False
+2+ defensive starters named Out / Doubtful on the report,pts_vs_implied,331,2453,0.91,-0.324,1.235,0.18,2.289,True
+2+ defensive starters named Out / Doubtful on the report,pts_qb_d,329,2446,1.45,-0.652,2.102,0.806,3.398,True
+2+ defensive starters named Out / Doubtful on the report,pts_wr_d,331,2453,1.841,-0.681,2.522,0.82,4.224,True
+2+ defensive starters named Out / Doubtful on the report,resid_QB,269,1800,1.663,-0.522,2.185,0.785,3.585,True
+2+ defensive starters named Out / Doubtful on the report,resid_WR,274,1802,0.467,-0.19,0.657,-0.266,1.581,False
+2+ defensive starters named Out / Doubtful on the report,resid_RB,269,1787,-0.308,-0.022,-0.286,-1.35,0.779,False
+2+ defensive starters named Out / Doubtful on the report,resid_TE,211,1375,0.629,-0.188,0.817,-0.159,1.793,False
+"2+ defensive starters on reserve / off the roster, none on the report",pts_vs_implied,155,2453,0.515,-0.324,0.839,-0.587,2.266,False
+"2+ defensive starters on reserve / off the roster, none on the report",pts_qb_d,154,2446,1.563,-0.652,2.215,0.273,4.157,True
+"2+ defensive starters on reserve / off the roster, none on the report",pts_wr_d,155,2453,1.649,-0.681,2.33,-0.093,4.752,False
+"2+ defensive starters on reserve / off the roster, none on the report",resid_QB,139,1800,1.481,-0.522,2.003,0.104,3.903,True
+"2+ defensive starters on reserve / off the roster, none on the report",resid_WR,137,1802,0.733,-0.19,0.924,-0.159,2.006,False
+"2+ defensive starters on reserve / off the roster, none on the report",resid_RB,138,1787,0.405,-0.022,0.427,-0.907,1.762,False
+"2+ defensive starters on reserve / off the roster, none on the report",resid_TE,98,1375,0.44,-0.188,0.627,-0.933,2.187,False
