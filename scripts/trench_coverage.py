@@ -1,0 +1,134 @@
+"""TR-1: what In the Trenches can show, team by team and week by week (read-only). Runs the feature's own build for every
+week, so the report counts what a reader sees, not what a table holds.
+
+    uv run python scripts/trench_coverage.py            # writes docs/trenches/COVERAGE.md and coverage.csv
+"""
+
+from __future__ import annotations
+
+import csv
+import statistics as st
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import pandas as pd
+
+from league_lab import clock
+from league_lab import trenches as T
+from league_lab.db import connect
+
+OUT = Path(__file__).resolve().parents[1] / "docs" / "trenches"
+FIELDS = ["season", "week", "game_id", "team", "opponent", "played", "games_before", "line", "history_with_spots", "history_games",
+          "front", "front_classified_pct", "def_snaps", "def_snaps_mapped_pct", "report", "report_rows", "designations",
+          "chart_at", "chart_hours_before", "report_fetched_at", "snaps_fetched_at", "projected_right"]
+
+
+def main() -> None:
+    now = pd.Timestamp(clock.now())
+    out: list[dict] = []
+    labels: dict[str, Counter] = defaultdict(Counter)
+    with connect() as conn:
+        def q(sql: str, p: tuple = ()) -> pd.DataFrame:
+            with conn.cursor() as c:
+                c.execute(sql, p)
+                return pd.DataFrame(c.fetchall(), columns=[d.name for d in c.description])
+        weeks = q("select distinct season, week from analytics.mart_trench_game where chart_at is not null order by 1, 2")
+        for season in sorted(set(weeks["season"])):
+            ws = [int(w) for w in weeks.loc[weeks["season"] == season, "week"]]
+            full = T.load(q, int(season), max(ws) + 1)
+            for c in (c for m in full.chart.values() for c in m.values()):
+                for pos in T.listings(c["slots"]):
+                    if pos in ("LDE", "RDE", "LDT", "RDT", "NT", "SLB", "WLB", "MLB", "LILB", "RILB"):
+                        labels[c["team"]][(int(season), c["base"], pos)] += 1
+            for w in ws:
+                b = T.build(q, int(season), w, now=now)
+                line = {k[0] + k[1]: d["line"] for k, d in b["details"].items()}
+                for (gid, team), d in b["details"].items():
+                    g = next(x for x in full.games[team] if x["game_id"] == gid)
+                    if now < T._utc(g["kickoff_at"]) and w > T_week(full, now):
+                        continue                                  # weeks further out than the next one have no evidence yet
+                    ln = line[gid + team]
+                    fr = b["details"][(gid, d["defense"])]["front"]          # this team's own front
+                    cov = fr["coverage"] or {}
+                    known = cov.get("classified_snaps")
+                    truth = {p["gsis_id"] for p in T.Team(full, {**g, "week": 99, "kickoff_at": None}, now).five(g)} if g["is_final"] else set()
+                    chart = T._utc(g["chart_at"])
+                    dn, un = g["def_player_snaps"], g["def_player_snaps_unmapped"]
+                    out.append({
+                        "season": season, "week": w, "game_id": gid, "team": team, "opponent": g["opponent"], "played": g["is_final"],
+                        "games_before": len([x for x in full.games[team] if x["week"] < w and x["is_final"]]), "line": ln["status"],
+                        "history_with_spots": sum(h["has_slots"] for h in ln["history"]), "history_games": len(ln["history"]),
+                        "front": fr["status"],
+                        "front_classified_pct": T.pct(known, known + cov["unclassified_snaps"]) if known is not None else None,
+                        "def_snaps": dn, "def_snaps_mapped_pct": T.pct(dn - un, dn) if dn else None,
+                        "report": d["reports"]["offense"]["status"], "report_rows": g["report_rows"], "designations": g["report_designations"],
+                        "chart_at": chart, "chart_hours_before": round((T._utc(g["kickoff_at"]) - chart).total_seconds() / 3600, 1) if chart is not None else None,
+                        "report_fetched_at": g["report_fetched_at"], "snaps_fetched_at": g["snaps_fetched_at"],
+                        "projected_right": len(truth & {p["gsis_id"] for p in ln["projected"]}) if len(truth) == 5 and ln["projected"] else None})
+    OUT.mkdir(parents=True, exist_ok=True)
+    with (OUT / "coverage.csv").open("w", newline="") as f:
+        wr = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        wr.writeheader()
+        wr.writerows(out)
+    (OUT / "COVERAGE.md").write_text(report(out, labels, now))
+    print((OUT / "COVERAGE.md").read_text()[:6000])
+
+
+def T_week(s: T.Season, now: pd.Timestamp) -> int:
+    """The first week with a game still to play."""
+    return min((g["week"] for gs in s.games.values() for g in gs if T._utc(g["kickoff_at"]) > now), default=99)
+
+
+def report(rows: list[dict], labels: dict, now: pd.Timestamp) -> str:
+    md = [f"# In the Trenches: coverage\n\nGenerated by `scripts/trench_coverage.py` at {now:%Y-%m-%d %H:%M} UTC from the feature's own "
+          "build of every week. One row per team-game in `coverage.csv`.\n"]
+    md.append("| | 2025 | 2026 |\n| --- | --- | --- |")
+    by = {s: [r for r in rows if r["season"] == s] for s in sorted({r["season"] for r in rows})}
+
+    def share(rs: list[dict], ok) -> str:
+        return f"{sum(map(ok, rs))} of {len(rs)} ({100 * sum(map(ok, rs)) / len(rs):.1f}%)" if rs else "none"
+    played = {s: [r for r in rs if r["played"]] for s, rs in by.items()}
+    graded = {s: [r for r in rs if r["projected_right"] is not None] for s, rs in by.items()}
+    lines = [
+        ("Team-games (played / still to come)", lambda s: f"{len(played[s])} / {len(by[s]) - len(played[s])}"),
+        ("Depth chart before kickoff", lambda s: share(by[s], lambda r: r["chart_at"] is not None)),
+        ("Hours from that chart to kickoff, median / longest", lambda s: "{:.1f} / {:.1f}".format(
+            st.median(r["chart_hours_before"] for r in by[s] if r["chart_at"] is not None), max(r["chart_hours_before"] for r in by[s] if r["chart_at"] is not None))),
+        ("Projected five shown at LT to RT", lambda s: share(by[s], lambda r: r["line"] == "slots")),
+        ("Past games in the four-game history with spots", lambda s: "{} of {} ({:.1f}%)".format(
+            a := sum(r["history_with_spots"] for r in by[s]), n := sum(r["history_games"] for r in by[s]), 100 * a / n)),
+        ("Defensive front shown (weeks after the first game)", lambda s: share([r for r in by[s] if r["games_before"]], lambda r: r["front"] == "ready")),
+        ("Front snaps classified, lowest team-game", lambda s: f"{min(r['front_classified_pct'] for r in by[s] if r['front_classified_pct'] is not None)}%"),
+        ("Defensive snaps mapped to one player id", lambda s: f"{min(r['def_snaps_mapped_pct'] for r in played[s] if r['def_snaps_mapped_pct'] is not None)}% at worst; "
+                                                               f"{sum(r['def_snaps_mapped_pct'] is None for r in played[s])} played team-games without snaps"),
+        ("Official report loaded", lambda s: share(by[s], lambda r: r["report_rows"] > 0)),
+        ("Projected five had all five snap leaders right", lambda s: share(graded[s], lambda r: r["projected_right"] == 5)),
+        ("Projected five, average right of five", lambda s: f"{st.mean(r['projected_right'] for r in graded[s]):.2f}")]
+    for name, f in lines:
+        md.append(f"| {name} | " + " | ".join(f(s) for s in by) + " |")
+    md.append("\nThe last two rows are a check on the projection, graded against who led the line's snaps. They use each game's final report, "
+              "roster file and inactive list, so they are kinder than a midweek look.\n")
+    for s, rs in by.items():
+        ws = sorted({r["week"] for r in rs})
+        md += [f"\n## {s}: team by week\n",
+               "Each cell is line / front / report. Line: `S` spots, `n` names only, `-` missing. Front: `F` shown, `x` suppressed, `-` no game yet. "
+               "Report: `R` in, `p` practice only, `-` not loaded. Blank: bye.\n",
+               "| Team | " + " | ".join(map(str, ws)) + " |", "| --- |" + " --- |" * len(ws)]
+        cell = {(r["team"], r["week"]): {"slots": "S", "names": "n"}.get(r["line"], "-") + {"ready": "F", "suppressed": "x"}.get(r["front"], "-")
+                + {"in": "R", "practice_only": "p"}.get(r["report"], "-") for r in rs}
+        md += [f"| {t} | " + " | ".join(cell.get((t, w), "") for w in ws) + " |" for t in sorted({r["team"] for r in rs})]
+    md += ["\n## Defensive depth-chart labels by team\n", "Every label a front-seven player was listed under, with the listed front.\n", "| Team | " + " | ".join(map(str, by)) + " |", "| --- |" + " --- |" * len(by)]
+    for t in sorted(labels):
+        cells = []
+        for s in by:
+            m: dict = defaultdict(list)
+            for (yr, base, pos), _n in sorted(labels[t].items(), key=str):
+                if yr == s:
+                    m[base].append(pos)
+            cells.append("; ".join(f"{b or 'front not given'}: {', '.join(p)}" for b, p in m.items()))
+        md.append(f"| {t} | " + " | ".join(cells) + " |")
+    return "\n".join(md) + "\n"
+
+
+if __name__ == "__main__":
+    main()

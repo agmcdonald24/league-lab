@@ -5823,3 +5823,219 @@ export const rbStoryPath = (league: string, gsisId: string, team?: number | null
   return `/api/matchups/rb/story?${p.toString()}`;
 };
 // ---- end RB-W
+
+// ---- TR-1 (docs/TRENCHES.md): In the Trenches — each week's lines and fronts, every offense in every game. The slate
+// and the game are public (identical for every manager, one snapshot_id); the roster overlay is its own request. The
+// screen computes every share from the counts, so a missing denominator stays unknown and never reads 0 %.
+export type TrTone = "out" | "q" | "new" | "same" | "unknown";
+export type TrGameState = "started" | "final" | null;
+export interface TrReport {
+  status: "in" | "practice_only" | "pending" | "stale";
+  words: string;
+  fetched_at: string | null;
+}
+export interface TrFact {
+  key: string;
+  words: string;
+  tone: TrTone;
+  is_new?: boolean;
+}
+export interface TrSlateRow {
+  game_id: string;
+  offense: string;
+  defense: string;
+  is_home: boolean;
+  kickoff_at: string | null;
+  state: TrGameState;
+  backs: { gsis_id: string; player_name: string; headshot_url: string | null; carries: number | null; team_rushes: number | null }[];
+  back_ids?: string[]; // every back on the team, work or not: "My backs" reads it
+  fact: TrFact | null;
+  changes: TrFact[];
+  has_change: boolean;
+  report: TrReport | null;
+  coverage: { line: "slots" | "names" | "missing"; front: "ready" | "suppressed" | "missing" };
+}
+export interface TrSlate {
+  status: "ready" | "empty" | "missing";
+  notice: string | null;
+  season: number;
+  week: number;
+  weeks: number[];
+  current_week: number | null;
+  snapshot_id: string | null;
+  method: string;
+  updated_at: string | null;
+  research_only: boolean;
+  words: string | null;
+  games: { game_id: string; home: string; away: string; kickoff_at: string | null; state: TrGameState }[];
+  rows: TrSlateRow[];
+}
+export interface TrAvailability {
+  code:
+    | "out"
+    | "reserve"
+    | "suspended"
+    | "inactive"
+    | "left_team"
+    | "doubtful"
+    | "questionable"
+    | "practice_squad"
+    | "active"
+    | "not_listed"
+    | "pending";
+  label: string;
+  tone: "out" | "q" | "ok" | "unknown";
+  confirmed_out: boolean;
+  practice: "DNP" | "Limited" | "Full" | null;
+  injury: string | null;
+  source: string | null;
+  as_of: string | null;
+  words: string;
+}
+export interface TrLinePlayer {
+  slot: string | null;
+  gsis_id: string;
+  player_name: string;
+  headshot_url: string | null;
+  availability: TrAvailability;
+  change: "new" | "returning" | "moved" | null;
+  change_words: string | null;
+}
+export interface TrLineGame {
+  week: number;
+  game_id: string;
+  opponent: string;
+  has_slots: boolean;
+  chart_at: string | null;
+  team_snaps: number | null;
+  players: { slot: string | null; gsis_id: string; player_name: string; offense_snaps: number | null; projected: boolean }[];
+}
+export interface TrLine {
+  status: "slots" | "names" | "missing";
+  reason: string | null;
+  projected: TrLinePlayer[];
+  projected_words: string | null;
+  history: TrLineGame[]; // oldest first, at most four
+  continuity: { same_five_games: number; at_least: boolean; same_slots_games: number | null; words: string } | null;
+  opening: { week: number; retained: number; players: string[]; words: string } | null;
+  absent: { gsis_id: string; player_name: string; slot: string | null; availability: TrAvailability; is_new: boolean; words: string | null }[];
+}
+export type TrGroupKey = "interior" | "edge";
+export interface TrDefender {
+  gsis_id: string;
+  player_name: string;
+  headshot_url: string | null;
+  group: TrGroupKey;
+  listed: string | null;
+  snaps: number | null;
+  group_snaps: number | null;
+  share_pct: number | null;
+  games: number | null;
+  availability: TrAvailability;
+  is_new: boolean;
+}
+export interface TrGroup {
+  status: "ready" | "suppressed" | "missing";
+  reason: string | null;
+  games: number | null;
+  weeks: number[];
+  snaps: number | null; // the denominator: the five counts below are disjoint and sum to it
+  out: number | null;
+  doubtful: number | null;
+  questionable: number | null;
+  unresolved: number | null;
+  available: number | null;
+  out_pct: number | null;
+  doubtful_pct: number | null;
+  questionable_pct: number | null;
+  unresolved_pct: number | null;
+  available_pct: number | null;
+  words: string | null;
+}
+export interface TrFront {
+  status: "ready" | "suppressed" | "missing";
+  reason: string | null;
+  spots: TrDefender[];
+  rotation: TrDefender[];
+  groups: Record<TrGroupKey, TrGroup>;
+  coverage: { classified_snaps: number | null; unclassified_snaps: number | null; words: string | null } | null;
+}
+export interface TrBack {
+  gsis_id: string;
+  player_name: string;
+  headshot_url: string | null;
+  carries: number | null;
+  team_rushes: number | null;
+  carry_pct: number | null;
+  rz_carries: number | null;
+  team_rz_rushes: number | null;
+  offense_snaps: number | null;
+  team_snaps: number | null;
+  snap_pct: number | null;
+  games: number | null;
+  team_games: number | null;
+  availability: TrAvailability | null;
+  returning: boolean;
+  note: string | null;
+}
+export interface TrSplit {
+  games: number;
+  weeks: number[];
+  rows: { gsis_id: string; player_name: string; carries: number | null; team_rushes: number | null }[];
+}
+export interface TrRunSide {
+  team: string | null;
+  games: number | null;
+  weeks: number[];
+  attempts: number | null;
+  epa_known: number | null;
+  success_n: number | null;
+  success_pct: number | null;
+  yards_known: number | null;
+  stuff_n: number | null;
+  stuff_pct: number | null;
+}
+export interface TrSource {
+  key: string;
+  label: string;
+  provider: string | null;
+  fetched_at: string | null;
+  note: string | null;
+  stale: boolean;
+}
+export interface TrGame {
+  season: number;
+  week: number;
+  game_id: string;
+  offense: string;
+  defense: string;
+  is_home: boolean;
+  kickoff_at: string | null;
+  state: TrGameState;
+  snapshot_id: string | null;
+  method: string;
+  updated_at: string | null;
+  basis: "live" | "pregame_snapshot" | "retrospective";
+  saved_at?: string | null; // pregame_snapshot: when the matchup was saved
+  basis_words: string | null;
+  reports: { offense: TrReport | null; defense: TrReport | null };
+  takeaway: { words: string; tone: TrTone }[];
+  line: TrLine;
+  front: TrFront;
+  backs: TrBack[];
+  splits: { status: "ready" | "thin" | "missing"; words: string | null; together: TrSplit | null; apart: TrSplit | null } | null;
+  run: { status: "ready" | "missing"; offense: TrRunSide | null; defense: TrRunSide | null; league: TrRunSide | null; definition: string | null };
+  sources: TrSource[];
+  definitions: { term: string; words: string }[];
+}
+export type TrRosterSlot = "starter" | "bench" | "ir" | "taxi";
+export interface TrMine {
+  league: string;
+  team: number | string;
+  players: { gsis_id: string; slot: TrRosterSlot }[];
+}
+export const trenchesPath = (week: string | null) => `/api/matchups/trenches${week ? `?week=${encodeURIComponent(week)}` : ""}`;
+export const trenchesGamePath = (gameId: string, offense: string) =>
+  `/api/matchups/trenches/${encodeURIComponent(gameId)}?offense=${encodeURIComponent(offense)}`;
+export const trenchesMinePath = (league: string, team: number) => `/api/matchups/trenches/mine?${new URLSearchParams({ league, team: String(team) }).toString()}`;
+// ---- end TR-1

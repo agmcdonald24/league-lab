@@ -10,6 +10,7 @@
   import { cardIsDynasty, dynastyRank, lastName, marginWords, matchupOf, opponentName } from "../../lib/player-top";
   import { isRef } from "../../lib/refleague";
   import { navigate } from "../../lib/router.svelte";
+  import TrenchesLink from "../matchups/TrenchesLink.svelte"; // ---- TR-1
 
   let {
     d,
@@ -27,6 +28,8 @@
   const cmp = $derived(!locked ? (dec?.comparison ?? null) : null);
   const matchup = $derived(matchupOf(d));
   const opp = $derived(opponentName(d));
+  // ---- TR-1: a back with a game this week: his line and the front he faces (the view finds the game from the offense)
+  const trench = $derived(d.position === "RB" && d.team && d.game?.opponent && d.game.state !== "bye" ? { offense: d.team, week: d.game.week } : null);
   const dynasty = $derived(!isRef(league) && !!d.dynasty?.words && cardIsDynasty(d));
   const rank = $derived(dynastyRank(d));
   const details = $derived([d.position !== "DEF" ? (d.bio?.words ?? null) : null, cardHeadLine(d) || null].filter((x): x is string => !!x));
@@ -116,10 +119,11 @@
     {@render item("compare", cmpTitle, cmpBody)}
   {/if}
 
-  {#if matchup}
+  {#if matchup || trench}
     {#snippet matchupBody()}
-      <p class="text-ink">{matchup.words}</p>
-      {#if matchup.basis}<p class="mt-1 text-ink-3">{matchup.basis}</p>{/if}
+      {#if matchup}<p class="text-ink">{matchup.words}</p>{/if}
+      {#if matchup?.basis}<p class="mt-1 text-ink-3">{matchup.basis}</p>{/if}
+      {#if trench}<TrenchesLink id={`card:${d.gsis_id}`} target={trench} {league} {team} testid={`${testid}-trenches-link`} />{/if}
     {/snippet}
     {@render item("matchup", opp ? `Matchup · ${opp}` : "Matchup", matchupBody)}
   {/if}

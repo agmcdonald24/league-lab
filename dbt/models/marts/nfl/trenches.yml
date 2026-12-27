@@ -1,0 +1,59 @@
+version: 2
+
+# TR-1 (docs/TRENCHES.md): In the Trenches' four marts. Counts and raw statuses only: every rate, group and status is
+# formed in league_lab.trenches. These tests pin the keys and the no-lookahead rule.
+models:
+  - name: mart_trench_chart
+    description: "TR-1: each team's depth chart (offensive line, defense, backs) as of the newest snapshot published before each regular-season game's kickoff; `slots` keeps every listing with its order (LT:1|RT:2), `base` the listed front (4-3 / 3-4). Seasons with timestamped charts (2025+)."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, team, player_key]
+    columns:
+      - name: chart_at
+        tests: [not_null]
+      - name: slots
+        tests: [not_null]
+  - name: mart_trench_player_game
+    description: "TR-1: snaps and designed rushes per player x completed regular-season game for offensive linemen, defenders and backs, on the team he played for. NULL snaps = no snap row."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, team, gsis_id]
+      - expression_is_true:
+          name: trench_player_game_counts_fit
+          arguments:
+            expression: "rz_rushes <= rushes and coalesce(offense_snaps, 0) >= 0 and coalesce(defense_snaps, 0) >= 0"
+    columns:
+      - name: unit
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["OL", "DEF", "RB"]
+  - name: mart_trench_game
+    description: "TR-1: one row per team x scheduled regular-season game: designed rushes for and against (one definition, NULL until final), team offensive snaps, defender snaps with the unmapped part, and the source times of the snaps, depth chart, injury report and rosters."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, team]
+      - expression_is_true:
+          name: trench_game_counts_fit
+          arguments:
+            expression: "rush_success_n <= rush_epa_n and rush_epa_n <= rush_n and rush_stuff_n <= rush_yards_n and rush_yards_n <= rush_n and rz_rush_n <= rush_n"
+            condition: "rush_n is not null"
+      - expression_is_true:
+          name: trench_chart_is_before_kickoff
+          arguments:
+            expression: "chart_at < kickoff_at"
+            condition: "chart_at is not null"
+    columns:
+      - name: team
+        tests: [not_null]
+      - name: opponent
+        tests: [not_null]
+  - name: mart_trench_player_week
+    description: "TR-1: each lineman's, defender's and back's roster status, official report designation, practice participation and injury for each regular-season week, each source's word kept apart (resolved in league_lab.trenches.resolve_status)."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, week, gsis_id]

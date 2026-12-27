@@ -2,6 +2,15 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-27 — In the Trenches: every run game's line and front (TR-1)
+
+- **New view** at Matchups → Everyone → RB (`panel=trenches`): the projected line at its spots, who led the snaps in the last
+  four games, the front's recent snaps by availability, the backfield, and both teams' run results. Every game, both
+  directions. The Board stays the default. Links from the board's RB rows, the RB stories and the player card.
+- `GET /api/matchups/trenches`, `/trenches/{game_id}?offense=` and `/trenches/mine`; marts `mart_trench_chart`, `_game`,
+  `_player_game`, `_player_week`; `league-lab trenches-record` keeps each game's last copy before kickoff.
+- Research only: no projection, start / sit call or rank reads it.
+
 ## 2026-12-26 — Scatterplot: routes, coverage, touchdown points and a season picker (SCT-2)
 
 - **Season picker** on the scatterplot (this season and the two before it). An axis list also names the stats these
