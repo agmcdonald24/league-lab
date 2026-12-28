@@ -2,6 +2,31 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## HF-1 · Home Field: stadium photos — 2026-12-28
+
+Task HF-1 (PROJECT_PLAN § "HF"), contract and traps `docs/HOME_FIELD.md`, on `claude/wonderful-hawking-v0cr7p`. The redesign only.
+No projection, call, tone or rank changes; no data partition, no dbt model, no nightly needed.
+
+* **Files**: `src/league_lab/stadiums.py` (new, split out of `ingest/weather.py`); `api/league_lab_api/venues.py` (new), `trenches.py`,
+  `matchup_board.py`, `api/tests/test_venues.py`; `web/src/lib/{venues,venueCredits,stadium.svelte}.ts` (new), `prefs.ts`,
+  `account.svelte.ts`, `api.ts`, `headshot.ts`; `web/src/components/next/{Scene,Portrait,PlayerPoster,GameHead}.svelte` and
+  `team/StadiumPicker.svelte` (new), small changes where they are used; `web/src/assets/venues/` (36 files, 5.4 MB, one asked for
+  at a time); `web/e2e/isaf-home-field/`; the docs.
+* **Schema, additive**: `games[].venue` = `{stadium_id, name, place}` or null on `GET /api/matchups/trenches` and `/board`.
+* **Commands and evidence**: `scripts/gate.sh` passed; `api/tests/test_venues.py` 10 passed; the root suite 2,203 passed, 1 failed (the
+  `test_trenches.py::test_nothing_that_decides_reads_it…` that fails on main); `isaf-home-field` 17 passed, 1 skipped; `isaf-next-*`,
+  `isaf-card`, `isaf-a11y`, phone and desktop, 187 passed, 25 skipped. Words over a plain white "photo" keep 4.5:1 (3:1 when
+  large) at 320, 390, 768, 950, 1125 and 1360 px. Every stadium in the 2016-2026 schedules is in the registry.
+* **Photos: 18 of 31**, all from Wikimedia Commons with the licence and creator its page states: ATL, BAL, BUF (the new one), CAR, CIN, CLE,
+  DAL, DEN, GB, HOU, KC, LV, MIA, MIN, NE, PIT, SEA, SF.
+* **Gaps, no photo yet** (plain dark panel, not in the picker): ARI, CHI, DET, IND, JAX, the Rams' and Chargers' SoFi, the Giants' and Jets'
+  MetLife, NO, PHI, TB, TEN, WAS, and Buffalo's old stadium (games to 2025). Task HF-2.
+* **The owner's 28 uploads did not ship**: no licence came with any of them; one is marked "All Rights Reserved" (Icon Sportswire). The
+  brief calls his Buffalo photo the old stadium; it shows the new one.
+* **Limits**: the API's route suites were not run (no warehouse here). Several photos are older than this season (Houston 2007, New
+  England 2007, Cleveland 2012), so signs and turf can differ. Not tried on a real phone or with a screen reader.
+* **Next**: HF-2.
+
 ## MX-1 · Why a corner ranks where he does — 2026-12-28
 
 Task MX-1 (PROJECT_PLAN § "MX"), plan `docs/MATCHUP_EVIDENCE.md` (the owner's brief read against the repository, MX-1 to

@@ -5,16 +5,28 @@
   import type { Verdict } from "../../../lib/next/team";
   import type { Board, WeekState } from "../../../lib/weekView";
   import { withContext } from "../../../lib/md";
+  import type { Venue } from "../../../lib/venues";
   import Icon from "../Icon.svelte";
+  import Scene from "../Scene.svelte";
 
-  let { d, board, state, verdict, record, onwhy }: { d: MyWeek; board: Board | null; state: WeekState; verdict: Verdict; record: string | null; onwhy: () => void } = $props();
+  let { d, board, state, verdict, record, onwhy, venue = null, eyebrow = "", onchoose }: { d: MyWeek; board: Board | null; state: WeekState; verdict: Verdict; record: string | null; onwhy: () => void; venue?: Venue | null; eyebrow?: string; onchoose?: () => void } = $props();
   const TONE = { coral: "text-bad", amber: "text-warn", lime: "text-accent", plain: "text-ink" };
   const cap = $derived(state === "final" ? "Final" : state === "live" ? "Projected finish" : "Projected");
   const num = (v: number | null, final: boolean) => (v === null ? "—" : final ? v.toFixed(2) : String(Math.round(v)));
   const edit = $derived(verdict.act ? d.edit_link : null);
 </script>
 
-<section class="board min-w-0 rounded-lg" data-testid="team-score" data-state={state} aria-label="This week's matchup">
+<!-- HF-1: with a home stadium the panel is also the page's heading: the photo behind the score, the verdict on a solid strip -->
+<section class="board min-w-0 rounded-lg" class:field={venue} data-venue={venue?.id ?? "none"} data-testid="team-score" data-state={state} aria-label="This week's matchup">
+  <div class="stage" class:nx-scene-box={venue}>
+  {#if venue}
+    <Scene {venue} sizes="(min-width: 64rem) 62rem, 100vw" first />
+    <div class="marquee">
+      <h1 class="nx-num">My team</h1>
+      {#if eyebrow}<p class="nx-cap min-w-0" data-testid="team-eyebrow">{eyebrow}</p>{/if}
+    </div>
+    <button type="button" class="place" onclick={onchoose} aria-haspopup="dialog" aria-label="Change home stadium, {venue.name}" data-stadium-trigger data-testid="stadium-open"><Icon name="pin" size={15} /><span>{venue.name}</span><Icon name="down" size={14} /></button>
+  {/if}
   <div class="games">
     {#each board?.games ?? [] as g, i (i)}
       {@const final = g.state === "final"}
@@ -43,6 +55,7 @@
       <p class="mt-1 text-xs text-ink-3" data-testid="no-game">{[state === "nomatch" ? "This week's opponent isn't available yet." : null, record].filter(Boolean).join(" · ")}</p>
     {/each}
   </div>
+  </div>
   <div class="verdict" data-testid="verdict" data-kind={verdict.kind}>
     <div class="min-w-0 flex-1">
       <h2 class="text-[15px] leading-snug font-bold {TONE[verdict.tone]}" data-testid="verdict-title">{verdict.title}</h2>
@@ -61,6 +74,73 @@
 </section>
 
 <style>
+  .stage {
+    display: contents;
+  }
+  .board.field {
+    border-left-width: 1px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .field .stage {
+    display: flex;
+    min-height: 12.6875rem;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0.75rem 0.875rem;
+  }
+  /* a phone's words run the full width, so the fade does too: 70% dark or more behind every one of them */
+  .field .stage::before {
+    background: linear-gradient(0deg, #07111bf5 0%, #07111bd6 60%, #07111ba6 70%, #07111bbf 78%, #07111be0 100%);
+  }
+  .field .verdict {
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+  }
+  .field .games :global(.text-ink-3) {
+    color: #ced8e2;
+  }
+  .marquee {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    width: 50%;
+    flex-direction: column;
+    gap: 0.1875rem;
+    padding: 0.875rem 0 0 0.875rem;
+  }
+  .marquee h1 {
+    font-size: 0.9375rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ll-accent);
+  }
+  .marquee > p {
+    font-size: 0.75rem !important;
+    color: #e2eaf1 !important;
+  }
+  .place {
+    position: absolute;
+    top: 0;
+    right: 0.375rem;
+    display: flex;
+    max-width: 50%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: left;
+    color: #fff;
+  }
+  .place > :global(svg:first-child) {
+    color: var(--ll-accent);
+  }
+  .place:hover {
+    color: var(--ll-accent);
+  }
   .board {
     border: 1px solid var(--ll-line);
     border-left: 4px solid var(--ll-accent);
@@ -108,15 +188,63 @@
       grid-template-columns: minmax(0, 1fr) 8.25rem minmax(0, 1fr);
     }
   }
+  @container nx (min-width: 40rem) {
+    .field .stage {
+      min-height: 14.25rem;
+      justify-content: center;
+      padding: 1.25rem 1.5rem;
+    }
+    .field .stage::before {
+      background: linear-gradient(90deg, #07111bfa 0%, #07111bf0 34%, #07111bcc 60%, #07111b1f 80%), linear-gradient(0deg, #07111b99, transparent 45%);
+    }
+    .field .stage > :global(.nx-scene) {
+      left: auto;
+      width: 78%;
+    }
+    .field .games {
+      width: min(27rem, 56%);
+    }
+    .field .verdict {
+      padding: 0.75rem 1.5rem;
+    }
+    .marquee {
+      position: static;
+      width: auto;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.75rem;
+      padding: 0 0 0.875rem;
+    }
+    .marquee > p {
+      font-size: 0.8125rem !important;
+    }
+    .place {
+      top: auto;
+      right: 1rem;
+      bottom: 0.875rem;
+      max-width: 40%;
+      border: 1px solid #ffffff59;
+      border-radius: 5px;
+      background: #07111be0;
+      padding: 0 0.75rem;
+      font-size: 0.8125rem;
+    }
+  }
   @container nx (min-width: 58rem) {
-    .board {
+    .field .score {
+      font-size: 4.25rem;
+    }
+    .field .games {
+      width: 32rem;
+    }
+    .board:not(.field) {
       display: grid;
       grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
       align-items: center;
       gap: 1.5rem;
       padding: 1.125rem 1.5rem;
     }
-    .verdict {
+    .board:not(.field) .verdict {
       margin: 0;
       border-top: 0;
       border-left: 1px solid var(--ll-line);

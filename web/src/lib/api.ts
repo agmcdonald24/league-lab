@@ -3110,6 +3110,13 @@ export interface BoardRow {
 }
 export interface BoardGame {
   state?: GameState;
+  venue?: GameVenue | null; // ---- HF-1
+}
+/** HF-1: where a game is played, from its own id (null: not known). `stadium_id` is the registry's. */
+export interface GameVenue {
+  stadium_id: string;
+  name: string;
+  place: string;
 }
 export interface MatchupBoard {
   show?: BoardShow;
@@ -5884,7 +5891,7 @@ export interface TrSlate {
   updated_at: string | null;
   research_only: boolean;
   words: string | null;
-  games: { game_id: string; home: string; away: string; kickoff_at: string | null; state: TrGameState }[];
+  games: { game_id: string; home: string; away: string; kickoff_at: string | null; state: TrGameState; venue?: GameVenue | null }[];
   rows: TrSlateRow[];
 }
 export interface TrAvailability {

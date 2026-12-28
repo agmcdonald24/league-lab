@@ -41,7 +41,7 @@ from fastapi import APIRouter, Response
 from league_lab import clock, memo  # ---- IO-4: clock (the board's "Started" / "Final")
 from league_lab.ros_games import game_over
 
-from . import refleague
+from . import refleague, venues
 from . import research as R
 from .applib import cards
 from .db import missing_relations, query
@@ -665,7 +665,8 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
             **({k: r.get(k) for k in ("rostered_by_roster_id", "rostered_by_team")} if not ref else {}),
             "context": c, "cb_detail": wk["detail"].get(r["gsis_id"]), "matchup_evidence": ev.get(r["gsis_id"]),
             **({"target_locations": wk.get("locations", {}).get(r["gsis_id"])} if pos == "WR" else {})})     # ---- UX-1
-    out = {**meta, "season": season, "week": week, "rows": out_rows, "total": total, "games": games, "counts": counts}
+    out = {**meta, "season": season, "week": week, "rows": out_rows, "total": total, "counts": counts,
+           "games": venues.add(games, season, week)}                                     # ---- HF-1: where each is played
     if pos == "WR":                                    # ---- MX-1: why each named corner ranks where he does (nullable)
         from . import corner_evidence
         out["corner_evidence"] = corner_evidence.load(season, corner_evidence.ids_of(out_rows))

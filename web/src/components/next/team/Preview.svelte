@@ -9,6 +9,9 @@
   import ErrorCard from "../../ErrorCard.svelte";
   import Icon from "../Icon.svelte";
   import PanelLink from "../PanelLink.svelte";
+  import Portrait from "../Portrait.svelte";
+  import Scene from "../Scene.svelte";
+  import { homeOf, photoOf } from "../../../lib/venues";
 
   let { row, game, slate, week, season, league, team, onauth, oncard }: { row: Row; game: PlayerGame | null; slate: TrSlate | null; week: number | null; season: number; league: string; team: number; onauth: () => void; oncard: () => void } = $props();
   const p = $derived(row.p!);
@@ -41,12 +44,15 @@
     return card.data ? (matchupOf(card.data)?.words ?? null) : null;
   });
   const name = $derived(splitName(p.player_name ?? ""));
+  const field = $derived(homeOf(p.team, season)); // HF-1: his team's home field, never the fantasy team's or the game's
+  const scene = $derived(field && photoOf(field) ? field : null);
   let broken = $state<string | null>(null);
   const photo = $derived(p.headshot_url && broken !== p.headshot_url ? p.headshot_url : null);
 </script>
 
 <article class="nx-panel" data-testid="preview" data-gsis={gsis} aria-label={p.player_name}>
-  <header class="hero">
+  <header class="hero" class:nx-scene-box={scene} class:field={scene} data-venue={scene?.id ?? "none"}>
+    {#if scene}<Scene venue={scene} sizes="32rem" /><Portrait url={p.headshot_url} name={p.player_name ?? ""} />{/if}
     <div class="relative z-10 flex min-h-52 w-[58%] flex-col justify-between p-5">
       <div>
         <p class="nx-cap text-accent!">{[teamLabel(p.team) ?? "Free agent", p.position].filter(Boolean).join(" / ")}{week ? ` · Week ${week}` : ""}</p>
@@ -54,12 +60,14 @@
       </div>
       <button type="button" class="-mb-2 inline-flex min-h-11 items-center gap-1.5 self-start hover:text-accent" onclick={oncard} data-testid="preview-card">Player card<Icon name="right" size={15} /></button>
     </div>
+    {#if !scene}
     <span class="edge" aria-hidden="true"></span>
     <div class="photo" aria-hidden="true" data-photo={photo ? "yes" : "no"}>
       {#if photo}
         <img src={photo} alt="" referrerpolicy="no-referrer" decoding="async" onerror={() => (broken = p.headshot_url)} />
       {:else}<span class="nx-num">{(name[0][0] ?? "") + (name[1][0] ?? "")}</span>{/if}
     </div>
+    {/if}
   </header>
   <div class="p-5">
     {#if role}
@@ -93,6 +101,9 @@
     position: relative;
     overflow: hidden;
     background: repeating-linear-gradient(115deg, #1a2731 0 7px, #1d2b36 7px 9px);
+  }
+  .field::before {
+    background: linear-gradient(90deg, #07121bf7 0%, #07121bdb 34%, #07121b59 66%, #07121b1a), linear-gradient(0deg, #0c141cb3, transparent 55%);
   }
   .name {
     margin-top: 0.75rem;
