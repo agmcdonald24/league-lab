@@ -11,6 +11,12 @@ export function headshotWidth(size: number): number {
   return 320;
 }
 
+/** The NFL's portraits are cut out (transparent), at a chosen width; anyone else's picture keeps a frame. */
+export function cutout(url: string | null | undefined, width: number): string | null {
+  const m = url ? NFL.exec(url) : null;
+  return m ? `${m[1]}f_auto,q_auto,w_${width}${m[2]}` : null;
+}
+
 export function sizedHeadshot(url: string | null | undefined, size: number): string | null {
   if (!url) return null;
   const m = NFL.exec(url);

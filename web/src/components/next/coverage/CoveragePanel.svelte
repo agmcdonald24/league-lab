@@ -18,6 +18,7 @@
   import { fmt, teamLabel } from "../../../lib/theme";
   import ErrorCard from "../../ErrorCard.svelte";
   import Face from "../Face.svelte";
+  import GameHead from "../GameHead.svelte";
   import Icon from "../Icon.svelte";
   import PanelLink from "../PanelLink.svelte";
   import Sheet from "../Sheet.svelte";
@@ -292,13 +293,13 @@
   <div class="main" bind:this={detail}>
     {#if row && at}
       <section class="nx-panel" aria-labelledby="duel-h" data-testid="coverage-report">
-        <div class="flex items-center justify-between gap-3 p-3 sm:px-4">
-          <div class="min-w-0">
+        <GameHead place={board?.games.find((g) => g.game_id === row.game_id)?.venue} season={board?.season ?? 0}>
+          {#snippet title()}
             <p class="nx-cap" data-testid="coverage-game">{row.game_state ? STATE[row.game_state] : kickoffWords(row.kickoff_at) || "This week"}</p>
             <h2 id="duel-h" class="nx-h2 mt-1.5">{teamLabel(row.team)} offense <span class="text-ink-3">{row.is_home === false ? "at" : "vs"}</span> {teamLabel(row.opponent)}</h2>
-          </div>
-          <button type="button" class="nx-btn shrink-0 px-2.5" onclick={() => flip(row)} disabled={flipping === key} aria-label="Flip sides to {teamLabel(row.opponent)} receivers" data-testid="coverage-flip"><Icon name="swap" size={16} />Flip sides</button>
-        </div>
+          {/snippet}
+          {#snippet action()}<button type="button" class="nx-btn shrink-0 px-2.5" onclick={() => flip(row)} disabled={flipping === key} aria-label="Flip sides to {teamLabel(row.opponent)} receivers" data-testid="coverage-flip"><Icon name="swap" size={16} />Flip sides</button>{/snippet}
+        </GameHead>
         {#if flipNote?.key === key}<p class="px-3 pb-2.5 text-xs text-ink-2 sm:px-4" role="status" data-testid="flip-note">{flipNote.words}</p>{/if}
         <Pairing {row} onplayer={() => card(row)} oncorner={(i) => (corner = i)} />
         <p class="nx-callout" aria-live="polite" data-testid="call"><b>{CALL_LABEL[kind]}</b> · {sentence}</p>

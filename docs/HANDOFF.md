@@ -14,6 +14,9 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
   means "carries FTN's flag" (an FTN row with a null flag is uncharted); five of the marts are in `SLIM_TABLES`, so the
   hosted copy holds the newest seasons only; a changed `PBP_CORE_COLUMNS` reloads every season's file once
   (`_columns_changed`). MX-4 to MX-6 are open; the pilot's queue is `scripts/film_pilot_queue.py`.
+* **HF-1, Home Field (2026-12-28)**: `docs/HOME_FIELD.md` is the contract; STATUS § "HF-1".
+  Traps: a photo needs its row in `lib/venueCredits.ts` or it is not shown; the owner's own photos are not licensed and stay out
+  of this public repository; `BUF00` is two buildings, told apart by season; `league_lab.stadiums` stays standard library only.
 * **MX-1, the corner's explanation (2026-12-28)**: `docs/MATCHUP_EVIDENCE.md` is the contract (MX-2 to MX-6 are not
   started); METRICS § "The corner's explanation"; STATUS § "MX-1". Traps: the block is `null` until the hosted
   `mart_cb_rankings` has the new columns (a nightly), and the sheet then shows the rank alone; `pass_defenses` is null on

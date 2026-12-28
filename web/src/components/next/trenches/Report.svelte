@@ -1,13 +1,14 @@
 <script lang="ts">
   // UX-1: one offense in one game: what is new in a sentence or two, the field, what changed; beside it the missing work,
   // the backs and the run game. Keyed by game and offense, so a scenario dies with the matchup it was about.
-  import { trenchesGamePath, type TrGame, type TrReport, type TrSlateRow } from "../../../lib/api";
+  import { trenchesGamePath, type GameVenue, type TrGame, type TrReport, type TrSlateRow } from "../../../lib/api";
   import { changeOwner, featured, lineRow, localStamp, markOf, person, TONE, whenWords } from "../../../lib/next/trenches";
   import { Remote } from "../../../lib/remote.svelte";
   import { teamLabel } from "../../../lib/theme";
   import { reportMissing, type MineMap, type Scenario } from "../../../lib/trenches";
   import TrenchesHistory from "../../matchups/TrenchesHistory.svelte";
   import Face from "../Face.svelte";
+  import GameHead from "../GameHead.svelte";
   import Icon from "../Icon.svelte";
   import Sheet from "../Sheet.svelte";
   import Backfield from "./Backfield.svelte";
@@ -20,6 +21,8 @@
 
   let {
     row,
+    place,
+    season,
     mine,
     asked,
     onauth,
@@ -29,6 +32,8 @@
     onreport,
   }: {
     row: TrSlateRow;
+    place: GameVenue | null; // HF-1: where this game is played
+    season: number;
     mine: MineMap;
     asked: string | null; // the back a link was about
     onauth: () => void;
@@ -93,13 +98,13 @@
 <article class="grid min-w-0 grid-cols-1 items-start gap-3 @min-[44rem]/nx:grid-cols-[minmax(0,1fr)_minmax(18.5rem,.75fr)] @min-[44rem]/nx:gap-4" aria-labelledby="nx-report-h" data-testid="trenches-report" data-game={row.game_id} data-offense={row.offense} data-ready={d ? "yes" : "no"}>
   <div class="grid min-w-0 gap-3 @min-[44rem]/nx:gap-4">
     <section class="nx-panel">
-      <div class="flex items-center justify-between gap-3 px-4 py-3 @min-[44rem]/nx:py-4">
-        <div class="min-w-0">
+      <GameHead {place} {season}>
+        {#snippet title()}
           <p class="nx-cap truncate"><span class="@max-[22rem]/nx:hidden">Running game /&nbsp;</span>{whenWords(row)}</p>
           <h2 id="nx-report-h" class="nx-h2 mt-1 whitespace-nowrap @max-[27rem]/nx:text-[1.375rem]" data-testid="report-title">{off} offense <span class="text-ink-3">{row.is_home ? "vs" : "at"}</span> {def}</h2>
-        </div>
-        {#if onflip}<button type="button" class="nx-btn shrink-0 @max-[27rem]/nx:px-2.5" onclick={onflip} aria-label={`Flip sides, to the ${def} offense`} data-testid="report-flip"><span class="@max-[22rem]/nx:hidden">Flip sides</span><Icon name="swap" size={16} /></button>{/if}
-      </div>
+        {/snippet}
+        {#snippet action()}{#if onflip}<button type="button" class="nx-btn shrink-0 @max-[27rem]/nx:px-2.5" onclick={onflip} aria-label={`Flip sides, to the ${def} offense`} data-testid="report-flip"><span class="@max-[22rem]/nx:hidden">Flip sides</span><Icon name="swap" size={16} /></button>{/if}{/snippet}
+      </GameHead>
 
       {#if d}
         <div class="nx-callout text-ink" data-testid="report-lead">
