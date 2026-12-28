@@ -7,6 +7,8 @@
   // editor's hand ranks, shown only when there are some). One processing order everywhere: the class and format, then
   // the ranking or sort over the whole universe, then position / search / filters, then the display scope. A prospect
   // opens on his own page (the public canonical path), not in a dialog.
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
+  import "../next-pages.css"; // ---- UX-1: scoped to the new design
   import { PROSPECT_CLASSES, peek, prospectPath, prospectsPath, type Prospect, type Prospects, type RankFormat, type RankingSource } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { Remote } from "../lib/remote.svelte";
@@ -337,13 +339,13 @@
   {:else}
     <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2" data-testid="prospects-head">
       <div class="min-w-0">
-        <p class="ll-label">Research · Prospects</p>
+        {#if !ui.next}<p class="ll-label">Research · Prospects</p>{/if}
         <h1 class="text-2xl leading-tight font-bold text-ink sm:text-3xl" data-testid="prospects-title">{cy ? `${cy} Rookie Big Board` : "Rookie Big Board"}</h1>
         <p class="mt-1 text-sm text-ink-2" data-testid="prospects-answer">
-          {#if d && !d.available}{d.words}{:else}Explore dynasty rookie rankings, college production, prospect comparisons and game film.{/if}
+          {#if d && !d.available}{d.words}{:else if ui.next && rk}{rk.ranked?.[rf] ?? 0} ranked for {fmtWord(rf)} from {contributing.length} sources, updated {rk.snapshot_words}.{:else}Explore dynasty rookie rankings, college production, prospect comparisons and game film.{/if}
         </p>
       </div>
-      {#if ready && d}
+      {#if ready && d && !(ui.next && rk)}
         <dl class="grid w-full grid-cols-3 gap-x-4 text-sm sm:flex sm:w-auto sm:gap-x-6" data-testid="prospects-tiles">
           {#if rk}
             <div data-testid="tile-ranked"><dt class="ll-label">Ranked prospects</dt><dd class="tabnum text-base font-bold text-ink sm:text-lg">{rk.ranked?.[rf] ?? 0} <span class="text-xs font-semibold text-ink-3">{fmtWord(rf)}</span></dd></div>

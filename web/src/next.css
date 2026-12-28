@@ -1,0 +1,223 @@
+/* UX-1 (docs/UX_OVERHAUL.md § Visual system): the redesign's look. Every rule here is scoped to <html data-ui="next">
+   (lib/ui.svelte.ts), so the classic app never changes. It swaps the --ll-* roles, so a classic screen inside the new
+   shell wears the same colours, and adds the few `nx-` pieces the new screens share. Dark only, by design; print keeps
+   app.css's ink on white. Lime = the chosen row or the primary action, sky = context, amber = uncertain, coral = out:
+   always with a word or a letter beside the colour. */
+@reference "./app.css";
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("./assets/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  src: url("./assets/fonts/barlow-condensed-latin-700-italic.woff2") format("woff2");
+}
+
+@media screen {
+  :root[data-ui="next"] {
+    color-scheme: dark;
+    --ll-page: #0b1015;
+    --ll-surface: #141c25;
+    --ll-raised: #1c2731;
+    --ll-sunken: #0e151c;
+    --ll-line: #2a3540;
+    --ll-line-strong: #68798a;
+    --ll-ink: #f3f6f9;
+    --ll-ink-2: #ced8e2;
+    --ll-ink-3: #a5b4c4;
+    --ll-accent: #d2ff50;
+    --ll-accent-soft: #25343e;
+    --ll-on-accent: #12190c;
+    --ll-good: #4fe08a; /* a gain, never the lime that marks a selection */
+    --ll-insight: #8bd4ff;
+    --ll-bad: #ff9586;
+    --ll-warn: #ffcb69;
+    --ll-warn-soft: #2c281d;
+    --ll-bad-soft: #33242a;
+    --ll-focus: #8bd4ff;
+    --ll-series-1: #8bd4ff;
+    --ll-div-hot: #ffcb69;
+    --ll-div-due: #8bd4ff;
+    --ll-seq-lo: #141c25;
+    --ll-seq-hi: #8bd4ff;
+    --ll-seq-ink-strong: #0b1015;
+    --ll-grid: #222d38;
+    --ll-axis: #2a3540;
+    --ll-pos-qb: #ff9c37;
+    --ll-pos-rb: #4fe08a;
+    --ll-pos-wr: #8bd4ff;
+    --ll-pos-te: #cfa0fb;
+    --ll-pos-k: #71d8e5;
+    --ll-pos-def: #bec9da;
+    --ll-pos-qb-bg: #3b291c;
+    --ll-pos-rb-bg: #103728;
+    --ll-pos-wr-bg: #18344a;
+    --ll-pos-te-bg: #322340;
+    --ll-pos-k-bg: #183139;
+    --ll-pos-def-bg: #313b4c;
+    --ll-shadow: none;
+    --ll-bar-h: 3.875rem;
+    --nx-sky: #8bd4ff;
+    --nx-field: #102e2d;
+    --nx-hover: #202c37;
+    --nx-cond: "Barlow Condensed", "Arial Narrow", "Helvetica Neue Condensed", sans-serif;
+  }
+}
+
+/* ---- the classic pieces, in the new type */
+:root[data-ui="next"] .ll-display,
+:root[data-ui="next"] :is(h1, h2, h3):is(.nx-h1, .nx-h2, .nx-h3) {
+  font-family: var(--nx-cond);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+:root[data-ui="next"] h1.ll-display {
+  font-style: italic;
+}
+:root[data-ui="next"] :is(.ll-label, .ll-context, .nx-cap) {
+  font-family: var(--nx-cond);
+  font-size: 0.8125rem;
+  letter-spacing: 0.1em;
+}
+
+/* the page: 1270 px of content, under the bar's own width */
+:root[data-ui="next"] .ll-under-bar {
+  max-width: 84rem;
+}
+
+/* ---- the new screens' shared pieces. `nx` on a screen's <main> */
+:root[data-ui="next"] {
+  .nx {
+    @apply mx-auto w-full text-sm;
+    font-variant-numeric: tabular-nums;
+  }
+  /* a player card open beside the screen makes it narrow: the screens answer to their own width, not the window's */
+  .nx-width {
+    container: nx / inline-size;
+  }
+  .nx-h1 {
+    font-size: clamp(1.9375rem, 1.5rem + 2vw, 3.25rem);
+    font-style: italic;
+    text-wrap: balance;
+  }
+  .nx-h2 {
+    font-size: 1.625rem;
+  }
+  .nx-h3 {
+    font-size: 1.25rem;
+  }
+  .nx-cap {
+    @apply font-bold text-ink-3 uppercase;
+    line-height: 1.2;
+  }
+  .nx-num {
+    font-family: var(--nx-cond);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .nx-sky {
+    color: var(--nx-sky);
+  }
+  .nx-panel {
+    @apply min-w-0 overflow-hidden rounded-lg border border-line bg-surface;
+  }
+  .nx-btn,
+  .nx-go {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line-strong px-3.5 text-[13px] font-bold whitespace-nowrap;
+  }
+  .nx-btn:hover:not(:disabled) {
+    background: var(--nx-hover);
+  }
+  .nx-go {
+    @apply border-accent bg-accent text-on-accent;
+  }
+  .nx-go:hover {
+    background: #edffb4;
+  }
+  /* a row of views inside a panel or under a title: buttons or links */
+  .nx-tabs {
+    @apply flex items-center gap-x-5 border-b border-line;
+  }
+  .nx-tabs > :is(a, button) {
+    @apply inline-flex min-h-12 items-center border-b-[3px] border-transparent pt-[3px] text-sm font-bold whitespace-nowrap text-ink-3;
+  }
+  .nx-tabs > :is(a, button):hover {
+    @apply text-accent;
+  }
+  .nx-tabs > :is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
+    @apply border-accent text-ink;
+  }
+  /* two or three choices, one on */
+  .nx-split {
+    @apply flex gap-1 rounded-md p-[3px];
+    background: var(--ll-page);
+  }
+  .nx-split > button {
+    @apply min-h-11 flex-1 rounded-sm px-2 text-center text-xs font-bold text-ink-3;
+  }
+  .nx-split > [aria-pressed="true"] {
+    @apply text-ink;
+    background: #2d3b47;
+  }
+  /* a full-width row that goes somewhere */
+  .nx-action {
+    @apply flex min-h-14 w-full items-center justify-between gap-3 border-t border-line py-2 text-left text-sm font-bold;
+  }
+  .nx-panel > .nx-action:first-child {
+    border-top: 0;
+  }
+  .nx-action:hover {
+    @apply text-accent;
+  }
+  .nx-action small {
+    @apply mt-0.5 block text-xs font-normal text-ink-3;
+  }
+  /* a chosen row: the wash and the lime edge */
+  .nx-row {
+    position: relative;
+  }
+  .nx-row:hover,
+  .nx-row.on {
+    background: var(--ll-accent-soft);
+  }
+  .nx-row.on::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--ll-accent);
+  }
+  .nx-bar {
+    @apply block h-2 overflow-hidden rounded-[1px];
+    background: #374653;
+  }
+  .nx-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--ll-accent);
+  }
+  .nx-callout {
+    border-left: 3px solid var(--nx-sky);
+    background: #1a2832;
+    padding: 0.6875rem 0.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .nx-callout b {
+    color: var(--nx-sky);
+  }
+}
+@media print {
+  :root[data-ui="next"] :is(.nx-panel, .nx-row.on, .nx-callout) {
+    background: #fff;
+  }
+}

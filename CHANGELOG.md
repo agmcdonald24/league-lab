@@ -2,6 +2,14 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 — The site redesign, behind a flag (UX-1)
+
+- **Off by default.** `?ui=next` turns it on in that browser, `?ui=classic` turns it off. Every old address still works.
+- Five places in every league: Team, Matchups, Players, Moves, League. Matchups opens on In the Trenches or WR vs CB, and the
+  way back returns to the same row. Team, Waivers, League and Compare lead with the answer.
+- API, additive: `win.points_in` on My Week; on the matchup board `target_locations`, corner ids and pictures, `gsis=` with the
+  reason an id is absent; `roster_slot` on `/api/matchups/cb`. No projection, call or rank changes.
+
 ## 2026-12-27 — Matchup evidence: who the defense is missing (UH-2)
 
 - **New line** for quarterbacks, receivers and tight ends on Compare, the Matchups board, the cornerback cards and the player

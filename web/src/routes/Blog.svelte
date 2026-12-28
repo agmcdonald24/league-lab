@@ -2,6 +2,7 @@
   // ---- IN-1 (Wave I-N): the blog — the list ("/blog") and a post ("/blog/<slug>"). Posts are markdown files in the
   // repository (blog/*.md; docs/BLOG.md) served by GET /api/blog and /api/blog/{slug}; a post is rendered by
   // lib/md.ts `mdDoc` (escaped first: no raw HTML). A player link in a post opens his card in the drawer like everywhere.
+  import "../next-pages.css"; // ---- UX-1: scoped to the new design
   import { APP_NAME } from "../lib/brand";
   import { ApiError, blogPaths, forget, get, type BlogMeta, type BlogPost } from "../lib/api";
   import { longDate } from "../components/home/home";

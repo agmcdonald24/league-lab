@@ -17,6 +17,11 @@
   import { platformOf } from "./lib/providers"; // PO 2026-10-05: Yahoo's attribution line under a Yahoo league's screens
   import TopBar from "./components/TopBar.svelte";
   import { destOf } from "./lib/nav"; // ---- ISAF nav: the one route → destination map
+  import { ui } from "./lib/ui.svelte"; // ---- UX-1: the redesign's flag (docs/UX_OVERHAUL.md)
+  import { isNextPage, nextPage } from "./lib/next/pages";
+  let nextBarChunk: Promise<typeof import("./components/next/NextBar.svelte")> | null = null;
+  const nextBar = () => (nextBarChunk ??= import("./components/next/NextBar.svelte"));
+  // ---- end UX-1
   import LeaguesPage from "./routes/Leagues.svelte";
   import MyWeekPage from "./routes/MyWeek.svelte";
   import PlayerPage from "./routes/Player.svelte";
@@ -338,7 +343,12 @@
        over it (a phone). IB-1: a player's page sits in the same frame (the tab bar stays). -->
   <div inert={covered}>
     <a class="ll-skip" href="#content" onclick={(e) => (e.preventDefault(), focusMain())} data-testid="skip">Skip to content</a>
-    <TopBar {options} {league} {team} {season} onauth={needLogin} />
+    {#if ui.next}
+      <!-- ---- UX-1: the redesign's bar (its own chunk; the placeholder keeps its height) -->
+      {#await nextBar()}<div class="h-[58px] border-b border-line bg-sunken wide:h-[70px]"></div>{:then m}<m.default {options} {league} {team} {season} onauth={needLogin} />{/await}
+    {:else}
+      <TopBar {options} {league} {team} {season} onauth={needLogin} />
+    {/if}
   </div>
   <div class="wide:flex wide:items-start">
     <div class="ll-under-bar mx-auto w-full max-w-content min-w-0 px-gutter pt-3 wide:flex-1 wide:pt-6" inert={covered} data-section={destOf(r.name, r.params, isRef(league), r.path)}>
@@ -392,6 +402,13 @@
             >
           </div>
         </main>
+      {:else if ui.next && isNextPage(r.name)}
+        <!-- ---- UX-1: the redesign's screens; a route without one keeps its classic screen below -->
+        {#await nextPage(r.name)}
+          <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-8 w-1/2"></div><div class="ll-skel h-40"></div></div>
+        {:then Page}
+          <Page {options} {league} {team} {mine} {status} onauth={needLogin} />
+        {/await}
       {:else if r.name === "player" && r.gsis}
         <PlayerPage gsis={r.gsis} {league} {team} onauth={needLogin} />
       {:else if r.name === "ros"}
@@ -413,7 +430,7 @@
         <MyWeekPage {options} {league} {team} {mine} {status} onauth={needLogin} />
       {/if}
       </svelte:boundary><!-- ---- IN-5 -->
-      {#if MYTEAM_FOOT.has(r.name) && !isRef(league)}
+      {#if MYTEAM_FOOT.has(r.name) && !isRef(league) && !ui.next}
         <!-- IB-1: About the numbers left the tab bar: the overflow menu (⋯) and here, at the foot of My Team -->
         <footer class="mt-6 border-t border-line pt-3 text-sm" data-testid="myteam-foot">
           <a class="ll-link" href={withContext("/about", { league, team })} data-testid="foot-about">About the numbers and our record</a>

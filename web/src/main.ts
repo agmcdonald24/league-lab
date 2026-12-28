@@ -1,4 +1,6 @@
 import "./app.css";
+import "./next.css"; // ---- UX-1: every rule is scoped to <html data-ui="next">
+import "./lib/ui.svelte"; // ---- UX-1: before the app (it cleans `?ui=` off the address the router reads)
 import { mount } from "svelte";
 import App from "./App.svelte";
 import { captureSsr } from "./lib/ssr";

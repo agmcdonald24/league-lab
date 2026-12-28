@@ -1,0 +1,64 @@
+/* UX-1, the Players, Moves and League screens: classic pieces inside the new shell. Scoped to the flag, like next.css. */
+@reference "./app.css";
+:root[data-ui="next"] {
+  /* lime marks a choice or the main action: a context line is neither */
+  .ll-context {
+    color: var(--ll-ink-3);
+  }
+  /* one scale of headings under the screen's own */
+  main :is(h2.text-xl, h2.text-lg, h2.text-2xl) {
+    font-family: var(--nx-cond);
+    font-size: 1.5rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+  h2.ll-label {
+    font-size: 1.0625rem;
+    letter-spacing: 0.04em;
+    color: var(--ll-ink);
+  }
+  /* the choices a thumb hits */
+  [role="group"] > button.rounded-full,
+  nav > :is(a, button).min-h-9 {
+    min-height: 2.75rem;
+  }
+  /* a phone's row: the fact gets a line of its own under the badges, never a word-wide column beside them */
+  @media (max-width: 639px) {
+    .ll-row-meta {
+      flex-wrap: wrap;
+    }
+    .ll-row-meta > :last-child {
+      flex-basis: 100%;
+    }
+  }
+}
+
+/* Players: the name search stands before the Filters button on a phone (Players.svelte keeps it open in the new design) */
+@media (width < 64rem) {
+  :root[data-ui="next"] [data-testid="players"] .ll-controls { display: flex; flex-direction: column; }
+  :root[data-ui="next"] #ll-stats-filters-a { order: -1; }
+}
+
+/* Compare: a column of stat names reads as text; the hover and the focus ring say it is a button */
+:root[data-ui="next"] [data-testid="research-table"] tbody th button { color: var(--ll-ink); }
+:root[data-ui="next"] [data-testid="research-table"] tbody th button:hover { color: var(--ll-accent); }
+
+/* the screens with their own heading markup (Prospects, Rest of season, public pages, the blog) wear the same one */
+:root[data-ui="next"] main h1:is(.text-2xl, .text-3xl) {
+  font-family: var(--nx-cond);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.9375rem, 1.5rem + 2vw, 3.25rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* the second row of the bar at 320 px: three screens and the open one's name, without a sideways page */
+@media (width < 22.5rem) {
+  :root[data-ui="next"] [data-testid="subtabs"] { column-gap: 0.625rem; }
+  :root[data-ui="next"] [data-testid="subtabs"] > a,
+  :root[data-ui="next"] [data-testid="more-tools"] { font-size: 0.75rem; }
+}

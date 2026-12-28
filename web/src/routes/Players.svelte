@@ -23,6 +23,7 @@
   import Chips from "../components/Chips.svelte";
   import Expander from "../components/Expander.svelte";
   import Md from "../components/Md.svelte";
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
   import ScreenHead from "../components/ScreenHead.svelte";
   import ErrorCard from "../components/ErrorCard.svelte"; // ---- IH-1: the API down / a 500 / still waiting
   import StatsTable from "../components/stats/StatsTable.svelte"; // ---- IM-2
@@ -569,7 +570,7 @@
       ><span class="min-w-0 flex-1 truncate" data-testid="stats-filters-label">{filtersLabel}</span><span aria-hidden="true" class="text-ink-2">{filtersOpen ? "▴" : "▾"}</span></button
     >
     <!-- ---- IX-3: the table's own box says what it does (the app's search, in the top bar, is unchanged) -->
-    <div id="ll-stats-filters-a" class="ll-fold {filtersOpen ? 'll-open' : ''}">
+    <div id="ll-stats-filters-a" class="ll-fold {ui.next || filtersOpen ? 'll-open' : ''}">
       <label class="sr-only" for="ll-players-q">Filter this table by player name</label>
       <input id="ll-players-q" class="ll-input w-full" type="search" placeholder="Filter this table by name" autocomplete="off" bind:value={q} oninput={onq} data-testid="players-search" />
     </div>

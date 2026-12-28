@@ -1594,6 +1594,16 @@ process: the pool, the week's board, the prices), **warm 15–19 ms** (a house l
 0.16–0.20 s the first time its rows' evidence is built). Memory: the two regions held 4.2 MB with every
 position of five leagues paged through (the week's context, five league frames, the corners, ~580 players' evidence).
 
+**What the WR vs CB view reads** (UX-1, additive; nothing is ranked or priced by it). A WR row also carries
+`target_locations` = `{located, left, middle, right, first_season, season, through_week}`: `mart_cb_matchups`' own counts
+of his regular-season targets with a recorded direction, from the start of last season up to the week before this one,
+whatever team he was on, from the offense's view. It stands without a corner call (too few targets, no depth chart, a
+corner who is out). `located` 0 = none recorded, so no share exists; null = the mart has no row for him. Each corner in
+`cb_detail.named` has `gsis_id` (the mart's depth-chart id) and `headshot_url` (`dim_player` by that id; null = initials).
+`gsis=<id>[,<id>…]` (≤ 40) returns those players whatever page they are on, started games included, with `gsis` echoed and
+`absent` = the ones not on the board and why (bye / not playing / position / no team / no projection / unknown).
+`/api/matchups/cb` adds `gsis_id` to `named_corners` and `roster_slot` (starter / bench / ir / taxi) to each receiver.
+
 **What is in the projection, and what is not** (`IN_PROJECTION`, asserted against `projections.BASE_FEATURES` by
 `api/tests/test_in3.py`): the defense against the position **is** an input (`opp_allowed_std`, `opp_allowed_l4`,
 `opp_rank_std`, `f_opp_allowed_diff`, `league_allowed_avg`, read as of the week from `mart_defense_vs_position`), and

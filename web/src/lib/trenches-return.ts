@@ -1,6 +1,7 @@
 // ---- TR-1: an entry link into In the Trenches remembers the control that was tapped and where the page stood; the Back
 // that lands on that same URL puts both back. Matchups is one path, so the router (which restores scroll between
 // pages) leaves this to us; a control inside a closed disclosure or a drawer that is still loading is waited for.
+import { panelReturned } from "./next/events";
 interface Entry {
   href: string;
   y: number;
@@ -30,6 +31,8 @@ function restore(e: Entry): void {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         el.focus({ preventScroll: true });
+        const panel = el.dataset.panel; // ---- UX-1: the redesign's links name their panel; the classic ones do not
+        if (panel === "trenches" || panel === "coverage") panelReturned(panel);
         const r = el.getBoundingClientRect();
         if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: "center" });
       }),

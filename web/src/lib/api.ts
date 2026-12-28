@@ -6056,3 +6056,73 @@ export const trenchesGamePath = (gameId: string, offense: string) =>
   `/api/matchups/trenches/${encodeURIComponent(gameId)}?offense=${encodeURIComponent(offense)}`;
 export const trenchesMinePath = (league: string, team: number) => `/api/matchups/trenches/mine?${new URLSearchParams({ league, team: String(team) }).toString()}`;
 // ---- end TR-1
+
+// ---- UX-1: each player's own points once his game is in (Sleeper id → points; api/league_lab_api/myweek.py points_in).
+// A player who is not in it: not known yet, never 0. Absent on older answers and when the live scores were not read.
+export interface WinProbability {
+  points_in?: Record<string, number>;
+}
+export interface TeamRosterRow {
+  availability?: { status: string | null; why: string | null; sits: boolean; out_indefinitely?: boolean } | null; // GET /api/team's IS-2 note
+}
+
+// ---- UX-1, WR vs CB (docs/METRICS.md § "Matchups for everyone"): a receiver's located targets as counts, the named
+// corners by id with their pictures, players asked for by id, and where a rostered receiver sits. All additive: an
+// answer without them still renders (shares or nothing, initials, "on your team"). Interfaces merge with those above.
+/** Counts from the offense's view, regular season, `first_season` week 1 up to `through_week`; `located` 0 = none recorded. */
+export interface TargetLocations {
+  located: number;
+  left: number;
+  middle: number;
+  right: number;
+  first_season: number;
+  season: number;
+  through_week: number | null; // null: week 1, so last season only
+}
+export interface BoardRow {
+  target_locations?: TargetLocations | null;
+}
+export interface BoardCorner {
+  gsis_id?: string | null;
+  headshot_url?: string | null;
+}
+export interface AbsentPlayer {
+  gsis_id: string;
+  player_name: string | null;
+  position: string | null;
+  team: string | null;
+  headshot_url: string | null;
+  why: "bye" | "not playing" | "position" | "no team" | "no projection" | "unknown";
+  words: string | null;
+}
+export interface MatchupBoard {
+  gsis?: string[]; // the ids asked for; absent = a server that does not know the filter
+  absent?: AbsentPlayer[];
+}
+export interface NamedCorner {
+  gsis_id?: string | null;
+}
+export interface CbCorner {
+  gsis_id: string;
+  coverage_snaps: number | null;
+  targets: number | null;
+  yards_per_target_allowed: number | null;
+  passer_rating_allowed: number | null;
+}
+export interface CbMatchup {
+  season?: number;
+  week?: number;
+  game_id?: string | null;
+  tgt_left?: number | null;
+  tgt_middle?: number | null;
+  tgt_right?: number | null;
+  lcb_gsis_id?: string | null;
+  rcb_gsis_id?: string | null;
+  nb_gsis_id?: string | null;
+  corners?: CbCorner[];
+  roster_slot?: TrRosterSlot | null;
+}
+/** The board's rows for a few players, wherever they sort. `offset` only matters to a server that ignores `gsis`. */
+export const boardIdsPath = (league: string, ids: string[], offset = 0) =>
+  `/api/matchups/board?${new URLSearchParams({ league, position: "WR", show: "all", limit: "100", offset: String(offset), gsis: ids.join(",") }).toString()}`;
+// ---- end UX-1

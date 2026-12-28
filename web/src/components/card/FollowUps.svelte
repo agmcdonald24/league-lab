@@ -19,7 +19,8 @@
     changesOpen = $bindable(false),
     prefix = "pane",
     testid = "card-more",
-  }: { d: PlayerCard; league: string | null; team?: number | null; changesOpen?: boolean; prefix?: string; testid?: string } = $props();
+    noTrenches = false, // ---- UX-1: the action under the film already goes there
+  }: { noTrenches?: boolean; d: PlayerCard; league: string | null; team?: number | null; changesOpen?: boolean; prefix?: string; testid?: string } = $props();
 
   const dec = $derived(d.decision ?? null);
   const locked = $derived(dec ? dec.state === "locked" || dec.call?.kind === "locked" : !!d.locked);
@@ -29,7 +30,7 @@
   const matchup = $derived(matchupOf(d));
   const opp = $derived(opponentName(d));
   // ---- TR-1: a back with a game this week: his line and the front he faces (the view finds the game from the offense)
-  const trench = $derived(d.position === "RB" && d.team && d.game?.opponent && d.game.state !== "bye" ? { offense: d.team, week: d.game.week } : null);
+  const trench = $derived(!noTrenches && d.position === "RB" && d.team && d.game?.opponent && d.game.state !== "bye" ? { offense: d.team, week: d.game.week } : null);
   const dynasty = $derived(!isRef(league) && !!d.dynasty?.words && cardIsDynasty(d));
   const rank = $derived(dynastyRank(d));
   const details = $derived([d.position !== "DEF" ? (d.bio?.words ?? null) : null, cardHeadLine(d) || null].filter((x): x is string => !!x));

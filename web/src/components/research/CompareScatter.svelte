@@ -600,6 +600,13 @@
       --pin-3: var(--pin-d3);
     }
   }
+  /* UX-1: the new design is always dark */
+  :global(:root[data-ui="next"]) .ll-scatter {
+    --pin-0: var(--pin-d0);
+    --pin-1: var(--pin-d1);
+    --pin-2: var(--pin-d2);
+    --pin-3: var(--pin-d3);
+  }
   .ll-touch :global([data-testid^="scatter-position-"]) {
     min-height: 2.75rem;
     min-width: 2.75rem;

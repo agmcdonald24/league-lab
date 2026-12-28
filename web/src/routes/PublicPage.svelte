@@ -4,6 +4,7 @@
   // server's (api/league_lab_api/public: the same HTML crawlers and readers without JavaScript get): the one the
   // server rendered into this first load when the path matches (lib/ssr.ts), else `GET /api/public/page?path=`.
   // Same-site links in it are the app's (App.svelte's interceptLinks: no reload); a file (a dataset's .csv) loads.
+  import "../next-pages.css"; // ---- UX-1: scoped to the new design
   import { APP_NAME } from "../lib/brand";
   import { ApiError, get } from "../lib/api";
   import { failureOf, type Failure } from "../lib/remote.svelte";

@@ -12,6 +12,7 @@
   import { APP_NAME } from "../../lib/brand";
   import { Remote } from "../../lib/remote.svelte";
   import { route } from "../../lib/router.svelte";
+  import { ui } from "../../lib/ui.svelte"; // ---- UX-1
   import ErrorCard from "../ErrorCard.svelte";
   import ScreenHead from "../ScreenHead.svelte";
   import AllWeeks from "./AllWeeks.svelte";
@@ -112,6 +113,7 @@
 </script>
 
 <div class="space-y-4" data-testid="my-season">
+  {#if ui.next && !d}<ScreenHead title="My season" />{/if}<!-- UX-1 -->
   {#if r.failure}
     <ErrorCard failure={r.failure} onretry={() => r.retry()} />
   {:else if off}

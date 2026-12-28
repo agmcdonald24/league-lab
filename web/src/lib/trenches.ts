@@ -7,6 +7,7 @@ import { teamLabel, TEAMS } from "./theme";
 
 // ---- the URL. The board's own keys (q game tone bshow bsort boff) are never read or written here.
 export const OWN_KEYS = ["tw", "tg", "offense", "tq", "tmine", "tchg"] as const;
+const BACK_KEY = "tb"; // ---- UX-1: the back a link was about (his gsis id): the redesign marks him, whoever leads the backfield
 const DRAWER_KEYS = ["pane", "from", "tab", "vs", "v", "t"];
 export const isTrenches = (p: URLSearchParams) => p.get("panel") === "trenches" && (p.get("bpos") ?? "").toUpperCase() === "RB";
 
@@ -16,12 +17,13 @@ export interface TrenchTarget {
   offense?: string | null;
   game_id?: string | null;
   week?: number | null;
+  back?: string | null; // ---- UX-1
 }
 /** A link to one offense's view. From Matchups (`keep`) the board's parameters ride along untouched; from elsewhere only
  *  the league and the team do. No game id: the view finds the offense's game in the week. */
 export function trenchesHref(t: TrenchTarget, ctx: { league?: string | null; team?: number | string | null }, keep?: URLSearchParams | null): string {
   const p = new URLSearchParams(keep ? keep.toString() : "");
-  for (const k of [...OWN_KEYS, ...DRAWER_KEYS]) p.delete(k);
+  for (const k of [...OWN_KEYS, BACK_KEY, ...DRAWER_KEYS]) p.delete(k);
   if (ctx.league && !p.has("league")) p.set("league", String(ctx.league));
   if (ctx.team != null && ctx.team !== "" && !p.has("team")) p.set("team", String(ctx.team));
   p.set("view", "everyone");
@@ -30,6 +32,7 @@ export function trenchesHref(t: TrenchTarget, ctx: { league?: string | null; tea
   if (t.week != null) p.set("tw", String(t.week));
   if (t.game_id) p.set("tg", t.game_id);
   if (t.offense) p.set("offense", t.offense);
+  if (t.back) p.set(BACK_KEY, t.back);
   return `/matchups?${p.toString()}`;
 }
 
