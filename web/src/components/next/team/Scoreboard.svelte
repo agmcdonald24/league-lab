@@ -19,7 +19,7 @@
     {#each board?.games ?? [] as g, i (i)}
       {@const final = g.state === "final"}
       <div data-testid="score-game">
-        <p class="flex justify-between gap-4 font-bold"><span class="min-w-0 truncate" title={d.team_name}>{d.team_name}</span><span class="min-w-0 truncate" title={g.opponent}>{g.opponent}</span></p>
+        <p class="flex justify-between gap-4 font-bold"><span class="line-clamp-2 min-w-0 leading-tight break-words" title={d.team_name}>{d.team_name}</span><span class="line-clamp-2 min-w-0 text-right leading-tight break-words" title={g.opponent}>{g.opponent}</span></p>
         <div class="line">
           <div>
             <p class="nx-num score" data-testid="score-mine">{num(g.mine, final)}</p>

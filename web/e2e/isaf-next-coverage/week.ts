@@ -41,6 +41,7 @@ function row(id: string, name: string, team: string, o: { proj: number; corners?
       changed: o.changed
         ? { kind: "changed", words: "Gone is out (ESPN, Dec 26)", missing: [], regulars: [], listed: [], expected: [{ gsis_id: "00-0000099", name: "Nick Newman", slot: "RCB", replaces: "Greg Gone", is_new: true, rank: null, n_ranked: 74 }] }
         : { kind: "same", words: null, missing: [], regulars: [], listed: [], expected: [] },
+      ...(o.changed ? { defense_out: { who_words: "Detroit is without Greg Gone (corner).", history_words: "In games like it receivers scored 0.9 more points (868 team-games).", treatment_words: "History, not a change to his projection.", starters_out: 1, effect: { situation: "corner" } } } : {}),
     } as unknown as BoardRow["matchup_evidence"],
     ...(o.loc === undefined ? {} : { target_locations: o.loc }),
   } as BoardRow; // prettier-ignore

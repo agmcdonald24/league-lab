@@ -35,7 +35,7 @@
     --ll-accent: #d2ff50;
     --ll-accent-soft: #25343e;
     --ll-on-accent: #12190c;
-    --ll-good: #d2ff50;
+    --ll-good: #4fe08a; /* a gain, never the lime that marks a selection */
     --ll-insight: #8bd4ff;
     --ll-bad: #ff9586;
     --ll-warn: #ffcb69;
@@ -171,6 +171,9 @@
   /* a full-width row that goes somewhere */
   .nx-action {
     @apply flex min-h-14 w-full items-center justify-between gap-3 border-t border-line py-2 text-left text-sm font-bold;
+  }
+  .nx-panel > .nx-action:first-child {
+    border-top: 0;
   }
   .nx-action:hover {
     @apply text-accent;

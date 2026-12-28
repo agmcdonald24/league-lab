@@ -176,3 +176,11 @@ test("Home offers both matchup screens before the projections", async ({ page, c
   await expect(nav.getByRole("link", { name: /In the Trenches/ })).toHaveAttribute("href", /bpos=RB&panel=trenches/);
   await expect(nav.getByRole("link", { name: /WR vs CB/ })).toHaveAttribute("href", /bpos=WR&panel=coverage/);
 });
+
+test("the calculator's result: both sides, a verdict and one heading", async ({ page, context }) => {
+  await serve(context, serveDecisions);
+  await page.goto(`/trade-calc?league=${SCRUBS}&team=2&partner=1&give=8150&get=4034`);
+  await expect(page.getByTestId("trade-verdict").or(page.getByTestId("verdict")).first()).toBeVisible({ timeout: 20_000 });
+  await sound(page, "/trade-calc with a result");
+  await page.screenshot({ path: join(SHOTS, `trade-result-${test.info().project.name}.png`), fullPage: true });
+});

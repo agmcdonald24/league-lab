@@ -186,6 +186,8 @@ test("a corner who is out: no stale name, the change above the ranks", async ({ 
   const y = async (t: string) => (await page.getByTestId(t).boundingBox())!.y;
   expect(await y("personnel")).toBeLessThan(await y("corner-expected"));
   await expect(page.getByTestId("corner-expected")).toContainText(/Nick Newman Right CB\s*Unranked/);
+  await expect(page.getByTestId("cover-out")).toContainText("Detroit is without Greg Gone (corner)."); // UH-2, in the API's own words
+  await expect(page.getByTestId("cover-out")).toContainText("not a change to his projection");
 });
 
 test("share and count: a zero is a zero; the choice is in the address and survives another receiver", async ({ page, context, isMobile }) => {

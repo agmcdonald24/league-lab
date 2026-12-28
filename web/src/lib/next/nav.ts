@@ -28,6 +28,7 @@ export interface NextScreen {
   key: string;
   label: string;
   path: string;
+  short?: string; // what the More button says while this screen is open (one line at 390 px)
   group?: string; // under More: which kind of research it is
 }
 const isTeamFilm = (name: RouteName, p: URLSearchParams) => name === "film" && p.get("scope") === "my_team";
@@ -105,9 +106,9 @@ export function nextScreens(
         more: [
           { key: "rankings", label: "Rankings", path: "/rankings", group: "NFL research" },
           { key: "trends", label: "Trends", path: "/trends", group: "NFL research" },
-          { key: "dynasty", label: "Dynasty values", path: "/dynasty", group: "NFL research" },
+          { key: "dynasty", label: "Dynasty values", short: "Dynasty", path: "/dynasty", group: "NFL research" },
           { key: "rookies", label: o.rookies ? `${o.rookies} rookies` : "Rookies", path: "/rookies", group: "Rookies and prospects" },
-          { key: "prospects", label: o.prospects ? `${o.prospects} draft class` : "Draft class", path: "/prospects", group: "Rookies and prospects" },
+          { key: "prospects", label: o.prospects ? `${o.prospects} draft class` : "Draft class", short: o.prospects ? `${o.prospects} draft` : "Draft class", path: "/prospects", group: "Rookies and prospects" },
         ],
       };
     case "moves":

@@ -222,8 +222,8 @@
         {/each}
         {#if screens.more.length}
           <div class="relative ml-auto" bind:this={moreBox} onfocusout={(e) => leaving(moreBox, e) && (moreOpen = false)}>
-            <button type="button" bind:this={moreBtn} class="inline-flex min-h-12 items-center gap-1.5 text-sm font-bold hover:text-accent {inMore ? 'text-accent' : 'text-ink-3'}" aria-expanded={moreOpen} aria-controls="nx-more" onclick={() => (moreOpen = !moreOpen)} data-testid="more-tools"
-              >{inMore?.label ?? "More"}<Icon name="down" size={15} /></button
+            <button type="button" bind:this={moreBtn} class="inline-flex min-h-12 items-center gap-1.5 text-sm font-bold whitespace-nowrap hover:text-accent {inMore ? 'text-accent' : 'text-ink-3'}" aria-expanded={moreOpen} aria-controls="nx-more" onclick={() => (moreOpen = !moreOpen)} data-testid="more-tools"
+              >{inMore?.short ?? inMore?.label ?? "More"}<Icon name="down" size={15} /></button
             >
             <div id="nx-more" class={drop} hidden={!moreOpen}>
               {#each groups as g (g)}

@@ -6,6 +6,7 @@
   import { callOf, cornerId, historyOf, namedOf, personnelOf, rankWords, sideWords } from "../../../lib/coverage";
   import { surname } from "../../../lib/personName";
   import { teamLabel } from "../../../lib/theme";
+  import DefenseOut from "../../DefenseOut.svelte";
   import Face from "../Face.svelte";
   import Icon from "../Icon.svelte";
   import Sheet from "../Sheet.svelte";
@@ -20,6 +21,8 @@
   const EXPECTED_SIDE: Record<string, string> = { LCB: "Left CB", RCB: "Right CB", NB: "Slot CB" };
   const history = $derived(historyOf(row));
   const ev = $derived(row.matchup_evidence?.history ?? null);
+
+  const out = $derived(row.matchup_evidence?.defense_out ?? null); // UH-2: who the defense is missing; it moves nothing
 
   const open = $derived(chosen !== null ? (named[chosen] ?? null) : null);
   let sheet = $state(false);
@@ -78,6 +81,12 @@
     <div class="border-t border-line px-3 py-2.5 sm:px-4" data-testid="team-defense">
       <p class="nx-cap">Whole defense vs receivers</p>
       <p class="mt-1 text-[13px] leading-snug text-ink-2">{row.context.defense.words}{ev?.period && ev.games ? ` (${ev.period}, ${ev.games} games)` : ""}. This part is in his projection.</p>
+    </div>
+  {/if}
+  {#if out}
+    <div class="border-t border-line px-3 py-2.5 sm:px-4" data-testid="cover-out">
+      <p class="nx-cap mb-1">Who they are missing</p>
+      <DefenseOut {out} />
     </div>
   {/if}
   <p class="border-t border-line px-3 py-2.5 text-xs leading-snug text-ink-3 sm:px-4">Who he faces can change from play to play. His projection does not move for the corner.</p>
