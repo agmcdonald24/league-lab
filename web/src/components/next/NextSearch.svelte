@@ -59,6 +59,11 @@
     }, 150);
   }
   function keys(e: KeyboardEvent) {
+    // a search field keeps the first Escape to clear itself: here one Escape leaves
+    if (e.key === "Escape") {
+      e.preventDefault();
+      return popOverlay();
+    }
     const to = comboMove(e, active, rows.length);
     if (to !== null) {
       e.preventDefault();
