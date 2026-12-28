@@ -36,3 +36,38 @@ width, else in a sheet), `ManSheet`. Pure parts in `lib/next/trenches.ts`; the a
   clears a filter that would hide the other side, and says so.
 - **Scenario**: one switch per questionable defender with snaps, in either group, only before kickoff; it dies with the matchup.
 - **Uncertain spots**: last game's five as a loose "Recent snap leaders" group, with this week's status on each.
+
+## WR vs CB and My players
+
+`components/next/coverage/`, view-model in `lib/coverage.ts`. "Likely" only when the API's call is clear; two named corners
+are "either", never a pick; a corner who is out is never named. Targets by side are regular-season located targets from
+the start of last season (METRICS); no location is "none recorded", never 0%. A corner's rank is neutral, his absence comes above it,
+and UH-2's missing defenders follow in the API's own words. "All WR" / "My WR" are filters; the receiver is in the address (`wr`).
+An API without the new fields still renders: shares or nothing, initials, "on your team".
+
+## Team
+
+`routes/next/Team.svelte`, `lib/next/team.ts`. One score, one verdict (it never says to change a player whose game has started),
+one list by group with Trenches on backs and WR vs CB on receivers. IR and Taxi appear only when someone is there. A
+finished player shows his points from `win.points_in`; without them the row says so, it never shows 0.
+
+## Players, Moves, League
+
+The classic screens with `ui.next` branches: `LeagueHome`, `WaiverTop`, `PlayerBoard` + `WeekLines` (`lib/next/compareNext.ts`),
+`next-pages.css`. With the flag on, a Compare link without `plot` opens by week; `bm` is the benchmark's group and is not in the
+CSV or the PNG.
+
+## Rollout
+
+1. Now: the flag is off. `?ui=next` opens the redesign in one browser.
+2. Before the default changes: iPhone Safari by hand (bar, sheets, large text), a screen reader once, and the five-manager test
+   below. None of these has been done.
+3. Default on: `NEXT_BY_DEFAULT = true`; `?ui=classic` stays for one release. Rollback is the same line.
+4. The classic screens are deleted in their own change (AGENTS rule 9), not before.
+
+**Five-manager test** (not run). Five people from the two leagues, own phone, no help. From Team: (a) who is missing on the line your back
+runs behind; (b) which corner your receiver probably sees and how sure we are; (c) back to where you started; (d) should you
+change your lineup; (e) find a player who is not yours. Pass: 4 of 5 finish (a) to (c) in under a minute each and none reads
+"Likely" as certain. A miss is fixed before the default changes.
+
+Not on the new Team: the season story, the season wrap and the dynasty value row (League → Recap and Dynasty values have them).

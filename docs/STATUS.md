@@ -2,6 +2,26 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## UX-1 · The site redesign, behind a flag — 2026-12-28
+
+Task UX-1 (PROJECT_PLAN), on `claude/dreamy-bardeen-sijzh4`, merged with UH-1 and UH-2. **Off by default**; `?ui=next` turns it
+on in one browser. Contract, traps and rollout: `docs/UX_OVERHAUL.md`. No projection, call, tone or rank changes; no data partition.
+
+* **Files**: `web/src/{next.css,next-pages.css,lib/ui.svelte.ts,lib/coverage.ts,lib/next/,components/next/,routes/next/}`, small
+  `ui.next` branches in the classic routes, five specs in `web/e2e/isaf-next-*`; API: `myweek`, `matchup_board`, `research`, `trenches`.
+* **Schema, additive**: My Week `win.points_in` {sleeper id: points}; board rows `target_locations` {located, left, middle, right,
+  first_season, season, through_week}, corners `gsis_id` and `headshot_url`, `gsis=` (up to 40 ids) with `absent[]`; cb rows `roster_slot`.
+* **Evidence**: Playwright on fixtures, all 1,462 tests once: 1,341 passed, 120 skipped, 1 failed (dy8b "Tab reaches a control",
+  a timing failure at the YouTube frame, closed here: 11 of 20 fail on this branch, 12 of 20 on main). `scripts/gate.sh` passed.
+  API suite without a warehouse, file by file: 1,594 passed, 592 skipped, 47 failed, the same 47 on main; `test_im3` passed alone;
+  `test_io4` stops at its fifty-league test on both. The new SQL was run on a scratch Postgres with made-up rows. Live data through a read-only relay,
+  both leagues and a visitor: 115 page and width checks (320 to 1440) without overflow, and Back returns to the same link
+  from both matchup reports and from the player card.
+* **Limits**: not tried on a real iPhone, with a screen reader or with enlarged text; the new API fields were not run against the
+  production warehouse before the merge; a lineman who is out shows initials (no picture in that answer). Nobody but its
+  builders has used it: the five-manager test is written, not run.
+* **Next**: UX-1b, Andrew's call after those checks.
+
 ## UH-2 · The defense's absences as matchup evidence — 2026-12-27
 
 Task UH-2 (PROJECT_PLAN § "UH-1" table), on `claude/sleepy-johnson-8v2xuj`, which carries UH-1 by a merge. Display only: no
