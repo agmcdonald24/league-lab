@@ -36,6 +36,25 @@ rate carries its charted-play count. FTN's blitz and QB-fault coding moved betwe
 fewer rushers against about 1,000 a season before; QB-fault sacks at well under half the earlier rate), so **nothing is
 compared across seasons**: every comparison is against the league in the same season and weeks.
 
+## As built (differences from the first draft of this file)
+
+* A dropback is `fct_play.is_dropback`, which leaves out two-point tries: 17,474 in 2026's regular season (16,696 with
+  FTN's rusher count), not the raw 17,553 of the table above.
+* `sacks_uncharted` counts a sack with no FTN row **or** an FTN row whose flag is null (68 in 2026: 62 + 6).
+  `sacks_charted` is "carries the flag". `mart_play_evidence_coverage.sack_plays_ftn` is "has an FTN row".
+* A sack nobody is credited with has `credit = 1.0` and a null player, so credit sums to 1.0 on every sack play.
+* `is_deep` is false on a dropback that is not a target, null only on a target with unknown air yards.
+* `fct_play` also gains `source_fetched_at` and the seven ids. `direction = 'unknown'` includes a side with no gap.
+* The API: both answers carry `notice` (a string while the marts are not on this copy, else null). `outcome` is never
+  `"scramble"` (the play log has no such flag) and can be null. A rusher's `sacks` and `sack_credit` move in halves.
+  `attempts` includes unlocated runs. Every receiver event has `vs_defense` true or false. `through` and
+  `charted_through` are the newest weeks inside the window. `receiver.targets` is read from `fct_player_game`.
+  Thresholds: METRICS § "Play evidence".
+* A rusher count of 0 in FTN's file is "not counted" (some are sacks): no `rush_bucket`, not a charted dropback.
+* Rusher rows carry `pfr_games`: the games PFR has charted for him, which its totals cover. The pass-rush `limit` says the
+  blitz split repeats the five-or-more row when the league's two rows are within 1 % of each other (2026).
+* The new sections sit under both columns of the trench report (the direction strip needs the width).
+
 ## Models (dbt)
 
 `stg_nflverse__pbp` gains `sack_player_id`, `half_sack_1_player_id`, `half_sack_2_player_id`, `qb_hit_1_player_id`,

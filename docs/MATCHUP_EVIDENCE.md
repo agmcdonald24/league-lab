@@ -14,9 +14,9 @@ measurable effect (METRICS § "The context record").
 | Id | What | State |
 | --- | --- | --- |
 | MX-1 | The corner's explanation in one tap (brief §1–2) | built (STATUS § "MX-1") |
-| MX-2 | One play event model: credited defenders from play-by-play, FTN charting beside it (brief §3) | not started |
-| MX-3 | The play log's six questions on WR vs CB and In the Trenches (brief §4) | not started; needs MX-2 |
-| MX-4 | The film pilot: 100 dropbacks, two games, a second reviewer on 20 (brief "Pilot") | owner's; needs film access |
+| MX-2 | One play event model: credited defenders from play-by-play, FTN charting beside it (brief §3) | built: `docs/PLAY_EVIDENCE.md` |
+| MX-3 | The play log's six questions on WR vs CB and In the Trenches (brief §4) | built: `docs/PLAY_EVIDENCE.md` |
+| MX-4 | The film pilot: 100 dropbacks, two games, a second reviewer on 20 (brief "Pilot") | owner's; needs film access. The queue: `scripts/film_pilot_queue.py` |
 | MX-5 | Sample data from SIS or PFF, priced against MX-4's measured minutes per play | owner's; after MX-4 |
 | MX-6 | Any projection change: frozen inputs, future weeks, game-clustered intervals | not started; needs its own plan |
 
@@ -30,7 +30,7 @@ in MX-1 to MX-3 depends on film.
 | Name and rank open a detail from the WR row; panel on desktop, sheet on phone; everything kept on close | The corner's sheet existed (`CornerPanel`, `Sheet`): rank and, for your own receivers only, one line | The same sheet, with the explanation for every receiver. One tap from a receiver's matchup (his face in the pairing, or his row); two from the receiver list, whose row selects the receiver |
 | Headshot, team, rank of eligible, sample, window; exposure on its own line | Rank and pool size | Rank, pool, games and dates per window; "Who will he see?" apart |
 | Three components with value, peer median, rank | Component ranks in the mart, not sent | Sent; medians added to the mart over the ranked pool, before any team filter |
-| Throws his way; pass defenses as their own row | Not shown | Shown; **pass defenses are an em dash** (not loaded: MX-2) |
+| Throws his way; pass defenses as their own row | Not shown | Shown; pass defenses are the play-by-play's credits since MX-2 (`cbx1.1`) |
 | Who will he see: target mix with sample, listed CBs, group when no lean | Target sides on the matchup; the call | In the sheet too: shares with the sample, "where the throw went, not where he lined up", the listed corners, "any of them" when the call is not clear |
 | This season / Last 4 / Two seasons; default the board's; dates when four games cross a season; ineligible sample visible | Mart had all three; the app read one | All three; two seasons first; dates on `last_4` and on any window crossing a season; "Too few snaps to rank" with the sample and the minimum |
 | Coverage estimate, source, last completed week; mixed windows flagged | In METRICS only | `coverage.method` and words per window; source and "through week N" in the definition |
@@ -68,6 +68,11 @@ finisher and reviewed responsibility kept as separate fields; a charge only from
 is the brief's and stands as written.
 
 ## MX-4 to MX-6: what code cannot settle
+
+* `scripts/film_pilot_queue.py GAME_A GAME_B` writes the pilot's queue from the two games' own dropbacks: every dropback
+  in one of five strata (sack, QB hit, breakup or interception, completion, other), each sampled at random, shuffled, 20
+  marked for a second reviewer. `queue.csv` is what a reviewer sees (no stratum, no charted facts); `queue_key.csv` holds
+  the stratum and the weight (dropbacks a sampled play stands for). A rate from the review is the weighted one.
 
 * The pilot is a person watching coaches film with rights to do so. It produces minutes per play and agreement between
   two reviewers; without those numbers there is no basis for buying a feed or training anything.

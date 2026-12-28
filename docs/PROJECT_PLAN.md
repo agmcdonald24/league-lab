@@ -1086,9 +1086,9 @@ Contract: `docs/MATCHUP_EVIDENCE.md`. Display only; no projection reads any of i
 | Task | What | Acceptance | State |
 | --- | --- | --- | --- |
 | MX-1 | **The corner's explanation**: rank, three components with the pool's median, throws his way, who he will see, three windows. | One tap at 390 px and on desktop; components equal the mart; thin, zero-target and missing rows without invented zeros | built (STATUS § "MX-1") |
-| MX-2 | **One play event model**: credited defenders (sacks, half sacks, QB hits, pass defenses, interceptions) and FTN charting by game and play. | The brief's six regression cases; a rerun is idempotent; coverage by source and week | not started |
-| MX-3 | **The play log** on WR vs CB and In the Trenches: the brief's six questions, each with its limit. | One traced play per event type; no tackle charge, no WR–CB assignment | not started (needs MX-2) |
-| MX-4 | **Film pilot**: 100 dropbacks from two games, 20 labelled twice. | Minutes per play; agreement and abstentions per field | owner's |
+| MX-2 | **One play event model**: credited defenders (sacks, half sacks, QB hits, pass defenses, interceptions) and FTN charting by game and play. | The brief's six regression cases; a rerun is idempotent; coverage by source and week | built (STATUS § \"MX-2, MX-3\"; contract `docs/PLAY_EVIDENCE.md`) |
+| MX-3 | **The play log** on WR vs CB and In the Trenches: the brief's six questions, each with its limit. | One traced play per event type; no tackle charge, no WR–CB assignment | built (STATUS § \"MX-2, MX-3\") |
+| MX-4 | **Film pilot**: 100 dropbacks from two games, 20 labelled twice. | Minutes per play; agreement and abstentions per field | owner's; the review queue is `scripts/film_pilot_queue.py` |
 | MX-5 | **Vendor sample** (SIS or PFF) priced against MX-4. | The brief's question list answered | owner's (after MX-4) |
 | MX-6 | **Projection tests** with frozen inputs on future weeks. | Out-of-sample error with game-clustered intervals | not started |
 

@@ -16,6 +16,7 @@
   import ManSheet from "./ManSheet.svelte";
   import RunContext from "./RunContext.svelte";
   import SplitsAndSources from "./SplitsAndSources.svelte";
+  import TrenchEvidence from "../evidence/TrenchEvidence.svelte";
 
   let {
     row,
@@ -165,6 +166,8 @@
       <RunContext {d} />
       <SplitsAndSources {d} show="splits" />
     </div>
+    <!-- MX-3: the pass rush, the protection and the run direction, under both columns: their own request, asked when near the screen -->
+    <div class="col-span-full min-w-0"><TrenchEvidence gameId={row.game_id} offense={row.offense} defense={row.defense} {onauth} /></div>
   {/if}
 </article>
 

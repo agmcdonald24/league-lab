@@ -49,6 +49,7 @@ async function api(context: BrowserContext, o: Opts = {}): Promise<string[]> {
   await context.addInitScript(() => localStorage.setItem("ll.ui2", "next"));
   await context.route(/\/api\/matchups\//, async (r) => {
     const u = new URL(r.request().url());
+    if (u.pathname.includes("/evidence/")) return r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not in this test"}' }); // MX-3's own request: ../isaf-next-evidence
     calls.push(u.pathname + u.search);
     const json = (status: number, body: unknown) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (o.fail?.has(u.pathname)) return json(500, { error: "broken" });

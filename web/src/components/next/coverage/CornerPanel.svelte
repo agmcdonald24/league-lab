@@ -12,7 +12,7 @@
   import Icon from "../Icon.svelte";
   import Sheet from "../Sheet.svelte";
 
-  let { row, mine = null, season, chosen = $bindable(null), evidence = null, at = null }: { row: BoardRow; mine?: CbMatchup | null; season: number; chosen?: number | null; evidence?: Evidence | null; at?: Locations | null } = $props();
+  let { row, mine = null, season, week = null, onauth = () => {}, chosen = $bindable(null), evidence = null, at = null }: { row: BoardRow; mine?: CbMatchup | null; season: number; week?: number | null; onauth?: () => void; chosen?: number | null; evidence?: Evidence | null; at?: Locations | null } = $props();
   const named = $derived(namedOf(row));
   const n = $derived(row.cb_detail?.n_ranked ?? null);
   const opp = $derived(teamLabel(row.opponent));
@@ -109,7 +109,7 @@
       </p>
       {#if line}<p class="mt-3 text-sm leading-relaxed text-ink-2" data-testid="sheet-line">{line}</p>{/if}
     {/if}
-    <CornerEvidence ev={evidence} id={openId} {row} {at} />
+    <CornerEvidence ev={evidence} id={openId} {row} {at} {season} {week} {onauth} />
     <p class="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-3">
       {callOf(row) === "likely" ? `The call leans to ${surname(open.name)} from the side ${surname(row.player_name)}’s targets go. It is not an assignment: nobody publishes who covers whom.` : `He is one of the corners who could be across from ${surname(row.player_name)}. Nobody publishes who covers whom.`}
     </p>

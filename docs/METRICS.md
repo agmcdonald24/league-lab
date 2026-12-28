@@ -1475,6 +1475,34 @@ most; `quality_rank`: 1 = hardest to throw on) and the console keeps its words.
 * Tests: `api/tests/test_ib3.py` (the cut points, the scaling with n, the words, the corner rules; on both house
   leagues: `tough_rank` 1 = the fewest points allowed, difficult at the small ranks on both routes).
 
+### Play evidence (px1.0, MX-2 and MX-3, 2026-12-28; `docs/PLAY_EVIDENCE.md`)
+
+What the play-by-play, FTN's charting and PFR's advanced defense say happened, shown on In the Trenches and WR vs CB.
+Research only. Every number is for a target week and reads the completed regular-season games of that season before
+it; the league beside it is every team over the same weeks. Counts are summed before any division.
+
+| Metric | Numerator | Denominator | Shown when |
+| --- | --- | --- | --- |
+| Hit-or-sack rate | dropbacks with a sack or a recorded QB hit (a play with both counts once) | the same dropbacks, all, or the charted ones with four / five or more / three or fewer rushers, or with / without a blitz | 20 dropbacks or more |
+| Sack rate | sack plays | the same dropbacks | 20 or more |
+| QB-fault sacks | sacks FTN flags as the quarterback's | sacks that carry the flag (never all sacks); the uncharted are a separate count | always as counts; a sentence at 5 charted |
+| Rusher's line | PFR pressures, hurries, QB hits, sacks; the play-by-play's sack credit (halves 0.5) and QB-hit plays | none: nobody publishes pass-rush snaps | he has any figure |
+| Run success by direction | designed rushes with EPA above 0 | designed rushes with known EPA, same direction | 5 or more |
+| Stopped by direction | designed rushes gaining 0 or less | designed rushes with known yards, same direction | 5 or more |
+| Deep target rate | targets thrown 20 air yards or more | targets with known air yards | 20 or more |
+| Deep completion rate, completion over expected | completions (mean CPOE) on those throws | deep targets (with a known CPOE) | 10 or more |
+| Catches of 20 or more a game | completions gaining 20 or more, whatever the depth | games | always |
+| Disrupted targets | the receiver's targets with a credited pass defense or interception | his targets (`fct_player_game`) | always as counts |
+| Passes broken up (corner) | plays with a pass-defense credit in the window's games (`mart_cb_rankings.pass_defenses`) | none | always |
+
+A section is "thin" under three games (the pass-rush tables also under 20 charted dropbacks) and then has no sentence.
+A designed rush is TR-1's. Blitz and rusher count are FTN's and are two separate splits. FTN's coding of blitzes and
+of QB-fault sacks changed between 2025 and 2026, so no number here is compared across seasons. What is never derived:
+a sack charged to a blocker, a receiver assigned to a defender, a pressure rate per rush. The limit printed with each
+output is in the contract. Tests: `dbt/models/marts/nfl/play_evidence.yml` (three unit tests for the six regression
+cases), six `dbt/tests/assert_play_evidence_*` and `assert_cb_rankings_credits_match_the_bridge`, `api/tests/test_mx3.py`,
+`web/e2e/isaf-next-evidence/`.
+
 ### The corner's explanation (cbx1.0, MX-1, 2026-12-28; `mart_cb_rankings`, `corner_evidence`)
 
 Why a corner ranks where he does, one tap from a receiver's matchup. It answers "how does this corner do when thrown

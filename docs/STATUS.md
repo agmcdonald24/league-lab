@@ -2,6 +2,55 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## MX-2, MX-3 · The plays behind the matchup — 2026-12-28
+
+Tasks MX-2 and MX-3 (PROJECT_PLAN § "MX"), contract `docs/PLAY_EVIDENCE.md` (px1.0), plan `docs/MATCHUP_EVIDENCE.md`, METRICS
+§ "Play evidence", on `claude/vigilant-ramanujan-hofxmk`. Display only: no projection, call, tone or rank changes.
+
+* **Files**: `src/league_lab/ingest/nflverse.py` (the credited defenders in `PBP_CORE_COLUMNS`; `_columns_changed`);
+  `dbt/models/staging/nflverse/stg_nflverse__pbp.sql`, `marts/nfl/fct_play.sql`, `mart_cb_rankings.sql`, `matchups.yml`, eight new
+  models and `play_evidence.yml` in `marts/nfl/`, six `dbt/tests/assert_play_evidence_*` and
+  `assert_cb_rankings_credits_match_the_bridge.sql`, `dbt/seeds/metric_registry.csv` (12 rows); `src/league_lab/play_evidence.py`,
+  `api/league_lab_api/{play_evidence.py,corner_evidence.py,main.py,ratelimit.py}`, `api/tests/{test_mx3.py,test_mx1.py}`;
+  `web/src/components/next/{PlayLog.svelte,evidence/,trenches/Report.svelte,coverage/}`, `web/src/lib/{playEvidence.ts,seen.ts,api.ts}`,
+  `web/e2e/isaf-next-evidence/`; `scripts/sync_to_hosted.sh` (`SLIM_TABLES`), `scripts/film_pilot_queue.py`;
+  `tests/{test_mx2_loader.py,test_mx4_queue.py,test_trenches.py}`; the docs named above, DATA_MODEL, HANDOFF, CHANGELOG, `app/whats_new.md`.
+* **Schema, additive**: `raw.nfl_pbp` + `qb_hit_{1,2}_player_id/_name`, `pass_defense_{1,2}_player_id/_name`, `half_sack_{1,2}_player_name`;
+  `stg_nflverse__pbp` and `fct_play` + the seven credit ids, `qb_hit` / `is_qb_hit`, `fct_play.source_fetched_at`; new
+  `bridge_play_defender`, `fct_pass_play_evidence`, `mart_pass_rush_game`, `mart_run_direction_game`, `mart_pass_defense_deep_game`,
+  `mart_defender_pressure_game`, `mart_defender_play_log`, `mart_play_evidence_coverage` (columns: the contract);
+  `mart_cb_rankings` + `pass_defenses`, `interceptions_credited`. API: `GET /api/matchups/evidence/trenches/{game_id}?offense=`,
+  `GET /api/matchups/evidence/coverage?season=&week=&defense=&receiver=&corners=`; `corner_evidence` `cbx1.1`
+  (`throws.pass_defenses`).
+* **Commands**: a local warehouse from nothing (Postgres 16; `ingest sleeper`, `ingest nfl --seasons 2023-2026`, `dbt build`), then
+  `ingest nfl --seasons 2016-2022` and `dbt build` of the new models with everything upstream; `uv run pytest` on the files
+  above; `scripts/gate.sh`; `npm run lint`, `npm run build`, Playwright on fixtures (three folders); both routes through the local
+  API and the built site in a browser.
+* **Evidence**: on eleven seasons (2016–2026, 525,850 plays) the new models' 138 tests and unit tests pass (the six regression
+  cases are three dbt unit tests); each new model builds in 0.5 to 2 s, `mart_cb_rankings` in 8 s. 2026 regular season, 239
+  games: 17,474 dropbacks, 16,668 with a rusher count; 1,155 sack plays (9 with nobody credited; 1,087 carry FTN's flag, 168
+  flagged the quarterback's, 68 not charted); 2,682 QB-hit plays; 2,745 distinct hit-or-sack plays; four rushers 1,526 of 11,032
+  (13.8 %), five or more 1,031 of 5,204 (19.8 %); 1,772 deep targets of 14,816 (12.0 %); 2,098 pass-defense plays, 362
+  interceptions (61 tipped); 11,766 designed rushes, 86 with no direction. Traced plays: two half sacks `2026_16_TB_ATL` 1487,
+  a QB hit 3292, a pass defense `2026_16_WAS_MIN` 3114, a tipped interception 3927 (both players credited, one event). Local API,
+  BUF at MIA week 17: 200, 88 kB, 147 ms cold and 8 ms kept; the coverage answer 29 kB, 37 ms. `api/tests/test_mx3.py` 25 and
+  `test_mx1.py` 11 passed; `tests/test_mx2_loader.py` 4, `tests/test_mx4_queue.py` 4, `tests/test_trenches.py` 34 passed (its
+  research-only grep passes again: UX-1's `roster_slots` import is named as what it is). `scripts/gate.sh` passed (783 + 231).
+  Playwright, phone 390 px and desktop: 86 passed, 12 skipped. An independent review found five issues; four are fixed (a
+  rusher count of 0 is "not counted", PFR totals say how many games they cover, the blitz line no longer claims separate
+  splits when the two rows are the same, capped lists say "the newest N").
+* **Found on the way**: two 2020 plays are flagged QB hits with no player named, and Oakland and San Diego games carry later
+  team codes on the credit side. Both failed tests written on 2023–2026 and would have stopped the nightly; the tests now
+  state what the data does.
+* **Partitions**: none written outside the local stand-in. The hosted copy gets the raw columns, the models and the marts at
+  the next nightly; until then both routes answer with every section "missing" and the corner's block keeps its em dash.
+* **Limits**: not run against the production warehouse or the hosted copy before the merge. PFR's 2016–2019 rows for the
+  Raiders and Chargers split across two team codes in `mart_defender_pressure_game` (`opponent` null on 520 rows); the site
+  reads the season in play only. `charted_through` can name a week that is partly charted; the counts beside it are exact.
+  The play log has no scramble flag. Not tried on a real phone, with a screen reader or in the classic design. FTN's 2026
+  blitz coding makes the blitz split repeat the five-or-more row. Nothing here measures an effect on fantasy points.
+* **Next**: MX-4, the film pilot (Andrew's; `scripts/film_pilot_queue.py` writes its queue). MX-6 needs its own plan.
+
 ## MX-1 · Why a corner ranks where he does — 2026-12-28
 
 Task MX-1 (PROJECT_PLAN § "MX"), plan `docs/MATCHUP_EVIDENCE.md` (the owner's brief read against the repository, MX-1 to

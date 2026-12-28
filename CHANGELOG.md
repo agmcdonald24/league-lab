@@ -2,6 +2,24 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 (late night) — The plays behind the matchup (MX-2, MX-3)
+
+- **In the Trenches**: three new sections under each game. Pass rush: how often the defense hit or sacked the passer with
+  four rushers, with five or more, with and without a blitz, beside the league; who was credited, by game, and the plays.
+  Protection: the same for the offense's own dropbacks, and how many of its charted sacks were charted as the
+  quarterback's. Run direction: runs, successful and stopped by the seven recorded directions for each back, the offense,
+  the defense and the league.
+- **WR vs CB**: a corner's "Passes broken up" is now a number, with his credited plays; a receiver's matchup adds the
+  defense's deep-ball numbers and the receiver's targets on which a defender was credited with a breakup or an interception.
+- **Data (px1.0)**: the play-by-play's credited defenders are loaded (`qb_hit_*`, `pass_defense_*`, half-sack names in
+  `PBP_CORE_COLUMNS`; a file already loaded is loaded again when the column list changed). New models
+  `bridge_play_defender`, `fct_pass_play_evidence`, `mart_pass_rush_game`, `mart_run_direction_game`,
+  `mart_pass_defense_deep_game`, `mart_defender_pressure_game`, `mart_defender_play_log`, `mart_play_evidence_coverage`;
+  `mart_cb_rankings` + `pass_defenses`, `interceptions_credited`. API: `GET /api/matchups/evidence/trenches/{game_id}`
+  and `GET /api/matchups/evidence/coverage`; `corner_evidence` is `cbx1.1`. Contract: `docs/PLAY_EVIDENCE.md`.
+- Nothing charges a sack to a blocker or assigns a receiver to a corner: the public data names who was credited, not who
+  was beaten. No projection, call, tone or rank changes. `scripts/film_pilot_queue.py` draws the film pilot's review queue (MX-4).
+
 ## 2026-12-28 (night) — Why a corner ranks where he does (MX-1)
 
 - **WR vs CB**: a corner's sheet now explains his rank: the three numbers behind it, each beside the typical qualifying

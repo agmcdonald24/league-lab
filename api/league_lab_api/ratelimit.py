@@ -193,6 +193,8 @@ def bucket_for(method: str, path: str, query: str = "") -> str | None:
         return "research"
     if path == "/api/matchups/trenches" or path.startswith("/api/matchups/trenches/"):   # ---- TR-1: In the Trenches
         return "research"
+    if path.startswith("/api/matchups/evidence/"):                                        # ---- MX-3: the play evidence
+        return "research"
     # ---- end IN-3
     # ---- IO-1 (Wave I-O): the context record's grade — a cached read of a ~20-row table (context_record.py)
     if path == "/api/context/record":

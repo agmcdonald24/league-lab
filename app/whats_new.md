@@ -3,6 +3,18 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 28 (later) · the plays behind the matchup
+
+- **In the Trenches now shows the pass rush.** How often a defense gets to the quarterback with four rushers, who gets
+  there, and every sack and hit as a play you can read. For the offense: how often its quarterback is hit, and how many
+  sacks were charted as the quarterback's own doing.
+- **Where the runs go.** Left end to right end, for each back, the offense, and what the defense allows.
+- **On WR vs CB**, a corner's sheet lists the passes he broke up, and a receiver's matchup shows how the defense does
+  against deep throws.
+- **What we do not claim.** Nobody publishes which lineman gave up a sack or which corner covered which receiver. We show
+  who was credited with the play and say so.
+- **Nothing in your projections changed.**
+
 ## Dec 28 · why a corner ranks where he does
 
 - **Tap a corner on WR vs CB.** You see the three numbers behind his rank, each next to a typical starting corner, and

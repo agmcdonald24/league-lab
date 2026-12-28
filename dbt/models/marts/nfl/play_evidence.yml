@@ -1,0 +1,428 @@
+version: 2
+
+# MX-2 / MX-3 (docs/PLAY_EVIDENCE.md, method px1.0): one play event model. Public play-by-play names who was CREDITED
+# with a sack, a QB hit, a pass defense or an interception; it never says which blocker was beaten or which defender was
+# covering, and no model here has such a column. Counts only: every rate is formed by the reader (league_lab.play_evidence)
+# over the games it sums. Research only: no projection, lineup call, tone or rank reads any of it.
+# These tests pin the keys and every identity a rate stands on; the singular tests (dbt/tests/assert_play_evidence_*.sql)
+# reconcile the marts to fct_play.
+models:
+  - name: bridge_play_defender
+    description: "MX-2: the defense's credited roles on a play, one row per (game_id, play_id, role, slot): 'sack' (one player, credit 1.0), 'half_sack' (0.5 each), 'qb_hit', 'pass_defense', 'interception'; slot = the play-by-play's own order. gsis_id is NULL only on a sack play with nobody credited (one 'sack' row, slot 1, credit 1.0, so a sack play's credit always sums to 1.0). A player can hold two roles on a play (two rows). A nullified play's rows are kept with is_no_play and are in no count. Offense actors stay in bridge_play_actor."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, play_id, role, slot]
+      - unique_combination_of_columns:
+          name: play_defender_one_row_per_player_and_role
+          arguments:
+            combination_of_columns: [game_id, play_id, role, gsis_id]
+          config:
+            where: "gsis_id is not null"
+      - expression_is_true:
+          name: play_defender_credit_matches_role
+          arguments:
+            expression: "credit = case when role = 'half_sack' then 0.5 else 1.0 end and slot in (1, 2) and (slot = 1 or role in ('half_sack', 'qb_hit', 'pass_defense'))"
+      - expression_is_true:
+          name: play_defender_only_a_sack_can_be_uncredited
+          arguments:
+            expression: "role = 'sack' and slot = 1 and not is_no_play"
+            condition: "gsis_id is null"
+    columns:
+      - name: game_id
+        tests: [not_null]
+      - name: play_id
+        tests: [not_null]
+      - name: slot
+        tests: [not_null]
+      - name: team
+        description: "The defense (defteam)."
+        tests: [not_null]
+      - name: is_no_play
+        tests: [not_null]
+      - name: credit
+        tests: [not_null]
+      - name: role
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['sack', 'half_sack', 'qb_hit', 'pass_defense', 'interception']}
+
+  - name: fct_pass_play_evidence
+    description: "MX-2: one row per dropback (fct_play.is_dropback; regular season and postseason; nullified plays and two-point tries are not dropbacks) with the defense's credit counts and FTN's charting. is_hit_or_sack = sack or recorded QB hit, one play however many defenders were credited. is_deep = target with air_yards >= 20 (NULL when a target's air yards are unknown); is_explosive = completion gaining 20+. rush_bucket three_or_fewer / four / five_plus (NULL without an FTN rusher count); is_blitz = n_blitzers > 0 (NULL uncharted), independent of rush_bucket. qb_fault on a sack: qb_fault / not_flagged / uncharted; not_applicable elsewhere. Every FTN column is NULL when has_ftn is false."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, play_id]
+      - expression_is_true:
+          name: pass_play_evidence_hit_or_sack_is_the_union
+          arguments:
+            expression: "is_hit_or_sack = (is_sack or is_qb_hit)"
+      - expression_is_true:
+          name: pass_play_evidence_uncharted_is_unknown
+          arguments:
+            expression: "n_pass_rushers is null and n_blitzers is null and rush_bucket is null and is_blitz is null and is_play_action is null and is_screen_pass is null and is_qb_out_of_pocket is null and is_throw_away is null and is_catchable_ball is null and is_contested_ball is null and is_drop is null and is_motion is null and read_thrown is null and charted_at is null and qb_fault in ('uncharted', 'not_applicable')"
+            condition: "not has_ftn"
+      - expression_is_true:
+          name: pass_play_evidence_rush_bucket_follows_the_count
+          arguments:
+            expression: "(coalesce(n_pass_rushers, 0) = 0 and rush_bucket is null) or (n_pass_rushers between 1 and 3 and rush_bucket = 'three_or_fewer') or (n_pass_rushers = 4 and rush_bucket = 'four') or (n_pass_rushers >= 5 and rush_bucket = 'five_plus')"
+      - expression_is_true:
+          name: pass_play_evidence_blitz_follows_the_count
+          arguments:
+            expression: "(n_blitzers is null and is_blitz is null) or (is_blitz = (n_blitzers > 0))"
+      - expression_is_true:
+          name: pass_play_evidence_qb_fault_only_on_sacks
+          arguments:
+            expression: "(is_sack and qb_fault in ('qb_fault', 'not_flagged', 'uncharted')) or (not is_sack and qb_fault = 'not_applicable')"
+      - expression_is_true:
+          name: pass_play_evidence_deep_needs_air_yards
+          arguments:
+            expression: "(not is_target and is_deep = false) or (is_target and air_yards is null and is_deep is null) or (is_target and is_deep = (air_yards >= 20))"
+      - expression_is_true:
+          name: pass_play_evidence_explosive_is_a_completion
+          arguments:
+            expression: "is_complete and yards_gained >= 20"
+            condition: "is_explosive"
+      - expression_is_true:
+          name: pass_play_evidence_credit_counts_fit
+          arguments:
+            expression: "n_sack_credits between 0 and 2 and n_qb_hit_credits between 0 and 2 and n_pass_defense_credits between 0 and 2 and (is_sack or n_sack_credits = 0) and (is_qb_hit or n_qb_hit_credits = 0)"
+    columns:
+      - name: game_id
+        tests: [not_null]
+      - name: play_id
+        tests: [not_null]
+      - name: has_ftn
+        tests: [not_null]
+      - name: is_hit_or_sack
+        tests: [not_null]
+      - name: rush_bucket
+        tests:
+          - accepted_values:
+              arguments: {values: ['three_or_fewer', 'four', 'five_plus']}
+      - name: qb_fault
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['qb_fault', 'not_flagged', 'uncharted', 'not_applicable']}
+
+  - name: mart_pass_rush_game
+    description: "MX-2: one row per offense x game (the defense's view is the same row by defteam): dropbacks, sack plays, QB-hit plays, hit-or-sack plays (distinct plays), charted dropbacks (FTN row with a rusher count), and for r3 (three or fewer rushers) / r4 / r5 (five or more) / blitz / no_blitz the dropbacks, hit-or-sack plays and sack plays; sacks_charted / sacks_qb_fault / sacks_uncharted (FTN's QB-fault flag). Counts in plays, never a sum of player credits."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, posteam]
+      - expression_is_true:
+          name: pass_rush_game_sacks_split_by_charting
+          arguments:
+            expression: "sack_plays = sacks_charted + sacks_uncharted and sacks_qb_fault <= sacks_charted"
+      - expression_is_true:
+          name: pass_rush_game_rusher_buckets_sum_to_charted
+          arguments:
+            expression: "r3_dropbacks + r4_dropbacks + r5_dropbacks = charted_dropbacks and charted_dropbacks <= dropbacks"
+      - expression_is_true:
+          name: pass_rush_game_hit_or_sack_is_distinct_plays
+          arguments:
+            expression: "hit_or_sack_plays <= dropbacks and hit_or_sack_plays >= greatest(sack_plays, qb_hit_plays) and hit_or_sack_plays <= sack_plays + qb_hit_plays"
+      - expression_is_true:
+          name: pass_rush_game_blitz_split_fits
+          arguments:
+            expression: "blitz_dropbacks + no_blitz_dropbacks <= dropbacks"
+      - expression_is_true:
+          name: pass_rush_game_split_counts_fit
+          arguments:
+            expression: "r3_sack_plays <= r3_hit_or_sack_plays and r3_hit_or_sack_plays <= r3_dropbacks and r4_sack_plays <= r4_hit_or_sack_plays and r4_hit_or_sack_plays <= r4_dropbacks and r5_sack_plays <= r5_hit_or_sack_plays and r5_hit_or_sack_plays <= r5_dropbacks and blitz_sack_plays <= blitz_hit_or_sack_plays and blitz_hit_or_sack_plays <= blitz_dropbacks and no_blitz_sack_plays <= no_blitz_hit_or_sack_plays and no_blitz_hit_or_sack_plays <= no_blitz_dropbacks and r3_sack_plays + r4_sack_plays + r5_sack_plays <= sack_plays and r3_hit_or_sack_plays + r4_hit_or_sack_plays + r5_hit_or_sack_plays <= hit_or_sack_plays"
+    columns:
+      - name: game_id
+        tests: [not_null]
+      - name: posteam
+        tests: [not_null]
+      - name: defteam
+        tests: [not_null]
+
+  - name: mart_run_direction_game
+    description: "MX-2: designed rushes (TR-1's definition, the predicate of mart_trench_game: rush attempt, not a scramble / kneel / nullified play / two-point try, any ball carrier) per game x offense x ball carrier x recorded location x gap ('unknown' in the key when not recorded): direction (left_end ... right_end, middle, unknown), attempts, rushes with a known EPA and with EPA > 0, rushes with known yards, stopped (gained <= 0), yards. Where the run went, not where it was designed to go; it grades no lineman."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, posteam, rusher_player_id, run_location, run_gap]
+      - expression_is_true:
+          name: run_direction_game_counts_fit
+          arguments:
+            expression: "attempts > 0 and epa_positive <= epa_known and epa_known <= attempts and stopped <= yards_known and yards_known <= attempts"
+      - expression_is_true:
+          name: run_direction_game_direction_follows_the_key
+          arguments:
+            expression: "(run_location = 'middle' and direction = 'middle') or (run_location in ('left', 'right') and run_gap in ('end', 'tackle', 'guard') and direction = run_location || '_' || run_gap) or direction = 'unknown'"
+    columns:
+      - name: game_id
+        tests: [not_null]
+      - name: posteam
+        tests: [not_null]
+      - name: defteam
+        tests: [not_null]
+      - name: rusher_player_id
+        tests: [not_null]
+      - name: run_location
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['left', 'middle', 'right', 'unknown']}
+      - name: run_gap
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['end', 'tackle', 'guard', 'unknown']}
+      - name: direction
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['left_end', 'left_tackle', 'left_guard', 'middle', 'right_guard', 'right_tackle', 'right_end', 'unknown']}
+
+  - name: mart_pass_defense_deep_game
+    description: "MX-2: the targets a defense faced per game x recorded pass location (left / middle / right; 'unknown' when not recorded): targets, targets with known air yards, deep targets (air_yards >= 20) and their completions, CPOE summed over the deep targets that carry it and how many, completions, explosive completions (gaining 20+). Team numbers, not any one defender's."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, defteam, pass_location]
+      - expression_is_true:
+          name: pass_defense_deep_game_counts_fit
+          arguments:
+            expression: "targets > 0 and deep_completions <= deep_targets and deep_targets <= air_known and air_known <= targets and deep_cpoe_n <= deep_targets and completions <= targets and explosive_completions <= completions and deep_completions <= completions and ((deep_cpoe_n = 0 and deep_cpoe_sum is null) or (deep_cpoe_n > 0 and deep_cpoe_sum is not null))"
+    columns:
+      - name: game_id
+        tests: [not_null]
+      - name: defteam
+        tests: [not_null]
+      - name: posteam
+        tests: [not_null]
+      - name: pass_location
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['left', 'middle', 'right', 'unknown']}
+
+  - name: mart_defender_pressure_game
+    description: "MX-2: one row per defender x game with a PFR advanced-defense row or a play-by-play credit. pfr_pressures / pfr_hurries / pfr_qb_hits / pfr_sacks / pfr_times_blitzed are PFR's (NULL where PFR has no row: has_pfr false; ids through int_pfr_gsis_map); sack_credit (halves 0.5), sack_plays, qb_hit_plays, pass_defense_plays, interception_plays are the play-by-play's credits (0 when none); defense_snaps = PFR snap counts (NULL when missing). The two sources are never blended. No pressure rate: nobody publishes pass-rush snaps."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [gsis_id, game_id]
+      - expression_is_true:
+          name: defender_pressure_game_no_pfr_is_null
+          arguments:
+            expression: "pfr_pressures is null and pfr_hurries is null and pfr_qb_hits is null and pfr_sacks is null and pfr_times_blitzed is null"
+            condition: "not has_pfr"
+      - expression_is_true:
+          name: defender_pressure_game_credits_fit
+          arguments:
+            expression: "sack_credit >= 0 and sack_credit <= sack_plays and sack_credit * 2 >= sack_plays and qb_hit_plays >= 0 and pass_defense_plays >= 0 and interception_plays >= 0"
+      - expression_is_true:
+          name: defender_pressure_game_has_a_source
+          arguments:
+            expression: "has_pfr or sack_plays + qb_hit_plays + pass_defense_plays + interception_plays > 0"
+    columns:
+      - name: gsis_id
+        tests: [not_null]
+      - name: game_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_game'), field: game_id}
+      - name: team
+        tests: [not_null]
+      - name: opponent
+        description: "the game's other team; NULL where the credit's team code is a later one than the schedule's (Oakland and San Diego games before the moves)"
+      - name: has_pfr
+        tests: [not_null]
+
+  - name: mart_defender_play_log
+    description: "MX-2 / MX-3: the readable log of the defense's credited plays that are not nullified, one row per (game_id, play_id, role, slot) as bridge_play_defender: the play (offense, defense, quarter, clock, down, distance, the play-by-play's description), the credited defender (NULL on a sack nobody was credited with), the receiver the pass went to (target_*), the QB, the outcome flags, air yards, location, FTN's rusher / blitzer counts and contested / catchable flags (NULL when has_ftn is false) and qb_fault (sacks: qb_fault / not_flagged / uncharted; else not_applicable). Names from dim_player by id. The credited defender is not shown as the man covering."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [game_id, play_id, role, slot]
+      - expression_is_true:
+          name: defender_play_log_uncharted_is_unknown
+          arguments:
+            expression: "n_pass_rushers is null and n_blitzers is null and is_contested_ball is null and is_catchable_ball is null and qb_fault in ('uncharted', 'not_applicable')"
+            condition: "not has_ftn"
+      - expression_is_true:
+          name: defender_play_log_roles_match_the_play
+          arguments:
+            expression: "(role not in ('sack', 'half_sack') or is_sack) and (role <> 'interception' or is_interception) and (is_sack = (qb_fault <> 'not_applicable'))"
+      - expression_is_true:
+          name: defender_play_log_only_a_sack_can_be_uncredited
+          arguments:
+            expression: "role = 'sack' and defender_name is null"
+            condition: "defender_id is null"
+    columns:
+      - name: game_id
+        tests: [not_null]
+      - name: play_id
+        tests: [not_null]
+      - name: slot
+        tests: [not_null]
+      - name: season
+        tests: [not_null]
+      - name: offense
+        tests: [not_null]
+      - name: defense
+        tests: [not_null]
+      - name: credit
+        tests: [not_null]
+      - name: has_ftn
+        tests: [not_null]
+      - name: role
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['sack', 'half_sack', 'qb_hit', 'pass_defense', 'interception']}
+      - name: qb_fault
+        tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['qb_fault', 'not_flagged', 'uncharted', 'not_applicable']}
+
+  - name: mart_play_evidence_coverage
+    description: "MX-2: the coverage report by source and week, one row per (season, season_type, week): games, plays, nullified plays (and those with a penalty), dropbacks (with an FTN row; with FTN's rusher count), sack plays (uncredited; with an FTN row), QB-hit / pass-defense / interception plays, targets (with known air yards), designed rushes (with a recorded direction), PFR advanced-defense rows, and when the play-by-play was fetched and FTN last pulled."
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, season_type, week]
+      - expression_is_true:
+          name: play_evidence_coverage_counts_fit
+          arguments:
+            expression: "games > 0 and no_plays_with_penalty <= no_plays and no_plays <= plays and dropbacks_rushers_known <= dropbacks_ftn and dropbacks_ftn <= dropbacks and sack_plays_uncredited <= sack_plays and sack_plays_ftn <= sack_plays and sack_plays <= dropbacks and targets_air_known <= targets and targets <= dropbacks and designed_rushes_located <= designed_rushes and interception_plays <= pass_defense_plays"
+    columns:
+      - name: season
+        tests: [not_null]
+      - name: season_type
+        tests: [not_null]
+      - name: week
+        tests: [not_null]
+      - name: pbp_fetched_at
+        tests: [not_null]
+
+unit_tests:
+  # ---- The regression cases (docs/PLAY_EVIDENCE.md § "Regression cases"), one fixture game g1 (AAA on offense, BBB on
+  # defense):
+  #   play 10  sack shared by two half sacks (d1, d2); d1 is also the recorded QB hit      -> d1 holds two roles
+  #   play 20  interception by d4 after d3 tipped it (first pass-defense credit d3, second d4) -> d4 holds two roles
+  #   play 30  incompletion with nobody credited                                              -> no row at all
+  #   play 40  sack with nobody credited                                                      -> one 'sack' row, gsis_id null
+  #   play 50  a corrected play: the nullified row still carries its sack credit (d5)         -> kept, is_no_play, no count
+  #   play 60  full sack by d5, no FTN row                                                    -> credit 1.0
+  # No expected row has a blocker or a covering defender: the models have no such column.
+  - name: play_defender_unpivots_the_credited_roles
+    model: bridge_play_defender
+    given:
+      - input: ref('fct_play')
+        rows:
+          - {game_id: g1, play_id: 10, season: 2026, season_type: REG, week: 1, defteam: BBB, is_no_play: false, is_sack: true, half_sack_1_player_id: d1, half_sack_2_player_id: d2, qb_hit_1_player_id: d1}
+          - {game_id: g1, play_id: 20, season: 2026, season_type: REG, week: 1, defteam: BBB, is_no_play: false, is_sack: false, pass_defense_1_player_id: d3, pass_defense_2_player_id: d4, interception_player_id: d4}
+          - {game_id: g1, play_id: 30, season: 2026, season_type: REG, week: 1, defteam: BBB, is_no_play: false, is_sack: false}
+          - {game_id: g1, play_id: 40, season: 2026, season_type: REG, week: 1, defteam: BBB, is_no_play: false, is_sack: true}
+          - {game_id: g1, play_id: 50, season: 2026, season_type: REG, week: 1, defteam: BBB, is_no_play: true, is_sack: false, sack_player_id: d5, qb_hit_1_player_id: d5}
+          - {game_id: g1, play_id: 60, season: 2026, season_type: REG, week: 1, defteam: BBB, is_no_play: false, is_sack: true, sack_player_id: d5}
+    expect:
+      rows:
+        - {game_id: g1, play_id: 10, team: BBB, role: half_sack, slot: 1, gsis_id: d1, credit: 0.5, is_no_play: false}
+        - {game_id: g1, play_id: 10, team: BBB, role: half_sack, slot: 2, gsis_id: d2, credit: 0.5, is_no_play: false}
+        - {game_id: g1, play_id: 10, team: BBB, role: qb_hit, slot: 1, gsis_id: d1, credit: 1.0, is_no_play: false}
+        - {game_id: g1, play_id: 20, team: BBB, role: pass_defense, slot: 1, gsis_id: d3, credit: 1.0, is_no_play: false}
+        - {game_id: g1, play_id: 20, team: BBB, role: pass_defense, slot: 2, gsis_id: d4, credit: 1.0, is_no_play: false}
+        - {game_id: g1, play_id: 20, team: BBB, role: interception, slot: 1, gsis_id: d4, credit: 1.0, is_no_play: false}
+        - {game_id: g1, play_id: 40, team: BBB, role: sack, slot: 1, gsis_id: null, credit: 1.0, is_no_play: false}
+        - {game_id: g1, play_id: 50, team: BBB, role: sack, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: true}
+        - {game_id: g1, play_id: 50, team: BBB, role: qb_hit, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: true}
+        - {game_id: g1, play_id: 60, team: BBB, role: sack, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: false}
+
+  # The dropback fact on the same plays. Play 50 is nullified: not a dropback, so not a row, and its credits (is_no_play
+  # in the bridge) are in no count. Play 10 has an FTN row (four rushers, one of them a blitzer: a blitz that still sends
+  # four); plays 20 and 30 are charted; plays 40 and 60 have no FTN row: every FTN column NULL, the sack 'uncharted'.
+  - name: pass_play_evidence_counts_plays_and_keeps_unknown_unknown
+    model: fct_pass_play_evidence
+    given:
+      - input: ref('fct_play')
+        rows:
+          - {game_id: g1, play_id: 10, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_dropback: true, is_no_play: false, is_sack: true, is_qb_hit: true, is_scramble: false, is_target: false, is_complete: false, is_interception: false, qb_player_id: q1}
+          - {game_id: g1, play_id: 20, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_dropback: true, is_no_play: false, is_sack: false, is_qb_hit: false, is_scramble: false, is_target: true, is_complete: false, is_interception: true, qb_player_id: q1, receiver_player_id: r1, air_yards: 25}
+          - {game_id: g1, play_id: 30, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_dropback: true, is_no_play: false, is_sack: false, is_qb_hit: false, is_scramble: false, is_target: true, is_complete: false, is_interception: false, qb_player_id: q1, receiver_player_id: r1}
+          - {game_id: g1, play_id: 40, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_dropback: true, is_no_play: false, is_sack: true, is_qb_hit: false, is_scramble: false, is_target: false, is_complete: false, is_interception: false, qb_player_id: q1}
+          - {game_id: g1, play_id: 50, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_dropback: false, is_no_play: true, is_sack: false, is_qb_hit: false, is_scramble: false, is_target: false, is_complete: false, is_interception: false, qb_player_id: q1}
+          - {game_id: g1, play_id: 60, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_dropback: true, is_no_play: false, is_sack: true, is_qb_hit: true, is_scramble: false, is_target: false, is_complete: false, is_interception: false, qb_player_id: q1}
+          - {game_id: g1, play_id: 70, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_dropback: true, is_no_play: false, is_sack: false, is_qb_hit: false, is_scramble: false, is_target: true, is_complete: true, is_interception: false, qb_player_id: q1, receiver_player_id: r1, air_yards: 8, yards_gained: 31}
+      - input: ref('bridge_play_defender')
+        rows:
+          - {game_id: g1, play_id: 10, role: half_sack, slot: 1, gsis_id: d1, credit: 0.5, is_no_play: false}
+          - {game_id: g1, play_id: 10, role: half_sack, slot: 2, gsis_id: d2, credit: 0.5, is_no_play: false}
+          - {game_id: g1, play_id: 10, role: qb_hit, slot: 1, gsis_id: d1, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 20, role: pass_defense, slot: 1, gsis_id: d3, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 20, role: pass_defense, slot: 2, gsis_id: d4, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 20, role: interception, slot: 1, gsis_id: d4, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 40, role: sack, slot: 1, gsis_id: null, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 50, role: sack, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: true}
+          - {game_id: g1, play_id: 50, role: qb_hit, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: true}
+          - {game_id: g1, play_id: 60, role: sack, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 60, role: qb_hit, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: false}
+      - input: ref('stg_nflverse__ftn_charting')
+        rows:
+          - {game_id: g1, play_id: 10, n_pass_rushers: 4, n_blitzers: 1, is_qb_fault_sack: false, is_contested_ball: false, is_catchable_ball: false}
+          - {game_id: g1, play_id: 20, n_pass_rushers: 5, n_blitzers: 0, is_qb_fault_sack: false, is_contested_ball: true, is_catchable_ball: true}
+          - {game_id: g1, play_id: 30, n_pass_rushers: null, n_blitzers: null, is_qb_fault_sack: false, is_contested_ball: false, is_catchable_ball: false}
+          - {game_id: g1, play_id: 70, n_pass_rushers: 3, n_blitzers: 0, is_qb_fault_sack: false, is_contested_ball: false, is_catchable_ball: true}
+    expect:
+      rows:
+        - {game_id: g1, play_id: 10, is_sack: true, is_qb_hit: true, is_hit_or_sack: true, is_deep: false, is_explosive: false, n_sack_credits: 2, n_qb_hit_credits: 1, n_pass_defense_credits: 0, has_ftn: true, n_pass_rushers: 4, rush_bucket: four, is_blitz: true, qb_fault: not_flagged, is_contested_ball: false}
+        - {game_id: g1, play_id: 20, is_sack: false, is_qb_hit: false, is_hit_or_sack: false, is_deep: true, is_explosive: false, n_sack_credits: 0, n_qb_hit_credits: 0, n_pass_defense_credits: 2, has_ftn: true, n_pass_rushers: 5, rush_bucket: five_plus, is_blitz: false, qb_fault: not_applicable, is_contested_ball: true}
+        - {game_id: g1, play_id: 30, is_sack: false, is_qb_hit: false, is_hit_or_sack: false, is_deep: null, is_explosive: false, n_sack_credits: 0, n_qb_hit_credits: 0, n_pass_defense_credits: 0, has_ftn: true, n_pass_rushers: null, rush_bucket: null, is_blitz: null, qb_fault: not_applicable, is_contested_ball: false}
+        - {game_id: g1, play_id: 40, is_sack: true, is_qb_hit: false, is_hit_or_sack: true, is_deep: false, is_explosive: false, n_sack_credits: 0, n_qb_hit_credits: 0, n_pass_defense_credits: 0, has_ftn: false, n_pass_rushers: null, rush_bucket: null, is_blitz: null, qb_fault: uncharted, is_contested_ball: null}
+        - {game_id: g1, play_id: 60, is_sack: true, is_qb_hit: true, is_hit_or_sack: true, is_deep: false, is_explosive: false, n_sack_credits: 1, n_qb_hit_credits: 1, n_pass_defense_credits: 0, has_ftn: false, n_pass_rushers: null, rush_bucket: null, is_blitz: null, qb_fault: uncharted, is_contested_ball: null}
+        - {game_id: g1, play_id: 70, is_sack: false, is_qb_hit: false, is_hit_or_sack: false, is_deep: false, is_explosive: true, n_sack_credits: 0, n_qb_hit_credits: 0, n_pass_defense_credits: 0, has_ftn: true, n_pass_rushers: 3, rush_bucket: three_or_fewer, is_blitz: false, qb_fault: not_applicable, is_contested_ball: false}
+
+  # The log on the same credits: the nullified play 50 has no row; the uncredited sack (40) keeps its row with no
+  # defender; the tipped interception (20) is three rows naming d3 (the tip) and d4 (twice), each with the target r1 -
+  # the receiver the ball was thrown to, never "the man d3 was covering"; d9 has no dim_player row: the id stays, the
+  # name is NULL (never matched by name).
+  - name: defender_play_log_lists_credited_plays_only
+    model: mart_defender_play_log
+    given:
+      - input: ref('bridge_play_defender')
+        rows:
+          - {game_id: g1, play_id: 10, role: half_sack, slot: 1, gsis_id: d1, credit: 0.5, is_no_play: false}
+          - {game_id: g1, play_id: 10, role: half_sack, slot: 2, gsis_id: d9, credit: 0.5, is_no_play: false}
+          - {game_id: g1, play_id: 10, role: qb_hit, slot: 1, gsis_id: d1, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 20, role: pass_defense, slot: 1, gsis_id: d3, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 20, role: pass_defense, slot: 2, gsis_id: d4, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 20, role: interception, slot: 1, gsis_id: d4, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 40, role: sack, slot: 1, gsis_id: null, credit: 1.0, is_no_play: false}
+          - {game_id: g1, play_id: 50, role: sack, slot: 1, gsis_id: d5, credit: 1.0, is_no_play: true}
+      - input: ref('fct_play')
+        rows:
+          - {game_id: g1, play_id: 10, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_sack: true, is_complete: false, is_interception: false, qb_player_id: q1}
+          - {game_id: g1, play_id: 20, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_sack: false, is_complete: false, is_interception: true, qb_player_id: q1, receiver_player_id: r1}
+          - {game_id: g1, play_id: 30, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_sack: false, is_complete: false, is_interception: false, qb_player_id: q1, receiver_player_id: r1}
+          - {game_id: g1, play_id: 40, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_sack: true, is_complete: false, is_interception: false, qb_player_id: q1}
+          - {game_id: g1, play_id: 50, season: 2026, season_type: REG, week: 1, posteam: AAA, defteam: BBB, is_sack: false, is_complete: false, is_interception: false, qb_player_id: q1}
+      - input: ref('stg_nflverse__ftn_charting')
+        rows:
+          - {game_id: g1, play_id: 10, n_pass_rushers: 4, n_blitzers: 1, is_qb_fault_sack: true, is_contested_ball: false, is_catchable_ball: false}
+          - {game_id: g1, play_id: 20, n_pass_rushers: 5, n_blitzers: 0, is_qb_fault_sack: false, is_contested_ball: true, is_catchable_ball: true}
+      - input: ref('dim_player')
+        rows:
+          - {gsis_id: d1, player_name: D One, position: DE}
+          - {gsis_id: d3, player_name: D Three, position: LB}
+          - {gsis_id: d4, player_name: D Four, position: CB}
+          - {gsis_id: q1, player_name: Q One, position: QB}
+          - {gsis_id: r1, player_name: R One, position: WR}
+    expect:
+      rows:
+        - {game_id: g1, play_id: 10, role: half_sack, slot: 1, offense: AAA, defense: BBB, credit: 0.5, defender_id: d1, defender_name: D One, defender_position: DE, target_id: null, target_name: null, qb_id: q1, qb_name: Q One, is_sack: true, is_interception: false, has_ftn: true, n_pass_rushers: 4, n_blitzers: 1, qb_fault: qb_fault, is_contested_ball: false}
+        - {game_id: g1, play_id: 10, role: half_sack, slot: 2, offense: AAA, defense: BBB, credit: 0.5, defender_id: d9, defender_name: null, defender_position: null, target_id: null, target_name: null, qb_id: q1, qb_name: Q One, is_sack: true, is_interception: false, has_ftn: true, n_pass_rushers: 4, n_blitzers: 1, qb_fault: qb_fault, is_contested_ball: false}
+        - {game_id: g1, play_id: 10, role: qb_hit, slot: 1, offense: AAA, defense: BBB, credit: 1.0, defender_id: d1, defender_name: D One, defender_position: DE, target_id: null, target_name: null, qb_id: q1, qb_name: Q One, is_sack: true, is_interception: false, has_ftn: true, n_pass_rushers: 4, n_blitzers: 1, qb_fault: qb_fault, is_contested_ball: false}
+        - {game_id: g1, play_id: 20, role: pass_defense, slot: 1, offense: AAA, defense: BBB, credit: 1.0, defender_id: d3, defender_name: D Three, defender_position: LB, target_id: r1, target_name: R One, qb_id: q1, qb_name: Q One, is_sack: false, is_interception: true, has_ftn: true, n_pass_rushers: 5, n_blitzers: 0, qb_fault: not_applicable, is_contested_ball: true}
+        - {game_id: g1, play_id: 20, role: pass_defense, slot: 2, offense: AAA, defense: BBB, credit: 1.0, defender_id: d4, defender_name: D Four, defender_position: CB, target_id: r1, target_name: R One, qb_id: q1, qb_name: Q One, is_sack: false, is_interception: true, has_ftn: true, n_pass_rushers: 5, n_blitzers: 0, qb_fault: not_applicable, is_contested_ball: true}
+        - {game_id: g1, play_id: 20, role: interception, slot: 1, offense: AAA, defense: BBB, credit: 1.0, defender_id: d4, defender_name: D Four, defender_position: CB, target_id: r1, target_name: R One, qb_id: q1, qb_name: Q One, is_sack: false, is_interception: true, has_ftn: true, n_pass_rushers: 5, n_blitzers: 0, qb_fault: not_applicable, is_contested_ball: true}
+        - {game_id: g1, play_id: 40, role: sack, slot: 1, offense: AAA, defense: BBB, credit: 1.0, defender_id: null, defender_name: null, defender_position: null, target_id: null, target_name: null, qb_id: q1, qb_name: Q One, is_sack: true, is_interception: false, has_ftn: false, n_pass_rushers: null, n_blitzers: null, qb_fault: uncharted, is_contested_ball: null}

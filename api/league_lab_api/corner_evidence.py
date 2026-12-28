@@ -1,4 +1,4 @@
-"""MX-1: why a cornerback ranks where he does (cbx1.0; docs/METRICS.md § "The corner's explanation").
+"""MX-1: why a cornerback ranks where he does (cbx1.1; docs/METRICS.md § "The corner's explanation").
 
 One shared, nullable block, carried by ``GET /api/matchups/board`` and ``GET /api/matchups/cb`` as ``corner_evidence``:
 every corner those answers name, by gsis id, in the three windows of ``mart_cb_rankings`` (two seasons, this season,
@@ -13,6 +13,7 @@ receiver is built from any of it, and no projection reads it (``tests/test_mx1.p
 from __future__ import annotations
 
 import math
+import time
 from datetime import date
 
 from .db import query
@@ -30,7 +31,12 @@ COLS = ("gsis_id, window_label, season, first_season, defender_name, latest_team
         "yac_per_completion_allowed, passer_rating_allowed, "
         "median_targets_per_coverage_snap, median_adj_yards_per_target, median_passer_rating_allowed, "
         "is_ranked, n_ranked, quality_rank, quality_label, rank_targets_per_snap, rank_adj_yards_per_target, rank_passer_rating")
-SQL = f"select {COLS} from analytics.mart_cb_rankings where season = %s and gsis_id = any(%s)"
+SQL_BEFORE_MX2 = f"select {COLS} from analytics.mart_cb_rankings where season = %s and gsis_id = any(%s)"
+# MX-3 (cbx1.1): the play-by-play's credited pass defenses in the window's own games. A copy whose mart is older than
+# the column is read with the list above (``load``), and the number stays unavailable there.
+OLD_MART_FOR_S = 600.0                                  # after a refusal of the new column, ask the old way this long
+_old_mart_until = 0.0
+SQL = f"select {COLS}, pass_defenses from analytics.mart_cb_rankings where season = %s and gsis_id = any(%s)"
 
 # the three numbers of the rank, in the mart's order; every one is "lower = harder to throw on"
 COMPONENTS = (
@@ -129,8 +135,8 @@ def _window(r: dict) -> dict:
             "adot": _n(r.get("adot_allowed")),
             "yac_per_catch": _n(r.get("yac_per_completion_allowed")),
             "passer_rating": _n(r.get("passer_rating_allowed")) if targets else None,
-            # pass defenses credited to him: the play-by-play's pass_defense ids are not loaded yet (MX-2) - unavailable
-            "pass_defenses": None,
+            # plays with a pass-defense credit (0 is a real count); None on a copy whose mart has no such column yet
+            "pass_defenses": _i(r.get("pass_defenses")),
         },
     }
 
@@ -153,7 +159,7 @@ def shape(rows: list[dict], season: int | None = None) -> dict | None:
         return None
     for c in corners.values():
         c["windows"] = {w: c["windows"][w] for w in WINDOWS if w in c["windows"]}
-    return {"version": "cbx1.0", "season": season, "default_window": DEFAULT_WINDOW,
+    return {"version": "cbx1.1", "season": season, "default_window": DEFAULT_WINDOW,
             "windows": [{"key": w, "label": WINDOW_LABEL[w]} for w in WINDOWS],
             "components": [{"key": k, "label": lab, "strongest_words": words} for k, lab, *_x, words in COMPONENTS],
             "unranked_words": UNRANKED, "snaps_words": SNAPS,
@@ -163,13 +169,24 @@ def shape(rows: list[dict], season: int | None = None) -> dict | None:
 
 def load(season: int | None, ids) -> dict | None:
     """One query for every corner asked for. None when there is nobody, or the mart on this copy is older than the
-    block (the columns arrive with the next data refresh): the screens then show the rank alone, as before."""
+    block (the columns arrive with the next data refresh): the screens then show the rank alone, as before. A mart
+    that only lacks ``pass_defenses`` (MX-3's column) keeps the block; that one number is then unavailable."""
     want = sorted({x for x in ids if isinstance(x, str) and x})[:MAX_IDS]
     if season is None or not want:
         return None
-    try:
-        df = query(SQL, (int(season), want))
-    except Exception:  # noqa: BLE001 - nullable by contract: never the reason a board fails
+    global _old_mart_until
+    df = None
+    # the newest columns first; then the mart as it was before MX-2 (remembered, so a board is not two reads each time)
+    order = (SQL_BEFORE_MX2,) if time.monotonic() < _old_mart_until else (SQL, SQL_BEFORE_MX2)
+    for sql in order:
+        try:
+            df = query(sql, (int(season), want))
+        except Exception:  # noqa: BLE001 - nullable by contract: never the reason a board fails
+            continue
+        if sql is SQL_BEFORE_MX2 and len(order) == 2:
+            _old_mart_until = time.monotonic() + OLD_MART_FOR_S
+        break
+    if df is None:
         return None
     return shape(df.to_dict("records"), int(season)) if not df.empty else None
 

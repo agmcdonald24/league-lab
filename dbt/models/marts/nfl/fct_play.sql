@@ -18,6 +18,8 @@
 --   is_rush_attempt   rush attempt incl. scrambles and kneels, excluding two-point tries
 --                     (reconciles exactly with nflverse weekly `carries`)
 --   is_two_point      two-point conversion try (pass or run) - flagged separately, never a target/carry
+--   is_qb_hit         a recorded QB hit on a play that is not nullified (MX-2). Nearly every sack is also a
+--                     recorded hit: count distinct plays (is_sack or is_qb_hit), never the sum of the two
 --
 -- Context (plan §6): half with overtime separate, pre-play score state from the offense's
 -- perspective (raw score kept), down-and-distance bucket, field zone, QB on the play.
@@ -85,6 +87,7 @@ select
     p.pass_attempt and not p.sack and p.play_type in ('pass', 'qb_spike')
         and not p.play_deleted                                   as is_pass_attempt,
     p.sack and p.play_type <> 'no_play'                          as is_sack,
+    p.qb_hit and p.play_type <> 'no_play' and not p.play_deleted as is_qb_hit,
     p.qb_scramble and p.play_type = 'run'                        as is_scramble,
     p.pass_attempt and not p.sack and p.play_type = 'pass' and not p.play_deleted
         and p.receiver_player_id is not null and not p.two_point_attempt as is_target,
@@ -105,6 +108,14 @@ select
     p.kicker_player_id,
     p.td_player_id,
     p.interception_player_id,
+    -- the defense's credited players (MX-2; unpivoted in bridge_play_defender)
+    p.sack_player_id,
+    p.half_sack_1_player_id,
+    p.half_sack_2_player_id,
+    p.qb_hit_1_player_id,
+    p.qb_hit_2_player_id,
+    p.pass_defense_1_player_id,
+    p.pass_defense_2_player_id,
     -- QB on the play: the passer on throws and sacks, the rusher on scrambles (plan §6)
     case when p.qb_scramble and p.play_type = 'run' then p.rusher_player_id else p.passer_player_id end as qb_player_id,
     -- yards
@@ -120,5 +131,6 @@ select
     p.run_gap,
     -- models
     p.epa, p.wpa, p.wp_pre, p.completion_probability, p.cpoe, p.xpass, p.pass_oe,
-    p.drive, p.fixed_drive, p.series
+    p.drive, p.fixed_drive, p.series,
+    p.source_fetched_at
 from p

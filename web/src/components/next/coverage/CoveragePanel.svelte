@@ -21,6 +21,7 @@
   import Icon from "../Icon.svelte";
   import PanelLink from "../PanelLink.svelte";
   import Sheet from "../Sheet.svelte";
+  import ReceiverEvidence from "../evidence/ReceiverEvidence.svelte";
   import CornerPanel from "./CornerPanel.svelte";
   import Pairing from "./Pairing.svelte";
   import ReceiverList, { type ReceiverItem } from "./ReceiverList.svelte";
@@ -321,7 +322,7 @@
 
   {#if row && board}
     <aside class="extra" aria-label="Corners and next steps">
-      <CornerPanel {row} {mine} season={board.season} bind:chosen={corner} evidence={board.corner_evidence ?? cb.data?.corner_evidence ?? null} {at} />
+      <CornerPanel {row} {mine} season={board.season} week={board.week} {onauth} bind:chosen={corner} evidence={board.corner_evidence ?? cb.data?.corner_evidence ?? null} {at} />
       <section class="nx-panel" aria-labelledby="him-h" data-testid="receiver-panel">
         <div class="p-3 sm:px-4">
           <h2 id="him-h" class="nx-h2 break-words">{row.player_name}</h2>
@@ -343,6 +344,12 @@
         </div>
       </section>
     </aside>
+    <!-- MX-3: the deep ball against this defense and his disrupted targets: under the matchup on a wide screen, after the corners on a phone -->
+    {#if row.opponent}
+      <div class="more">
+        {#key `${row.gsis_id}|${row.opponent}`}<ReceiverEvidence receiver={row.gsis_id} name={row.player_name} defense={row.opponent} season={board.season} week={board.week} {onauth} />{/key}
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -379,6 +386,9 @@
     gap: 12px;
     min-width: 0;
   }
+  .more {
+    min-width: 0;
+  }
   @container nx (min-width: 44rem) {
     .cover {
       grid-template-columns: 14rem minmax(0, 1fr);
@@ -386,7 +396,7 @@
     }
     .side {
       display: block;
-      grid-row: 1 / span 2;
+      grid-row: 1 / span 3;
       max-height: min(52rem, calc(100dvh - 2rem));
       overflow-y: auto;
     }
@@ -397,16 +407,31 @@
       grid-column: 2;
       gap: 16px;
     }
+    .more {
+      grid-column: 2;
+    }
   }
   @container nx (min-width: 68rem) {
     .cover {
       grid-template-columns: 14.5rem minmax(0, 1fr) 22.5rem;
     }
+    .cover {
+      grid-template-rows: auto 1fr;
+    }
     .side {
+      grid-row: 1 / span 2;
+    }
+    .main {
+      grid-column: 2;
       grid-row: 1;
     }
     .extra {
       grid-column: 3;
+      grid-row: 1 / span 2;
+    }
+    .more {
+      grid-column: 2;
+      grid-row: 2;
     }
   }
 </style>

@@ -1068,6 +1068,11 @@ from . import trenches as trenches_mod  # noqa: E402 - the block stays self-cont
 
 app.include_router(trenches_mod.router, dependencies=[Depends(require_auth)])
 # ---- end TR-1
+# ---- MX-3: the play evidence — GET /api/matchups/evidence/trenches/{game_id}, /coverage (league_lab_api/play_evidence.py; docs/PLAY_EVIDENCE.md)
+from . import play_evidence as play_evidence_mod  # noqa: E402 - the block stays self-contained
+
+app.include_router(play_evidence_mod.router, dependencies=[Depends(require_auth)])
+# ---- end MX-3
 # ---- end IN-3
 
 

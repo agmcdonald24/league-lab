@@ -27,6 +27,7 @@ async function api(context: BrowserContext, o: Opts = {}): Promise<string[]> {
   await context.route(/\/api\/(matchups\/|team\?)/, async (r) => {
     const u = new URL(r.request().url());
     const q = u.searchParams;
+    if (u.pathname.includes("/evidence/")) return r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not in this test"}' }); // MX-3's own request: ../isaf-next-evidence
     calls.push(u.pathname + u.search);
     const json = (status: number, body: unknown) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     const wait = o.slow?.(u.pathname + u.search) ?? 0;
