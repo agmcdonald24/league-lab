@@ -181,7 +181,7 @@ fi
 # analytics relations the views read; analytics_seeds and ops whole (ops minus OPS_EXCLUDE). The other schemas are
 # never published: a name there is a pipeline function in a shared module (listed below, so an API route that
 # starts reading one shows up here first).
-OPS_EXCLUDE="ops.player_prior_oof ops.player_prior_oof_pred"   # E4's experiment harness tables (rebuilt by it when missing); no reader
+OPS_EXCLUDE="ops.player_prior_oof ops.player_prior_oof_pred ops.gx_player_week"   # E4's / UH-1's experiment harness tables (rebuilt when missing); no reader
 REL_TSV="$(uv run python scripts/hosted_relations.py)"
 named() {  # named <group|all> <schema>: the relation names that group of readers names in that schema
   echo "$REL_TSV" | awk -F'\t' -v g="$1" -v s="$2" '($1 == g || g == "all") && index($2, s ".") == 1 { print substr($2, length(s) + 2) }' | sort -u

@@ -2,6 +2,40 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## UH-2 · The defense's absences as matchup evidence — 2026-12-27
+
+Task UH-2 (PROJECT_PLAN § "UH-1" table), on `claude/sleepy-johnson-8v2xuj`, which carries UH-1 by a merge. Display only: no
+projection, lineup call, tone or rank reads it. Definitions: METRICS § "The defense's absences" (do1.0).
+
+* **Built**: `league_lab.defense_out` (rules and words), `matchup_evidence.defense_out` (`research._defense_out`), the line in
+  `MatchupEvidence` (Compare, the Matchups board), on the cornerback cards and in the player card's matchup section; a board row
+  with the line also links to In the Trenches for the same defense's front. `ops.gx_team_week` gains `d_cb_out_ids`, `d_cb1_id`,
+  `d_top_rusher_id`. `league-lab game-picture --season current`, a soft nightly step after the build and before the sync, under
+  the run's lock; `ops.gx_player_week` is left out of the hosted copy.
+* **Schema**: `defense_out` = `{method, starters_out, corners_out, situations, missing[{gsis_id, name, role, starter}], effect{situation,
+  n, points, lo, hi, clear, seasons}, who_words, history_words, treatment_words, detail, built_at}` or null.
+* **Decisions**: one size is quoted, the most-seen situation clear of zero for his position, never the largest; "no clear
+  difference" without a size otherwise. The plan's example paired "top two corners" with the numbers of "a starting corner out"
+  (872 team-games): the copy says "at least one starting corner". When the depth chart still starts a corner the report has
+  out (Green Bay, week 15), the evidence no longer says "expected to start".
+* **Evidence** (a local warehouse of 2024–2026, both leagues): `dbt build` 814 pass, 5 warn, 0 error, plus `assert_personnel_ol_count_from_raw` run alone
+  (pass; its plan runs away on a database without statistics). `game-picture`: a 2026-only build equals the full build in every
+  row and column (544 team-weeks, 10,502 player-weeks), with and without earlier tables; about 22 s. `test_uh2`: the line and its
+  count equal the table for every defense, weeks 1–18, and on the Board; every missing player named. Lines: 12 defenses in week 4, 11
+  in week 16, none in week 1 or in week 17 (no report yet). `tests/test_defense_out.py`; the phone and desktop e2e
+  (`web/e2e/uh2`; IF-3, IN-3, IO-4 and Compare's specs still pass); `scripts/gate.sh` passed. Full suites: root 2,224 passed, 11
+  failed; api 2,231 passed, 179 failed. Each of these also fails on the commit before this change, on the same database: most pin
+  October's data or a fuller warehouse, and ESPN is closed here. Five needed the same conditions to show it: three in
+  `tests/test_il4.py` read a filled `.cache` (they pass with an empty one), and two in `api/tests/test_ip5.py` fail only after the
+  files that run before them in the shard (they pass alone). The api suite started around the last wording fix; the gate and the
+  evidence suites were run again on the final code.
+  `test_trenches`' "nobody reads it" check now allows UH-1's own word `gx_trench_form`: the merge of the two tripped it
+* **Limits**: the counts are the last refresh's, while In the Trenches and the corner check lay ESPN's feed over the reports, so they
+  can differ until the next run. A week's report arrives with practice notes first: until the designations (Friday), only
+  reserve-list and roster absences show. One data set and many comparisons (UH-1): the sizes are history, and small beside a
+  quarterback's ±11 points. Built on three seasons here, not production's eleven; the counts read the current season only.
+* **Next**: the first nightly after the merge builds the table on production; until then the line is absent.
+
 ## TR-1 round 2 · a front door for In the Trenches; the dynasty public pages — 2026-12-27
 
 * **Why**: Andrew could not find the view. It sat behind Matchups → Everyone → RB, with no word of it on Week or in Research.
@@ -49,6 +83,55 @@ Andrew's brief (a permanent view beside the RB board). Contract: `docs/TRENCHES.
   Real app and data at 360, 390, 768 and 1280: no sideways scroll, no page error, Back returns to the same view
   (`docs/handbacks/tr1/`).
 
+## UH-1 · the game picture: injuries on both sides of the ball (research, nothing ships) — 2026-12-27
+
+Task UH-1 (PROJECT_PLAN § "UH-1"), on `claude/wonderful-galileo-dk6791`. Andrew's questions: does a hurt line cost a
+running back, does a banged-up defense give a boost, does it wash, which lineman, against whom, how much is script,
+is the history too long, and all of it read together. Findings and tables: `docs/GAME_PICTURE.md`. Definitions:
+METRICS § "The game picture" (gx1.0). **No production input, mart, page or projection changed.**
+
+* **Built**: `league_lab.game_picture` → `ops.gx_team_week` (5,822 rows: 2016–2026 team-weeks) and `ops.gx_player_week`
+  (109,714 rows = `int_player_week_universe`), by `league-lab game-picture` (about 4 min). Seven feature groups
+  (`feature_groups/game_picture.py`). New source `depth_charts_legacy` → `raw.nfl_depth_charts_legacy` (2016–2024;
+  `Dataset.max_season`, new, keeps it off the 2025+ snapshot file at the same path). `scripts/uh/`:
+  `oof_projections.py` (out-of-fold production projections per row, to `data/uh/`, ignored), `describe.py`,
+  `robustness.py`, `decision_check.py`, `train_window.py`. Evidence CSVs in `docs/evidence/uh1/`.
+* **Files**: `src/league_lab/game_picture.py`, `src/league_lab/feature_groups/game_picture.py`, `src/league_lab/cli.py`
+  (command `game-picture`), `src/league_lab/ingest/nflverse.py`, `tests/test_game_picture.py`, `scripts/uh/*.py`,
+  `dbt/seeds/feature_experiments.csv` (+320 rows), `dbt/seeds/metric_registry.csv` (`game_picture`),
+  `docs/GAME_PICTURE.md`, `docs/evidence/uh1/*.csv`, METRICS, DATA_MODEL, SOURCES, PROJECT_PLAN, CHANGELOG, this file.
+* **Commands** (a fresh local warehouse built from nothing in this session: `ingest sleeper`, `ingest nfl` 2016–2026,
+  `ingest weather --offline`, full `dbt build`: PASS 799, WARN 5, ERROR 0): `league-lab ingest nfl --datasets
+  depth_charts_legacy`; `league-lab game-picture`; `league-lab experiment gx_all,gx_health --seasons 2021-2025`, the
+  same for `gx_own_line,gx_opp_defense,gx_trench_form,gx_script` and `gx_pass_defense` (`OMP_NUM_THREADS=2`, two
+  sessions side by side; they only read the marts and append to `ops.feature_experiments`); the five scripts.
+* **Evidence**: 13 fixture tests (`tests/test_game_picture.py`); ruff clean; the line count equals D5's
+  `pn_ol_starters_out` on 5,322 of 5,402 team-weeks, the 80 differences being trades and practice-squad moves that
+  this rule counts and D5's does not; hand check MIN 2025 week 5: 3 line starters out, snap share out 1.8703 (= D5's);
+  no-peek: 0 refusals, serve-gap warnings only. Harness (v3.8, data key `78dc08cbf896a94a`, 2021–2025, both leagues):
+  `gx_all` keep (QB +0.0124 Spearman 4 of 5, MAE −0.071 5 of 5), `gx_health` keep (QB +0.0093, 4 of 5),
+  `gx_opp_defense` keep (QB +0.0055, 4 of 5); `gx_own_line`, `gx_trench_form`, `gx_script`, `gx_pass_defense` drop;
+  RB / WR / TE drop in every group. Descriptive: 4,896 team-games 2017–2026, 602 comparisons, 88 clear of zero at 95%
+  (about 30 expected by chance); the defense missing a starting corner: QB +1.62 over projection [0.78, 2.47], the
+  team +0.95 over its implied total [0.33, 1.58], same sign in all three eras and with report-only absences.
+  `mart_feature_experiments` rebuilt from the seed: 10 dbt nodes pass.
+* **Training history** (`train_window.py`, v3.8 inputs, 2021–2025): the newest five seasons instead of all: Spearman
+  −0.0048 QB / −0.0023 RB / −0.0004 WR / −0.0010 TE; the newest three: −0.0187 / −0.0077 / −0.0083 / −0.0132, MAE
+  worse at every position. Keep training on all seasons.
+* **Repeatability**: the walk-forward runs read a first build of `ops.gx_*` in which one defensive back's unit
+  (corner or safety) depended on row order; fixed (a stable sort in `build_frames`), rebuilt, and a second build is
+  identical in all 65 inputs. 2 of 5,822 team-weeks changed (NYG 2020 weeks 9–10), so the harness rows were not
+  re-run; the descriptive files were regenerated on the rebuilt tables.
+* **Limits**: no lineman grades (slot, not quality); Questionable counts as available; the closing line and the
+  Friday report are later than the Thursday freeze, so live gains would be smaller; PFR inputs start 2018; one data set
+  and many comparisons, and `gx_pass_defense` was chosen after reading the table. `ops.gx_*` are not dbt models (built
+  in Python like E4's `player_prior`), so they are not rebuilt by `scripts/refresh.sh`; `raw.nfl_depth_charts_legacy`
+  has no dbt source entry because no model reads it. Root suite on this fresh warehouse: 2,165 passed, 9 failed
+  (`test_my_week`, `test_trade_finder_page`, `test_v1`, `test_v2`: page tests that read league state; the same 9 fail
+  with this change stashed).
+* **Next**: nothing ships. Re-run `gx_health` with 2026 as a sixth test season once it is complete (QB only); if it
+  holds, it is a v3.9 candidate. Separately, the corner / pass-rusher absences are ready to be shown as evidence on a
+  matchup card (`ops.gx_team_week` has them by team and week); that is UH-2 (built the same day, § "UH-2").
 
 ## QA-1 · the 2026-12-26 QA sweep, fixed — 2026-12-26
 

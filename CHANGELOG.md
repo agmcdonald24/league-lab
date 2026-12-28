@@ -2,6 +2,15 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-27 — Matchup evidence: who the defense is missing (UH-2)
+
+- **New line** for quarterbacks, receivers and tight ends on Compare, the Matchups board, the cornerback cards and the player
+  card when the defense they face is missing a starting corner, its top corner, its top pass rusher or three or more
+  starters: who, and how such games went against the projection, with the sample. Display only.
+- `matchup_evidence.defense_out` on the API (`league_lab.defense_out`, do1.0), from `ops.gx_team_week`; the nightly rebuilds
+  the current season's rows (`league-lab game-picture --season current`), which gain `d_cb_out_ids`, `d_cb1_id`,
+  `d_top_rusher_id`. `ops.gx_player_week` stays out of the hosted copy.
+
 ## 2026-12-27 — In the Trenches gets a front door; the dynasty public pages publish again
 
 - In the Trenches is in the Research menu and its quick links, a tab on Matchups, a card on the Week page (your backs' games)
@@ -23,6 +32,18 @@ Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in pl
 - `GET /api/matchups/trenches`, `/trenches/{game_id}?offense=` and `/trenches/mine`; marts `mart_trench_chart`, `_game`,
   `_player_game`, `_player_week`; `league-lab trenches-record` keeps each game's last copy before kickoff.
 - Research only: no projection, start / sit call or rank reads it.
+
+## 2026-12-27 — Research: injuries on both sides of the ball (UH-1)
+
+- **No change to any projection, lineup or page.** A study of what line and defensive injuries did to fantasy points,
+  2017–2026, with the whole game on the table: both lines by slot, both secondaries, both quarterbacks, recent form and
+  game script. Findings in `docs/GAME_PICTURE.md`.
+- **What it found.** A defense missing a starting corner gives up about a point and a half more to quarterbacks than
+  the projection expects, and the betting total does not fully carry it. A player's own line being short-handed does
+  little on its own; which lineman is out cannot be told apart. In the model the full picture helps quarterbacks a
+  little and nobody else, so nothing ships.
+- New research tables `ops.gx_team_week` and `ops.gx_player_week` (`league-lab game-picture`), seven feature groups, a
+  new nflverse source for 2016–2024 depth charts.
 
 ## 2026-12-26 — Scatterplot: routes, coverage, touchdown points and a season picker (SCT-2)
 

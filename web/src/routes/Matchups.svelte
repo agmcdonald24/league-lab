@@ -17,6 +17,7 @@
   import Heatmap from "../components/Heatmap.svelte";
   import Md from "../components/Md.svelte";
   import MatchupEvidence from "../components/MatchupEvidence.svelte"; // ---- IF-3
+  import DefenseOut from "../components/DefenseOut.svelte"; // ---- UH-2
   import PlayerRow from "../components/PlayerRow.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
   // ---- IN-3 (Wave I-N): matchups for everyone — the board (every player at a position this week, with search); with a
@@ -207,6 +208,8 @@
       <!-- ---- IF-3: these corners vs the corners the defense's rank was earned with (shown when they changed) -->
       {#if m.matchup_evidence?.matchup_uncertain}
         <div class="rounded-md bg-warn-soft px-3 py-2"><MatchupEvidence ev={m.matchup_evidence} testid="cb-evidence" /></div>
+      {:else if m.matchup_evidence?.defense_out}
+        <DefenseOut out={m.matchup_evidence.defense_out} /><!-- ---- UH-2: the evidence itself stays closed when his corners stand -->
       {/if}
       {#if m.call_status !== "tight end"}
         <p class="ll-label">His targets by side (the offense's view)</p>

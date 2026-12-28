@@ -2082,7 +2082,24 @@ export interface MatchupEvidence {
   matchup_uncertain: boolean;
   caveat: string | null;
   sentences: string[];
+  defense_out?: DefenseOut | null; // ---- UH-2
 }
+// ---- UH-2: who is missing from the defense a quarterback or pass catcher faces and what happened in games like it
+// (league_lab.defense_out, do1.0). null = nothing to say or not known yet; the counts are ops.gx_team_week's.
+export interface DefenseOut {
+  method: string;
+  starters_out: number;
+  corners_out: number;
+  situations: ("corner" | "top_corner" | "top_rusher" | "many")[];
+  missing: { gsis_id: string; name: string | null; role: string | null; starter: boolean }[];
+  effect: { situation: string; n: number; points: number; lo: number; hi: number; clear: boolean; seasons: string };
+  who_words: string;
+  history_words: string;
+  treatment_words: string;
+  detail: string;
+  built_at: string | null;
+}
+// ---- end UH-2
 export interface CompareSide {
   matchup_evidence?: MatchupEvidence | null;
 }
