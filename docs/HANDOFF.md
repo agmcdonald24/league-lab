@@ -6,7 +6,7 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
-* **HF-1, Home Field (2026-12-28)**: `docs/HOME_FIELD.md` is the contract; STATUS § "HF-1" lists the stadiums without a photo.
+* **HF-1, Home Field (2026-12-28)**: `docs/HOME_FIELD.md` is the contract; STATUS § "HF-1".
   Traps: a photo needs its row in `lib/venueCredits.ts` or it is not shown; the owner's own photos are not licensed and stay out
   of this public repository; `BUF00` is two buildings, told apart by season; `league_lab.stadiums` stays standard library only.
 * **MX-1, the corner's explanation (2026-12-28)**: `docs/MATCHUP_EVIDENCE.md` is the contract (MX-2 to MX-6 are not

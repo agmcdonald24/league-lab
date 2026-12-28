@@ -10,7 +10,7 @@ in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 - **Every matchup shows where it is played.** In the Trenches and WR vs CB name the real place, so a game in London says
   London.
 - **No film yet? You see the player at his own stadium** in place of an empty box.
-- Some stadiums have no photo so far. We only show pictures we are allowed to use, and credit who took them.
+- Fans took the photos and let anyone use them. Their names are at the bottom of the list, under Photo credits.
 
 ## Dec 28 · why a corner ranks where he does
 
