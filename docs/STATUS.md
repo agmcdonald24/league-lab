@@ -2,6 +2,17 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## Trenches isolation test green again — 2026-12-28
+
+`tests/test_trenches.py::test_nothing_that_decides_reads_it_and_it_writes_only_its_own_tables` failed on main since UX-1:
+`research.matchups_cb` imported `roster_slots` from `trenches.py`, and the test allows no mention of that module outside it.
+The helper only says where a fantasy roster's players sit, so it moved to `research.py` beside `starter_slots`; `trenches.mine`
+calls `R.roster_slots`. The test is unchanged. No behaviour change.
+
+* **Files**: `api/league_lab_api/research.py`, `api/league_lab_api/trenches.py`, this file.
+* **Evidence**: the test passes (root `test_trenches` + `test_defense_out`: 46 passed); `scripts/gate.sh python` passed; on a local
+  warehouse `GET /api/matchups/trenches/mine` and `GET /api/matchups/cb` answer 200 with the same slots for Scrubs team 2.
+
 ## MX-1 · Why a corner ranks where he does — 2026-12-28
 
 Task MX-1 (PROJECT_PLAN § "MX"), plan `docs/MATCHUP_EVIDENCE.md` (the owner's brief read against the repository, MX-1 to
@@ -37,8 +48,7 @@ call, tone or rank changes; `mart_cb_rankings`' existing columns are untouched.
   is two taps (the row selects the receiver); from a receiver's matchup it is one. The classic design is not changed. No
   recent-against-earlier comparison. Not tried on a real phone or with a screen reader. `dbt build` on this warehouse stops
   at `assert_scoring_label_describes_leagues` and `assert_personnel_is_asof` (one league and four seasons loaded), which
-  this change does not touch; `tests/test_trenches.py::test_nothing_that_decides_reads_it…` fails on main too (UX-1's
-  `roster_slots` import in `research.py`).
+  this change does not touch.
 * **Next**: MX-2 (the ingest's column list first: `qb_hit_*_player_id`, `pass_defense_*_player_id`, then a replay of every season).
 
 ## UX-1b · The redesign is on for everyone — 2026-12-28

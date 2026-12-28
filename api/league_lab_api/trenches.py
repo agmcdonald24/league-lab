@@ -10,7 +10,6 @@ laid over it at request time. **Research only**: nothing here is read by a proje
 
 from __future__ import annotations
 
-import pandas as pd
 from fastapi import APIRouter, HTTPException, Response
 from league_lab import clock, memo
 from league_lab import injury_feed as F
@@ -107,31 +106,11 @@ def detail(game_id: str, offense: str) -> dict:
     return d
 
 
-def roster_slots(ctx: R.Ctx, team: int, positions: tuple[str, ...]) -> dict[str, str]:
-    """gsis_id -> "starter" | "bench" | "ir" | "taxi": where one roster's players at ``positions`` sit."""
-    if ctx.house:
-        df = query("""select r.gsis_id, r.is_current_starter as starter, r.is_on_ir as ir, r.is_on_taxi as taxi
-                      from analytics.mart_league_roster_membership as r
-                      join analytics.dim_player as p on p.gsis_id = r.gsis_id
-                      where r.league_id = %s and r.roster_id = %s and r.gsis_id is not null and p.position = any(%s)""",
-                   (ctx.league_id, team, list(positions)))
-        rows = [(r["gsis_id"], bool(r["starter"]), bool(r["ir"]), bool(r["taxi"])) for r in df.to_dict("records")]
-    else:
-        me = next((r for r in ctx.rosters if int(r["roster_id"]) == team), None) or {}
-        sids = [str(p) for p in dict.fromkeys([*(me.get("players") or []), *(me.get("reserve") or []), *(me.get("taxi") or [])])]
-        ids = query("""select m.sleeper_id, m.gsis_id from analytics.player_id_map as m
-                       join analytics.dim_player as p on p.gsis_id = m.gsis_id
-                       where m.sleeper_id = any(%s) and p.position = any(%s)""", (sids, list(positions))) if sids else pd.DataFrame()
-        s, i, t = ({str(p) for p in me.get(k) or []} for k in ("starters", "reserve", "taxi"))
-        rows = [(r["gsis_id"], r["sleeper_id"] in s, r["sleeper_id"] in i, r["sleeper_id"] in t) for r in ids.to_dict("records")]
-    return {g: "ir" if ir else "taxi" if taxi else "starter" if starter else "bench" for g, starter, ir, taxi in rows}
-
-
 def mine(league: str, team: int | None, source: str | None = None) -> dict:
     """The roster's running backs by gsis id, each with where he sits. By id only."""
     if refleague.is_reference(league) or team is None:
         return {"league": league, "team": team, "players": []}
-    slot = roster_slots(R.context(league, source), team, ("RB", "FB"))
+    slot = R.roster_slots(R.context(league, source), team, ("RB", "FB"))
     return {"league": league, "team": team, "players": [{"gsis_id": g, "slot": s} for g, s in sorted(slot.items())]}
 
 
