@@ -41,7 +41,7 @@
     <h1 class="nx-h1">Matchups</h1>
     <p class="nx-cap" data-testid="matchups-week">NFL{week ? ` / Week ${week}` : ""}</p>
   </header>
-  <nav class="nx-tabs mb-3 max-[429px]:gap-x-3.5" aria-label="Matchups views" data-testid="matchup-views">
+  <nav class="nx-tabs mb-3 [scrollbar-width:none] max-[429px]:gap-x-3.5 max-[429px]:overflow-x-auto" aria-label="Matchups views" data-testid="matchup-views">
     {#each views as v (v.key)}<a class="max-[429px]:text-[13px]" href={href(v.key)} onclick={(e) => go(e, v.key)} aria-current={mode === v.key ? "page" : undefined} data-testid="view-{v.key}">{v.label}</a>{/each}
     <a class="nx-sky ml-auto gap-1 max-[429px]:text-xs" href={href("slate")} onclick={(e) => go(e, "slate")} aria-current={mode === "slate" ? "page" : undefined} data-testid="view-slate" aria-label="Full slate, every position">Slate<Icon name="right" size={14} /></a>
   </nav>

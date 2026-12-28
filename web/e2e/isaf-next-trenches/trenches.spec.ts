@@ -167,7 +167,7 @@ test("JAX at DAL: the field, the fractions, the scenario, and a flip that drops 
   await expect(report(page)).toHaveAttribute("data-offense", "JAX");
   await expect(page.getByTestId("exposure-interior-pct")).toHaveText("6%");
   // the week, the two reports, the roster: nothing else from Matchups (index.html still warms the classic board's answer)
-  expect([...new Set(calls)].filter((c) => !c.startsWith("/api/matchups/defense")).sort()).toEqual([`/api/matchups/trenches/${JAX}?offense=DAL`, `/api/matchups/trenches/${JAX}?offense=JAX`, "/api/matchups/trenches/mine?league=" + DYNASTY + "&team=12", "/api/matchups/trenches?week=16"].sort());
+  expect([...new Set(calls)].sort()).toEqual([`/api/matchups/trenches/${JAX}?offense=DAL`, `/api/matchups/trenches/${JAX}?offense=JAX`, "/api/matchups/trenches/mine?league=" + DYNASTY + "&team=12", "/api/matchups/trenches?week=16"].sort());
 });
 
 test("a man's sheet: his work and his source; Back closes it; only a back has the card", async ({ page, context }) => {

@@ -183,9 +183,37 @@ def _corner_read(r: dict) -> dict:
            "corner": first.get("name") if first else None, "corner_rank": first.get("rank") if first else None,
            "shutdown": shutdown, "tier": tier if tier in ("shutdown", "solid", "target") else None, "words": words}
     detail = {"n_ranked": n, "certainty_words": m["certainty_words"], "history": m["history"],
-              "named": [{"name": c.get("name"), "side": c.get("side"), "rank": c.get("rank"), "label": c.get("label"),
-                         "words": c.get("words"), "tone": None} for c in named]}        # IO-4 fix: no tone
+              "named": [{"name": c.get("name"), "gsis_id": c.get("gsis_id"), "side": c.get("side"),       # UX-1: gsis_id
+                         "rank": c.get("rank"), "label": c.get("label"), "words": c.get("words"), "tone": None} for c in named]}        # IO-4 fix: no tone
     return {"ctx": ctx, "detail": detail}
+
+
+# ---- UX-1 (docs/UX_OVERHAUL.md § WR vs CB): his located targets as counts, and each named corner by id with his picture
+def _locations(r: dict | None, season: int, week: int) -> dict | None:
+    """Where his targets went (the offense's view), as ``mart_cb_matchups`` counts them: regular-season targets with a
+    recorded direction from the start of last season up to the week before this one, whatever team he was on. They stand
+    without a corner call. ``located`` 0 = none recorded (no share exists); None = the mart has no row for him."""
+    if r is None:
+        return None
+    n, left, middle, right = (R._rank(r.get(c)) for c in ("located_targets", "tgt_left", "tgt_middle", "tgt_right"))
+    if n is None or left is None or middle is None or right is None:
+        return None
+    return {"located": n, "left": left, "middle": middle, "right": right, "first_season": int(season) - 1,
+            "season": int(season), "through_week": int(week) - 1 if int(week) > 1 else None}
+
+
+def _corner_photos(cb_rows) -> dict[str, str | None]:
+    """gsis_id -> headshot_url (dim_player) of every corner a call names. A picture is never load-bearing."""
+    ids = sorted({x for r in cb_rows for c in ("likely_cover_gsis_id", "other_cover_gsis_id")
+                  if isinstance(x := r.get(c), str) and x})
+    if not ids:
+        return {}
+    try:
+        d = query(R.DIM_SQL, (ids,))
+        return {r["gsis_id"]: r["headshot_url"] if isinstance(r["headshot_url"], str) else None for r in d.to_dict("records")}
+    except Exception:  # noqa: BLE001 - the initials stand in
+        return {}
+# ---- end UX-1
 
 
 def _not_playing(season: int, week: int, defenses: list[str]) -> dict[str, dict[str, str]]:
@@ -240,6 +268,7 @@ def _week_frame(season: int, week: int) -> dict | None:
     gone = _not_playing(season, week, sorted({str(r.get("opponent")) for r in cb_of.values() if r.get("opponent")}))
     rows: dict[str, dict] = {}
     detail: dict[str, dict] = {}
+    photos = _corner_photos(cb_of.values())                                             # ---- UX-1
     for p in frame.to_dict("records"):
         g, pos, opp = p["gsis_id"], p["position"], p["opponent"]
         dread = dict(defense.get((opp, pos)) or {"tone": None, "tough_rank": None, "n_ranked": None, "words": None})
@@ -260,13 +289,16 @@ def _week_frame(season: int, week: int) -> dict | None:
             elif r is not None and r.get("opponent") == opp:
                 read = _corner_read(r)
                 cb, detail[g] = read["ctx"], read["detail"]
+                for k in detail[g]["named"]:                                            # ---- UX-1
+                    k["headshot_url"] = photos.get(k["gsis_id"])
             else:
                 cb = {"tone": None, "certainty": "no call", "corner": None, "corner_rank": None, "shutdown": False,
                       "tier": None, "words": "no corner call: no depth chart for this game yet"}
         tone = combine_tone(dread["tone"], cb["tone"] if cb else None, cb["certainty"] if cb else None)
         rows[g] = {"opponent": opp, "home": None if pd.isna(p["is_home"]) else bool(p["is_home"]),
                    "defense": dread, "cb": cb, "tone": tone, "words": _sentence(dread, cb, tone)}
-    out = {"rows": rows, "detail": detail, "frame": frame, "games": games}
+    out = {"rows": rows, "detail": detail, "frame": frame, "games": games,
+           "locations": {g: _locations(r, season, week) for g, r in cb_of.items()}}     # ---- UX-1
     _week.put(key, out)
     return out
 
@@ -322,6 +354,40 @@ def _param_q(q: str | None) -> str | None:
     if len(s) > Q_MAX:
         raise Bad("A name is at most 40 characters.")
     return s
+
+
+# ---- UX-1: `gsis` = one player or a few by id (a shared address names a receiver on any page; a roster's receivers are
+# one request, not one each). Why an id has no row is said, so a screen never guesses "bye".
+GSIS_ID = re.compile(r"^\d{2}-\d{7}$")
+MAX_IDS = 40
+
+
+def _param_gsis(v: str | None) -> list[str]:
+    ids = list(dict.fromkeys(x.strip() for x in (v or "").split(",") if x.strip()))
+    if len(ids) > MAX_IDS or any(not GSIS_ID.match(x) for x in ids):
+        raise Bad(f"gsis is up to {MAX_IDS} player ids (00-0012345), separated by commas.")
+    return ids
+
+
+def _absent(ids: list[str], pos: str, wk: dict, not_playing: list[dict]) -> list[dict]:
+    """Each asked id that is not on this board: who he is and ``why`` — "not playing" (the status in ``words``),
+    "position" (not a player of this board), "bye", "no team", "no projection" or "unknown"."""
+    if not ids:
+        return []
+    out_of = {r["gsis_id"]: r for r in not_playing}
+    dim = {r["gsis_id"]: r for r in R._records(query(R.DIM_SQL, (ids,)))}
+    playing = set(wk["games"]["team"])
+    res = []
+    for i in ids:
+        d, o = dim.get(i), out_of.get(i)
+        team = (d or {}).get("dim_team")
+        why = ("not playing" if o else "unknown" if d is None else "position" if d.get("dim_position") != pos
+               else "no team" if not team else "bye" if team not in playing else "no projection")
+        res.append({"gsis_id": i, "player_name": (d or o or {}).get("dim_player_name") or (o or {}).get("player_name"),
+                    "position": (d or {}).get("dim_position"), "team": team or (o or {}).get("team"),
+                    "headshot_url": (d or {}).get("headshot_url"), "why": why, "words": (o or {}).get("why")})
+    return res
+# ---- end UX-1
 
 
 def _param_choice(v: str | None, allowed: tuple[str, ...], what: str, default: str | None) -> str | None:
@@ -489,8 +555,9 @@ SHOWS = ("to_play", "all")             # ---- IO-4: "Still to play" (the default
 
 def board(league: str, *, position: str | None = None, q: str | None = None, game: str | None = None,
           tone: str | None = None, sort: str | None = None, limit: int | None = None, offset: int | None = None,
-          source: str | None = None, show: str | None = None, team: int | None = None) -> dict:
+          source: str | None = None, show: str | None = None, team: int | None = None, gsis: str | None = None) -> dict:
     pos = _param_position(position)
+    who = _param_gsis(gsis)                                                             # ---- UX-1
     sh = (show or "").strip().lower() or None                                           # ---- IO-4
     if sh is not None and sh not in SHOWS:
         raise Bad("show is to_play or all.")
@@ -535,11 +602,12 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
     df = _week_rows(ctx, season, week, wk, league_def)
     df = df[df["position"] == pos]
     df, meta["not_playing"] = gate_week(df, season, week)                                  # ---- IR-1
+    on_board = set(df["gsis_id"])                                                       # ---- UX-1: before any filter
     # ---- IO-4: a game that has kicked off moves below the games still to come; "Still to play" by default once one has
     state_of = {x["game_id"]: x["state"] for x in games}
     df = df.assign(game_state=[state_of.get(x) for x in df["game_id"]])
     started = int(df["game_state"].notna().sum())
-    sh = sh or ("all" if g is not None or not any(x["state"] for x in games) else "to_play")   # a game picked: all of it
+    sh = sh or ("all" if g is not None or who or not any(x["state"] for x in games) else "to_play")   # a game picked: all of it
     meta.update(show=sh, started_games=sum(1 for x in games if x["state"]), started_players=started,
                 defense_source="league" if league_def is not None else "reference")
     if sh == "to_play":
@@ -559,6 +627,9 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
     counts = {t: int((df["tone"] == t).sum()) for t in TONES} | {"none": int(df["tone"].isna().sum())}
     if g is not None:
         df = df[df["game_id"] == g]
+    if who:                                                                             # ---- UX-1
+        df = df[df["gsis_id"].isin(who)]
+        meta.update(gsis=who, absent=_absent([x for x in who if x not in on_board], pos, wk, meta["not_playing"]))
     if qq is not None:              # text, never a pattern: `%` or `_` is a character no name has (pandas, no SQL)
         key = R._norm(qq) if NAME_CHARS.match(qq.lower()) else ""
         df = df[df["name_key"].str.contains(key, regex=False)] if key else df.iloc[0:0]
@@ -592,7 +663,8 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
                                      "opponent", "is_home", "kickoff_at", "game_id", "proj_points", "p10", "p25", "p75",
                                      "p90", "game_state")},                              # ---- IO-4: game_state
             **({k: r.get(k) for k in ("rostered_by_roster_id", "rostered_by_team")} if not ref else {}),
-            "context": c, "cb_detail": wk["detail"].get(r["gsis_id"]), "matchup_evidence": ev.get(r["gsis_id"])})
+            "context": c, "cb_detail": wk["detail"].get(r["gsis_id"]), "matchup_evidence": ev.get(r["gsis_id"]),
+            **({"target_locations": wk.get("locations", {}).get(r["gsis_id"])} if pos == "WR" else {})})     # ---- UX-1
     out = {**meta, "season": season, "week": week, "rows": out_rows, "total": total, "games": games, "counts": counts}
     if feat is not None:                                                                 # ---- RB-W
         out["rb_feature"] = feat
@@ -624,7 +696,7 @@ def gate_week(df: pd.DataFrame, season: int | None, week: int | None) -> tuple[p
 @router.get("/api/matchups/board")
 def board_route(league: str, response: Response, position: str = "WR", q: str | None = None, game: str | None = None,
                 tone: str | None = None, sort: str | None = None, limit: int = DEFAULT_LIMIT, offset: int = 0,
-                source: str | None = None, show: str | None = None, team: int | None = None):
+                source: str | None = None, show: str | None = None, team: int | None = None, gsis: str | None = None):
     from .main import _research
     return _research(board(league, position=position, q=q, game=game, tone=tone, sort=sort, limit=limit, offset=offset,
-                           source=source, show=show, team=team), league, response)
+                           source=source, show=show, team=team, gsis=gsis), league, response)
