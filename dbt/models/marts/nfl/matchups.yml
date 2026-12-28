@@ -167,7 +167,7 @@ models:
 
   # ---- IO-1 (Wave I-O): the weather DFS shows (docs/DFS.md § Weather; docs/METRICS.md § Weather)
   - name: mart_game_weather
-    description: "IO-1: one row per game (regular season and playoffs) of the current season and the one before: the venue's roof (wx_dome 1 = the weather does not reach the field, an undecided retractable roof counted closed), the weather int_game_weather gives it (a played game: the archive, else the stadium's report, else its last forecast; an upcoming game: its newest forecast; a dome: 0s), wx_source, when it was known (forecast_at for a forecast) and the forecast kept beside it. Not an input of the projection."
+    description: "IO-1: one row per game (regular season and playoffs) of the current season and the one before: the venue's roof (wx_dome 1 = the weather does not reach the field, an undecided retractable roof counted closed), the weather int_game_weather gives it (a played game: the archive, else the stadium's report, else its last forecast; an upcoming game: its newest forecast; a dome: 0s), wx_source, the highest WMO weather code of the game's hours (wx_code: clouds and fog for the stadium photos; null for a dome or a stadium's own report), when it was known (forecast_at for a forecast) and the forecast kept beside it. Not an input of the projection."
     tests:
       - unique_combination_of_columns:
           arguments:

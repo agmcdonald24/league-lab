@@ -16,6 +16,7 @@ select
     w.stadium_id, w.roof_type, w.roof, w.roof_assumed_closed,
     w.wx_dome, w.wx_source,
     w.wx_temp_f, w.wx_wind_mph, w.wx_gust_mph, w.wx_precip_in, w.wx_snow, w.wx_cold, w.wx_windy,
+    w.wx_code,
     w.wx_known_at,
     case when w.wx_source = 'forecast' then w.wx_known_at end                    as forecast_at,
     w.wx_forecast_hours_ahead                                                    as forecast_hours_ahead,

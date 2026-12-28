@@ -1,7 +1,7 @@
 // UX-1 (docs/UX_OVERHAUL.md § My Team): the pure part of the Team screen — the roster in its league's groups, each
 // player's game and number for the week, the one verdict, and the preview's role numbers. It arranges the API's answers
 // (GET /api/team, /api/my-week, /api/matchups/trenches): no projection and no chance is computed here.
-import type { GameRow, LineupRow, MyWeek, PlayerCard, Team, TeamRosterRow, TrBack, TrGameState, TrSlate } from "../api";
+import type { GameRow, GameVenue, LineupRow, MyWeek, PlayerCard, Team, TeamRosterRow, TrBack, TrGameState, TrSlate } from "../api";
 import { surname } from "../personName";
 import { teamKey, teamLabel } from "../theme";
 import { slotShort, waiversFor } from "../week";
@@ -78,15 +78,16 @@ export interface PlayerGame {
   home: boolean | null;
   state: TrGameState;
   kickoff: string | null;
+  venue: GameVenue | null; // HF-3
 }
 /** His team's game from the week's slate. Null: not known (no slate, no team) — never a bye by guess. */
 export function gameOf(slate: TrSlate | null, week: number | null, team: string | null | undefined): PlayerGame | null {
   const k = teamKey(team);
   if (!k || !slate || slate.status !== "ready" || !slate.games.length || slate.week !== week) return null;
   const g = slate.games.find((x) => teamKey(x.home) === k || teamKey(x.away) === k);
-  if (!g) return { bye: true, game_id: null, opponent: null, home: null, state: null, kickoff: null };
+  if (!g) return { bye: true, game_id: null, opponent: null, home: null, state: null, kickoff: null, venue: null };
   const home = teamKey(g.home) === k;
-  return { bye: false, game_id: g.game_id, opponent: home ? g.away : g.home, home, state: g.state, kickoff: g.kickoff_at };
+  return { bye: false, game_id: g.game_id, opponent: home ? g.away : g.home, home, state: g.state, kickoff: g.kickoff_at, venue: g.venue ?? null };
 }
 export function gameWords(team: string | null | undefined, g: PlayerGame | null): string {
   const t = teamLabel(team) ?? "Free agent";

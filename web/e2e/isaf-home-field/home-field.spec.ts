@@ -2,10 +2,12 @@
 // Everything is asserted on the photos in git, so a photo without a credit, or a credit without a photo, fails here.
 //   npm run build && npx playwright test -c playwright.fixtures.config.ts e2e/isaf-home-field
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { mkdirSync, readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CREDITS } from "../../src/lib/venueCredits";
 import type { GameVenue } from "../../src/lib/api";
+import { gameLight, type GameAir } from "../../src/lib/atmosphere";
+import { FIXTURES } from "../fixtures";
 import { board } from "../isaf-next-coverage/week";
 import { home, serve, sideways } from "../isaf-next-team/data";
 
@@ -77,15 +79,17 @@ test("About credits every photo", async ({ page, context }) => {
   await expect(page.getByTestId("stadium-credits").locator("li")).toHaveCount(Object.keys(CREDITS).length);
 });
 
-test("words over the photo keep 4.5 to 1, and nothing is wider than the screen", async ({ page, context, isMobile }) => {
+for (const told of [false, true])
+test(`words over the photo keep 4.5 to 1, and nothing is wider than the screen${told ? ", with the weather" : ""}`, async ({ page, context, isMobile }) => {
   test.skip(isMobile, "sets its own widths");
   test.setTimeout(120_000);
   // the worst photo there is: plain white, so what is measured is the fade
   const s = await serve(context, "dyn_prekickoff");
+  if (told) await atVenue(context, SNOW, "2026-12-20T18:00:00+00:00");
   for (const w of [320, 390, 768, 950, 1125, 1360]) {
     await page.setViewportSize({ width: w, height: w < 700 ? 844 : 900 });
     await page.goto(home(s, `&pane=${JC}&from=lineup`));
-    await expect(top(page)).toHaveAttribute("data-venue", "den");
+    await expect(top(page)).toHaveAttribute("data-venue", told ? "pit" : "den");
     expect(await sideways(page), String(w)).toBeLessThanOrEqual(0);
     await page.addStyleTag({ content: "[data-testid=pane-top] .nx-scene{content:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Crect width='9' height='9' fill='white'/%3E%3C/svg%3E\")!important;filter:none}" });
     const words = await top(page).evaluate((el) => {
@@ -166,4 +170,109 @@ test("the classic design has none of it", async ({ page, context }) => {
   await page.goto(home(s));
   await expect(page.getByTestId("my-week")).toHaveCount(1);
   await expect(page.locator(".nx-scene, [data-testid=stadium-open]")).toHaveCount(0);
+});
+
+// ---- HF-3: the game's weather and its light
+const NIGHT = "2026-12-21T01:20:00+00:00";
+const place = (stadium_id: string, name: string, air: Partial<GameAir>): GameVenue => ({ stadium_id, name, place: "", air: { latitude: 40.45, longitude: -80.02, ...air } });
+const SNOW = place("PIT00", "Acrisure Stadium", { source: "forecast", sky: "Snow", temp_f: 27.4, wind: 14.2, precip_in: 0.05 });
+const atVenue = (context: BrowserContext, venue: GameVenue | null, kickoff: string) =>
+  context.route(new RegExp(`/api/player/${JC}\\?`), async (r) => {
+    const d = JSON.parse(readFileSync(join(FIXTURES, "player", `1321941740235550720_${JC}.json`), "utf8"));
+    await r.fulfill({ json: { ...d, game: { ...d.game, kickoff, venue } } });
+  });
+async function cardAt(page: Page, context: BrowserContext, venue: GameVenue | null, kickoff = NIGHT) {
+  const s = await serve(context, "dyn_prekickoff");
+  await atVenue(context, venue, kickoff);
+  await page.goto(home(s, `&pane=${JC}&from=lineup`));
+  await expect(top(page)).toBeVisible();
+}
+/** How much of the canvas has anything on it, and a fingerprint to tell whether it moves. */
+const paint = (page: Page) =>
+  top(page).getByTestId("scene-air").evaluate((el) => {
+    const c = el as HTMLCanvasElement;
+    const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    let sum = 0;
+    let on = 0;
+    for (let i = 3; i < d.length; i += 4) {
+      if (!d[i]) continue;
+      on += 1;
+      sum = (sum * 31 + d[i] + d[i - 1] + i) % 1e9;
+    }
+    return { on, sum };
+  });
+
+test("a road game: the stadium he plays in, its weather in words and falling, and a Pause that stops it", async ({ page, context, isMobile }) => {
+  await cardAt(page, context, SNOW);
+  await expect(top(page)).toHaveAttribute("data-venue", "pit");
+  const c = top(page).getByTestId("conditions");
+  await expect(c).toContainText("Acrisure Stadium · Forecast: snow, 27°F, wind 14 mph");
+  await expect(c).toHaveAttribute("data-light", "Night");
+  const a = await paint(page);
+  expect(a.on).toBeGreaterThan(0);
+  await expect.poll(async () => (await paint(page)).sum).not.toBe(a.sum);
+  await page.screenshot({ path: join(SHOTS, `home-field-snow-${isMobile ? "phone" : "desktop"}.png`) });
+  await page.getByRole("button", { name: "Pause the weather" }).click();
+  const b = await paint(page);
+  await page.waitForTimeout(400);
+  expect((await paint(page)).sum).toBe(b.sum);
+  await expect(page.getByRole("button", { name: "Play the weather" })).toBeVisible();
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+});
+
+test("reduced motion: the same weather, standing still, with no button", async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await cardAt(page, context, SNOW);
+  await expect(top(page).getByTestId("conditions")).toContainText("snow");
+  await expect(page.getByRole("button", { name: "Pause the weather" })).toBeHidden();
+  const a = await paint(page);
+  expect(a.on).toBeGreaterThan(0);
+  await page.waitForTimeout(400);
+  expect((await paint(page)).sum).toBe(a.sum);
+});
+
+for (const [what, venue, photo, words, sky] of [
+  ["under a roof nothing falls, whatever is sent", place("DET00", "Ford Field", { roof: "fixed", sky: "Snow" }), "det", "Ford Field · Under a roof", "Clear"],
+  ["a retractable roof nobody has announced", place("DAL00", "AT&T Stadium", { roof: "undecided" }), "dal", "AT&T Stadium · Retractable roof", "Clear"],
+  ["no forecast yet: the place alone", place("GNB00", "Lambeau Field", {}), "gb", "Lambeau Field", "Clear"],
+  ["a stadium with no photo: his home field, dry, and the words", place("LON02", "Tottenham Hotspur Stadium", { source: "forecast", sky: "Rain" }), "den", "Tottenham Hotspur Stadium · Forecast: rain", "Clear"],
+] as const)
+  test(what, async ({ page, context }) => {
+    await cardAt(page, context, venue);
+    await expect(top(page)).toHaveAttribute("data-venue", photo);
+    await expect(top(page).getByTestId("conditions")).toHaveText(words);
+    await expect(top(page).getByTestId("conditions")).toHaveAttribute("data-sky", sky);
+    await expect(page.getByRole("button", { name: "Pause the weather" })).toHaveCount(0);
+  });
+
+test("the light is the sun's at that stadium at kickoff", () => {
+  const pit = { latitude: 40.4468, longitude: -80.0158 };
+  const sea = { latitude: 47.5952, longitude: -122.3316 };
+  expect(gameLight("2026-12-20T18:00:00Z", pit)).toBe("Day"); // 1:00 PM
+  expect(gameLight("2026-12-20T21:25:00Z", pit)).toBe("Dusk"); // 4:25 PM, half an hour before sunset
+  expect(gameLight("2026-12-20T21:25:00Z", sea)).toBe("Day"); // the same instant is 1:25 PM in Seattle
+  expect(gameLight(NIGHT, pit)).toBe("Night");
+  expect(gameLight("2026-12-20T18:00:00", pit)).toBe("Original"); // no zone: not guessed
+  expect(gameLight(null, pit)).toBe("Original");
+});
+
+test("the matchup header has the game's weather too", async ({ page, context, isMobile }) => {
+  const s = await serve(context, "dyn_prekickoff", (x) => x.slate?.games.forEach((g) => (g.venue = SNOW)));
+  await page.goto(home(s, "&panel=trenches", "/matchups"));
+  const head = page.getByTestId("game-head").first();
+  await expect(head).toHaveAttribute("data-photo", "pit");
+  await expect(head.getByTestId("conditions")).toContainText("Forecast: snow, 27°F");
+  await expect(head.getByTestId("scene-air")).toHaveCount(1);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: join(SHOTS, `home-field-trenches-snow-${isMobile ? "phone" : "desktop"}.png`) });
+});
+
+test("Team's preview has this week's stadium and weather", async ({ page, context, isMobile }) => {
+  test.skip(isMobile, "the preview is a desktop's");
+  const s = await serve(context, "dyn_prekickoff", (x) => x.slate?.games.forEach((g) => (g.venue = SNOW)));
+  await page.goto(home(s));
+  const p = page.getByTestId("preview");
+  await expect(p.locator("header")).toHaveAttribute("data-venue", "pit");
+  await expect(p.getByTestId("conditions")).toContainText("Acrisure Stadium · Forecast: snow");
+  await page.screenshot({ path: join(SHOTS, "home-field-preview-snow.png") });
 });

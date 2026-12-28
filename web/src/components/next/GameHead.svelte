@@ -4,20 +4,23 @@
   // the plain dark header with the same line. Place unknown: no line.
   import type { Snippet } from "svelte";
   import type { GameVenue } from "../../lib/api";
-  import { buildingOf, photoOf } from "../../lib/venues";
+  import { gameDay } from "../../lib/gameday";
+  import Conditions from "./Conditions.svelte";
   import Icon from "./Icon.svelte";
   import Scene from "./Scene.svelte";
 
-  let { place, season, title, action }: { place: GameVenue | null | undefined; season: number; title: Snippet; action?: Snippet } = $props();
-  const venue = $derived(buildingOf(place?.stadium_id, season));
-  const shown = $derived(venue && photoOf(venue) ? venue : null);
+  let { place, season, kickoff, title, action }: { place: GameVenue | null | undefined; season: number; kickoff: string | null | undefined; title: Snippet; action?: Snippet } = $props();
+  const day = $derived(gameDay(place, season, kickoff)); // HF-3: its weather and its light at kickoff
+  const shown = $derived(day.venue);
+  let paused = $state(false);
 </script>
 
 <div class="head" class:nx-scene-box={shown} class:field={shown} data-testid="game-head" data-photo={shown?.id ?? "none"}>
-  {#if shown}<Scene venue={shown} sizes="(min-width: 64rem) 44rem, 100vw" />{/if}
+  {#if shown}<Scene venue={shown} air={day.air} {paused} sizes="(min-width: 64rem) 44rem, 100vw" />{/if}
   <div class="min-w-0">
     {@render title()}
     {#if place}<p class="where" data-testid="game-venue"><Icon name="pin" size={13} /><span>{place.name}<span class="town">, {place.place}</span></span></p>{/if}
+    {#if day.words}<div class="mt-2"><Conditions {day} bind:paused /></div>{/if}
   </div>
   {@render action?.()}
 </div>

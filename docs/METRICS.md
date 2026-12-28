@@ -5104,7 +5104,8 @@ both teams' passing, not adjusted for who played): yards per attempt 7.34 in dom
 −0.120 at 20+; precipitation 0.1 in or more 6.48 yards per attempt (90 games) against 7.07 (1,790). **Not in the
 projection**: projection v3 reads no `wx_` column (`tests/test_io1_context_record.py::test_weather_is_not_in_the_projection`);
 plan D3 tested the group and did not keep it. A forecast can miss (the train / serve gap above, § Weather). The weather
-flag is not graded (2025 kept no forecasts).
+flag is not graded (2025 kept no forecasts). `wx_code` is the highest WMO code of the game's hours, for the stadium photos only
+(docs/HOME_FIELD.md); null for a dome or a stadium's own report.
 
 ## Trends and the role trend, graded (cx1.1, IP-3, Wave I-P, 2026-10-07; `league_lab.context_record` § IP-3, `ops.context_record` trend columns, `ops.context_grade` kinds `trend` / `trend_raw` / `role`)
 

@@ -2,6 +2,24 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## HF-3 · The game's weather and light on the photos — 2026-12-28
+
+Task HF-3 (PROJECT_PLAN § "HF"), contract `docs/HOME_FIELD.md` § "The game's weather and light", on `claude/sleepy-wright-7rivwf`. From
+Andrew's `ISAF-Photo-Motion-Kit.zip`, widened to the player views, clouds, fog, temperature, wind and roofs. Display only.
+
+* **Files**: `api/league_lab_api/{venues,main}.py`, `api/tests/test_venues.py`; `int_game_weather.sql`, `mart_game_weather.sql`, `matchups.yml`;
+  `web/src/lib/{atmosphere,gameday,api,next/team}.ts`, `components/next/{Conditions,WeatherPause,GameHead,Scene,Icon}.svelte`,
+  `next/team/Preview.svelte`, `next/coverage/CoveragePanel.svelte`, `next/trenches/Report.svelte`, `card/PlayerTop.svelte`, `routes/About.svelte`,
+  `e2e/isaf-home-field/`; the docs.
+* **Schema, additive**: `wx_code` on `int_game_weather` and `mart_game_weather`. API: `venue.air` on the matchup games; `game.venue` on the card.
+* **Evidence**: the 2025 and 2026 schedules on a local Postgres 16: both models build, their 11 tests pass, 557 rows; `venues.week(2026, 17)` over sample
+  forecasts gives snow, rain, clouds, fog and clear where put, and none at the four roofed games. `test_venues` 27 passed; `scripts/gate.sh python`
+  783 + 231; Playwright, phone and desktop: `isaf-home-field` 35 passed (4.5:1 over a white photo, with the weather too), `isaf-next-*` 165,
+  `isaf-card` 23, `isaf-a11y` (desktop) 10.
+* **Partitions**: none by hand; the hosted `wx_code` comes with the next nightly.
+* **Limits**: the sample forecasts were made up (Open-Meteo is closed to the cloud container). The forecast is once a day. Not tried on a real phone.
+* **Next**: HF-2 (better photos).
+
 ## HF-1b · Home Field without the picker — 2026-12-28
 
 Andrew's correction to HF-1. Contract `docs/HOME_FIELD.md`. Web only; no API, schema, data or projection change.

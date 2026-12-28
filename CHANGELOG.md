@@ -2,6 +2,14 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 — The game's weather on the stadium photos (HF-3)
+
+- The player card, Team's preview, In the Trenches and WR vs CB draw the game's forecast (rain, snow, fog, clouds) and its light at kickoff
+  (day, dusk, night) over the stadium photo, and say it in words. Nothing under a roof.
+- A player's header is the stadium of his week's game; without one, his team's home field as before.
+- API: `venue.air` on the matchup games, `game.venue` on the player card. Data: `wx_code` on `int_game_weather` and `mart_game_weather`.
+  No projection reads any of it.
+
 ## 2026-12-28 — Home Field without the picker (HF-1b)
 
 - The stadium picker on Team is gone; its score panel is as it was. Choices saved in a browser or an account are not read.

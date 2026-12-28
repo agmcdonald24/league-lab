@@ -98,7 +98,7 @@
 <article class="grid min-w-0 grid-cols-1 items-start gap-3 @min-[44rem]/nx:grid-cols-[minmax(0,1fr)_minmax(18.5rem,.75fr)] @min-[44rem]/nx:gap-4" aria-labelledby="nx-report-h" data-testid="trenches-report" data-game={row.game_id} data-offense={row.offense} data-ready={d ? "yes" : "no"}>
   <div class="grid min-w-0 gap-3 @min-[44rem]/nx:gap-4">
     <section class="nx-panel">
-      <GameHead {place} {season}>
+      <GameHead {place} {season} kickoff={row.kickoff_at}>
         {#snippet title()}
           <p class="nx-cap truncate"><span class="@max-[22rem]/nx:hidden">Running game /&nbsp;</span>{whenWords(row)}</p>
           <h2 id="nx-report-h" class="nx-h2 mt-1 whitespace-nowrap @max-[27rem]/nx:text-[1.375rem]" data-testid="report-title">{off} offense <span class="text-ink-3">{row.is_home ? "vs" : "at"}</span> {def}</h2>
