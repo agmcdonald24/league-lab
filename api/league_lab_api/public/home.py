@@ -17,8 +17,11 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     ("/dynasty/rookie-rankings", "Dynasty rookie rankings", "the NFL rookie class, in the experts' consensus order"),
     ("/prospects", "College prospects", "the classes still in college, from their college production"),
     ("/nfl", "NFL player stats", "season leaderboards and player profiles, from nflverse"),
+    ("/players", "All players", "every player with a profile page, by position"),
     ("/research", "Research", "how rookies turn out by draft capital and college production"),
     ("/rankings", "Weekly rankings", "this week's projections by position"),
+    ("/matchups", "Matchups", "the defense and the cornerback each receiver faces this week"),
+    ("/dfs", "Daily fantasy values", "projections in DraftKings and FanDuel scoring"),
     ("/trade-calc", "Trade calculator", "compare the two sides of a dynasty trade"),
     ("/blog", "Blog", "articles"),
 )

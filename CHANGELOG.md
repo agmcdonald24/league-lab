@@ -2,6 +2,11 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 — Every public page has words and a link (SEO-2)
+
+- `/players`, `/matchups`, `/trade-calc`, `/dfs` and `/about` are readable before JavaScript (`public/tools.py`); `/players` links
+  every published player, and each player page links his teammates. The sitemap leaves out players without a profile page.
+
 ## 2026-12-27 — Matchup evidence: who the defense is missing (UH-2)
 
 - **New line** for quarterbacks, receivers and tight ends on Compare, the Matchups board, the cornerback cards and the player

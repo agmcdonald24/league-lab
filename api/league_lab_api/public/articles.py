@@ -15,7 +15,7 @@ import pandas as pd
 
 from .. import blog, blog_store, player_share
 from . import markup as M
-from . import render
+from . import render, tools
 from .page import Page
 
 RANKED = 50
@@ -134,10 +134,11 @@ def _fill(text: str, page: Page | None) -> str:
 
 
 def inject(text: str, path: str) -> str:
-    """The shell of /blog or /blog/<slug> with its body; the text as it is for any other path, or when it can't be read."""
+    """The shell of /blog, /blog/<slug> or a public tool (``tools``) with its body; the text as it is for any other path, or
+    when it can't be read."""
     p = "/" + path.strip("/")
     try:
-        return _fill(text, _blog() if p == "/blog" else _post(p.removeprefix("/blog/")) if p.startswith("/blog/") else None)
+        return _fill(text, _blog() if p == "/blog" else _post(p.removeprefix("/blog/")) if p.startswith("/blog/") else tools.page(p))
     except Exception:  # noqa: BLE001 - the shell stands without a body: the web app shows the page
         return text
 

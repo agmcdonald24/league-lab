@@ -468,6 +468,41 @@ def _board(d: Data, season: int, pos: str) -> Page:
                 updated=d.through.get(season, (None, None))[1], indexable=bool(rows), in_sitemap=bool(rows))
 
 
+def _by_name(d: Data, g: str) -> tuple[str, str]:
+    return M.slug(d.bio[g]["name"]), g
+
+
+def _team_of(d: Data, g: str) -> str | None:
+    b = d.bio[g]
+    return team_label(b["team"]) if b["on_team"] else None
+
+
+def directory() -> str:
+    """Every published profile as a link, by position and name: /players's list, so none is without a link (a leaderboard
+    holds the top ``TOP_N`` only). Empty while the data cannot be read."""
+    d = data()
+    if d is None:
+        return ""
+    out = []
+    for pos in POSITIONS:
+        ids = sorted((g for g in d.eligible if d.bio[g]["position"] == pos), key=lambda g: _by_name(d, g))
+        if ids:
+            items = [M.link(f"/player/{g}", d.bio[g]["name"]) + (M.esc(f", {t}") if (t := _team_of(d, g)) else "") for g in ids]
+            out.append(M.section(f"All {POSITION_PLURAL[pos]} ({len(ids)})", M.ul(items), pos.lower()))
+    return "".join(out)
+
+
+def _teammates(d: Data, g: str) -> str:
+    """The other published players of his team now, as links; nothing for a player on no team."""
+    team = _team_of(d, g)
+    if not team:
+        return ""
+    ids = sorted((x for x in d.eligible if x != g and _team_of(d, x) == team),
+                 key=lambda x: (POSITIONS.index(d.bio[x]["position"]), *_by_name(d, x)))
+    links = [M.link(f"/player/{x}", d.bio[x]["name"]) + M.esc(f" ({d.bio[x]['position']})") for x in ids]
+    return M.section(f"More {team} players", M.p_html(" · ".join(links)), "team") if links else ""
+
+
 def _profile(d: Data, g: str) -> Page:
     b = d.bio[g]
     rows = d.rows[g]
@@ -489,10 +524,12 @@ def _profile(d: Data, g: str) -> Page:
         M.p(f"Latest season, {latest_words}"),
         M.section("Season by season (regular season)",
                   M.table(cols, cells, caption=f"{name}: regular-season statistics", row_header=0), "seasons"),
+        _teammates(d, g),
         M.section("Related", M.ul(boards + [M.link("/rankings", "Weekly rankings"),
                                             M.link("/dynasty/rankings/superflex", "Superflex dynasty rankings"),
                                             M.link("/research", "Research"),
-                                            M.link("/nfl", "All NFL leaderboards")]), "related"),
+                                            M.link("/nfl", "All NFL leaderboards"),
+                                            M.link("/players", "All players")]), "related"),
         _methodology(d), _source(d, latest["season"]),
     ])
     person: dict[str, Any] = {"@type": "Person", "name": name}

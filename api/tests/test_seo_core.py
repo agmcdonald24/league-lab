@@ -378,3 +378,20 @@ def test_the_service_worker_keeps_only_the_bare_shell():
     sw = (ROOT / "web" / "public" / "sw.js").read_text()
     assert 'const SHELL = "/index.html"' in sw and "if (res.ok)" in sw
     assert not re.search(r'\.put\("/"', sw) and 'caches.match("/")' not in sw
+
+
+@pytest.mark.parametrize("path", ["/players", "/matchups", "/trade-calc", "/dfs", "/about"])
+def test_the_public_tools_read_without_javascript(dist, client, path):
+    r = client.get(path, headers=CANON)
+    app = r.text.split('<div id="app">', 1)[1]
+    assert r.status_code == 200 and "x-robots-tag" not in r.headers
+    assert app.count("<h1>") == 1 and "What is here" in app and 'data-ssr="tools"' in app
+    assert f'<link rel="canonical" href="https://isuckatfantasy.io{path}" />' in r.text
+    r = client.get(path + "?league=123", headers=CANON)                     # a league's screen: still not for an index
+    assert r.headers.get("x-robots-tag") == "noindex" and 'data-ssr="tools"' not in r.text
+
+
+def test_every_tool_is_linked_from_the_home_page(dist, client):
+    app = client.get("/", headers=CANON).text.split('<div id="app">', 1)[1]
+    for path in ("/players", "/matchups", "/trade-calc", "/dfs", "/about"):
+        assert f'href="{path}"' in app, path

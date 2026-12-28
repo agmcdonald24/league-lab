@@ -483,9 +483,11 @@ def sitemap() -> str:
     urls = [(f"{ORIGIN}/", None)] + [(ORIGIN + p, None) for p in SITEMAP_PATHS]
     urls += [(f"{ORIGIN}/blog/{p['slug']}", p["date"]) for p in posts() if not p.get("draft")]   # ---- IO-3
     # ---- IP-5 (Wave I-P): the 200 highest projections this week in the default scoring — from the matchup board this
-    # process holds (player_share.top: no query; none when nothing is held)
+    # process holds (player_share.top: no query; none when nothing is held). A player with a card but no published profile
+    # is left out: his HTML is a title and nothing else (unknown profiles, the database unread: all of them stay)
     from . import player_share
-    urls += [(f"{ORIGIN}/player/{g}", None) for g in player_share.top()]
+    from .public import nfl_pages
+    urls += [(f"{ORIGIN}/player/{g}", None) for g in player_share.top() if not nfl_pages.unpublished_player(f"/player/{g}")]
     # ---- end IP-5
     # ---- SEO-1: every published public page (public.registry: indexable, in the sitemap), with the date its content
     # last changed — the nightly's publication record first (public.publish), else the data's own date; never "now"

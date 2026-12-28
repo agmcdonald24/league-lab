@@ -281,3 +281,40 @@ def test_a_released_player_has_a_last_team_and_no_affiliation(monkeypatch):
     assert "Last team" in cut.body and cut.h1 == "Lamar Jackson — QB" and "BAL" not in cut.title
     assert "affiliation" not in str(cut.jsonld) and "affiliation" in str(on.jsonld)
     assert "LAR" in on.h1 and "Last team" not in on.body
+
+
+# ------------------------------------------------------------------ no profile without a link, no empty page listed
+def test_every_published_profile_is_linked_from_the_players_page(fed):
+    from league_lab_api.public import tools
+    body = tools.page("/players").body
+    paths = {e.path for e in N.entries() if e.path.startswith("/player/")}
+    assert paths and set(re.findall(r'href="(/player/[^"]+)"', body)) == paths
+    assert "<b>Bold" not in body and "All wide receivers (2)" in body
+
+
+def test_the_players_page_stands_without_the_data(monkeypatch):
+    from league_lab_api.public import tools
+    monkeypatch.setattr(N, "data", lambda: None)
+    assert "/player/" not in tools.page("/players").body
+
+
+def test_a_profile_links_his_teammates_only(monkeypatch):
+    mate = "00-0036950"
+    df = pd.concat([frame(), pd.DataFrame([_row(mate, 2026, "TE", "Team Mate", 14, latest_team="CIN")])], ignore_index=True)
+    monkeypatch.setattr(N, "_fetch", lambda: df)
+    monkeypatch.setattr(N, "_fetch_known", lambda: pd.DataFrame({"gsis_id": [WR1, mate]}))
+    N.reset()
+    body = N.resolve(f"/player/{WR1}", {}).body
+    assert "More CIN players" in body and f'href="/player/{mate}"' in body
+    assert f'href="/player/{QB1}"' not in body and f'href="/player/{WR1}"' not in body
+    assert "More " not in N.resolve(f"/player/{QB1}", {}).body              # nobody else of his team: no empty section
+    N.reset()
+
+
+def test_the_sitemap_leaves_out_a_player_with_a_card_and_no_profile(fed, monkeypatch):
+    from league_lab_api import blog, player_share
+    monkeypatch.setattr(player_share, "top", lambda: [WR1, FEW])
+    text = blog.sitemap()
+    assert f"/player/{WR1}<" in text and f"/player/{FEW}<" not in text
+    monkeypatch.setattr(N, "data", lambda: None)                            # not known: nobody is dropped
+    assert f"/player/{FEW}<" in blog.sitemap()

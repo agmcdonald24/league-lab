@@ -2,6 +2,22 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## SEO-2 · Pages without links or words — 2026-12-28
+
+From Search Console: 631 "Discovered - currently not indexed", 4 alternates, 3 crawled not indexed, 1 soft 404, 1 redirect.
+Branch `claude/happy-heisenberg-horhn9`; docs/SEO.md §§ 3, 5.
+
+* **Production crawl before the change** (all 781 sitemap URLs): every one 200, its own canonical, no noindex. "Discovered"
+  means Google has the URL and has not fetched it: nothing found on the site blocks it. The weak points: 95 player pages with
+  no link from any sitemap page (a leaderboard holds the top 100), `/players`, `/matchups`, `/trade-calc`, `/dfs` with 4-5
+  words of HTML, 4 player cards with 11 words in the sitemap.
+* **Built**: `public/tools.py` (words for the four tools and `/about`; `/players` lists every published profile),
+  teammates on each profile, `/players` and `/matchups` in the site links, `/dfs` on the home page, and the sitemap
+  leaves out a player with a card and no profile.
+* **Evidence**: `scripts/gate.sh` passed (783 + 241 tests, ruff, web lint and build). `test_in1.py` without a database has the
+  same 14 failures before and after. No schema or data partition touched.
+* **Limits**: Google decides what it indexes and when.
+
 ## UH-2 · The defense's absences as matchup evidence — 2026-12-27
 
 Task UH-2 (PROJECT_PLAN § "UH-1" table), on `claude/sleepy-johnson-8v2xuj`, which carries UH-1 by a merge. Display only: no

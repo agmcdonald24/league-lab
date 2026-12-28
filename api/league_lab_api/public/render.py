@@ -31,6 +31,8 @@ NAV: tuple[tuple[str, str], ...] = (
     ("/dynasty/rookie-rankings", "Rookie rankings"),
     ("/prospects", "Prospects"),
     ("/nfl", "NFL player stats"),
+    ("/players", "All players"),
+    ("/matchups", "Matchups"),
     ("/research", "Research"),
     ("/trade-calc", "Trade calculator"),
     ("/blog", "Blog"),
