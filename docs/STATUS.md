@@ -2,6 +2,45 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## MX-1 · Why a corner ranks where he does — 2026-12-28
+
+Task MX-1 (PROJECT_PLAN § "MX"), plan `docs/MATCHUP_EVIDENCE.md` (the owner's brief read against the repository, MX-1 to
+MX-6), metric cbx1.0 (METRICS § "The corner's explanation"), on `claude/happy-hopper-s3ipig`. Display only: no projection,
+call, tone or rank changes; `mart_cb_rankings`' existing columns are untouched.
+
+* **Files**: `dbt/models/marts/nfl/mart_cb_rankings.sql`, `matchups.yml`, `dbt/tests/assert_cb_rankings_median_splits_pool.sql`,
+  `dbt/seeds/metric_registry.csv`; `api/league_lab_api/corner_evidence.py` (new), `matchup_board.py`, `research.py`,
+  `api/tests/test_mx1.py`; `web/src/components/next/coverage/{CornerEvidence.svelte (new),CornerPanel.svelte,CoveragePanel.svelte}`,
+  `components/next/Sheet.svelte` (`side`), `lib/cornerEvidence.ts` (new), `lib/api.ts`, `e2e/isaf-next-coverage/`; METRICS,
+  DATA_MODEL, PROJECT_PLAN, HANDOFF, CHANGELOG, `app/whats_new.md`, this file.
+* **Schema, additive**: `mart_cb_rankings` + `median_targets_per_coverage_snap`, `median_adj_yards_per_target`,
+  `median_passer_rating_allowed`, `yac_allowed`, `yac_completions`, `yac_per_completion_allowed`, `first_game_date`,
+  `last_game_date`, `coverage_snaps_method`. `GET /api/matchups/board` (WR) and `GET /api/matchups/cb` + `corner_evidence`
+  = `{version, season, default_window, windows[], components[], unranked_words, snaps_words, corners{gsis_id: {name, team,
+  windows{two_seasons|season|last_4: {games, first_game, last_game, crosses_seasons, ranked, rank, of, tier, coverage,
+  components[], strongest, throws}}}}, definition, snaps_limit, source, limit, through}` or null.
+* **Commands**: a local warehouse from nothing (Postgres 16; `ingest sleeper`, `ingest nfl --seasons 2023-2026`, `dbt build`,
+  `dbt run`, `league-lab project`); `dbt test --select mart_cb_rankings mart_cb_matchups assert_cb_rankings_median_splits_pool
+  assert_cb_rankings_pool_size`; `uv run pytest` on the files below; `npm run build`; Playwright on fixtures; `scripts/gate.sh`.
+* **Evidence**: the 25 dbt tests of the two corner marts pass, the five new ones among them. The block equals the mart on
+  every corner-window of 2026: 722 of 722 (values, rank, component rank). The board on that warehouse, week 16, 100 receivers:
+  49 named corners, all 49 with a block, 0 ranks different from the row's own. Pool medians, 2026 two seasons (65 ranked):
+  15.75 targets per 100 coverage snaps, 6.96 adjusted yards per target, 87.4 passer rating. A real "ranked in two windows,
+  not the third" case renders: the No. 1 corner over two seasons has 7 games this season and no rank there.
+  `api/tests/test_mx1.py` 10 passed; the matchup route suites fail the same 6 tests with and without the change (they pin a
+  fuller warehouse). Playwright, `isaf-next-*`, phone 390 px and desktop: 144 passed, 14 skipped. `scripts/gate.sh` passed.
+* **Cost**: the block adds about 110 kB to a 25-receiver board answer of 156 kB (10.5 kB of 26 kB gzipped), one indexed query.
+* **Partitions**: none written outside the local stand-in. The hosted `mart_cb_rankings` gets the columns at the next nightly;
+  until then `corner_evidence` is null and the sheet shows the rank alone.
+* **Limits**: not run against the production warehouse. Two windows of 2023 are missing locally by construction (no 2022),
+  so the oldest seasons were not looked at. Passes broken up are "—" everywhere (MX-2). From the receiver *list* the sheet
+  is two taps (the row selects the receiver); from a receiver's matchup it is one. The classic design is not changed. No
+  recent-against-earlier comparison. Not tried on a real phone or with a screen reader. `dbt build` on this warehouse stops
+  at `assert_scoring_label_describes_leagues` and `assert_personnel_is_asof` (one league and four seasons loaded), which
+  this change does not touch; `tests/test_trenches.py::test_nothing_that_decides_reads_it…` fails on main too (UX-1's
+  `roster_slots` import in `research.py`).
+* **Next**: MX-2 (the ingest's column list first: `qb_hit_*_player_id`, `pass_defense_*_player_id`, then a replay of every season).
+
 ## UX-1b · The redesign is on for everyone — 2026-12-28
 
 `NEXT_BY_DEFAULT = true`, storage key `ll.ui2`, the classic specs pinned to the classic design (`web/playwright.classic.ts`). Andrew's

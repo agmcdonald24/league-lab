@@ -1,7 +1,7 @@
 // UX-1, WR vs CB: a made-up week 16 for the spec (every player, count and rank is invented; only team codes are real).
 // `board()` answers as GET /api/matchups/board does, `gsis` and `absent` included; `old` is the server before UX-1:
 // it ignores `gsis` and sends no counts, corner ids or pictures.
-import type { AbsentPlayer, BoardRow, CbMatchup, MatchupBoard, TargetLocations } from "../../src/lib/api";
+import type { AbsentPlayer, BoardRow, CbMatchup, CornerEvidence, CornerWindow, MatchupBoard, TargetLocations } from "../../src/lib/api";
 
 export const LEAN = "00-0000001"; // likely, a photo, a real zero over the middle
 export const SPLIT = "00-0000002"; // two corners, one unranked, no photo
@@ -40,7 +40,7 @@ function row(id: string, name: string, team: string, o: { proj: number; corners?
       history: { period: "2026, weeks 1–15", games: 14 },
       changed: o.changed
         ? { kind: "changed", words: "Gone is out (ESPN, Dec 26)", missing: [], regulars: [], listed: [], expected: [{ gsis_id: "00-0000099", name: "Nick Newman", slot: "RCB", replaces: "Greg Gone", is_new: true, rank: null, n_ranked: 74 }] }
-        : { kind: "same", words: null, missing: [], regulars: [], listed: [], expected: [] },
+        : { kind: "same", words: null, missing: [], regulars: [], listed: named.map((c) => ({ gsis_id: c.id, name: c.name, slot: c.side === "left corner" ? "LCB" : "RCB" })), expected: [] },
       ...(o.changed ? { defense_out: { who_words: "Detroit is without Greg Gone (corner).", history_words: "In games like it receivers scored 0.9 more points (868 team-games).", treatment_words: "History, not a change to his projection.", starters_out: 1, effect: { situation: "corner" } } } : {}),
     } as unknown as BoardRow["matchup_evidence"],
     ...(o.loc === undefined ? {} : { target_locations: o.loc }),
@@ -70,6 +70,46 @@ function strip(r: BoardRow): BoardRow {
   return { ...x, cb_detail: x.cb_detail && { ...x.cb_detail, named: x.cb_detail.named.map(({ gsis_id: _g, headshot_url: _h, ...c }) => (void _g, void _h, c)) } };
 }
 
+// ---- MX-1: the corners' explanation (GET /api/matchups/board `corner_evidence`); every number invented. Rightman has all
+// three windows (his last four games cross a season), Leftfield is last of 74, Montgomery-… has too few snaps to rank and
+// no target in his one window; Oneal and the long name have no entry (an id the mart does not know).
+const win = (key: CornerWindow["key"], o: Partial<CornerWindow> = {}): CornerWindow => ({
+  key, games: 9,
+  first_game: { season: 2026, week: 1, date: "2026-09-13" }, last_game: { season: 2026, week: 15, date: "2026-12-20" }, crosses_seasons: false,
+  ranked: true, rank: 12, of: 74, tier: "shutdown",
+  coverage: { snaps: 330, estimated_snaps: 330, method: "snap_share", min_to_rank: 300 },
+  components: [
+    { key: "targets", value: 12.4, median: 14.1, rank: 21, of: 74 },
+    { key: "yards", value: 5.83, median: 7.3, rank: 6, of: 74 },
+    { key: "rating", value: 78.2, median: 91, rank: 18, of: 74 },
+  ],
+  strongest: "yards",
+  throws: { targets: 41, completions: 27, completion_rate: 0.659, yards: 290, yards_per_target: 7.07, tds: 2, ints: 1, adot: 11.2, yac_per_catch: 3.4, passer_rating: 78.2, pass_defenses: null },
+  ...o,
+}); // prettier-ignore
+const none = { targets: 0, completions: 0, completion_rate: null, yards: 0, yards_per_target: null, tds: 0, ints: 0, adot: null, yac_per_catch: null, passer_rating: null, pass_defenses: null };
+export const EVIDENCE: CornerEvidence = {
+  version: "cbx1.0", season: 2026, default_window: "two_seasons",
+  windows: [{ key: "two_seasons", label: "Two seasons" }, { key: "season", label: "This season" }, { key: "last_4", label: "Last 4 games" }],
+  components: [{ key: "targets", label: "Targets per 100 coverage snaps", strongest_words: "being thrown at rarely" }, { key: "yards", label: "Adjusted yards per target", strongest_words: "limiting yards per target" }, { key: "rating", label: "Passer rating allowed", strongest_words: "the passer rating on throws at him" }],
+  unranked_words: "Too few snaps to rank",
+  snaps_words: { snap_share: "Coverage snaps are an estimate.", mixed: "Coverage snaps are counted from on-field lists in completed seasons and estimated in this one.", participation: "Coverage snaps are counted from on-field lists." },
+  definition: "The rank is one score: the average of three standardized numbers among the corners who qualify.", snaps_limit: "He may rush the passer.",
+  source: "Pro-Football-Reference charting through nflverse.", limit: "These are throws charged to him, whoever the receiver was.", through: { season: 2026, week: 15 },
+  corners: {
+    "00-0000091": { gsis_id: "00-0000091", name: "Rob Rightman", team: "KC", windows: {
+      two_seasons: win("two_seasons", { games: 26, first_game: { season: 2025, week: 1, date: "2025-09-07" }, crosses_seasons: true, coverage: { snaps: 812, estimated_snaps: 330, method: "mixed", min_to_rank: 640 }, throws: { ...win("season").throws, targets: 96, completions: 58 } }),
+      season: win("season", { rank: 9, of: 69 }),
+      last_4: win("last_4", { games: 4, rank: 30, of: 61, tier: "solid", strongest: null, first_game: { season: 2025, week: 18, date: "2026-01-04" }, last_game: { season: 2026, week: 3, date: "2026-09-27" }, crosses_seasons: true }),
+    } },
+    "00-0000092": { gsis_id: "00-0000092", name: "Lou Leftfield", team: "DEN", windows: { two_seasons: win("two_seasons", { rank: 74, tier: "target", strongest: null }) } },
+    "00-0000093": { gsis_id: "00-0000093", name: "Sam Montgomery-Featherstonehaugh III", team: "DEN", windows: {
+      two_seasons: win("two_seasons", { games: 3, ranked: false, rank: null, tier: null, strongest: null, coverage: { snaps: 44, estimated_snaps: 44, method: "snap_share", min_to_rank: 640 },
+        components: [{ key: "targets", value: 0, median: 14.1, rank: null, of: null }, { key: "yards", value: null, median: 7.3, rank: null, of: null }, { key: "rating", value: null, median: 91, rank: null, of: null }], throws: none }),
+    } },
+  },
+}; // prettier-ignore
+
 export function board(q: URLSearchParams, old = false): MatchupBoard {
   const limit = Number(q.get("limit") ?? 25);
   const offset = Number(q.get("offset") ?? 0);
@@ -82,6 +122,7 @@ export function board(q: URLSearchParams, old = false): MatchupBoard {
     games: GAMES.map(([away, home]) => ({ game_id: `2026_16_${away}_${home}`, home, away, kickoff_at: null, state: away === "LAC" ? "final" : null })),
     not_playing: [{ gsis_id: SCRATCH, player_name: "Scott Scratch", why: "Out (knee) · ESPN, Dec 26" }] as never,
     ...(ids ? { gsis: ids, absent: ABSENT.filter((a) => ids.includes(a.gsis_id)) } : {}),
+    ...(old ? {} : { corner_evidence: EVIDENCE }),
   } as MatchupBoard; // prettier-ignore
 }
 

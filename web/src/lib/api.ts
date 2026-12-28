@@ -6126,3 +6126,74 @@ export interface CbMatchup {
 export const boardIdsPath = (league: string, ids: string[], offset = 0) =>
   `/api/matchups/board?${new URLSearchParams({ league, position: "WR", show: "all", limit: "100", offset: String(offset), gsis: ids.join(",") }).toString()}`;
 // ---- end UX-1
+
+// ---- MX-1 (docs/METRICS.md § "The corner's explanation", cbx1.0): why a named corner ranks where he does. One shared,
+// nullable block on GET /api/matchups/board and GET /api/matchups/cb, keyed by gsis id; every number is the mart's own.
+export type CornerWindowKey = "two_seasons" | "season" | "last_4";
+export interface CornerComponent {
+  key: "targets" | "yards" | "rating";
+  value: number | null;
+  median: number | null; // the qualifying corners' median, same season and window
+  rank: number | null; // 1 = allows the least
+  of: number | null;
+}
+export interface CornerGameRef {
+  season: number | null;
+  week: number | null;
+  date: string | null; // YYYY-MM-DD
+}
+export interface CornerWindow {
+  key: CornerWindowKey;
+  games: number | null;
+  first_game: CornerGameRef;
+  last_game: CornerGameRef;
+  crosses_seasons: boolean;
+  ranked: boolean;
+  rank: number | null;
+  of: number | null;
+  tier: "shutdown" | "solid" | "target" | null;
+  coverage: { snaps: number | null; estimated_snaps: number | null; method: "participation" | "snap_share" | "mixed" | null; min_to_rank: number | null };
+  components: CornerComponent[];
+  strongest: CornerComponent["key"] | null; // his best component rank; a tie names none
+  throws: {
+    targets: number | null;
+    completions: number | null;
+    completion_rate: number | null;
+    yards: number | null;
+    yards_per_target: number | null;
+    tds: number | null;
+    ints: number | null;
+    adot: number | null;
+    yac_per_catch: number | null;
+    passer_rating: number | null;
+    pass_defenses: number | null;
+  };
+}
+export interface CornerBreakdown {
+  gsis_id: string;
+  name: string | null;
+  team: string | null;
+  windows: Partial<Record<CornerWindowKey, CornerWindow>>;
+}
+export interface CornerEvidence {
+  version: string;
+  season: number | null;
+  default_window: CornerWindowKey;
+  windows: { key: CornerWindowKey; label: string }[];
+  components: { key: CornerComponent["key"]; label: string; strongest_words: string }[]; // said once, not per corner
+  unranked_words: string;
+  snaps_words: Partial<Record<"participation" | "snap_share" | "mixed", string>>;
+  corners: Record<string, CornerBreakdown>;
+  definition: string;
+  snaps_limit: string;
+  source: string;
+  limit: string;
+  through: { season: number | null; week: number | null } | null;
+}
+export interface MatchupBoard {
+  corner_evidence?: CornerEvidence | null;
+}
+export interface CbMatchups {
+  corner_evidence?: CornerEvidence | null;
+}
+// ---- end MX-1

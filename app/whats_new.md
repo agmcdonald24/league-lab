@@ -3,6 +3,14 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 28 · why a corner ranks where he does
+
+- **Tap a corner on WR vs CB.** You see the three numbers behind his rank, each next to a typical starting corner, and
+  what happened on the throws at him. Switch between this season, his last 4 games and two seasons.
+- **Two separate questions.** How good he is when thrown at, and how often your receiver will see him. We show both and
+  never mix them. Nobody publishes who covers whom.
+- **Nothing in your projections changed.**
+
 ## Dec 28 · a new design
 
 - **Five places, the same in every league.** Team, Matchups, Players, Moves and League. Your old links still work.

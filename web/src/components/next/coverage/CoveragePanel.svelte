@@ -321,7 +321,7 @@
 
   {#if row && board}
     <aside class="extra" aria-label="Corners and next steps">
-      <CornerPanel {row} {mine} season={board.season} bind:chosen={corner} />
+      <CornerPanel {row} {mine} season={board.season} bind:chosen={corner} evidence={board.corner_evidence ?? cb.data?.corner_evidence ?? null} {at} />
       <section class="nx-panel" aria-labelledby="him-h" data-testid="receiver-panel">
         <div class="p-3 sm:px-4">
           <h2 id="him-h" class="nx-h2 break-words">{row.player_name}</h2>

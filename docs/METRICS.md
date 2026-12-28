@@ -1475,6 +1475,37 @@ most; `quality_rank`: 1 = hardest to throw on) and the console keeps its words.
 * Tests: `api/tests/test_ib3.py` (the cut points, the scaling with n, the words, the corner rules; on both house
   leagues: `tough_rank` 1 = the fewest points allowed, difficult at the small ranks on both routes).
 
+### The corner's explanation (cbx1.0, MX-1, 2026-12-28; `mart_cb_rankings`, `corner_evidence`)
+
+Why a corner ranks where he does, one tap from a receiver's matchup. It answers "how does this corner do when thrown
+at"; it does not answer "how much of my receiver's work involves him" (that is the lean from his targets' side, shown
+apart under "Who will he see?"). Nothing is computed outside the mart, and nothing that decides reads it.
+
+* **New columns on `mart_cb_rankings`** (every season x window): `median_targets_per_coverage_snap`,
+  `median_adj_yards_per_target`, `median_passer_rating_allowed` = `percentile_cont(0.5)` over the **ranked pool** of that
+  season and window (the whole pool, never one team's; the same value on every row of the pool, unranked rows included
+  for comparison); `yac_allowed`, `yac_completions`, `yac_per_completion_allowed` = PFR yards after the catch over the
+  completions of the games that chart it (sums first; no completion, NULL); `first_game_date`, `last_game_date`
+  (`dim_game.game_date`); `coverage_snaps_method` = `participation`, `snap_share` or `mixed` (a window holding both a
+  completed season's on-field counts and this season's estimate).
+* **The block** (`corner_evidence` on `GET /api/matchups/board` for WR and on `GET /api/matchups/cb`; nullable; one query
+  for every corner the answer names, lists or expects, keyed by gsis id): per corner the three windows he has
+  (`two_seasons` first: the board's own), each with rank / pool size / tier or "Too few snaps to rank" with the sample kept,
+  games and first / last game, coverage snaps with the method and the minimum to rank, the three components (value,
+  pool median, component rank), `strongest` (his best component rank; a tie names none) and "Throws his way" (completions,
+  targets, completion rate, yards, raw yards per target, TDs, INTs, depth of target, YAC per catch, passer rating).
+  Targets per coverage snap is shown per 100 snaps. `pass_defenses` is always null until MX-2 loads the play-by-play's
+  credited defenders: shown as an em dash, never 0.
+* **What the words say**: the score is the mean of three standardized numbers with the sign turned; the component ranks
+  explain it and are never averaged; the three are not independent (yards count in the passer rating too). A coverage
+  snap is a pass play he was on the field for: he may have rushed. A target is charged to one primary defender, whoever
+  the receiver was.
+* **Not done on purpose**: no recent-against-earlier comparison (it needs disjoint samples; `last_4` sits inside
+  `season`); no head-to-head line (only charted matchup snaps could support one); no verdict on the receiver.
+* Checks: `cb_rankings_ranked_rows_have_pool_medians`, `cb_rankings_window_dates_in_order`,
+  `cb_rankings_yac_needs_completions`, `cb_rankings_method_matches_estimate`, `assert_cb_rankings_median_splits_pool`;
+  `api/tests/test_mx1.py`; `web/e2e/isaf-next-coverage` (390 px and desktop).
+
 ### Current personnel (pers1.0, IF-3, Wave I-F, 2026-10-03; `cards.corner_personnel`, `research.matchup_evidence`)
 
 A defense's rank against receivers was earned by the corners who played its games. When they are not the corners
