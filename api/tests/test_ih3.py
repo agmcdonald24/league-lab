@@ -103,6 +103,15 @@ def test_played_games_use_the_weeks_points(monkeypatch):
     assert _win(monkeypatch, scored=set())["n_played"] == 0
 
 
+def test_points_in_are_each_players_own_once_his_game_is_in(monkeypatch):
+    # UX-1: a starter without a score has 0; the bench only with a score on record; a game still to play is left out
+    w = _win(monkeypatch, scored={"A1", "A2", "ZZ"}, points={"sa0": 31.5, "sab": 7.0})
+    assert w["points_in"] == {"sa0": 31.5, "sa1": 0.0, "sab": 7.0}
+    assert _win(monkeypatch, scored={"A1", "ZZ"}, points={"sa0": 31.5})["points_in"] == {"sa0": 31.5}
+    assert _win(monkeypatch)["points_in"] == {}
+    assert "points_in" not in _win(monkeypatch, scored={"A1"}, points=None, house=False)          # not known, never 0
+
+
 def test_on_demand_points_and_mfl_without_live_scores(monkeypatch):
     w = _win(monkeypatch, scored={"A1"}, points={"sa0": 25.0}, house=False)
     assert w["n_played"] == 1 and w["mine"] == pytest.approx(88.0 - 21.5 + 25.0)

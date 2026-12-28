@@ -1901,7 +1901,21 @@ def win(league_id: str, roster_id: int, season: int, week: int, rows: pd.DataFra
     head = answers[0]
     if len(answers) > 1:
         head["also"] = answers[1:]
+    if live_ok:                                                                            # ---- UX-1
+        head["points_in"] = points_in(mine, rows, scored, points)
     return head
+
+
+# ---- UX-1: each player's own points once his game is in (Sleeper id -> points), so the Team screen shows what he scored
+# instead of his projection. A starter without a score has 0 (`with_actuals`' rule); a bench player without one is left
+# out: not known, never 0.
+def points_in(mine: list[dict], rows: pd.DataFrame | None, scored: set[str], points: dict[str, float] | None) -> dict[str, float]:
+    out = {s["sleeper_player_id"]: round(s["actual"], 2) for s in mine if s.get("actual") is not None and s.get("sleeper_player_id")}
+    for _, r in (rows if rows is not None else pd.DataFrame()).iterrows():
+        k = _str(r.get("sleeper_player_id"))
+        if k and k not in out and points and k in points and _team_code(_str(r.get("team"))) in scored:
+            out[k] = round(float(points[k]), 2)
+    return out
 
 
 MATCHUPS_DB_SQL = """select matchup_id, roster_id from analytics.fct_league_matchup

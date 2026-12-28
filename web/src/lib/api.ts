@@ -6039,3 +6039,13 @@ export const trenchesGamePath = (gameId: string, offense: string) =>
   `/api/matchups/trenches/${encodeURIComponent(gameId)}?offense=${encodeURIComponent(offense)}`;
 export const trenchesMinePath = (league: string, team: number) => `/api/matchups/trenches/mine?${new URLSearchParams({ league, team: String(team) }).toString()}`;
 // ---- end TR-1
+
+// ---- UX-1: each player's own points once his game is in (Sleeper id → points; api/league_lab_api/myweek.py points_in).
+// A player who is not in it: not known yet, never 0. Absent on older answers and when the live scores were not read.
+export interface WinProbability {
+  points_in?: Record<string, number>;
+}
+export interface TeamRosterRow {
+  availability?: { status: string | null; why: string | null; sits: boolean; out_indefinitely?: boolean } | null; // GET /api/team's IS-2 note
+}
+// ---- end UX-1
