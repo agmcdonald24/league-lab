@@ -287,9 +287,9 @@ test("a receiver's card goes to his corners", async ({ page, context }) => {
   await expect(act).toHaveAttribute("href", /panel=coverage.*wr=00-0038606/);
 });
 
-test("with the flag off the card and the home screen are the classic ones", async ({ page, context }) => {
+test("on the classic design the card and the home screen are the classic ones", async ({ page, context }) => {
   const s = await serve(context, "dyn_prekickoff");
-  await context.addInitScript(() => localStorage.removeItem("ll.ui"));
+  await context.addInitScript(() => localStorage.setItem("ll.ui2", "classic"));
   await page.goto(home(s, `&pane=${JC}&from=lineup`));
   await expect(page.getByTestId("pane-card")).toBeVisible();
   await expect(page.getByTestId("card-panel")).toHaveCount(0);

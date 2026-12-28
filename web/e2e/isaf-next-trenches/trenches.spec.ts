@@ -46,7 +46,7 @@ async function api(context: BrowserContext, o: Opts = {}): Promise<string[]> {
   const calls: string[] = [];
   await context.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await serveFixtures(context);
-  await context.addInitScript(() => localStorage.setItem("ll.ui", "next"));
+  await context.addInitScript(() => localStorage.setItem("ll.ui2", "next"));
   await context.route(/\/api\/matchups\//, async (r) => {
     const u = new URL(r.request().url());
     calls.push(u.pathname + u.search);

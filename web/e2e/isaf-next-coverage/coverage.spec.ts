@@ -21,7 +21,7 @@ interface Opts {
 }
 async function api(context: BrowserContext, o: Opts = {}): Promise<string[]> {
   const calls: string[] = [];
-  await context.addInitScript(() => localStorage.setItem("ll.ui", "next"));
+  await context.addInitScript(() => localStorage.setItem("ll.ui2", "next"));
   await context.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await serveFixtures(context);
   await context.route(/\/api\/(matchups\/|team\?)/, async (r) => {

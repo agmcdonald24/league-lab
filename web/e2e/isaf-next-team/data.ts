@@ -49,7 +49,7 @@ const json = (route: Route, body: unknown) => route.fulfill({ status: 200, conte
 
 /** The flag on and every answer of one week; `patch` changes the answers first. */
 export async function serve(context: BrowserContext, name: string, patch: (s: Served) => void = () => {}): Promise<Served> {
-  await context.addInitScript(() => localStorage.setItem("ll.ui", "next"));
+  await context.addInitScript(() => localStorage.setItem("ll.ui2", "next"));
   await context.route(/youtube-nocookie\.com|i\.ytimg\.com/, (r) => r.abort());
   await serveFixtures(context);
   await serveDecisions(context);

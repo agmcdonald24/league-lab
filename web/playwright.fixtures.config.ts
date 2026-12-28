@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { classicState } from "./playwright.classic";
 
 // The web app on fixtures (e2e/fixtures.spec.ts; plan F2): no API, no database, no Sleeper — every /api call is
 // answered from web/fixtures/*.json by route interception (e2e/fixtures.ts). The built app (web/dist) is served by
@@ -12,7 +13,7 @@ export default defineConfig({
   workers: 1,
   timeout: 60_000,
   reporter: [["list"]],
-  use: { baseURL: `http://localhost:${port}`, trace: "off", serviceWorkers: "block" },
+  use: { baseURL: `http://localhost:${port}`, storageState: classicState(`http://localhost:${port}`), trace: "off", serviceWorkers: "block" },
   webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}/`, reuseExistingServer: true, timeout: 60_000 },
   projects: [
     { name: "phone", use: { ...devices["iPhone 13"], browserName: "chromium", viewport: { width: 390, height: 844 }, serviceWorkers: "block" } },
