@@ -34,8 +34,7 @@ Tasks MX-2 and MX-3 (PROJECT_PLAN § "MX"), contract `docs/PLAY_EVIDENCE.md` (px
   interceptions (61 tipped); 11,766 designed rushes, 86 with no direction. Traced plays: two half sacks `2026_16_TB_ATL` 1487,
   a QB hit 3292, a pass defense `2026_16_WAS_MIN` 3114, a tipped interception 3927 (both players credited, one event). Local API,
   BUF at MIA week 17: 200, 88 kB, 147 ms cold and 8 ms kept; the coverage answer 29 kB, 37 ms. `api/tests/test_mx3.py` 25 and
-  `test_mx1.py` 11 passed; `tests/test_mx2_loader.py` 4, `tests/test_mx4_queue.py` 4, `tests/test_trenches.py` 34 passed (its
-  research-only grep passes again: UX-1's `roster_slots` import is named as what it is). `scripts/gate.sh` passed (783 + 231).
+  `test_mx1.py` 11 passed; `tests/test_mx2_loader.py` 4, `tests/test_mx4_queue.py` 4, `tests/test_trenches.py` 34 passed. `scripts/gate.sh` passed (783 + 231).
   Playwright, phone 390 px and desktop: 86 passed, 12 skipped. An independent review found five issues; four are fixed (a
   rusher count of 0 is "not counted", PFR totals say how many games they cover, the blitz line no longer claims separate
   splits when the two rows are the same, capped lists say "the newest N").
@@ -51,7 +50,18 @@ Tasks MX-2 and MX-3 (PROJECT_PLAN § "MX"), contract `docs/PLAY_EVIDENCE.md` (px
   blitz coding makes the blitz split repeat the five-or-more row. Nothing here measures an effect on fantasy points.
 * **Next**: MX-4, the film pilot (Andrew's; `scripts/film_pilot_queue.py` writes its queue). MX-6 needs its own plan.
 
+## Trenches isolation test green again — 2026-12-28
+
+`tests/test_trenches.py::test_nothing_that_decides_reads_it_and_it_writes_only_its_own_tables` failed on main since UX-1:
+`research.matchups_cb` imported `roster_slots` from `trenches.py`, and the test allows no mention of that module outside it.
+The helper only says where a fantasy roster's players sit, so it moved to `research.py` beside `starter_slots`; `trenches.mine`
+calls `R.roster_slots`. The test is unchanged. No behaviour change.
+
+* **Files**: `api/league_lab_api/research.py`, `api/league_lab_api/trenches.py`, this file.
+* **Evidence**: the test passes (root `test_trenches` + `test_defense_out`: 46 passed); `scripts/gate.sh python` passed; on a local
+  warehouse `GET /api/matchups/trenches/mine` and `GET /api/matchups/cb` answer 200 with the same slots for Scrubs team 2.
 ## HF-1 · Home Field: stadium photos — 2026-12-28
+
 
 Task HF-1 (PROJECT_PLAN § "HF"), contract and traps `docs/HOME_FIELD.md`, on `claude/wonderful-hawking-v0cr7p`. The redesign only.
 No projection, call, tone or rank changes; no data partition, no dbt model, no nightly needed.
@@ -110,8 +120,7 @@ call, tone or rank changes; `mart_cb_rankings`' existing columns are untouched.
   is two taps (the row selects the receiver); from a receiver's matchup it is one. The classic design is not changed. No
   recent-against-earlier comparison. Not tried on a real phone or with a screen reader. `dbt build` on this warehouse stops
   at `assert_scoring_label_describes_leagues` and `assert_personnel_is_asof` (one league and four seasons loaded), which
-  this change does not touch; `tests/test_trenches.py::test_nothing_that_decides_reads_it…` fails on main too (UX-1's
-  `roster_slots` import in `research.py`).
+  this change does not touch.
 * **Next**: MX-2 (the ingest's column list first: `qb_hit_*_player_id`, `pass_defense_*_player_id`, then a replay of every season).
 
 ## UX-1b · The redesign is on for everyone — 2026-12-28

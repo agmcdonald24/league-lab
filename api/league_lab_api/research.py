@@ -708,6 +708,27 @@ PROFILE_REF = {"points_allowed_pg": "points_allowed_pg_ref", "offense_baseline_p
 BENCH_SLOTS = {"BN", "IR", "TAXI", "RES"}
 
 
+# ---- UX-1: where a roster's players sit; here, beside starter_slots, so both matchup views read one helper
+def roster_slots(ctx: Ctx, team: int, positions: tuple[str, ...]) -> dict[str, str]:
+    """gsis_id -> "starter" | "bench" | "ir" | "taxi": where one roster's players at ``positions`` sit."""
+    if ctx.house:
+        df = query("""select r.gsis_id, r.is_current_starter as starter, r.is_on_ir as ir, r.is_on_taxi as taxi
+                      from analytics.mart_league_roster_membership as r
+                      join analytics.dim_player as p on p.gsis_id = r.gsis_id
+                      where r.league_id = %s and r.roster_id = %s and r.gsis_id is not null and p.position = any(%s)""",
+                   (ctx.league_id, team, list(positions)))
+        rows = [(r["gsis_id"], bool(r["starter"]), bool(r["ir"]), bool(r["taxi"])) for r in df.to_dict("records")]
+    else:
+        me = next((r for r in ctx.rosters if int(r["roster_id"]) == team), None) or {}
+        sids = [str(p) for p in dict.fromkeys([*(me.get("players") or []), *(me.get("reserve") or []), *(me.get("taxi") or [])])]
+        ids = query("""select m.sleeper_id, m.gsis_id from analytics.player_id_map as m
+                       join analytics.dim_player as p on p.gsis_id = m.gsis_id
+                       where m.sleeper_id = any(%s) and p.position = any(%s)""", (sids, list(positions))) if sids else pd.DataFrame()
+        s, i, t = ({str(p) for p in me.get(k) or []} for k in ("starters", "reserve", "taxi"))
+        rows = [(r["gsis_id"], r["sleeper_id"] in s, r["sleeper_id"] in i, r["sleeper_id"] in t) for r in ids.to_dict("records")]
+    return {g: "ir" if ir else "taxi" if taxi else "starter" if starter else "bench" for g, starter, ir, taxi in rows}
+
+
 def starter_slots(ctx: Ctx, team: int) -> list[tuple[str, str | None]]:
     """One roster's current starters as (gsis_id, slot), in lineup order: house league = mart_player_availability's
     is_current_starter (no slot); any other league = Sleeper's `starters`, each paired with the league's starting slot
@@ -1024,7 +1045,6 @@ def matchups_cb(league_id: str, *, team: int | None = None, limit: int | None = 
     page = decorate(cbm, ctx)
     out = []
     # ---- UX-1: starter, bench, IR or taxi by name (`is_starter` alone calls a stashed receiver a benched one)
-    from .trenches import roster_slots
     slots = roster_slots(ctx, int(team), ("WR", "TE")) if team is not None else {}
     # ---- end UX-1
     # ---- IF-3: the corners now, for every defense on the page at once; this league's ranks (as on Compare)
