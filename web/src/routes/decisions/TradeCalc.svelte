@@ -32,6 +32,7 @@
   import Md from "../../components/Md.svelte";
   import PosBadge from "../../components/PosBadge.svelte";
   import ScreenHead from "../../components/ScreenHead.svelte";
+  import { ui } from "../../lib/ui.svelte"; // ---- UX-1
   import StatTile from "../../components/StatTile.svelte";
   import Dial from "./Dial.svelte";
   import WindowControl from "./WindowControl.svelte";
@@ -339,14 +340,17 @@
       {/snippet}
       {#snippet aside()}
         <!-- the window: which weeks the trade is priced over, and why -->
-        <div class="wide:w-[26rem]">
+        {#if !ui.next}<div class="wide:w-[26rem]">
           <WindowControl current={win} span={shown?.window === win ? shown.span : null} onpick={(w) => setParams({ window: w === "next4" ? null : w })} />
-        </div>
+        </div>{/if}
       {/snippet}
     </ScreenHead>
 
     <!-- the deadline: always visible once known; the result is then a simulation -->
-    {#if deadline?.passed}
+    {#if deadline?.passed && ui.next}
+      <!-- ---- UX-1: said once, here -->
+      <p class="text-sm font-semibold text-warn" role="status" data-testid="deadline-notice">The trade deadline passed in week {deadline.week}: anything you try here is a simulation.</p>
+    {:else if deadline?.passed}
       <div class="ll-warning flex flex-wrap items-center justify-between gap-x-4 gap-y-1" role="status" data-testid="deadline-notice">
         <span class="text-warn"><strong>Trade deadline passed in Week {deadline.week}.</strong> {deadlineWords(deadline, "calc").split(". ")[1]}</span>
         <span class="ll-label text-warn" data-testid="simulation-only">Simulation only</span>
@@ -414,6 +418,7 @@
 
       <!-- ---- the result: one region, the last answer kept while the next one is asked -->
       <div class="min-h-[18rem] space-y-4" aria-live="polite" aria-busy={evaluating} data-testid="trade-result-region">
+        {#if ui.next}<WindowControl current={win} span={shown?.window === win ? shown.span : null} onpick={(w) => setParams({ window: w === "next4" ? null : w })} />{/if}<!-- UX-1: the picks first, then the weeks they are priced over -->
         {#if !give.length || !getIds.length}
           <Card testid="trade-result-empty" class="min-h-[18rem]">
             <p class="ll-label">Projected starter points{span ? ` · ${span}` : ""}</p>
@@ -493,7 +498,7 @@
               {#if plaus}<div data-testid="apart-plausibility"><dt class="inline font-semibold text-ink">Plausibility</dt> <dd class="inline text-ink-2"><span data-testid="five-plausibility">{plaus.label}</span>{plaus.reasons.length ? `: ${plaus.reasons[0]}` : ""}.</dd></div>{/if}
             </dl>
             <p class="mt-3 text-base leading-snug {d.recommendation.credible ? 'text-good' : 'text-ink'}" data-testid="recommendation"><span class="font-semibold">{d.recommendation.label}:</span> {d.recommendation.words.replace(`${d.recommendation.label}: `, "")}</p>
-            {#if deadline?.passed}<p class="mt-1 text-sm text-warn" data-testid="simulation-note">Simulation only: the deadline has passed, so no deal can be submitted this season.</p>{/if}
+            {#if deadline?.passed && !ui.next}<p class="mt-1 text-sm text-warn" data-testid="simulation-note">Simulation only: the deadline has passed, so no deal can be submitted this season.</p>{/if}
             <div class="mt-2"><ProvenanceLine p={r.provenance} caveats={r.caveats} testid="trade-provenance" /></div><!-- ---- IR-4: beta, what is verified, the starter caveats -->
             {#if r.sanity}
               <p class="mt-2 rounded-md bg-warn-soft p-2 text-sm text-ink" data-testid="sanity">We would not suggest this one: {r.sanity}.</p>

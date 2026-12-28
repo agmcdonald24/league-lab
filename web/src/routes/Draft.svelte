@@ -20,6 +20,8 @@
   import Donut from "../components/draft/Donut.svelte";
   import DraftRows from "../components/draft/DraftRows.svelte";
 
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
+
   let { league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
   const r = new Remote<DraftIntel>();
@@ -85,11 +87,11 @@
 </script>
 
 <main class="space-y-4" data-testid="draft">
-  <ScreenHead eyebrow="Research / Draft intelligence" title={d?.league_name ? `${d.league_name}: draft intelligence` : "Draft intelligence"} testid="draft-head">
+  <ScreenHead eyebrow="Research / Draft intelligence" title={ui.next ? "Draft history" : d?.league_name ? `${d.league_name}: draft intelligence` : "Draft intelligence"} testid="draft-head">
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="draft-answer"
-          >{d.basis === "rookie" ? `${d.counted_drafts} rookie draft${d.counted_drafts === 1 ? "" : "s"}` : `${seasons.length} ${kinds.length === 1 ? kinds[0] : "draft"}${seasons.length === 1 ? "" : "s"}`}{span ? ` (${span})` : ""}, {d.total_picks} picks{d.basis === "rookie" ? " in all; the startup draft is listed, not counted" : ""}. {clear} of {managers.length} managers
+          >{ui.next && d.scoring_label ? `${d.scoring_label}. ` : ""}{d.basis === "rookie" ? `${d.counted_drafts} rookie draft${d.counted_drafts === 1 ? "" : "s"}` : `${seasons.length} ${kinds.length === 1 ? kinds[0] : "draft"}${seasons.length === 1 ? "" : "s"}`}{span ? ` (${span})` : ""}, {d.total_picks} picks{d.basis === "rookie" ? " in all; the startup draft is listed, not counted" : ""}. {clear} of {managers.length} managers
           {clear === 1 ? "has" : "have"} a clear tendency; {d.returning?.n} of {d.returning?.of} drafted in every season shown. Rounds 1–{earlyTo} show how managers build their teams: pick a row to see the picks behind
           it.</span
         >
@@ -111,12 +113,14 @@
   {:else if !ready}
     <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
+    {#if !ui.next}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="draft-tiles">
       <StatTile label={d.basis === "rookie" ? "Rookie drafts read" : "Historical drafts"} value={d.counted_drafts ?? seasons.length} caption={seasons.join(", ")} testid="tile-drafts" />
       <StatTile label="Total picks" value={d.total_picks?.toLocaleString()} caption={picksLine} testid="tile-picks" />
       <StatTile label="Returning managers" value="{d.returning?.n} / {d.returning?.of}" caption="drafted in every season shown" testid="tile-returning" />
       <StatTile label="Scoring" value={d.scoring_label ?? "—"} size="sm" caption={d.league_type === "dynasty" ? "dynasty league" : d.league_type === "keeper" ? "keeper league" : "redraft league"} testid="tile-scoring" />
     </div>
+    {/if}<!-- UX-1: the head's line already says how many drafts, picks and returning managers -->
 
     <div class="space-y-4 wide:grid wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] wide:items-start wide:gap-gap wide:space-y-0">
       <!-- the chart: one row per manager across both charts; under 1024 px one chart at a time -->

@@ -33,6 +33,8 @@
   import Tabs from "../components/Tabs.svelte";
   import ClaimCard from "./decisions/ClaimCard.svelte";
   import RangeBar from "./decisions/RangeBar.svelte";
+  import WaiverTop from "../components/next/WaiverTop.svelte"; // ---- UX-1
+  import { ui } from "../lib/ui.svelte";
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -86,7 +88,13 @@
   const top3 = $derived(data?.top3 ?? []);
   const gradedN = $derived(top3.filter((c) => !c.guide).length); // ---- IX-5: kickers and defenses are not counted among the strongest
   const views = $derived(data?.views ?? null);
-  const view = $derived(viewOf(route.current.params.get("view"), data?.default_view ?? "help"));
+  // ---- UX-1: the redesign says "hold" once and then opens a list that has someone in it; the address still wins
+  const filled = (k: string) => k === "all" || (k === "stash" ? !!views?.stash.count : !!(k === "help" ? views?.help : views?.bye)?.moves.length);
+  const fallback = $derived.by(() => {
+    const d = data?.default_view ?? "help";
+    return !ui.next || filled(d) ? d : (["help", "bye", "stash", "all"] as const).find(filled)!;
+  });
+  const view = $derived(viewOf(route.current.params.get("view"), fallback));
   // ---- IE-1: the answer is not the first card's move again (the API's `answer`: "The three strongest claims are below …")
   // ---- ISAF C2: nothing worth a roster spot → "Hold your roster" once, the best alternative in one line below
   const hold = $derived(!top3.length && data?.no_worthwhile_move ? data.no_worthwhile_move : null);
@@ -106,7 +114,7 @@
   void waiverHeadline; // ---- II-4: IE-1's first-card headline gave way to topIntro
   const rivals = $derived(competing(top3)); // ---- II-4
   const chips = $derived(
-    VIEW_TABS.map((t) => ({ key: t.key, label: t.key === "stash" && views?.stash.count ? `${t.label} (${views.stash.count})` : t.label })),
+    VIEW_TABS.filter((t) => !ui.next || t.key === view || filled(t.key)).map((t) => ({ key: t.key, label: t.key === "stash" && views?.stash.count ? `${t.label} (${views.stash.count})` : t.label })),
   );
   // the research pane's "Evaluate add / drop" (?add=, ?drop=): the claim for him (any view's card, else the paged
   // moves), else the free agent picked in All available
@@ -161,7 +169,11 @@
       : ` · closest call ${slotLabel(w.slot)}, ${who} (nobody on the bench can fill in)`;
   });
   // ---- end IB-2
-  const fas = $derived(data?.free_agents ?? []);
+  // UX-1: a player whose game has started cannot help this week: after everyone who still can
+  const fas = $derived.by(() => {
+    const all = data?.free_agents ?? [];
+    return ui.next ? [...all.filter((f) => !f.game_started), ...all.filter((f) => f.game_started)] : all;
+  });
   const fa = $derived<FreeAgent | null>(fas.find((f) => (f.gsis_id ?? f.sleeper_id) === picked) ?? fas[0] ?? null);
   const scale = $derived(Math.max(10, ...fas.map((f) => f.p90 ?? f.projection ?? 0)));
   // the free-agent tabs: the positions the league starts (requested of G2: `positions`); else the four, plus K / DEF
@@ -232,6 +244,10 @@
     <h1 class="ll-display text-2xl leading-tight text-ink wide:text-3xl">Waivers</h1>
     <p class="ll-empty" data-testid="waivers-over">{data.notice ?? "No waiver claims left."}</p>
   {:else}
+    {#if ui.next}
+      <!-- ---- UX-1: the claim (or the hold) first, once; when it can be made beside it -->
+      <WaiverTop {data} {ctx} {hold} {closest} {scoring} {claimWith} {newsOf} {rivals} focus={focus} />
+    {:else}
     <ScreenHead eyebrow={`Waivers · week ${data.week}`} title={`Best claims for ${data.team_name ?? "your team"}`}>
       <!-- ---- ISAF C2: the deadline and what you can claim with come before the recommendation; claims processing,
            player lock and dropped players' waiver days kept apart (IG-3's settings, each on its own row) -->
@@ -270,6 +286,7 @@
         Your lineup this week: <strong class="tabnum text-ink">{f1(data.lineup_value)}</strong> in {scoring}{closest}.
       </p>
     </ScreenHead>
+    {/if}
 
     {#if data.inputs_current === false || data.on_current_lineup === false}
       <p class="rounded-lg bg-warn-soft p-3 text-sm text-ink" data-testid="stale">
@@ -277,7 +294,7 @@
       </p>
     {/if}
 
-    {#if focus}
+    {#if focus && !ui.next}
       <!-- the research pane's "Evaluate add / drop" (?add=): the claim for him, first -->
       <section class="space-y-2" data-testid="claim-focus">
         <h2 class="ll-label">The claim you asked about</h2>
@@ -289,7 +306,7 @@
       </p>
     {/if}
 
-    {#if top3.length}
+    {#if top3.length && !ui.next}
       <section class="space-y-2" data-testid="top3">
         <!-- ---- IX-5: a kicker or defense is never counted among the strongest (judged on this week, a rough guide, last) -->
         <h2 class="text-xl font-bold">{gradedN === 0 ? "This week's kicker and defense claims" : gradedN === 1 ? "The strongest move" : `The ${gradedN === 2 ? "two" : "three"} strongest moves`}</h2>
@@ -311,12 +328,12 @@
     {/if}
 
     <!-- one view at a time (default: Help now, or Bye coverage when nothing helps this week) -->
-    <Chips items={chips} current={view} onpick={(v) => setParams({ view: v === (data?.default_view ?? "help") ? null : v })} label="View" testid="views" />
+    {#if chips.length > 1 || !ui.next}<Chips items={chips} current={view} onpick={(v) => setParams({ view: v === fallback ? null : v })} label="View" testid="views" />{/if}
 
     {#if view === "help" || view === "bye"}
       {@const v = view === "help" ? views?.help : views?.bye}
       <section class="space-y-2" data-testid={`view-${view}`}>
-        {#if v?.line && !(repeats(v.line) && !v.moves.length)}<p class="text-base leading-snug text-ink-2" data-testid="view-line"><Md text={v.line} {ctx} /></p>{/if}<!-- ISAF C2: not the answer twice -->
+        {#if v?.line && !(repeats(v.line) && !v.moves.length) && !(ui.next && view === "help" && !v.moves.length)}<p class="text-base leading-snug text-ink-2" data-testid="view-line"><Md text={v.line} {ctx} /></p>{/if}<!-- ISAF C2: not the answer twice -->
         {#if v?.moves.length}
           <Card pad={false}>
             <ul class="divide-y divide-line" data-testid="view-list">
@@ -374,6 +391,7 @@
       </section>
     {:else}
       <section class="space-y-3" data-testid="free-agents">
+        {#if ui.next}<h2 class="nx-h2">Free agents</h2>{/if}
         <p class="text-sm text-ink-3">Week {wk} projection in {scoring}, with its range</p>
         <Tabs items={tabs} current={position} onpick={(p) => setParams({ position: p === "ALL" ? null : p })} size="sm" label="Position" testid="fa-pos" />
         {#if !fas.length}
@@ -481,6 +499,7 @@
       Players scoring below or above their work are on <a class="ll-name font-semibold" href={withContext("/trades", ctx)}>Trades ›</a><!-- ---- IP-3 fix round -->
     </p>
 
+    {#if ui.next}<ProvenanceLine p={prov(data)?.provenance} caveats={prov(data)?.caveats} testid="waivers-provenance" />{/if}
     <Expander title="How to read this" testid="howto">
       <div class="text-base leading-snug">{@html md(HOWTO)}</div>
     </Expander>

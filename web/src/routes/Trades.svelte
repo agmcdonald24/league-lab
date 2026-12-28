@@ -22,6 +22,7 @@
   import PlayerRow from "../components/PlayerRow.svelte";
   import PosBadge from "../components/PosBadge.svelte";
   import ScreenHead from "../components/ScreenHead.svelte";
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
   import Tabs from "../components/Tabs.svelte";
   import WindowControl from "./decisions/WindowControl.svelte";
   import WeekStrip from "./decisions/WeekStrip.svelte"; // ---- IF-2: the week strip, both sides
@@ -208,7 +209,7 @@
   {:else if error}
     <p class="ll-error" data-testid="error">{error}</p>
   {:else}
-    <ScreenHead eyebrow={best ? `Trades · ${best.span}` : "Trades"} title="Trade Finder">
+    <ScreenHead eyebrow={best ? `Trades · ${best.span}` : "Trades"} title={ui.next ? "Trade finder" : "Trade Finder"}>
       {#snippet answer()}
         {#if !best}
           <div class="ll-skel h-12" role="status" data-testid="loading"><span class="sr-only">Loading…</span></div>
@@ -236,7 +237,10 @@
       {/if}
     </ScreenHead>
 
-    {#if deadline?.passed}
+    {#if deadline?.passed && ui.next}
+      <!-- ---- UX-1: said once, here -->
+      <p class="text-sm font-semibold text-warn" role="status" data-testid="deadline-notice">The trade deadline passed in week {deadline.week}: anything you try here is a simulation.</p>
+    {:else if deadline?.passed}
       <div class="ll-warning flex flex-wrap items-center justify-between gap-x-4 gap-y-1" role="status" data-testid="deadline-notice">
         <span class="text-warn"><strong>Trade deadline passed in Week {deadline.week}.</strong> {deadlineWords(deadline, "partners").split(". ")[1]}</span>
         <span class="ll-label text-warn" data-testid="simulation-only">Simulation only</span>
@@ -248,8 +252,8 @@
 
     <section class="space-y-3" data-testid="finder">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="text-xl font-bold">Who should I trade with?</h2>
-        {#if finder}<p class="text-sm text-ink-3" data-testid="finder-ordering">{finder.ordering?.words ?? `Trades that raise both lineups over ${finder.span}, best first`}</p>{/if}
+        <h2 class={ui.next && noneFound ? "sr-only" : "text-xl font-bold"}>{ui.next ? "Partners" : "Who should I trade with?"}</h2>
+        {#if finder && !(ui.next && noneFound)}<p class="text-sm text-ink-3" data-testid="finder-ordering">{finder.ordering?.words ?? `Trades that raise both lineups over ${finder.span}, best first`}</p>{/if}
       </div>
       <Tabs items={wantTabs} current={want} onpick={(w) => setParams({ want: w === "ALL" ? null : w })} size="sm" label="You want" testid="want" />
       {#if !finder}

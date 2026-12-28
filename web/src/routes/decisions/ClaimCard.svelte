@@ -16,6 +16,7 @@
   import Headshot from "../../components/Headshot.svelte";
   import PosBadge from "../../components/PosBadge.svelte";
   import TeamBadge from "../../components/TeamBadge.svelte";
+  import Face from "../../components/next/Face.svelte"; // ---- UX-1
 
   let {
     card: c,
@@ -30,6 +31,7 @@
     kickerTestid = "claim-kicker",
     week = null,
     last = null,
+    lead = false,
   }: {
     card: WaiverCard;
     ctx: LinkContext;
@@ -43,6 +45,7 @@
     kickerTestid?: string;
     week?: number | null; // ---- ISAF C3: the decision week and horizon_last_week: the window said as "Next 4 NFL weeks (15–18)"
     last?: number | null;
+    lead?: boolean; // ---- UX-1: the one claim the redesign's Waivers opens with: who to add, who to drop, what it is worth
   } = $props();
   // ---- ISAF C3: the claims' window is a run of NFL weeks (none after the league's final) — say so where the label is it
   const win = (gl: string) => (week != null && last != null && last > week && gl === `weeks ${week}–${last}` ? windowTitle(week, last) : null);
@@ -71,6 +74,13 @@
   const startsOver = $derived(
     m.displaced?.player_name ? `Starts over ${m.displaced.player_name}` : m.fills_empty_slot ? `Starts in an empty ${m.add_slot ?? "slot"}` : null,
   );
+  // ---- UX-1: beside the drop's own name the cost starts at its fact ("Drop Vaki: he sits anyway." → "He sits anyway.")
+  const costWords = $derived.by(() => {
+    const own = `Drop ${m.drop?.player_name}: `;
+    const w = m.drop && c.cost?.startsWith(own) ? c.cost.slice(own.length) : (c.cost ?? "");
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  });
+  const lowerFirst = (t: string | null | undefined) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : "");
   const paneOpts = $derived({ from: "waiver" as const, context: { add: m.add.sleeper_id, drop: m.drop?.sleeper_id ?? null, name: m.add.player_name } });
 </script>
 
@@ -133,7 +143,46 @@
   {/if}
 {/snippet}
 
-{#if compact}
+{#if lead}
+  <!-- ---- UX-1: the lead claim (flag only) -->
+  <section class="nx-panel" data-testid={testid} data-add={m.add.sleeper_id}>
+    <p class="nx-cap border-b border-line px-4 py-2.5" data-testid={kickerTestid} data-horizon={kickerKey}>{kicker ?? (focus ? "The claim you asked about" : "Best claim")}</p>
+    <div class="grid sm:grid-cols-2 sm:divide-x sm:divide-line">
+      <div class="flex items-center gap-3 p-4">
+        <Face url={m.add.headshot_url} name={m.add.player_name ?? ""} size={64} tone="lime" eager />
+        <div class="min-w-0">
+          <p class="nx-cap">Add</p>
+          {#if href(m.add.gsis_id)}<a class="nx-num block py-1 text-[28px] break-words hover:text-accent" href={href(m.add.gsis_id)} {@attach paneAt(m.add.gsis_id, paneOpts)} data-testid="claim-add">{m.add.player_name}</a>
+          {:else}<span class="nx-num block py-1 text-[28px] break-words" data-testid="claim-add">{m.add.player_name}</span>{/if}
+          <p class="text-[13px] text-ink-3" data-testid="claim-meta">{[m.add.position, m.add.position === "DEF" ? null : m.add.team, m.add.projection != null ? `projects ${f1(m.add.projection)}` : "no projection yet"].filter(Boolean).join(" · ")}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 border-t border-line p-4 sm:border-t-0">
+        {#if m.drop}
+          <Face url={m.drop.headshot_url} name={m.drop.player_name ?? ""} size={64} />
+          <div class="min-w-0">
+            <p class="nx-cap">Drop</p>
+            {#if href(m.drop.gsis_id)}<a class="nx-num block py-1 text-[28px] break-words hover:text-accent" href={href(m.drop.gsis_id)} {@attach paneAt(m.drop.gsis_id, { from: "waiver", context: { name: m.drop.player_name } })} data-testid="claim-drop">{m.drop.player_name}</a>
+            {:else}<span class="nx-num block py-1 text-[28px] break-words" data-testid="claim-drop">{m.drop.player_name}</span>{/if}
+            {#if costWords}<p class="text-[13px] leading-snug text-ink-3" data-testid="claim-cost">{costWords}</p>{/if}
+          </div>
+        {:else}
+          <div>
+            <p class="nx-cap">Drop</p>
+            <p class="nx-num py-1 text-[28px]" data-testid="claim-drop">{m.open_roster_spots ? "Nobody" : "Not named"}</p>
+            {#if costWords}<p class="text-[13px] leading-snug text-ink-3" data-testid="claim-cost">{costWords}</p>{/if}
+          </div>
+        {/if}
+      </div>
+    </div>
+    <div class="flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-line px-4 py-3.5" data-testid="claim-gain-box">
+      <p><span class="nx-num text-[34px]" data-testid="claim-gain">{s1(big)}</span> <span class="text-[13px] text-ink-3">starter points, {lowerFirst(bigLabel)}</span></p>
+      {#if second}<p><span class="nx-num text-[22px]" data-testid="claim-gain-2">{s1(second.value)}</span> <span class="text-[13px] text-ink-3">{lowerFirst(second.label)}</span></p>{/if}
+      {#if startsOver}<p class="text-[13px] text-ink-2" data-testid="claim-displaced">{startsOver}</p>{/if}
+    </div>
+    <div class="border-t border-line px-4 pt-1.5 pb-4">{@render tail()}</div>
+  </section>
+{:else if compact}
   <div class="px-3 py-3" data-testid={testid} data-add={m.add.sleeper_id}>{@render head()}{@render tail()}</div>
 {:else}
   <!-- the redesign's claim card: the rank as the context line, the player, two gain tiles, who he starts over and the

@@ -73,7 +73,7 @@
       {/if}
       {#if yours}<span class="shrink-0 rounded-sm bg-accent-soft px-1 text-[10px] font-bold tracking-wide text-accent uppercase">yours</span>{/if}
     </div>
-    <div class="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-ink-3">
+    <div class="ll-row-meta mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-ink-3">
       <PosBadge pos={player.position} />
       {#if player.position !== "DEF"}<TeamBadge team={player.team} />{/if}
       <span class="min-w-0 sm:truncate">{#if contextSnippet}{@render contextSnippet()}{:else}{context ?? ""}{/if}</span>

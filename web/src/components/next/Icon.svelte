@@ -15,6 +15,8 @@
     swap: "M3 8h17l-4-4M21 16H4l4 4",
     play: "M7 4l13 8-13 8z",
     more: "M5 12h.01M12 12h.01M19 12h.01",
+    check: "M4 12l5 5L20 6",
+    plus: "M12 4v16M4 12h16",
     out: "M7 17L17 7M8 7h9v9",
   } as const;
   export type IconName = keyof typeof PATHS;
