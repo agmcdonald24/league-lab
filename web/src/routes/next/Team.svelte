@@ -3,6 +3,7 @@
   // the players with the way into each one's matchup, and (on a desktop) the chosen player beside them. `/` and `/team`
   // are both this screen. Another manager's roster (`?roster=`), the analysis page and a league without a team keep the
   // classic screens. The week, the roster and the slate load apart: one failing never takes the others down.
+  import { tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { decisionPaths, paths, teamPicksPath, trenchesPath, type MyWeek, type Team, type TeamPicks, type TrSlate } from "../../lib/api";
   import { account } from "../../lib/account.svelte";
@@ -24,6 +25,9 @@
   import Preview from "../../components/next/team/Preview.svelte";
   import RosterRow from "../../components/next/team/RosterRow.svelte";
   import Scoreboard from "../../components/next/team/Scoreboard.svelte";
+  import StadiumPicker from "../../components/next/team/StadiumPicker.svelte";
+  import { setStadium, stadiumPick } from "../../lib/stadium.svelte";
+  import { choices, chosenVenue } from "../../lib/venues";
   import WeekDecision from "../../components/week/WeekDecision.svelte";
   import WeekNews from "../../components/week/WeekNews.svelte";
 
@@ -109,16 +113,28 @@
     } else toCard(r);
   }
 
+  // ---- HF-1: the home stadium of this team, chosen by hand; nobody gets one they did not pick
+  const venue = $derived(chosenVenue(stadiumPick(league, team)));
+  const canChoose = choices().length > 0;
+  let choosing = $state(false);
+  async function choose(id: string) {
+    setStadium(league, team!, id);
+    choosing = false;
+    await tick();
+    document.querySelector<HTMLElement>("[data-stadium-trigger]")?.focus({ preventScroll: true }); // the button moves with the photo
+  }
+
   // ---- what sits behind a tap, and the ways on
   let why = $state(false);
   let news = $state(false);
   $effect(() => {
     void mineKey;
-    why = news = false;
+    why = news = choosing = false;
   });
   const lines = $derived(d?.changed?.lines ?? []);
   const ctx = $derived({ league, team });
   const links = $derived([
+    ...(venue ? [{ key: "matchups", label: "Matchups", sub: "Your backs and receivers this week", path: MODE_PATH.mine }] : []), // the photo took the heading's button
     ...(wstate === "offseason" ? [] : [{ key: "waivers", label: "Waivers", sub: "Players free in this league", path: "/waivers" }]),
     { key: "ros", label: "Season outlook", sub: "Projections for the weeks left", path: "/ros" },
     { key: "film", label: "Team film", sub: "Your players, every week", path: teamFilmPath(d?.season ?? null) },
@@ -139,18 +155,23 @@
   {/await}
 {:else}
   <main class="nx nx-width" data-testid="next-team">
+    {#if !(venue && d && verdict)}
     <header class="mb-3 flex items-end justify-between gap-3">
       <div class="min-w-0">
         <p class="nx-cap min-h-[1.2em]" data-testid="team-eyebrow">{eyebrow}</p>
         <h1 class="nx-h1 mt-1">My team</h1>
       </div>
-      <a class="nx-btn" href={withContext(MODE_PATH.mine, ctx)} data-testid="team-matchups"><Icon name="matchups" size={16} />Matchups</a>
+      <div class="flex shrink-0 gap-2">
+        {#if canChoose && d}<button type="button" class="nx-btn px-3" onclick={() => (choosing = true)} aria-haspopup="dialog" aria-label="Choose a home stadium" title="Home stadium" data-stadium-trigger data-testid="stadium-open"><Icon name="pin" size={16} /></button>{/if}
+        <a class="nx-btn" href={withContext(MODE_PATH.mine, ctx)} data-testid="team-matchups"><Icon name="matchups" size={16} />Matchups</a>
+      </div>
     </header>
+    {/if}
 
     {#if wk.failure && !d}
       <ErrorCard failure={wk.failure} onretry={() => wk.retry()} />
     {:else if d && verdict && wstate}
-      <Scoreboard {d} {board} state={wstate} {verdict} record={ident?.record ?? null} onwhy={() => (why = true)} />
+      <Scoreboard {d} {board} state={wstate} {verdict} record={ident?.record ?? null} onwhy={() => (why = true)} {venue} {eyebrow} onchoose={() => (choosing = true)} />
     {:else}
       <div class="ll-skel h-40" role="status" data-testid="score-loading"><span class="sr-only">Loading…</span></div>
     {/if}
@@ -196,6 +217,9 @@
       </div>
     </div>
 
+    <Sheet bind:open={choosing} title="Home stadium" testid="stadium-sheet" wide>
+      <StadiumPicker team={d?.team_name ?? t?.team_name ?? "your team"} current={venue?.id ?? null} onpick={choose} />
+    </Sheet>
     {#if d && dec}
       <Sheet bind:open={why} title="This week's lineup" testid="why">
         <div class="bare"><WeekDecision {dec} data={d} {ctx} checked={checkedLine(d.clocks?.injuries_checked)} /></div>

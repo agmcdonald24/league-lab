@@ -10,7 +10,8 @@
 //   "passkey" when its passkey tables are there, "email" when it has a mailer; an older server sends no `methods`: the
 //   emailed link only). A passkey ceremony is two calls around the browser's own sheet (navigator.credentials): the
 //   server's options → create() / get() → the answer posted back; the server keeps the challenge and checks it.
-import { accountPrefs, prefs, setRemote, type SavedLeagueIn, type StatsView } from "./prefs";
+import { rereadStadiums } from "./stadium.svelte";
+import { accountPrefs, prefs, setRemote, stadiumMap, type SavedLeagueIn, type StatsView } from "./prefs";
 
 export type Method = "passkey" | "email";
 
@@ -158,6 +159,10 @@ export function restore(me: Me): void {
   const merged = [...server, ...local.filter((v) => !server.some((s) => s.name === v.name))].slice(-8);
   accountPrefs.setStatsViews(merged, false);
   if (merged.length !== server.length) void pushPref("stats.views", merged);
+  // ---- HF-1: the account's stadiums win over this browser's
+  const theirs = stadiumMap(me.preferences.find((x) => x.scope === "global" && x.key === "stadiums")?.value);
+  accountPrefs.setStadiums({ ...accountPrefs.stadiums(), ...theirs });
+  rereadStadiums();
 }
 
 function statsViewsOf(me: Me): StatsView[] {

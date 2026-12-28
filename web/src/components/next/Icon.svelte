@@ -17,6 +17,7 @@
     more: "M5 12h.01M12 12h.01M19 12h.01",
     check: "M4 12l5 5L20 6",
     plus: "M12 4v16M4 12h16",
+    pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
     out: "M7 17L17 7M8 7h9v9",
   } as const;
   export type IconName = keyof typeof PATHS;

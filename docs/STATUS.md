@@ -12,6 +12,30 @@ calls `R.roster_slots`. The test is unchanged. No behaviour change.
 * **Files**: `api/league_lab_api/research.py`, `api/league_lab_api/trenches.py`, this file.
 * **Evidence**: the test passes (root `test_trenches` + `test_defense_out`: 46 passed); `scripts/gate.sh python` passed; on a local
   warehouse `GET /api/matchups/trenches/mine` and `GET /api/matchups/cb` answer 200 with the same slots for Scrubs team 2.
+## HF-1 · Home Field: stadium photos — 2026-12-28
+
+
+Task HF-1 (PROJECT_PLAN § "HF"), contract and traps `docs/HOME_FIELD.md`, on `claude/wonderful-hawking-v0cr7p`. The redesign only.
+No projection, call, tone or rank changes; no data partition, no dbt model, no nightly needed.
+
+* **Files**: `src/league_lab/stadiums.py` (new, split out of `ingest/weather.py`); `api/league_lab_api/venues.py` (new), `trenches.py`,
+  `matchup_board.py`, `api/tests/test_venues.py`; `web/src/lib/{venues,venueCredits,stadium.svelte}.ts` (new), `prefs.ts`,
+  `account.svelte.ts`, `api.ts`, `headshot.ts`; `web/src/components/next/{Scene,Portrait,PlayerPoster,GameHead}.svelte` and
+  `team/StadiumPicker.svelte` (new), small changes where they are used; `web/src/assets/venues/` (60 files, 8.9 MB, one asked for
+  at a time); `web/e2e/isaf-home-field/`; the docs.
+* **Schema, additive**: `games[].venue` = `{stadium_id, name, place}` or null on `GET /api/matchups/trenches` and `/board`.
+* **Commands and evidence**: `scripts/gate.sh` passed; `api/tests/test_venues.py` 10 passed; the root suite 2,203 passed, 1 failed (the
+  `test_trenches.py::test_nothing_that_decides_reads_it…` that fails on main); `isaf-home-field` 17 passed, 1 skipped; `isaf-next-*`,
+  `isaf-card`, `isaf-a11y`, phone and desktop, 187 passed, 25 skipped. Words over a plain white "photo" keep 4.5:1 (3:1 when
+  large) at 320, 390, 768, 950, 1125 and 1360 px. Every stadium in the 2016-2026 schedules is in the registry.
+* **Photos: 30 of 31, every stadium in use**, all from Wikimedia Commons with the licence and creator its page states. Pittsburgh, New Orleans,
+  Washington and SoFi are outside views; the Giants' and Jets' is the stadium's sign.
+* **Gap**: Buffalo's old stadium (games to 2025) has none, so those games keep the plain header. Task HF-2.
+* **The owner's 28 uploads did not ship**: no licence came with any of them; one is marked "All Rights Reserved" (Icon Sportswire). The
+  brief calls his Buffalo photo the old stadium; it shows the new one.
+* **Limits**: the API's route suites were not run (no warehouse here). Several photos are older than this season (Houston and New
+  England 2007, Indianapolis 2008, Cleveland 2012), so signs and turf can differ. Not tried on a real phone or with a screen reader.
+* **Next**: HF-2.
 
 ## MX-1 · Why a corner ranks where he does — 2026-12-28
 
