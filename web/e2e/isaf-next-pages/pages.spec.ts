@@ -15,7 +15,7 @@ async function serve(context: BrowserContext, more?: (c: BrowserContext) => Prom
   await context.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await serveFixtures(context);
   await more?.(context);
-  await context.addInitScript(() => localStorage.setItem("ll.ui", "next"));
+  await context.addInitScript(() => localStorage.setItem("ll.ui2", "next"));
 }
 async function sound(page: Page, where: string) {
   await expect.soft(page.locator("h1"), `${where}: one h1`).toHaveCount(1, { timeout: 8_000 });

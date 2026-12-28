@@ -3,8 +3,8 @@
 // shared link never carries it. NEXT_BY_DEFAULT is the rollout switch: true = everyone who has not chosen gets the
 // redesign, false = nobody does (the rollback). Classic files are never edited in a way that changes the classic screens.
 // main.ts imports this before the app, so the router reads an address that is already clean.
-export const NEXT_BY_DEFAULT = false;
-const KEY = "ll.ui";
+export const NEXT_BY_DEFAULT = true;
+const KEY = "ll.ui2"; // "ll.ui" held the choices made before the redesign became the default (2026-12-28): not read any more
 type Ui = "next" | "classic";
 const isUi = (v: string | null): v is Ui => v === "next" || v === "classic";
 

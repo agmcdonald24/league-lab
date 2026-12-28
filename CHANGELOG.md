@@ -2,6 +2,11 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 (later) — The redesign is on for everyone (UX-1b)
+
+- The redesign is the default. `?ui=classic`, or "Back to the classic design" in the bar's menu, keeps the old screens in that
+  browser. Choices made earlier today are not read, so nobody stays on the old design by accident.
+
 ## 2026-12-28 — The site redesign, behind a flag (UX-1)
 
 - **Off by default.** `?ui=next` turns it on in that browser, `?ui=classic` turns it off. Every old address still works.

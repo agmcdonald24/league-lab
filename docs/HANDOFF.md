@@ -6,8 +6,8 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
-* **UX-1, the site redesign behind a flag (2026-12-28)**: `docs/UX_OVERHAUL.md` is the contract; STATUS § "UX-1". Off by default,
-  `?ui=next` turns it on. Traps: classic and next share `Matchups`, `CompareResearch`, `Waivers` and `League`, so a change there
+* **UX-1, the site redesign behind a flag (2026-12-28)**: `docs/UX_OVERHAUL.md` is the contract; STATUS § "UX-1". On for everyone since
+  2026-12-28; `?ui=classic` keeps the old screens. Traps: classic and next share `Matchups`, `CompareResearch`, `Waivers` and `League`, so a change there
   needs both looks checked; `lib/next/pages.ts` must return the loaded component itself (a wrapper remounts the screen on
   every address change); the web and the API ship together (`points_in`, corner ids and photos, target counts); Vite allows
   one preview per folder, so parallel Playwright shards each need their own checkout, and a shard that never started reports no failure.

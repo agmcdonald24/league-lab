@@ -17,29 +17,36 @@ test.beforeEach(async ({ context }) => {
   await serveDecisions(context);
 });
 const on = (page: Page) => page.addInitScript(() => {
-    if (window === window.top) localStorage.setItem("ll.ui", "next"); // not inside the film's frame
+    if (window === window.top) localStorage.setItem("ll.ui2", "next"); // not inside the film's frame
   });
 const lit = (page: Page) => page.getByTestId("tabs").locator('[aria-current="page"]');
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-test("the flag: off for everyone, on by address, remembered, gone from the address, off again", async ({ page }) => {
-  await page.goto(`/waivers?${SCR}`);
-  await expect(page.getByTestId("top-bar")).toBeVisible();
-  await expect(page.getByTestId("next-bar")).toHaveCount(0);
+test.describe("a browser that has made no choice", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test("the redesign is the default; classic by the menu or the address, remembered, gone from the address", async ({ page }) => {
+    await page.goto(`/waivers?${SCR}`);
+    await expect(page.getByTestId("next-bar")).toBeVisible();
+    await expect(page.getByTestId("top-bar")).toHaveCount(0);
 
-  await page.goto(`/waivers?${SCR}&ui=next`);
-  await expect(page.getByTestId("next-bar")).toBeVisible();
-  expect(page.url()).not.toContain("ui=");
-  await page.reload();
-  await expect(page.getByTestId("next-bar")).toBeVisible();
+    await page.getByTestId("overflow").click();
+    await page.getByTestId("menu-classic").click();
+    await expect(page.getByTestId("top-bar")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("top-bar")).toBeVisible();
 
-  await page.getByTestId("overflow").click();
-  await page.getByTestId("menu-classic").click();
-  await expect(page.getByTestId("top-bar")).toBeVisible();
-  await page.reload();
-  await expect(page.getByTestId("top-bar")).toBeVisible();
-  await page.goto(`/waivers?${SCR}&ui=classic`);
-  await expect(page.getByTestId("top-bar")).toBeVisible();
+    await page.goto(`/waivers?${SCR}&ui=next`);
+    await expect(page.getByTestId("next-bar")).toBeVisible();
+    expect(page.url()).not.toContain("ui=");
+    await page.goto(`/waivers?${SCR}&ui=classic`);
+    await expect(page.getByTestId("top-bar")).toBeVisible();
+    expect(page.url()).not.toContain("ui=");
+  });
+  test("a choice made before the redesign was the default is not read", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ll.ui", "classic"));
+    await page.goto(`/waivers?${SCR}`);
+    await expect(page.getByTestId("next-bar")).toBeVisible();
+  });
 });
 
 for (const width of [320, 390, 768, 1024, 1300]) {

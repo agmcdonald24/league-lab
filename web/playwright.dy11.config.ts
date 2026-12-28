@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { classicState } from "./playwright.classic";
 
 // DY-11: the college game log and the College Film Room on the hand-written fixtures (e2e/dy11/college.spec.ts) at
 // 320, 390 (phones: the sheet) and 1280 px (the player beside the log). Its own preview port (DY11_PORT, default 8611)
@@ -12,7 +13,7 @@ export default defineConfig({
   workers: 1,
   timeout: 60_000,
   reporter: [["list"]],
-  use: { baseURL: `http://localhost:${port}`, trace: "off", serviceWorkers: "block" },
+  use: { baseURL: `http://localhost:${port}`, storageState: classicState(`http://localhost:${port}`), trace: "off", serviceWorkers: "block" },
   webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}/`, reuseExistingServer: false, timeout: 60_000 },
   projects: [
     { name: "phone-320", use: { ...phone, viewport: { width: 320, height: 700 } } },

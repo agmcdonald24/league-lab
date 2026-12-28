@@ -1076,7 +1076,8 @@ player's own line alone and dropped it; the opposing defense's absences had neve
 | ID | Task | Acceptance | Status |
 |---|---|---|---|
 | UX-1 | **The redesign behind a reversible flag**: shell, In the Trenches, Team, WR vs CB, Players / Moves / League. | `docs/UX_OVERHAUL.md`; old addresses kept; the classic suite passes with the flag off | built, flag off (STATUS § "UX-1") |
-| UX-1b | **Turn it on for everyone**, then delete the classic screens in a later change. | iPhone Safari and a screen reader by hand; the five-manager test in `docs/UX_OVERHAUL.md` § Rollout | open; Andrew's call |
+| UX-1b | **Turn it on for everyone.** | the whole fixture suite; the live site opens on it | done 2026-12-28, Andrew's decision (the iPhone, screen reader and five-manager checks not done) |
+| UX-1c | **Delete the classic screens**, their specs and the flag. | no consumer left (AGENTS rule 9) | open; Andrew's OK first |
 
 ## Working conventions
 
