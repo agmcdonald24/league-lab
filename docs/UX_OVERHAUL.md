@@ -6,7 +6,7 @@ prototype's roster selections, projections, coverage calls and counts are illust
 ## The flag
 
 `web/src/lib/ui.svelte.ts`. `?ui=next` turns the redesign on for that browser, `?ui=classic` turns it off; the choice is
-remembered (`ll.ui`) and leaves the address at once. `NEXT_BY_DEFAULT` is the rollout and the rollback in one line.
+remembered (`ll.ui2`) and leaves the address at once. `NEXT_BY_DEFAULT` is the rollout and the rollback in one line.
 Classic screens are not changed: new CSS is scoped to `<html data-ui="next">` (`web/src/next.css`), new screens live in
 `routes/next/` and `components/next/` and load in their own chunks.
 
@@ -59,15 +59,18 @@ CSV or the PNG.
 
 ## Rollout
 
-1. Now: the flag is off. `?ui=next` opens the redesign in one browser.
-2. Before the default changes: iPhone Safari by hand (bar, sheets, large text), a screen reader once, and the five-manager test
-   below. None of these has been done.
-3. Default on: `NEXT_BY_DEFAULT = true`; `?ui=classic` stays for one release. Rollback is the same line.
-4. The classic screens are deleted in their own change (AGENTS rule 9), not before.
+1. 2026-12-28: merged with the flag off; checked on the live site (the new API fields on the production database, 115 page and
+   width checks, Back from WR vs CB).
+2. 2026-12-28, the same day: **on for everyone** (`NEXT_BY_DEFAULT = true`), Andrew's decision: he is the only user. The iPhone, screen
+   reader and five-manager checks below were not done first.
+3. `?ui=classic`, or "Back to the classic design" in the bar's menu, keeps the old screens for one browser. Rollback for everyone:
+   `NEXT_BY_DEFAULT = false`. Choices made while the flag was off (`ll.ui`) are not read; the key is now `ll.ui2`.
+4. The classic screens are deleted in their own change (UX-1c, AGENTS rule 9). Until then their specs run on the classic design
+   (`web/playwright.classic.ts`).
 
 **Five-manager test** (not run). Five people from the two leagues, own phone, no help. From Team: (a) who is missing on the line your back
 runs behind; (b) which corner your receiver probably sees and how sure we are; (c) back to where you started; (d) should you
 change your lineup; (e) find a player who is not yours. Pass: 4 of 5 finish (a) to (c) in under a minute each and none reads
-"Likely" as certain. A miss is fixed before the default changes.
+"Likely" as certain. Worth running before the site is shared more widely.
 
 Not on the new Team: the season story, the season wrap and the dynasty value row (League → Recap and Dynasty values have them).

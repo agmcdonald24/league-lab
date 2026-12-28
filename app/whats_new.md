@@ -3,6 +3,14 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 28 · a new design
+
+- **Five places, the same in every league.** Team, Matchups, Players, Moves and League. Your old links still work.
+- **From your player to his matchup in one tap.** On Team, tap Trenches beside a running back or WR vs CB beside a receiver. Back
+  brings you to the same player.
+- **The answer first.** Waivers opens with one move or "Hold your roster". League opens with where you stand.
+- **Want the old look?** Tap the three dots at the top, then Back to the classic design.
+
 ## Dec 27 (later) · who the defense is missing
 
 - **A short-handed defense, said plainly.** For quarterbacks, receivers and tight ends, Compare, Matchups and the player card now

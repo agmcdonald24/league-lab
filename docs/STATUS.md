@@ -2,6 +2,14 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## UX-1b · The redesign is on for everyone — 2026-12-28
+
+`NEXT_BY_DEFAULT = true`, storage key `ll.ui2`, the classic specs pinned to the classic design (`web/playwright.classic.ts`). Andrew's
+decision, as the only user. The live site was checked with the flag before the switch: board, corner photos and target counts on all 25 rows,
+`roster_slot`, `points_in` (21 and 11 players), 115 page and width checks, Back from WR vs CB in both leagues. Suite: 1,464 tests, 1,343 passed, 120
+skipped, 1 failed (the known timing failure at the YouTube frame, as on main before); `scripts/gate.sh` passed.
+Not done: a real iPhone, a screen reader, enlarged text, the five-manager test. **Next**: UX-1c, delete the classic screens.
+
 ## UX-1 · The site redesign, behind a flag — 2026-12-28
 
 Task UX-1 (PROJECT_PLAN), on `claude/dreamy-bardeen-sijzh4`, merged with UH-1 and UH-2. **Off by default**; `?ui=next` turns it
