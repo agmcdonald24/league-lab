@@ -19,6 +19,10 @@
 -- Quality score = minus the average of three z-scores inside the ranked pool: targets per coverage snap,
 -- adjusted yards per target, passer rating allowed (higher = harder to throw on); rank 1 = best. Label: the top
 -- quarter 'shutdown', the bottom quarter 'target', the rest 'solid'.
+-- The explanation (cbx1.0, MX-1): the ranked pool's median of each of the three numbers (per season x window, the
+-- whole pool, never a team's), yards after the catch per completion (PFR, over the games that chart it), the dates
+-- of the window's first and last game, and how the coverage snaps were counted ('participation', 'snap_share' or
+-- 'mixed': a window can hold both).
 -- Shadow evidence (kept for the record, NOT shown: it caught 1 of 6 commonly reported shadow corners in 2025,
 -- docs/METRICS.md): across his games, the targets he drew per target the opposing WR1 got vs per target
 -- everyone else got (two-regressor least squares).
@@ -87,13 +91,15 @@ gw_all as (
     select w.season, w.window_label, w.first_season,
            g.gsis_id, g.game_id, g.season as game_season, g.week, g.team, g.opponent, g.defender_name, g.position,
            g.is_cb_game, g.coverage_snaps, g.coverage_snaps_source, g.def_targets, g.def_completions_allowed,
-           g.def_yards_allowed, g.def_receiving_td_allowed, g.def_ints, g.def_adot,
+           g.def_yards_allowed, g.def_receiving_td_allowed, g.def_ints, g.def_adot, g.def_yards_after_catch,
+           dg.game_date,
            x.exp_ypt,
            og.wr1_targets, og.team_targets - og.wr1_targets                              as other_targets,
            row_number() over (partition by w.season, w.window_label, g.gsis_id
                               order by g.season desc, g.week desc)                      as game_back
     from windows as w
     join g on g.season between w.first_season and w.season
+    left join {{ ref('dim_game') }} as dg on dg.game_id = g.game_id
     left join off_exp as x on x.game_id = g.game_id and x.offense = g.opponent
     left join opp_game as og on og.game_id = g.game_id and og.offense = g.opponent
 ),
@@ -122,6 +128,13 @@ agg as (
         max(gw.game_season * 100 + gw.week)                                           as last_game_key,
         sum(gw.coverage_snaps)                                                        as coverage_snaps,
         sum(gw.coverage_snaps) filter (where gw.coverage_snaps_source = 'snap_share') as coverage_snaps_estimated,
+        count(*) filter (where gw.coverage_snaps_source = 'participation')            as games_participation,
+        count(*) filter (where gw.coverage_snaps_source = 'snap_share')               as games_snap_share,
+        min(gw.game_date)                                                             as first_game_date,
+        max(gw.game_date)                                                             as last_game_date,
+        -- yards after the catch and the completions of the same games (a game PFR did not chart it in adds to neither)
+        sum(gw.def_yards_after_catch) filter (where gw.def_yards_after_catch is not null and gw.def_completions_allowed is not null) as yac_allowed,
+        sum(gw.def_completions_allowed) filter (where gw.def_yards_after_catch is not null and gw.def_completions_allowed is not null) as yac_completions,
         sum(gw.def_targets)                                                           as targets,
         sum(gw.def_completions_allowed)                                               as completions_allowed,
         sum(gw.def_yards_allowed)                                                     as yards_allowed,
@@ -154,6 +167,10 @@ rates as (
         case when a.targets > 0 then round((a.completions_allowed / a.targets)::numeric, 3) end   as completion_pct_allowed,
         case when a.coverage_snaps > 0 then round((a.yards_allowed / a.coverage_snaps)::numeric, 3) end as yards_per_coverage_snap,
         case when a.adot_targets > 0 then round((a.adot_weighted / a.adot_targets)::numeric, 1) end as adot_allowed,
+        case when a.yac_completions > 0 then round((a.yac_allowed / a.yac_completions)::numeric, 1) end as yac_per_completion_allowed,
+        case when a.games_participation > 0 and a.games_snap_share > 0 then 'mixed'
+             when a.games_participation > 0 then 'participation'
+             when a.games_snap_share > 0 then 'snap_share' end                        as coverage_snaps_method,
         -- NFL passer rating on the summed components, targets as attempts; each part clamped to [0, 2.375]
         case when a.targets > 0 then ((100.0 / 6 * (
               least(greatest((a.completions_allowed / a.targets - 0.3) * 5, 0), 2.375)
@@ -214,6 +231,16 @@ scored as (
     from z
 ),
 
+medians as (   -- the ranked pool's median of each number: what "a typical starting corner" allows
+    select season, window_label,
+           percentile_cont(0.5) within group (order by targets_per_coverage_snap)    as median_targets_per_coverage_snap,
+           percentile_cont(0.5) within group (order by adj_yards_per_target)         as median_adj_yards_per_target,
+           percentile_cont(0.5) within group (order by passer_rating_allowed)        as median_passer_rating_allowed
+    from scored
+    where is_ranked
+    group by 1, 2
+),
+
 ranked as (
     select s.*,
            case when s.is_ranked then rank() over (partition by s.season, s.window_label, s.is_ranked order by s.quality_score desc) end              as quality_rank,
@@ -242,6 +269,11 @@ select
     round(r.exp_ypt_faced::numeric, 2)                                                      as exp_ypt_faced,
     round(r.adj_yards_per_target::numeric, 2)                                               as adj_yards_per_target,
     r.completion_pct_allowed, r.yards_per_coverage_snap, r.adot_allowed,
+    r.yac_allowed::int as yac_allowed, r.yac_completions::int as yac_completions, r.yac_per_completion_allowed,
+    r.first_game_date, r.last_game_date, r.coverage_snaps_method,
+    round(m.median_targets_per_coverage_snap::numeric, 4)                                   as median_targets_per_coverage_snap,
+    round(m.median_adj_yards_per_target::numeric, 2)                                        as median_adj_yards_per_target,
+    round(m.median_passer_rating_allowed::numeric, 1)                                       as median_passer_rating_allowed,
     round(r.passer_rating_allowed::numeric, 1)                                              as passer_rating_allowed,
     round(r.pool_ypt::numeric, 2) as pool_ypt, round(r.pool_exp_ypt::numeric, 2) as pool_exp_ypt,
     round(r.z_targets::numeric, 3) as z_targets, round(r.z_yards::numeric, 3) as z_yards, round(r.z_rating::numeric, 3) as z_rating,
@@ -256,5 +288,6 @@ select
     coalesce(r.is_cb and r.wr1_games >= 10 and r.targets >= 40
              and r.wr1_follow_slope >= 0.30 and r.wr1_follow_slope - r.other_follow_slope >= 0.25, false) as shadow_flag
 from ranked as r
+left join medians as m on m.season = r.season and m.window_label = r.window_label
 left join {{ ref('dim_player') }} as p on p.gsis_id = r.gsis_id
 where r.is_cb   -- cornerbacks only (a safety or linebacker in coverage is not in this pool)

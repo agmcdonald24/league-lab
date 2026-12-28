@@ -24,6 +24,26 @@ models:
           arguments:
             expression: "targets_per_coverage_snap between 0 and 0.6 and passer_rating_allowed between 0 and 158.4 and completions_allowed <= targets and adj_yards_per_target between 0 and 25 and exp_ypt_faced between 3 and 15"
             condition: "is_ranked"
+      # ---- MX-1 (cbx1.0): the explanation's columns
+      - expression_is_true:
+          name: cb_rankings_ranked_rows_have_pool_medians
+          arguments:
+            expression: "median_targets_per_coverage_snap > 0 and median_adj_yards_per_target > 0 and median_passer_rating_allowed between 0 and 158.4"
+            condition: "is_ranked"
+      - expression_is_true:
+          name: cb_rankings_window_dates_in_order
+          arguments:
+            expression: "first_game_date <= last_game_date"
+            condition: "first_game_date is not null"
+      - expression_is_true:
+          name: cb_rankings_yac_needs_completions
+          arguments:
+            expression: "(yac_completions > 0 and yac_per_completion_allowed is not null) or (coalesce(yac_completions, 0) = 0 and yac_per_completion_allowed is null)"
+      - expression_is_true:
+          name: cb_rankings_method_matches_estimate
+          arguments:
+            expression: "(coverage_snaps_method = 'participation' and coverage_snaps_estimated = 0) or (coverage_snaps_method = 'snap_share' and abs(coverage_snaps_estimated - coverage_snaps) < 0.2) or (coverage_snaps_method = 'mixed' and coverage_snaps_estimated < coverage_snaps + 0.2)"
+            condition: "coverage_snaps_method is not null"
       - expression_is_true:
           name: cb_rankings_last_4_is_four_games
           arguments:
@@ -38,6 +58,10 @@ models:
         tests:
           - accepted_values:
               arguments: {values: ['shutdown', 'solid', 'target']}
+      - name: coverage_snaps_method
+        tests:
+          - accepted_values:
+              arguments: {values: ['participation', 'snap_share', 'mixed']}
       - name: gsis_id
         tests: [not_null]
 

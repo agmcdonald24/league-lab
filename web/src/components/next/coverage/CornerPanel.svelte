@@ -2,16 +2,17 @@
   // UX-1, WR vs CB: the corners' ranks, kept neutral: a rank is where he stands, not a verdict on the receiver (the graded
   // calls moved no score: docs/METRICS.md § "The context record"). A change in the secondary comes before any rank, and
   // the team's defense is its own line. One corner's detail opens in a sheet.
-  import type { BoardRow, CbMatchup } from "../../../lib/api";
-  import { callOf, cornerId, historyOf, namedOf, personnelOf, rankWords, sideWords } from "../../../lib/coverage";
+  import type { BoardRow, CbMatchup, CornerEvidence as Evidence } from "../../../lib/api";
+  import { callOf, cornerId, historyOf, namedOf, personnelOf, rankWords, sideWords, type Locations } from "../../../lib/coverage";
   import { surname } from "../../../lib/personName";
   import { teamLabel } from "../../../lib/theme";
   import DefenseOut from "../../DefenseOut.svelte";
+  import CornerEvidence from "./CornerEvidence.svelte";
   import Face from "../Face.svelte";
   import Icon from "../Icon.svelte";
   import Sheet from "../Sheet.svelte";
 
-  let { row, mine = null, season, chosen = $bindable(null) }: { row: BoardRow; mine?: CbMatchup | null; season: number; chosen?: number | null } = $props();
+  let { row, mine = null, season, chosen = $bindable(null), evidence = null, at = null }: { row: BoardRow; mine?: CbMatchup | null; season: number; chosen?: number | null; evidence?: Evidence | null; at?: Locations | null } = $props();
   const named = $derived(namedOf(row));
   const n = $derived(row.cb_detail?.n_ranked ?? null);
   const opp = $derived(teamLabel(row.opponent));
@@ -32,9 +33,12 @@
   $effect(() => {
     if (!sheet) chosen = null;
   });
+  // MX-1: the explanation, when the board carries this corner by id; an older answer keeps the one line below
+  const openId = $derived(open ? cornerId(open, row, mine) : null);
+  const explained = $derived(!!(openId && evidence?.corners[openId] && Object.keys(evidence.corners[openId].windows).length));
   // his numbers behind the rank, when the overlay has this corner by id
   const line = $derived.by(() => {
-    const id = open ? cornerId(open, row, mine) : null;
+    const id = openId;
     const c = id ? mine?.corners?.find((x) => x.gsis_id === id) : null;
     if (!c || c.targets == null || c.coverage_snaps == null) return null;
     const more = [c.yards_per_target_allowed != null ? `${c.yards_per_target_allowed.toFixed(1)} yards a target` : "", c.passer_rating_allowed != null ? `a ${c.passer_rating_allowed.toFixed(1)} passer rating` : ""].filter(Boolean);
@@ -92,17 +96,20 @@
   <p class="border-t border-line px-3 py-2.5 text-xs leading-snug text-ink-3 sm:px-4">Who he faces can change from play to play. His projection does not move for the corner.</p>
 </section>
 
-<Sheet bind:open={sheet} title="{opp} corner" testid="corner-sheet">
+<Sheet bind:open={sheet} title="{opp} corner" testid="corner-sheet" side>
   {#if open}
     <div class="flex items-center gap-3">
       <Face url={open.headshot_url} name={open.name ?? ""} size={64} tone="sky" />
       <div class="min-w-0"><h3 class="nx-h2 break-words">{open.name}</h3><p class="mt-1 text-sm text-ink-3">{opp} · {sideWords(open.side)}</p></div>
     </div>
-    <p class="nx-num mt-5 text-[34px]" data-testid="sheet-rank">{rankWords(open.rank, n)}</p>
-    <p class="mt-2 text-sm leading-relaxed text-ink-2">
-      {open.rank == null ? `Too few coverage snaps to rank him${n ? ` among the ${n} starting corners who qualify` : ""}. That says nothing about how good he is.` : `Among ${n ?? "the"} qualifying corners since the start of last season. No. 1 is the toughest to throw on.`}
-    </p>
-    {#if line}<p class="mt-3 text-sm leading-relaxed text-ink-2" data-testid="sheet-line">{line}</p>{/if}
+    {#if !explained}
+      <p class="nx-num mt-5 text-[34px]" data-testid="sheet-rank">{rankWords(open.rank, n)}</p>
+      <p class="mt-2 text-sm leading-relaxed text-ink-2">
+        {open.rank == null ? `Too few coverage snaps to rank him${n ? ` among the ${n} starting corners who qualify` : ""}. That says nothing about how good he is.` : `Among ${n ?? "the"} qualifying corners since the start of last season. No. 1 is the toughest to throw on.`}
+      </p>
+      {#if line}<p class="mt-3 text-sm leading-relaxed text-ink-2" data-testid="sheet-line">{line}</p>{/if}
+    {/if}
+    <CornerEvidence ev={evidence} id={openId} {row} {at} />
     <p class="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-3">
       {callOf(row) === "likely" ? `The call leans to ${surname(open.name)} from the side ${surname(row.player_name)}’s targets go. It is not an assignment: nobody publishes who covers whom.` : `He is one of the corners who could be across from ${surname(row.player_name)}. Nobody publishes who covers whom.`}
     </p>

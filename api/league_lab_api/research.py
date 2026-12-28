@@ -1052,8 +1052,11 @@ def matchups_cb(league_id: str, *, team: int | None = None, limit: int | None = 
                "(nobody publishes who covers whom). "
                + (f"#1 of {n_cb} = the starting corner hardest to throw on since the start of {ctx.season - 1}; shutdown = "
                   "the top quarter, target = the bottom quarter." if n_cb else ""))
+    from . import corner_evidence  # ---- MX-1
+
     return {**ctx.meta(), "team": team, "matchups": out, "summary": [r["line"] for r in st_rows], "caption": caption,
-            "rank_note": RANK_NOTE, "howto": CB_HOWTO}                                          # ---- IB-3
+            "rank_note": RANK_NOTE, "howto": CB_HOWTO,                                          # ---- IB-3
+            "corner_evidence": corner_evidence.load(ctx.season, corner_ids)}
 
 
 # ------------------------------------------------------------------------------ /api/players

@@ -2,6 +2,16 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 (night) — Why a corner ranks where he does (MX-1)
+
+- **WR vs CB**: a corner's sheet now explains his rank: the three numbers behind it, each beside the typical qualifying
+  corner and with its own rank; the throws charged to him; who the receiver may see; this season, the last 4 games or two
+  seasons. A corner with too few snaps keeps his sample and gets no rank. On a desktop it opens down the right edge.
+- `mart_cb_rankings` gains the ranked pool's medians, yards after the catch per completion, the window's dates and how its
+  coverage snaps were counted (cbx1.0). API, additive and nullable: `corner_evidence` on `/api/matchups/board` (WR) and
+  `/api/matchups/cb`. Passes broken up show "—": the play-by-play's credited defenders are not loaded yet (MX-2).
+- No projection, call, tone or rank changes. Plan for the rest of the brief: `docs/MATCHUP_EVIDENCE.md`.
+
 ## 2026-12-28 (later) — The redesign is on for everyone (UX-1b)
 
 - The redesign is the default. `?ui=classic`, or "Back to the classic design" in the bar's menu, keeps the old screens in that

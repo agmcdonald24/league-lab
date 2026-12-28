@@ -666,6 +666,9 @@ def board(league: str, *, position: str | None = None, q: str | None = None, gam
             "context": c, "cb_detail": wk["detail"].get(r["gsis_id"]), "matchup_evidence": ev.get(r["gsis_id"]),
             **({"target_locations": wk.get("locations", {}).get(r["gsis_id"])} if pos == "WR" else {})})     # ---- UX-1
     out = {**meta, "season": season, "week": week, "rows": out_rows, "total": total, "games": games, "counts": counts}
+    if pos == "WR":                                    # ---- MX-1: why each named corner ranks where he does (nullable)
+        from . import corner_evidence
+        out["corner_evidence"] = corner_evidence.load(season, corner_evidence.ids_of(out_rows))
     if feat is not None:                                                                 # ---- RB-W
         out["rb_feature"] = feat
     return out

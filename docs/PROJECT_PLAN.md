@@ -1079,6 +1079,19 @@ player's own line alone and dropped it; the opposing defense's absences had neve
 | UX-1b | **Turn it on for everyone.** | the whole fixture suite; the live site opens on it | done 2026-12-28, Andrew's decision (the iPhone, screen reader and five-manager checks not done) |
 | UX-1c | **Delete the classic screens**, their specs and the flag. | no consumer left (AGENTS rule 9) | open; Andrew's OK first |
 
+### MX — matchup evidence (asked 2026-12-27)
+
+Contract: `docs/MATCHUP_EVIDENCE.md`. Display only; no projection reads any of it.
+
+| Task | What | Acceptance | State |
+| --- | --- | --- | --- |
+| MX-1 | **The corner's explanation**: rank, three components with the pool's median, throws his way, who he will see, three windows. | One tap at 390 px and on desktop; components equal the mart; thin, zero-target and missing rows without invented zeros | built (STATUS § "MX-1") |
+| MX-2 | **One play event model**: credited defenders (sacks, half sacks, QB hits, pass defenses, interceptions) and FTN charting by game and play. | The brief's six regression cases; a rerun is idempotent; coverage by source and week | not started |
+| MX-3 | **The play log** on WR vs CB and In the Trenches: the brief's six questions, each with its limit. | One traced play per event type; no tackle charge, no WR–CB assignment | not started (needs MX-2) |
+| MX-4 | **Film pilot**: 100 dropbacks from two games, 20 labelled twice. | Minutes per play; agreement and abstentions per field | owner's |
+| MX-5 | **Vendor sample** (SIS or PFF) priced against MX-4. | The brief's question list answered | owner's (after MX-4) |
+| MX-6 | **Projection tests** with frozen inputs on future weeks. | Out-of-sample error with game-clustered intervals | not started |
+
 ## Working conventions
 
 * Task IDs above are the ones to cite in handoffs and commits.

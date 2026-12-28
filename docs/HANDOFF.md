@@ -6,6 +6,11 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **MX-1, the corner's explanation (2026-12-28)**: `docs/MATCHUP_EVIDENCE.md` is the contract (MX-2 to MX-6 are not
+  started); METRICS § "The corner's explanation"; STATUS § "MX-1". Traps: the block is `null` until the hosted
+  `mart_cb_rankings` has the new columns (a nightly), and the sheet then shows the rank alone; `pass_defenses` is null on
+  purpose (the play-by-play's `pass_defense_*` and `qb_hit_*` ids are not in the ingest's column list); the medians are the
+  ranked pool's, so never recompute them after a team filter; `last_4` sits inside `season`, so no "recent against before".
 * **UX-1, the site redesign behind a flag (2026-12-28)**: `docs/UX_OVERHAUL.md` is the contract; STATUS § "UX-1". On for everyone since
   2026-12-28; `?ui=classic` keeps the old screens. Traps: classic and next share `Matchups`, `CompareResearch`, `Waivers` and `League`, so a change there
   needs both looks checked; `lib/next/pages.ts` must return the loaded component itself (a wrapper remounts the screen on

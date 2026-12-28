@@ -206,8 +206,8 @@ test("share and count: a zero is a zero; the choice is in the address and surviv
   await expect(page.getByTestId("side-left").locator(".big")).toHaveText("33%");
 });
 
-test("the corner's sheet: rank, denominator and direction; Back and Escape close it where it was", async ({ page, context }) => {
-  await api(context);
+test("the corner's sheet from an older server: rank, denominator and direction; Back and Escape close it where it was", async ({ page, context }) => {
+  await api(context, { old: true });
   await open(page, `${ME}&${VIEW}&wr=${LEAN}`);
   const face = page.getByTestId("pairing-cb");
   await face.click();
@@ -216,6 +216,7 @@ test("the corner's sheet: rank, denominator and direction; Back and Escape close
   await expect(sheet).toContainText("Among 74 qualifying corners since the start of last season. No. 1 is the toughest to throw on.");
   await expect(sheet).toContainText("nobody publishes who covers whom");
   await expect(sheet.getByTestId("sheet-line")).toHaveText("Since the start of 2025: 96 targets on 812 coverage snaps, allowing 6.4 yards a target and a 81.2 passer rating.");
+  await expect(sheet.getByTestId("corner-evidence")).toHaveCount(0);
   await page.goBack();
   await expect(sheet).toBeHidden();
   await expect(face).toBeFocused();
@@ -226,6 +227,83 @@ test("the corner's sheet: rank, denominator and direction; Back and Escape close
   await expect(sheet).toContainText("Too few coverage snaps to rank him among the 74 starting corners who qualify");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+});
+
+// ---- MX-1 (cbx1.0): why the corner ranks where he does, one tap from the receiver's matchup
+test("the corner's explanation: one tap, the three numbers with the pool's median and rank, his throws, the windows", async ({ page, context }, info) => {
+  await api(context);
+  await open(page, `${ME}&${VIEW}&wr=${LEAN}&cq=wes`);
+  const top = await page.evaluate(() => scrollY);
+  const face = page.getByTestId("pairing-cb");
+  await face.click(); // the one tap
+  const sheet = page.getByTestId("corner-sheet");
+  const ev = sheet.getByTestId("corner-evidence");
+  await expect(ev).toHaveAttribute("data-window", "two_seasons"); // the board's own window first
+  await expect(sheet.getByTestId("sheet-rank")).toHaveCount(0);
+  await expect(ev.getByTestId("cx-rank")).toHaveText("No. 12 of 74");
+  await expect(ev.getByTestId("cx-sample")).toHaveText("Two seasons · 26 games · Sep 7, 2025 to Dec 20, 2026");
+  await expect(ev.getByTestId("cx-lead")).toContainText("Targeted on 96 of about 812 coverage snaps.");
+  await expect(ev.getByTestId("cx-lead")).toContainText("His best of the three: limiting yards per target.");
+  await expect(ev.getByTestId("cx-targets")).toHaveText(/Targets per 100 coverage snaps\s*12\.4\s*14\.1\s*No\. 21 of 74/);
+  await expect(ev.getByTestId("cx-yards")).toHaveText(/Adjusted yards per target\s*5\.83\s*7\.30\s*No\. 6 of 74/);
+  await expect(ev.getByTestId("cx-rating")).toHaveText(/Passer rating allowed\s*78\.2\s*91\.0\s*No\. 18 of 74/);
+  await expect(ev.getByTestId("cx-throws")).toContainText("58 / 96");
+  await expect(ev.getByTestId("cx-throws")).toContainText("66%");
+  await expect(ev.getByTestId("cx-breakups").locator("b")).toHaveText("—"); // not loaded yet: never 0
+  await expect(ev.getByTestId("cx-definition")).not.toHaveAttribute("open", "");
+  await ev.getByTestId("cx-definition").locator("summary").click();
+  await expect(ev.getByTestId("cx-definition")).toContainText("counted from on-field lists in completed seasons and estimated in this one");
+  await expect(ev.getByTestId("cx-definition")).toContainText("Through week 15 of 2026.");
+  // who will he see: throw destinations with their sample, and the corners the defense lists
+  const who = sheet.getByTestId("cx-who");
+  await expect(who.getByTestId("cx-mix")).toHaveText("Throws to Leaner: 60% left · 0% middle · 40% right");
+  await expect(who).toContainText("50 located targets");
+  await expect(who).toContainText("the middle of the field is not the slot");
+  await expect(who.getByTestId("cx-listed")).toContainText("Rob Rightman Right CB");
+  await page.screenshot({ path: join(SHOTS, `mx1-corner-${info.project.name}.png`) });
+  // another window: its own rank, pool and dates
+  await ev.getByTestId("cx-window-last_4").click();
+  await expect(ev).toHaveAttribute("data-window", "last_4");
+  await expect(ev.getByTestId("cx-rank")).toHaveText("No. 30 of 61");
+  await expect(ev.getByTestId("cx-sample")).toHaveText("Last 4 games · 4 games · Jan 4, 2026 to Sep 27, 2026");
+  await expect(ev.getByTestId("cx-lead")).not.toContainText("His best");
+  await ev.getByTestId("cx-window-season").click();
+  await expect(ev.getByTestId("cx-rank")).toHaveText("No. 9 of 69");
+  await expect(ev.getByTestId("cx-sample")).toHaveText("This season · 9 games · weeks 1 to 15 of 2026");
+  // the sheet is no wider than the screen, and closing it leaves the league, the receiver, the filter and the place
+  expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(face).toBeFocused();
+  expect([param(page, "wr"), param(page, "cq"), param(page, "league"), param(page, "team")]).toEqual([LEAN, "wes", DYNASTY, "12"]);
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+});
+
+test("the explanation with thin or missing evidence: no rank, no made-up zeros, and an unknown id keeps the old sheet", async ({ page, context }) => {
+  await api(context);
+  await open(page, `${ME}&${VIEW}&wr=${SPLIT}`);
+  const sheet = page.getByTestId("corner-sheet");
+  await page.getByTestId("corner-row").nth(1).click(); // too few snaps, no target
+  const ev = sheet.getByTestId("corner-evidence");
+  await expect(ev.getByTestId("cx-rank")).toHaveText("Too few snaps to rank");
+  await expect(ev.getByTestId("cx-lead")).toContainText("Ranking needs 640 coverage snaps in this window; he has about 44. That says nothing about how good he is.");
+  await expect(ev.getByTestId("cx-targets")).toHaveText(/0\.0\s*14\.1\s*—/); // a real zero rate, and no rank
+  await expect(ev.getByTestId("cx-yards")).toHaveText(/Adjusted yards per target\s*—\s*7\.30\s*—/);
+  await expect(ev.getByTestId("cx-throws")).toContainText("0 / 0");
+  await expect(ev.getByTestId("cx-throws").locator("dd").nth(1)).toHaveText("—"); // no catch rate without a target
+  await expect(ev.getByTestId("cx-window-season")).toBeDisabled(); // he has one window only
+  await expect(sheet.getByTestId("cx-who")).toContainText("No clear lean, so any of DEN’s corners");
+  await expect(sheet.getByTestId("cx-listed").locator("li")).toHaveCount(2);
+  await expect(sheet.getByTestId("cx-listed")).toContainText("No. 74 of 74");
+  await expect(sheet.getByTestId("cx-listed")).toContainText("Unranked");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  // a corner the block does not know (a missing id): the rank alone, as before, and still who he may see
+  await page.goto(`/matchups?${ME}&${VIEW}&wr=${ONE}`);
+  await page.getByTestId("corner-row").first().click();
+  await expect(sheet.getByTestId("sheet-rank")).toHaveText("No. 30 of 74");
+  await expect(sheet.getByTestId("corner-evidence")).toHaveCount(0);
+  await expect(sheet.getByTestId("cx-who")).toBeVisible();
 });
 
 test("a visitor: every receiver, the first of them, and no private request; only this view's data", async ({ page, context }) => {
