@@ -8,7 +8,8 @@
   import Icon from "./Icon.svelte";
   import Scene from "./Scene.svelte";
 
-  let { place, season, title, action }: { place: GameVenue | null | undefined; season: number; title: Snippet; action?: Snippet } = $props();
+  // MR-1: `stat` is the projection, under the action on the right
+  let { place, season, title, action, stat }: { place: GameVenue | null | undefined; season: number; title: Snippet; action?: Snippet; stat?: Snippet } = $props();
   const venue = $derived(buildingOf(place?.stadium_id, season));
   const shown = $derived(venue && photoOf(venue) ? venue : null);
 </script>
@@ -19,7 +20,7 @@
     {@render title()}
     {#if place}<p class="where" data-testid="game-venue"><Icon name="pin" size={13} /><span>{place.name}<span class="town">, {place.place}</span></span></p>{/if}
   </div>
-  {@render action?.()}
+  <div class="right">{@render action?.()}{@render stat?.()}</div>
 </div>
 
 <style>
@@ -29,6 +30,14 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.75rem;
+  }
+  .right {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.625rem;
   }
   .where {
     display: flex;
@@ -43,9 +52,9 @@
     min-height: 6.25rem;
   }
   .field::before {
-    background: linear-gradient(95deg, #07131efa, #07131ed9 55%, #07131e73 100%);
+    background: linear-gradient(95deg, #07131efa, #07131ed9 55%, #07131ecc 100%);
   }
-  .field :global(:is(.nx-cap, h2 span)),
+  .field :global(:is(.nx-cap, h2 span, .range, .when)),
   .field .where {
     color: #e2eaf1;
   }
@@ -69,7 +78,7 @@
       min-height: 8.125rem;
     }
     .field::before {
-      background: linear-gradient(95deg, #07131efa 20%, #07131ebf 52%, #07131e1a 90%);
+      background: linear-gradient(95deg, #07131efa 20%, #07131ebf 45%, #07131eb3 62%, #07131eeb 88%);
     }
   }
 </style>

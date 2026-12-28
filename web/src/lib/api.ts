@@ -5625,6 +5625,8 @@ export interface CardDecision {
     moves: (CardPlayerRef & { from: string; to: string })[];
     differs_from_suggestion?: boolean;
   } | null;
+  /** MR-1: the eligible player to compare him with; "none" = nobody can take (or give up) the spot; null = not known */
+  alternative?: { status: "found" | "none"; player: (CardPlayerRef & { proj: number | null }) | null; slot: string | null } | null;
   action?: { kind: "review_changes" | "compare" | "my_week" | null; label: string | null; href: string | null } | null;
   lock?: { kickoff: string | null; words: string | null } | null;
   source?: { at: string | null; revision?: string | null } | null;
@@ -5652,6 +5654,7 @@ export interface CardEvidence {
   games_recent: number;
   weeks_recent?: number[] | null;
   rows: CardEvidenceRow[];
+  beyond?: CardEvidenceRow | null; // MR-1: the one named change when no row above shows its metric (a back's snap share)
   headline?: string | null;
   takeaway?: string | null;
   stale?: boolean;
@@ -5942,7 +5945,7 @@ export interface TrLine {
   history: TrLineGame[]; // oldest first, at most four
   continuity: { same_five_games: number; at_least: boolean; same_slots_games: number | null; words: string } | null;
   opening: { week: number; retained: number; players: string[]; words: string } | null;
-  absent: { gsis_id: string; player_name: string; slot: string | null; availability: TrAvailability; is_new: boolean; words: string | null }[];
+  absent: { gsis_id: string; player_name: string; slot: string | null; availability: TrAvailability; is_new: boolean; in_last_five?: boolean; words: string | null }[];
 }
 export type TrGroupKey = "interior" | "edge";
 export interface TrDefender {

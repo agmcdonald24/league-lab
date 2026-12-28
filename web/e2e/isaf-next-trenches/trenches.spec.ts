@@ -135,10 +135,11 @@ test("JAX at DAL: the field, the fractions, the scenario, and a flip that drops 
   await expect(page.getByRole("button", { name: "Wyatt Milum, projected at LT, moved spots" })).toBeVisible();
   await expect(page.getByTestId("field-back")).toContainText("41 of 118 carries");
   if (isMobile) {
-    const y = await page.evaluate(() => ["trenches-report", "field-man", "field-back"].map((t) => document.querySelector(`[data-testid=${t}]`)!.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+    const y = await page.evaluate(() => ["trenches-report", "takeaway", "line-note", "field"].map((t) => document.querySelector(`[data-testid=${t}]`)!.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+    // MR-1: the read and the line come first; the field is the evidence under them (isaf-matchup-reads)
     expect(y[0][0]).toBeLessThan(360);
     expect(y[1][0]).toBeLessThan(550);
-    expect(y[2][1]).toBeLessThan(844 - 62);
+    expect(y[3][0]).toBeGreaterThan(y[2][0]);
   }
   await noSideways(page);
   await page.screenshot({ path: join(SHOTS, `nx-trenches-${isMobile ? "phone" : "desktop"}.png`), fullPage: true });

@@ -151,19 +151,20 @@ test("likely, either, unclear, no call: each is drawn as what it is", async ({ p
   await page.screenshot({ path: join(SHOTS, `coverage-either-${w}.png`), fullPage: true });
 
   await open(page, `${PUBLIC}&${VIEW}&wr=${ONE}`);
-  await expect(page.getByTestId("pairing-none")).toContainText("Coverage unclear");
+  await expect(page.getByTestId("cover-panel")).toContainText("The corner across from him is not clear.");
+  await expect(page.getByTestId("pairing-wr")).toHaveCount(0); // MR-1: nobody is drawn across from him
   await expect(cbs).toHaveCount(0);
   await expect(call(page)).toContainText("Oneal may be across from him. The other side is just as likely");
 
   await open(page, `${PUBLIC}&${VIEW}&wr=${FEW}`);
-  await expect(page.getByTestId("pairing-none")).toHaveText(/No corner named\s*Limited sample/);
+  await expect(page.getByTestId("cover-panel")).toContainText("Too few targets to tell his side.");
   await expect(call(page)).toHaveText("No call · Only 4 of his targets have a recorded direction, too few to tell his side.");
   await expect(page.getByTestId("sides-sample")).toContainText("4 located targets"); // still evidence
   await expect(page.locator(".zone.most")).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, `coverage-nocall-${w}.png`), fullPage: true });
 
   await open(page, `${PUBLIC}&${VIEW}&wr=${CHART}`);
-  await expect(page.getByTestId("pairing-none")).toContainText("Awaiting depth chart");
+  await expect(page.getByTestId("cover-panel")).toContainText("No depth chart for this game yet.");
   await expect(page.getByTestId("sides-none")).toHaveText("No location sample available for him yet.");
   await expect(page.getByTestId("sides-count")).toHaveCount(0);
 
@@ -181,7 +182,8 @@ test("likely, either, unclear, no call: each is drawn as what it is", async ({ p
 test("a corner who is out: no stale name, the change above the ranks", async ({ page, context }) => {
   await api(context);
   await open(page, `${PUBLIC}&${VIEW}&wr=${OUTCB}`);
-  await expect(page.getByTestId("pairing-none")).toContainText("Listed corner out");
+  await expect(page.getByTestId("cover-panel")).toContainText("The listed corner is out.");
+  await expect(page.getByTestId("pairing-cb")).toHaveCount(0);
   await expect(call(page)).toHaveText("No call · Greg Gone, named on his side, is not expected to play.");
   await expect(page.getByTestId("personnel")).toHaveText("Corners changed. Gone is out (ESPN, Dec 26).");
   const y = async (t: string) => (await page.getByTestId(t).boundingBox())!.y;
@@ -234,8 +236,9 @@ test("the corner's sheet from an older server: rank, denominator and direction; 
 test("the corner's explanation: one tap, the three numbers with the pool's median and rank, his throws, the windows", async ({ page, context }, info) => {
   await api(context);
   await open(page, `${ME}&${VIEW}&wr=${LEAN}&cq=wes`);
-  const top = await page.evaluate(() => scrollY);
   const face = page.getByTestId("pairing-cb");
+  await face.scrollIntoViewIfNeeded(); // MR-1: under the read, so the tap itself does not have to scroll to it
+  const top = await page.evaluate(() => scrollY);
   await face.click(); // the one tap
   const sheet = page.getByTestId("corner-sheet");
   const ev = sheet.getByTestId("corner-evidence");
@@ -325,11 +328,11 @@ test("a visitor: every receiver, the first of them, and no private request; only
 test("an address finds its receiver on any page, reloads, and wins over the default", async ({ page, context, isMobile }) => {
   const calls = await api(context);
   await open(page, `${ME}&${VIEW}&wr=${LAST}&cm=share`);
-  await expect(page.getByTestId("pairing-wr")).toContainText("Filler");
+  await expect(page.getByTestId("coverage-player")).toContainText("Filler");
   expect(calls.some((c) => c.includes(`gsis=${LAST}`))).toBe(true);
   await page.reload();
   await expect(at(page)).toHaveAttribute("data-wr", LAST);
-  await expect(page.getByTestId("pairing-wr")).toContainText("Filler");
+  await expect(page.getByTestId("coverage-player")).toContainText("Filler");
   const l = await list(page, isMobile);
   await expect(l.getByTestId("wr-row").first()).toHaveAttribute("data-gsis", LAST); // the one on screen stays in the list
   await expect(l.getByTestId("wr-row").first()).toHaveAttribute("aria-current", "true");
@@ -455,7 +458,7 @@ test("an older server: found by paging, initials, counts for mine only, no inven
   await expect(page.getByTestId("pairing-cb").getByTestId("face")).toHaveAttribute("data-photo", "no");
   await expect(call(page)).toHaveText("Likely · 60% of Leaner’s targets go to Rightman’s side, 40% to the other.");
   await open(page, `${PUBLIC}&${VIEW}&wr=${LAST}`);
-  await expect(page.getByTestId("pairing-wr")).toContainText("Filler");
+  await expect(page.getByTestId("coverage-player")).toContainText("Filler");
   await open(page, `${ME}&${VIEW}&wr=${LEAN}`);
   await expect(page.getByTestId("side-left").locator(".big")).toHaveText("30");
   await expect(page.getByTestId("receiver-panel")).toContainText("On your team"); // not guessed as "bench"

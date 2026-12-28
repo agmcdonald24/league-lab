@@ -110,6 +110,28 @@ def test_coleman_keep_with_hypothetical_chain():
                                                                       ("Harrison Wallace III", "BN", "FLEX")]
     assert ch["differs_from_suggestion"] is True        # the suggestion benches Gordon (questionable) for Wallace
     assert d["changes"] == [] and d["comparison"] is None
+    # MR-1: the one who comes off the bench, not the one who slides over
+    alt = d["alternative"]
+    assert alt["status"] == "found" and alt["slot"] == "FLEX"
+    assert alt["player"]["name"] == "Harrison Wallace III" and alt["player"]["proj"] is not None
+
+
+def test_alternative_says_none_and_never_a_locked_player():
+    """MR-1: a bench with nobody eligible is "none", said by the API; a bench player whose game has started is no option."""
+    d, _ = _decide(scrubs_rows(), None, [], "g-laporta", league={})
+    assert d["alternative"] == {"status": "none", "player": None, "slot": None}
+    rows = scrubs_rows()
+    d, _ = _decide(rows, None, [], "g-jwill", league={})
+    assert d["alternative"]["player"]["name"] == "Parker Washington"
+    rows.loc[rows["sleeper_player_id"] == "pwash", ["locked_now", "is_locked"]] = True
+    d, _ = _decide(rows, None, [], "g-jwill", league={})
+    assert d["alternative"]["player"]["name"] == "Caleb Douglas"
+    # the bench side: the rival is an unlocked starter, or nobody
+    d, _ = _decide(rows, None, [], "g-douglas", league={})
+    assert d["alternative"]["player"]["name"] == "Jonah Coleman"
+    rows.loc[rows["role"] == "starter", ["locked_now", "is_locked"]] = True
+    d, _ = _decide(rows, None, [], "g-douglas", league={})
+    assert d["alternative"]["status"] == "none" and d["comparison"] is None
 
 
 def test_kept_player_named_by_the_platforms_slot():
@@ -329,6 +351,17 @@ def test_evidence_rb_targets_down_template():
     assert ev["headline"] == "Fewer chances as a receiver"
     assert ev["takeaway"] == "Fewer targets leave him more reliant on rushing yards and touchdowns."
     assert [r["flag"] for r in ev["rows"]] == [False, True, False]
+
+
+def test_evidence_names_a_change_its_table_has_no_row_for():
+    """MR-1 (Skattebo, live 2026-12-28): a back's snaps fell and nothing in his table moved; the card's rows and its
+    takeaway stay as they were, the change is sent apart."""
+    earlier = [(w, 3, 15, 0, 2, s) for w, s in zip(range(3, 12), [.66, .68, .67, .66, .68, .67, .66, .68, .67], strict=True)]
+    ev = PD.evidence(_games(earlier + [(14, 3, 15, 0, 2, 0.53), (15, 3, 15, 0, 2, 0.53)]), "RB", 16)
+    assert not any(r["flag"] for r in ev["rows"]) and ev["headline"] is None and ev["takeaway"] is None
+    b = ev["beyond"]
+    assert (b["metric"], b["unit"], b["flag"]) == ("snap_share", "pct", True)
+    assert b["recent"] == pytest.approx(0.53) and b["earlier"] == pytest.approx(0.67, abs=0.005)
 
 
 def test_evidence_thin_sample_is_null_and_stale_is_labelled():

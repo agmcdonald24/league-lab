@@ -8,6 +8,22 @@ Andrew: the October posts are stale. `blog/2026-10-06-how-to-read-this-sites-num
 `routes/Blog.svelte`'s empty list says "No posts right now." (`docs/WORDS.md`); `api/tests/test_in1.py` checks the held file as a draft. No data,
 schema or API change. The two posts written in the site's editor live in the hosted database: only their author can unpublish them, on the site.
 
+## MR-1 · Matchup reads — 2026-12-28
+
+Contract `docs/MATCHUP_READS.md`, on `claude/awesome-cray-lsn57a`. Display only.
+
+* **Files**: `api/league_lab_api/player_decision.py`, `api/tests/test_player_decision.py`; `web/src/lib/next/matchupRead.ts`, `web/src/lib/api.ts`,
+  `web/src/components/next/{read/,GameHead.svelte,trenches/{Report,TrenchesPanel,Backfield}.svelte,coverage/{CoveragePanel,Pairing,TargetSides}.svelte}`;
+  `web/e2e/{isaf-matchup-reads/,isaf-home-field/,isaf-next-trenches/,isaf-next-coverage/}`; PLAYER_CARD, PROJECT_PLAN, HANDOFF, CHANGELOG, `app/whats_new.md`.
+* **Schema, additive**: `decision.alternative` = `{status: found|none, player, slot}` or null; `evidence.beyond` = one usage row or null.
+* **Evidence**: `isaf-matchup-reads` 31 passed, 7 skipped (the brief's nine cases, keyboard, 320 px, contrast over a white photo); it and eleven other
+  `isaf-*` suites 306 passed, 42 skipped; `test_player_decision.py` 28 passed; `scripts/gate.sh python`, `npm run lint` and the build passed. The built site with
+  the live public answers for week 16 (Gibbs, Skattebo, Williams, Nabers) and week 14, phone and desktop: no page error.
+* **Partitions**: none.
+* **Limits**: the 2-point and 50-run limits are display choices, not validated. Not tried on a real phone or with a screen reader; the
+  roster call on screen was tested on made-up cards. Kickoff is in local time on In the Trenches and in ET on WR vs CB, as before.
+* **Next**: MX-4.
+
 ## HF-1b · Home Field without the picker — 2026-12-28
 
 Andrew's correction to HF-1. Contract `docs/HOME_FIELD.md`. Web only; no API, schema, data or projection change.
