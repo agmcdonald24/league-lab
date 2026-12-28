@@ -3,6 +3,15 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 28 · home field
+
+- **Pick your home stadium.** On Team, tap Choose stadium and take any one on the list, your favorite team's or not. It sits behind
+  your score. Each of your teams keeps its own. Skip it, or tap Plain, and nothing changes.
+- **Every matchup shows where it is played.** In the Trenches and WR vs CB name the real place, so a game in London says
+  London.
+- **No film yet? You see the player at his own stadium** in place of an empty box.
+- Fans took the photos and let anyone use them. Their names are at the bottom of the list, under Photo credits.
+
 ## Dec 28 · why a corner ranks where he does
 
 - **Tap a corner on WR vs CB.** You see the three numbers behind his rank, each next to a typical starting corner, and

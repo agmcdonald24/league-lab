@@ -205,6 +205,29 @@
     height: 100%;
     background: var(--ll-accent);
   }
+  /* HF-1: a header with a stadium behind it. The box holds the size and the fade (its ::before); the photo is under both */
+  .nx-scene-box {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #172531;
+  }
+  .nx-scene-box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .nx-scene {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    height: 100%;
+    width: 100%;
+    max-width: none;
+    object-fit: cover;
+    pointer-events: none;
+  }
   .nx-callout {
     border-left: 3px solid var(--nx-sky);
     background: #1a2832;

@@ -1079,6 +1079,13 @@ player's own line alone and dropped it; the opposing defense's absences had neve
 | UX-1b | **Turn it on for everyone.** | the whole fixture suite; the live site opens on it | done 2026-12-28, Andrew's decision (the iPhone, screen reader and five-manager checks not done) |
 | UX-1c | **Delete the classic screens**, their specs and the flag. | no consumer left (AGENTS rule 9) | open; Andrew's OK first |
 
+### HF — Home Field (asked 2026-12-28)
+
+| Task | What | Acceptance | State |
+| --- | --- | --- | --- |
+| HF-1 | **Stadium photos** behind Team's score, the player preview, the card without film and both matchup headers. | `docs/HOME_FIELD.md`; the game's own place; no photo without a licence and a credit; 4.5:1 on a white photo | built (STATUS § "HF-1") |
+| HF-2 | **Better photos where they are weak**: Buffalo's old stadium (none), an inside view of PIT, NO, WAS, SoFi and MetLife, newer ones of HOU, NE, IND, CLE. | A credit row with its source page per file | open; optional |
+
 ### MX — matchup evidence (asked 2026-12-27)
 
 Contract: `docs/MATCHUP_EVIDENCE.md`. Display only; no projection reads any of it.

@@ -1,0 +1,75 @@
+<script lang="ts">
+  // HF-1: the header of one offense in one game, for In the Trenches and WR vs CB. The place is the game's own (the API
+  // resolves it by game id), so a flip changes the words and not the photo. No photo of that place (abroad, or not cleared):
+  // the plain dark header with the same line. Place unknown: no line.
+  import type { Snippet } from "svelte";
+  import type { GameVenue } from "../../lib/api";
+  import { buildingOf, photoOf } from "../../lib/venues";
+  import Icon from "./Icon.svelte";
+  import Scene from "./Scene.svelte";
+
+  let { place, season, title, action }: { place: GameVenue | null | undefined; season: number; title: Snippet; action?: Snippet } = $props();
+  const venue = $derived(buildingOf(place?.stadium_id, season));
+  const shown = $derived(venue && photoOf(venue) ? venue : null);
+</script>
+
+<div class="head" class:nx-scene-box={shown} class:field={shown} data-testid="game-head" data-photo={shown?.id ?? "none"}>
+  {#if shown}<Scene venue={shown} sizes="(min-width: 64rem) 44rem, 100vw" />{/if}
+  <div class="min-w-0">
+    {@render title()}
+    {#if place}<p class="where" data-testid="game-venue"><Icon name="pin" size={13} /><span>{place.name}<span class="town">, {place.place}</span></span></p>{/if}
+  </div>
+  {@render action?.()}
+</div>
+
+<style>
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+  .where {
+    display: flex;
+    align-items: center;
+    gap: 0.3125rem;
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    color: var(--ll-ink-2);
+  }
+  .field {
+    min-height: 6.25rem;
+  }
+  .field::before {
+    background: linear-gradient(95deg, #07131efa, #07131ed9 55%, #07131e73 100%);
+  }
+  .field :global(:is(.nx-cap, h2 span)),
+  .field .where {
+    color: #e2eaf1;
+  }
+  .field :global(.nx-btn) {
+    border-color: #ffffff80;
+    background: #07111bd9;
+  }
+  .field :global(.nx-btn:hover:not(:disabled)) {
+    background: #1c2731;
+  }
+  @container nx (max-width: 24rem) {
+    .town {
+      display: none;
+    }
+  }
+  @container nx (min-width: 44rem) {
+    .head {
+      padding: 1rem;
+    }
+    .field {
+      min-height: 8.125rem;
+    }
+    .field::before {
+      background: linear-gradient(95deg, #07131efa 20%, #07131ebf 52%, #07131e1a 90%);
+    }
+  }
+</style>

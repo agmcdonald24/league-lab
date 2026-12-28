@@ -19,7 +19,7 @@ from league_lab.audit import decision_week
 from league_lab.teams import spell
 
 from . import availability as AV
-from . import refleague
+from . import refleague, venues
 from . import research as R
 from .db import missing_relations, query
 
@@ -88,7 +88,7 @@ def slate(season: int | None = None, week: int | None = None) -> dict:
                 "notice": f"No regular-season games in Week {week}."}
     b = build(season, week)
     return {**base, "status": "ready" if b["rows"] else "empty", "season": season, "week": week, "weeks": weeks,
-            "current_week": current, "snapshot_id": b["snapshot_id"], "updated_at": b["updated_at"], "games": b["games"],
+            "current_week": current, "snapshot_id": b["snapshot_id"], "updated_at": b["updated_at"], "games": venues.add(b["games"], season, week),
             "rows": b["rows"], "notice": None if b["rows"] else f"No regular-season games in Week {week}."}
 
 

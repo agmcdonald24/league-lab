@@ -2,6 +2,17 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 (late night) — Home Field: stadium photos (HF-1)
+
+- **Team**: a manager picks a home stadium per league and team; its photo sits behind one scoreboard. Nothing is chosen for him.
+- **Player preview and card**: the portrait in front of his team's stadium that season. On the card only when there is no film.
+- **In the Trenches, WR vs CB**: a short header with the game's own place, looked up by game id; a neutral or unknown site
+  never shows the home team's stadium.
+- API, additive and nullable: `games[].venue` = `{stadium_id, name, place}` on `/api/matchups/trenches` and `/api/matchups/board`.
+  `league_lab.stadiums` is split out of `ingest/weather.py` so that the API can read the registry.
+- Photos ship only with a source, a creator and a licence (`lib/venueCredits.ts`, shown in the picker). Contract and rollback:
+  `docs/HOME_FIELD.md`. The redesign only; no projection, call or rank changes; no data partition.
+
 ## 2026-12-28 (night) — Why a corner ranks where he does (MX-1)
 
 - **WR vs CB**: a corner's sheet now explains his rank: the three numbers behind it, each beside the typical qualifying

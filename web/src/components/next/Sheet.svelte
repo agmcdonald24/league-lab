@@ -7,7 +7,7 @@
   import Icon from "./Icon.svelte";
 
   // `side` (MX-1): from 640 px it is a panel down the right edge, the screen still in view beside it; a phone keeps the sheet
-  let { open = $bindable(false), title, children, testid = "sheet", side = false }: { open?: boolean; title: string; children: Snippet; testid?: string; side?: boolean } = $props();
+  let { open = $bindable(false), title, children, testid = "sheet", side = false, wide = false }: { open?: boolean; title: string; children: Snippet; testid?: string; side?: boolean; wide?: boolean } = $props();
   const uid = $props.id();
   let dlg = $state<HTMLDialogElement | null>(null);
   let opener: HTMLElement | null = null;
@@ -31,7 +31,7 @@
 
 <dialog
   bind:this={dlg}
-  class="nx-sheet m-0 mx-auto mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-line-strong bg-surface p-0 text-ink {side ? 'backdrop:bg-black/75 sm:backdrop:bg-black/45 sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:w-[28.75rem] sm:rounded-none sm:border-y-0 sm:border-r-0' : 'backdrop:bg-black/75 sm:m-auto sm:w-[28.75rem] sm:rounded-xl'}"
+  class="nx-sheet m-0 mx-auto mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl border border-line-strong bg-surface p-0 text-ink {side ? 'backdrop:bg-black/75 sm:backdrop:bg-black/45 sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:w-[28.75rem] sm:rounded-none sm:border-y-0 sm:border-r-0' : `backdrop:bg-black/75 sm:m-auto sm:rounded-xl ${wide ? 'sm:w-[min(56rem,94vw)]' : 'sm:w-[28.75rem]'}`}"
   aria-labelledby="{uid}-t"
   oncancel={(e) => {
     e.preventDefault();
