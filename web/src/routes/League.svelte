@@ -311,6 +311,7 @@
       </select>
     </section>
   {/if}
+  {#if ui.next && (failure || !data)}<ScreenHead title={viewName} />{/if}<!-- UX-1 -->
   {#if failure}
     <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}

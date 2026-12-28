@@ -43,3 +43,22 @@
 /* Compare: a column of stat names reads as text; the hover and the focus ring say it is a button */
 :root[data-ui="next"] [data-testid="research-table"] tbody th button { color: var(--ll-ink); }
 :root[data-ui="next"] [data-testid="research-table"] tbody th button:hover { color: var(--ll-accent); }
+
+/* the screens with their own heading markup (Prospects, Rest of season, public pages, the blog) wear the same one */
+:root[data-ui="next"] main h1:is(.text-2xl, .text-3xl) {
+  font-family: var(--nx-cond);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.9375rem, 1.5rem + 2vw, 3.25rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* the second row of the bar at 320 px: three screens and the open one's name, without a sideways page */
+@media (width < 22.5rem) {
+  :root[data-ui="next"] [data-testid="subtabs"] { column-gap: 0.625rem; }
+  :root[data-ui="next"] [data-testid="subtabs"] > a,
+  :root[data-ui="next"] [data-testid="more-tools"] { font-size: 0.75rem; }
+}

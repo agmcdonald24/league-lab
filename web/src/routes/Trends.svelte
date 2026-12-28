@@ -5,6 +5,7 @@
   // snaps, expected and actual points) and the reason in a sentence; filters for the view, the position and whose players. From 1024 px the
   // picked player's detail sits on the right: his card, the two numbers as bars, his role alert, his last 3 games, his
   // points by week. GET /api/trends (mart_player_trend_tags + actual vs expected + role alerts).
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
   import { researchPaths, type TrendsGraded, type TrendRow } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
@@ -105,12 +106,12 @@
 {/snippet}
 
 <main class="space-y-4" data-testid="trends">
-  <ScreenHead eyebrow="Research / Trends" title="Actual vs expected points per game">
+  <ScreenHead eyebrow="Research / Trends" title={ui.next ? "Actual vs expected points" : "Actual vs expected points per game"}>
     {#snippet answer()}
       {#if r.data}
         <span data-testid="trends-window">{windowWords} · {leagueName} scoring.</span>
         {#if inPlay}<span class="text-ink-3" data-testid="trends-in-play">Week {inPlay} is this week: some teams may not have finished playing.</span>{/if}
-        <span class="text-ink-3" data-testid="trends-descriptive">Descriptive: what has happened, not a forecast.</span>
+        <span class="{ui.next ? 'sr-only' : ''} text-ink-3" data-testid="trends-descriptive">Descriptive: what has happened, not a forecast.</span>
       {/if}
     {/snippet}
   </ScreenHead>

@@ -4,6 +4,8 @@
   // week). Above the fold: the name, one sentence, two actions, and this week's top projections. Below: matchups to
   // target, how the projections have done (the bad numbers too), the newest posts, the tools. Every module reads an
   // existing route on Half PPR (`ref:half`) and hides itself when its call fails: never an error card on the home.
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
+  import "../next-pages.css"; // ---- UX-1: scoped to the new design
   import { untrack } from "svelte";
   import { APP_MARK, APP_NAME } from "../lib/brand";
   import { get, aboutPath, blogPaths, homePaths, paths, type AboutAnswer, type BlogMeta, type MatchupBoard, type RecordAnswer, type RosList } from "../lib/api";
@@ -16,6 +18,7 @@
   import PosBadge from "../components/PosBadge.svelte";
   import TeamBadge from "../components/TeamBadge.svelte";
   import Tabs from "../components/Tabs.svelte";
+  import Icon from "../components/next/Icon.svelte"; // ---- UX-1
   import TrenchesPromo from "../components/matchups/TrenchesPromo.svelte"; // ---- TR-1
   import { fromBoard, fromRos, gradeLead, gradeRows, longDate, posWords, TONE_WORDS, toneOf, type TopRow } from "../components/home/home";
 
@@ -122,6 +125,13 @@
         <a href={BROWSE_HREF} class="ll-control" data-testid="home-browse">Browse players</a>
       </div>
     </section>
+    {#if ui.next}
+      <!-- ---- UX-1: the two matchup screens, before the projections -->
+      <nav class="nx-panel wide:order-last" aria-label="Matchups this week" data-testid="home-next-matchups">
+        <a class="nx-action border-t-0 px-4" href={link("/matchups?view=everyone&bpos=RB&panel=trenches")}><span>In the Trenches<small>Every run game: the line, the front and who is missing</small></span><Icon name="right" /></a>
+        <a class="nx-action px-4" href={link("/matchups?view=everyone&bpos=WR&panel=coverage")}><span>WR vs CB<small>Every receiver and the corners he faces</small></span><Icon name="right" /></a>
+      </nav>
+    {/if}
     <!-- live content above the fold: this week's top projections -->
     {#if topShown}
     <section class="rounded-lg border border-line bg-surface wide:row-span-2" style="box-shadow:var(--ll-shadow)" data-testid="home-top">

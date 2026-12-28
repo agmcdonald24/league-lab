@@ -9,6 +9,7 @@
   // "Worth a look" per position — off since Wave I-O's grade: one line says why); when the site's salary file for the week is published on the server (dfs/slates/),
   // the screen opens on its values and the upload moves to "Use a different contest's file"; lineups take stacks and a
   // maximum exposure. The context is shown beside the numbers and never changes them.
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
   import { ApiError, Unauthorized } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { withContext } from "../lib/md";
@@ -285,6 +286,14 @@
   {#if meta?.worth_line}<p class="text-sm text-ink-3" data-testid="dfs-worth-line">{meta.worth_line}</p>{/if}
 {/snippet}
 
+{#snippet boardIntro()}
+        <p class="text-sm text-ink-3">
+          In {siteName} scoring. The range is the low-end to high-end outcome (8 weeks in 10 land between). The chips are context beside the projection; tap a player for the
+          reasons.
+        </p>
+        {@render worthLine()}
+{/snippet}
+
 {#snippet contextHonest()}
   {#if meta}
     <Expander title="What the projection already holds" testid="dfs-holds">
@@ -341,11 +350,9 @@
       </div>
       <section class="order-1 min-w-0 space-y-2 wide:order-2" data-testid="dfs-projections">
         <h2 class="text-lg leading-tight font-bold">This week's projections{proj ? `, week ${proj.week}` : ""}</h2>
-        <p class="text-sm text-ink-3">
-          In {siteName} scoring. The range is the low-end to high-end outcome (8 weeks in 10 land between). The chips are context beside the projection; tap a player for the
-          reasons.
-        </p>
-        {@render worthLine()}
+        {#if ui.next}
+          <details class="text-sm"><summary class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-ink-3 hover:text-ink">About these numbers<span class="chev" aria-hidden="true">›</span></summary><div class="space-y-1.5">{@render boardIntro()}</div></details>
+        {:else}{@render boardIntro()}{/if}
         <Chips label="Position" testid="dfs-proj-pos" current={projPos} items={[{ key: "ALL", label: "All" }, ...["QB", "RB", "WR", "TE", ...(site === "dk" ? ["K"] : []), "DEF"].map((p) => ({ key: p, label: p === "DEF" ? dst : p }))]} onpick={(p) => (projPos = p)} />
         {#if projError}
           <p class="text-sm text-bad" role="alert">{projError}</p>

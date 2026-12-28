@@ -325,6 +325,7 @@
   <FreeTrade {league} {onauth} />
 {:else}
 <main class="space-y-5" data-testid="trade-calc">
+  {#if ui.next && (team === null || error)}<ScreenHead title="Trade calculator" />{/if}<!-- UX-1 -->
   {#if team === null}
     <p class="ll-empty" data-testid="pick-team-first">Pick your team above: the calculator then shows what a trade does to both lineups, and how much the other team would want it.</p>
   {:else if error}

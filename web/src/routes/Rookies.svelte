@@ -5,6 +5,7 @@
   // rookies until FantasyPros flips to the 2027 prospects, late January to early February), each rookie's consensus rank
   // with the experts' spread, his NFL team (none before the draft), and who has him in this league. Nothing here is a
   // projection of ours; a rookie the id table does not know yet is shown by name with no link and no owner.
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
   import { rookiesPath, type Rookie, type Rookies } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { openPane } from "../lib/pane.svelte";
@@ -56,7 +57,7 @@
 </script>
 
 <main class="space-y-4" data-testid="rookies">
-  <ScreenHead eyebrow="Research / Rookies" title={d?.class_year ? `Rookie rankings: the ${d.class_year} class` : "Rookie rankings"} testid="rookies-head">
+  <ScreenHead eyebrow="Research / Rookies" title={d?.class_year ? ui.next ? `${d.class_year} rookies` : `Rookie rankings: the ${d.class_year} class` : "Rookie rankings"} testid="rookies-head">
     {#if ready && d}
       <!-- the redesign: the class, the stage, the source and its date in one context line -->
       <p class="ll-context" data-testid="rookies-meta">{d.class_year ?? "This"} class · {d.stage === "pre_draft" ? "before the NFL draft" : "after the NFL draft"} · {d.source.name} · {d.source.date_words ?? "date unknown"}</p>
@@ -64,9 +65,10 @@
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="rookies-answer"
-          >{d.n_rookies} rookies in the experts' consensus order ({d.stage_words}), from {d.source.name} on {d.source.date_words ?? "an unknown date"}.
+          >{#if ui.next}{d.n_rookies} rookies by expert rank, {d.stage === "pre_draft" ? "before" : "after"} the NFL draft.{d.ownership ? ` ${free} of the ${known} on Sleeper are free agents${you ? `; you have ${you.n}` : ""}.` : ""}
+          {:else}{d.n_rookies} rookies in the experts' consensus order ({d.stage_words}), from {d.source.name} on {d.source.date_words ?? "an unknown date"}.
           {#if d.ownership}{free} of the {known} on Sleeper are free agents in {d.league_name}{d.unmapped ? ` (${d.unmapped} more are not on Sleeper yet)` : ""}{you ? `; you have ${you.n}` : ""}.{/if}
-          These are FantasyPros's ranks, not ours: use them to see where a rookie pick sits before you trade it or make it.</span
+          These are FantasyPros's ranks, not ours: use them to see where a rookie pick sits before you trade it or make it.{/if}</span
         >
       {:else if d && !d.available}
         <span data-testid="rookies-answer">{d.words}</span>
@@ -86,6 +88,7 @@
   {:else if !ready}
     <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
+    {#if !ui.next}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="rookies-tiles">
       <StatTile label="Class" value={d.class_year ?? "—"} caption={d.stage === "pre_draft" ? "before the NFL draft" : "after the NFL draft"} testid="tile-class" />
       <StatTile label="Rookies ranked" value={d.n_rookies} caption={d.by_position ? `${d.by_position.QB} QB · ${d.by_position.RB} RB · ${d.by_position.WR} WR · ${d.by_position.TE} TE` : ""} testid="tile-ranked" />
@@ -96,6 +99,7 @@
       {/if}
       <StatTile label="Ranks as of" value={d.source.date_words ?? "—"} size="sm" caption="{d.source.name}, from FantasyPros" testid="tile-date" />
     </div>
+    {/if}
 
     <div class="space-y-4 wide:grid wide:grid-cols-[1.6fr_1fr] wide:items-start wide:gap-4 wide:space-y-0">
       <Card title="The board" testid="rookies-list">
@@ -121,7 +125,7 @@
             </div>
           {/if}
         </div>
-        <p class="mb-2 text-sm text-ink-3">{stageLine} Rank is the experts' average; the spread is the best and worst rank any expert gave.</p>
+        <p class="mb-2 text-sm text-ink-3">{ui.next ? "" : `${stageLine} `}Rank is the experts' average; the spread is the best and worst rank any expert gave.</p>
         <div class="divide-y divide-line">
           <div class="hidden grid-cols-[2rem_1fr_4rem_4.5rem_7rem] gap-2 pb-1.5 sm:grid">
             <span class="ll-label">#</span><span class="ll-label">Rookie</span><span class="ll-label text-right">Rank</span><span class="ll-label text-right">Spread</span><span class="ll-label">Who has him</span>

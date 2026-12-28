@@ -230,6 +230,7 @@
 </script>
 
 <main class="space-y-4" data-testid="waivers">
+  {#if ui.next && (team === null || failure || !data)}<ScreenHead title="Waivers" />{/if}<!-- UX-1: the page says what it is while it loads -->
   {#if team === null}
     <p class="ll-empty" data-testid="pick-team-first">Pick your team above: this screen then opens with the claims that improve that roster's lineup, each with the player to drop.</p>
   {:else if failure}

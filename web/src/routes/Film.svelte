@@ -20,6 +20,7 @@
   //   week); the general room keeps its latest-week default. "All weeks" carries the season's count (the answer's
   //   `all_weeks`, else a remembered every-week answer of the same filters), a zero-result week included; a week the
   //   user picked stays. The heading counts games apart from reels, both apart from the uploads.
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
   import { filmGroupsPath, filmProspectsPath, Unauthorized, type CollegeLog, type FilmGroup, type FilmGroups, type FilmLevel, type FilmProspects, type FilmProspectSeason, type FilmRoomItem, type FilmScope, type FilmType } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { errorWords } from "../lib/remote.svelte";
@@ -508,7 +509,7 @@
 
 <main class="space-y-4" data-testid="film-room" data-level={level}>
   <div class:hidden={phone && !!picked}>
-    <ScreenHead eyebrow={scope === "my_team" ? "Research · Film Room · Team Film" : "Research · Film Room"} title="Film Room" testid="film-head">
+    <ScreenHead eyebrow={scope === "my_team" ? "Research · Film Room · Team Film" : "Research · Film Room"} title={ui.next && scope === "my_team" ? "Team film" : "Film Room"} testid="film-head">
       {#snippet answer()}
         <span data-testid="film-answer">{head || "Film of NFL players and college prospects, from YouTube uploaders we credit under every video."}</span>
       {/snippet}

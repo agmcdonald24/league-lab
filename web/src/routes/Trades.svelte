@@ -204,6 +204,7 @@
 {/snippet}
 
 <main class="space-y-4" data-testid="trades">
+  {#if ui.next && (team === null || error)}<ScreenHead title="Trade finder" />{/if}<!-- UX-1 -->
   {#if team === null}
     <p class="ll-empty" data-testid="pick-team-first">Pick your team above: this screen then finds the trades that raise both lineups, and lets you try your own.</p>
   {:else if error}
