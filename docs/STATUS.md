@@ -2,6 +2,12 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## Blog · the launch post held as a draft — 2026-12-28
+
+Andrew: the October posts are stale. `blog/2026-10-06-how-to-read-this-sites-numbers.md` is `draft: true` (its season figures stop at week 3);
+`routes/Blog.svelte`'s empty list says "No posts right now." (`docs/WORDS.md`); `api/tests/test_in1.py` checks the held file as a draft. No data,
+schema or API change. The two posts written in the site's editor live in the hosted database: only their author can unpublish them, on the site.
+
 ## MR-1 · Matchup reads — 2026-12-28
 
 Contract `docs/MATCHUP_READS.md`, on `claude/awesome-cray-lsn57a`. Display only.
