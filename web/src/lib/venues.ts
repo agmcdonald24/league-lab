@@ -5,14 +5,14 @@
 // A photo ships only with a credit: `assets/venues/<id>-{sm,lg}.webp` in git AND a row in CREDITS. Without both the
 // place keeps its name and the plain dark panel. `assets/venues/private/` is git-ignored: files there show on the machine
 // that has them, to look at a photo before its licence is settled.
-import { teamKey, teamLabel } from "./theme";
+import { teamKey } from "./theme";
 import { CREDITS, type Credit } from "./venueCredits";
 
-/** The rollback, in one line: false = no photo, no picker, everywhere. */
+/** The rollback, in one line: false = no photo, everywhere. */
 export const HOME_FIELD = true;
 
 export interface Venue {
-  id: string; // what a manager's choice stores
+  id: string; // the photo's file name and its row in CREDITS
   stadium: string; // the registry's id (src/league_lab/ingest/reference/stadiums.csv)
   teams: string[];
   name: string;
@@ -21,7 +21,6 @@ export interface Venue {
   y: number;
   since?: number; // first and last season, where the building or the tenant changed
   until?: number;
-  also?: string; // another name people search for
 }
 export const VENUES: Venue[] = [
   { id: "dal", stadium: "DAL00", teams: ["DAL"], name: "AT&T Stadium", place: "Arlington, TX", x: 50, y: 60 },
@@ -37,7 +36,7 @@ export const VENUES: Venue[] = [
   { id: "ne", stadium: "BOS00", teams: ["NE"], name: "Gillette Stadium", place: "Foxborough, MA", x: 48, y: 48 },
   { id: "ari", stadium: "PHO00", teams: ["ARI"], name: "State Farm Stadium", place: "Glendale, AZ", x: 50, y: 50 },
   { id: "gb", stadium: "GNB00", teams: ["GB"], name: "Lambeau Field", place: "Green Bay, WI", x: 50, y: 60 },
-  { id: "hou", stadium: "HOU00", teams: ["HOU"], name: "Reliant Stadium", place: "Houston, TX", x: 50, y: 78, also: "NRG Stadium" },
+  { id: "hou", stadium: "HOU00", teams: ["HOU"], name: "Reliant Stadium", place: "Houston, TX", x: 50, y: 78 },
   { id: "ind", stadium: "IND00", teams: ["IND"], name: "Lucas Oil Stadium", place: "Indianapolis, IN", x: 50, y: 82 },
   { id: "sofi", stadium: "LAX01", teams: ["LA", "LAC"], name: "SoFi Stadium", place: "Inglewood, CA", x: 50, y: 56, since: 2020 },
   { id: "jax", stadium: "JAX00", teams: ["JAX"], name: "EverBank Stadium", place: "Jacksonville, FL", x: 50, y: 50 },
@@ -86,17 +85,5 @@ export function homeOf(team: string | null | undefined, season: number): Venue |
 export function buildingOf(stadium: string | null | undefined, season: number): Venue | null {
   return (stadium && VENUES.find((v) => v.stadium === stadium && inSeason(v, season))) || null;
 }
-
-/** The places a manager can pick: only those with a photo, by city. */
-export const choices = (): Venue[] => VENUES.filter((v) => photoOf(v)).sort((a, b) => a.place.localeCompare(b.place));
-export const teamsOf = (v: Venue) => v.teams.map((t) => teamLabel(t)).join(" / ");
-export function matches(v: Venue, q: string): boolean {
-  const words = [v.name, v.also, v.place, teamsOf(v), ...v.teams].join(" ").toLowerCase();
-  // from the start of a word: "lar" is the Rams, not Santa Clara
-  return q.toLowerCase().split(/\s+/).every((w) => ` ${words}`.includes(` ${w}`));
-}
-/** A stored choice, if it still names a place with a photo. */
-export const chosenVenue = (id: string | null): Venue | null => {
-  const v = VENUES.find((x) => x.id === id);
-  return v && photoOf(v) ? v : null;
-};
+/** Whose photos these are, by city (About lists them; the licences ask for it). */
+export const credited = () => VENUES.flatMap((v) => (CREDITS[v.id] ? [{ v, c: CREDITS[v.id] }] : [])).sort((a, b) => a.v.place.localeCompare(b.v.place));

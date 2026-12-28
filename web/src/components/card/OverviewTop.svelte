@@ -13,7 +13,6 @@
   import UsageEvidence from "./UsageEvidence.svelte";
   import MatchupAction from "../next/team/MatchupAction.svelte"; // ---- UX-1
   import { cardPanel } from "../../lib/next/team";
-  import PlayerPoster from "../next/PlayerPoster.svelte"; // ---- HF-1
   import { ui } from "../../lib/ui.svelte";
 
   let {
@@ -58,15 +57,13 @@
   const act = $derived(ui.next && cardPanel(d) !== null);
 </script>
 
-{#snippet poster()}<PlayerPoster url={d.headshot_url} name={d.player_name} team={d.team} season={d.season} />{/snippet}
-
 {#if layout === "page"}
   <!-- the full page: identity across; from 1024 px the film on the left, the decision, the evidence and the follow-ups
        stacked beside it (a phone stacks them all in the drawer's order) -->
   <div class="space-y-3" data-testid={testid} data-gsis={d.gsis_id}>
     <PlayerTop {d} {context} testid={`${prefix}-top`} />
     <div class="grid grid-cols-1 gap-3 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] wide:items-start">
-      {#if film}<div class="min-w-0"><FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} testid={`${prefix}-lead`} none={ui.next ? poster : undefined} /></div>{/if}
+      {#if film}<div class="min-w-0"><FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} testid={`${prefix}-lead`} /></div>{/if}
       <div class="min-w-0 space-y-3 {film ? '' : 'wide:col-span-2'}">
         {#if act}<MatchupAction {d} {league} {team} />{/if}
         <Decision {d} {league} {team} onreview={review} />
@@ -78,7 +75,7 @@
 {:else}
   <div class="space-y-3" data-testid={testid} data-gsis={d.gsis_id}>
     <PlayerTop {d} {context} testid={`${prefix}-top`} />
-    {#if film}<FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} testid={`${prefix}-lead`} none={ui.next ? poster : undefined} />{/if}
+    {#if film}<FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} testid={`${prefix}-lead`} />{/if}
     {#if act}<MatchupAction {d} {league} {team} />{/if}
     <Decision {d} {league} {team} onreview={review} />
     {#if d.evidence?.rows?.length}<UsageEvidence e={d.evidence} {onlink} />{/if}

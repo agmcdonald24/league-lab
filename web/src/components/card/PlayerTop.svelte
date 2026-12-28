@@ -8,23 +8,31 @@
   import { statusTone } from "../../lib/card";
   import { kickoffWords, opponentWords } from "../../lib/player-top";
   import { onColor, team as teamColors, teamLabel } from "../../lib/theme";
+  import { ui } from "../../lib/ui.svelte";
+  import { homeOf, photoOf } from "../../lib/venues"; // ---- HF-1
   import Headshot from "../Headshot.svelte";
+  import Scene from "../next/Scene.svelte";
 
   let { d, context = null, testid = "player-top" }: { d: PlayerCard; context?: string | null; testid?: string } = $props();
 
   const c = $derived(teamColors(d.team));
   const tone = $derived(statusTone(d.injury_status));
+  // ---- HF-1: his NFL team's home field that season behind his name, in the redesign; without one, his team's colour as before
+  const home = $derived(ui.next ? homeOf(d.team, d.season) : null);
+  const field = $derived(home && photoOf(home) ? home : null);
   const meta = $derived(
     [d.position, d.position !== "DEF" ? (teamLabel(d.team) ?? "No NFL team") : null, opponentWords(d), kickoffWords(d)].filter((x): x is string => !!x),
   );
 </script>
 
 <header
-  class="relative flex items-center gap-3 overflow-hidden rounded-lg border border-line bg-surface py-2.5 pr-3 pl-4"
-  style="background:linear-gradient(100deg, color-mix(in oklab, {c.primary} 34%, var(--ll-surface)) 0%, var(--ll-surface) 72%)"
+  class="relative flex gap-3 overflow-hidden rounded-lg border border-line py-2.5 pr-3 pl-4 {field ? 'nx-scene-box field items-end' : 'items-center bg-surface'}"
+  data-venue={field?.id ?? "none"}
+  style={field ? undefined : `background:linear-gradient(100deg, color-mix(in oklab, ${c.primary} 34%, var(--ll-surface)) 0%, var(--ll-surface) 72%)`}
   data-testid={testid}
   data-team={teamLabel(d.team) ?? ""}
 >
+  {#if field}<Scene venue={field} sizes="(min-width: 64rem) 72rem, 100vw" />{/if}
   <span class="absolute inset-y-0 left-0 w-1.5" style="background:{c.accent}" aria-hidden="true"></span>
   {#if d.position === "DEF" && !d.headshot_url}
     <!-- a team defense: its code where a face would be (the team badge's own pairing of colour and ink) -->
@@ -50,3 +58,25 @@
     <p class="mt-0.5 text-sm leading-snug text-ink-2" data-testid={`${testid}-meta`}>{meta.join(" · ")}</p>
   </div>
 </header>
+
+<style>
+  .field {
+    min-height: 8.75rem;
+    background: #07111b;
+  }
+  /* the field fills the part above the words; they sit at the foot, where the fade holds 4.5 to 1 on any picture */
+  .field > :global(.nx-scene) {
+    height: 80%;
+  }
+  .field::before {
+    background: linear-gradient(0deg, #07111bfa 0%, #07111be0 4.25rem, #07111b59 6rem, #07111b1a 100%);
+  }
+  .field p {
+    color: #e2eaf1;
+  }
+  @media (min-width: 64rem) {
+    .field:has([data-testid$="-context"]) {
+      min-height: 11rem;
+    }
+  }
+</style>

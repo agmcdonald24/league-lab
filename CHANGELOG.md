@@ -2,6 +2,12 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 — Home Field without the picker (HF-1b)
+
+- The stadium picker on Team is gone; its score panel is as it was. Choices saved in a browser or an account are not read.
+- The player card and page have his NFL team's stadium behind his name, with or without film; the separate no-film picture is gone.
+- Photo credits moved to About. The matchup headers and the API are unchanged.
+
 ## 2026-12-28 (late night) — The plays behind the matchup (MX-2, MX-3)
 
 - **In the Trenches**: three new sections under each game. Pass rush: how often the defense hit or sacked the passer with

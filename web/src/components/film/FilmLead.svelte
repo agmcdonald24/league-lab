@@ -11,7 +11,6 @@
   import { channelHref, gameWords, TYPE_WORDS, watchHref } from "../../lib/film";
   import { clipFailed, current, hasFilm, nextSource, playbackOf, selectVideo, wantFilm, type CardFilmItem } from "../../lib/film-selection.svelte";
   import { clipGameWords } from "../../lib/player-top";
-  import type { Snippet } from "svelte";
   import FilmPlayer from "./FilmPlayer.svelte";
 
   let {
@@ -20,8 +19,7 @@
     season,
     onauth,
     testid = "film-lead",
-    none, // ---- HF-1: what stands in the same place when there is no film
-  }: { gsis: string; name: string; season: number; onauth: () => void; testid?: string; none?: Snippet } = $props();
+  }: { gsis: string; name: string; season: number; onauth: () => void; testid?: string } = $props();
 
   $effect(() => wantFilm(gsis, season, onauth));
 
@@ -70,6 +68,4 @@
       </p>
     </section>
   {/key}
-{:else if known === false}
-  {@render none?.()}
 {/if}

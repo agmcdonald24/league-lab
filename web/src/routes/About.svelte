@@ -19,6 +19,7 @@
   import StatTile from "../components/StatTile.svelte";
   import PosBadge from "../components/PosBadge.svelte";
   import Tabs from "../components/Tabs.svelte";
+  import { credited } from "../lib/venues"; // ---- HF-1
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props(); // V-2: team
 
@@ -417,6 +418,13 @@
       <Expander title="How to read the record" testid="howto"><Md text={RECORD_HOWTO(view.leagueName)} block class="text-base leading-snug" /></Expander>
     {/if}
   </section>
+  <!-- ---- HF-1: whose stadium photos these are (docs/HOME_FIELD.md): the licences ask for the name, the source and the licence -->
+  <details class="mt-6 border-t border-line text-sm text-ink-3" data-testid="stadium-credits">
+    <summary class="min-h-11 cursor-pointer py-3 font-bold">Stadium photo credits</summary>
+    <ul class="space-y-1.5 pb-2">
+      {#each credited() as { v, c } (v.id)}<li>{v.name}: <a class="ll-link" href={c.source} target="_blank" rel="noopener">{c.by}</a>, <a class="ll-link" href={c.licenseUrl} target="_blank" rel="noopener">{c.license}</a>. Cropped and resized.</li>{/each}
+    </ul>
+  </details>
   <!-- ---- U-1: the usage notice (lib/usage.ts; docs/HOSTING.md § "Usage"); INF-1: and Google Analytics (lib/analytics.ts) -->
   <p class="mt-6 border-t border-line pt-3 text-sm text-ink-3" data-testid="usage-notice">{APP_NAME} counts screen views — which screen, which league and team, when — and nothing about you. It also uses Google Analytics: the same screen views and a few taps (a player opened, Compare, a trade evaluated, the link to edit your lineup), with the league and team numbers and the app's version — never your username, team name or password. Google sets a cookie to tell visits apart and sees your browser and rough location, as on any site that uses it.</p>
   <!-- ---- IK-4: the account's privacy line (docs/ACCOUNTS.md § "Built, phase 1") -->

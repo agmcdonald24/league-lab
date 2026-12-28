@@ -1,4 +1,4 @@
-// HF-1 (docs/HOME_FIELD.md): the home stadium on Team, his home field behind a player, the game's own place on a matchup.
+// HF-1 (docs/HOME_FIELD.md): his team's home field behind a player, the game's own place on a matchup; nothing to choose.
 // Everything is asserted on the photos in git, so a photo without a credit, or a credit without a photo, fails here.
 //   npm run build && npx playwright test -c playwright.fixtures.config.ts e2e/isaf-home-field
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { CREDITS } from "../../src/lib/venueCredits";
 import type { GameVenue } from "../../src/lib/api";
 import { board } from "../isaf-next-coverage/week";
-import { DYNASTY, SCRUBS } from "../fixtures";
 import { home, serve, sideways } from "../isaf-next-team/data";
 
 const SHOTS = process.env.SHOTS_DIR ?? join(import.meta.dirname, "..", ".out");
@@ -15,23 +14,18 @@ mkdirSync(SHOTS, { recursive: true });
 const DIR = join(import.meta.dirname, "..", "..", "src", "assets", "venues");
 const files = readdirSync(DIR).filter((f) => f.endsWith(".webp"));
 const JC = "00-0041496"; // Jonah Coleman, DEN
-const KEY = "isaf:stadium:v1";
-const score = (page: Page) => page.getByTestId("team-score");
+const top = (page: Page) => page.getByTestId("pane-top");
 const pictures = (page: Page) => {
   const got: string[] = [];
   page.on("request", (r) => /\/assets\/[a-z-]+-(sm|lg)-.*\.webp/.test(r.url()) && got.push(r.url()));
   return got;
 };
-async function open(page: Page, context: BrowserContext, name = "dyn_prekickoff") {
-  const s = await serve(context, name);
-  await page.goto(home(s));
-  await expect(page.getByTestId("roster-row").first()).toBeVisible();
+async function card(page: Page, context: BrowserContext, film = true) {
+  const s = await serve(context, "dyn_prekickoff");
+  if (!film) await context.route(/\/api\/player\/[^/]+\/film(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"available":false}' }));
+  await page.goto(home(s, `&pane=${JC}&from=lineup`));
+  await expect(top(page)).toBeVisible();
   return s;
-}
-async function choose(page: Page, id: string) {
-  await page.getByTestId("stadium-open").click();
-  await page.locator(`[data-testid=stadium-tile][data-id=${id}]`).click();
-  await expect(score(page)).toHaveAttribute("data-venue", id);
 }
 
 test("every photo in git has its credit, and every credit its two photos", () => {
@@ -44,88 +38,59 @@ test("every photo in git has its credit, and every credit its two photos", () =>
   }
 });
 
-test("nobody gets a stadium they did not pick; picking asks for one photo, and each league keeps its own", async ({ page, context, isMobile }) => {
-  const s = await open(page, context);
-  const got = pictures(page);
-  await expect(score(page)).toHaveAttribute("data-venue", "none");
+test("there is no stadium to choose: Team keeps its own score panel, even with a choice saved earlier", async ({ page, context }) => {
+  const s = await serve(context, "dyn_prekickoff");
+  await context.addInitScript(([k, v]) => localStorage.setItem(k, v), ["isaf:stadium:v1", JSON.stringify({ [`${s.week.league_id}|${s.week.roster_id}`]: "pit" })]);
+  await page.goto(home(s));
+  await expect(page.getByTestId("team-score")).toBeVisible();
   await expect(page.getByRole("heading", { name: "My team" })).toBeVisible();
-  await choose(page, "pit");
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await expect(page.getByTestId("stadium-open")).toBeFocused();
-  await expect(page.getByRole("heading", { name: "My team" })).toHaveCount(1);
-  got.length = 0;
+  await expect(page.getByTestId("team-score").locator(".nx-scene")).toHaveCount(0);
+  await expect(page.getByTestId("stadium-open")).toHaveCount(0);
+});
+
+for (const film of [true, false])
+  test(`the card's header is his team's home field, ${film ? "with" : "without"} film`, async ({ page, context, isMobile }) => {
+    const got = pictures(page);
+    await card(page, context, film);
+    await expect(top(page)).toHaveAttribute("data-venue", "den");
+    await expect(top(page).getByTestId("scene")).toHaveCount(1);
+    await page.waitForLoadState("networkidle");
+    expect(got.filter((u) => !u.includes("/den-"))).toEqual([]);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: join(SHOTS, `home-field-card-${film ? "film" : "nofilm"}-${isMobile ? "phone" : "desktop"}.png`) });
+  });
+
+test("a photo that fails leaves the header its size and its words", async ({ page, context }) => {
+  await card(page, context);
+  const tall = (await top(page).boundingBox())!.height;
+  await context.route(/\/assets\/den-/, (r) => r.abort());
   await page.reload();
-  await expect(score(page)).toHaveAttribute("data-venue", "pit");
-  await page.waitForLoadState("networkidle");
-  expect(got.filter((u) => u.includes("/pit-")).length).toBe(1);
-  expect(got.length).toBeLessThanOrEqual(isMobile ? 1 : 2); // a desktop adds the previewed player's field, nothing else
-  await page.screenshot({ path: join(SHOTS, `home-field-team-${isMobile ? "phone" : "desktop"}.png`) });
-
-  const r = await serve(context, "los_regular");
-  await page.goto(home(r));
-  await expect(score(page)).toHaveAttribute("data-venue", "none");
-  await choose(page, "sea");
-  expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), KEY)).toEqual({ [`${DYNASTY}|${s.week.roster_id}`]: "pit", [`${SCRUBS}|${r.week.roster_id}`]: "sea" });
-  await page.getByTestId("stadium-open").click();
-  await page.getByTestId("stadium-plain").click();
-  await expect(score(page)).toHaveAttribute("data-venue", "none");
-  await expect(page.getByTestId("stadium-open")).toBeFocused();
+  await expect(top(page)).toContainText("Jonah Coleman");
+  await expect(top(page).getByTestId("scene")).toHaveCount(0);
+  expect((await top(page).boundingBox())!.height).toBe(tall);
 });
 
-test("the picker: search, nothing found, Escape and Back; the page under it does not move", async ({ page, context }) => {
-  const got = pictures(page);
-  await open(page, context);
-  await page.waitForLoadState("networkidle");
-  expect(got.filter((u) => u.includes("/sea-"))).toEqual([]);
-  await page.evaluate(() => window.scrollTo(0, 40));
-  const y = await page.evaluate(() => window.scrollY);
-  await page.getByTestId("stadium-open").click();
-  const q = page.getByTestId("stadium-search");
-  await q.fill("eatt"); // from the start of a word only
-  await expect(page.getByTestId("stadium-tile")).toHaveCount(0);
-  await q.fill("seattle");
-  await expect(page.getByTestId("stadium-tile")).toHaveCount(1);
-  await q.fill("zzz");
-  await expect(page.getByTestId("stadium-none")).toHaveText(/No stadiums found/);
-  await page.keyboard.press("Escape");
-  if (await page.locator("dialog[open]").count()) await page.keyboard.press("Escape"); // the first one empties a search box
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await expect(page.getByTestId("stadium-open")).toBeFocused();
-  await page.getByTestId("stadium-open").click();
-  await expect(page.getByTestId("stadium-credits")).toBeAttached();
-  await page.goBack();
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-  expect(await page.evaluate(() => window.scrollY)).toBe(y);
-});
-
-test("no storage, a stale choice and a photo that fails: the screen stays whole", async ({ page, context }) => {
-  await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ [`${DYNASTY}|12`]: "gone", x: 4 })]);
-  await open(page, context);
-  await expect(score(page)).toHaveAttribute("data-venue", "none");
-  await page.evaluate(() => (Storage.prototype.setItem = () => { throw new Error("full"); })); // prettier-ignore
-  await choose(page, "pit");
-  const tall = (await score(page).boundingBox())!.height;
-  await context.route(/\/assets\/sea-/, (r) => r.abort());
-  await choose(page, "sea");
-  await expect(score(page).getByTestId("scene")).toHaveCount(0);
-  expect((await score(page).boundingBox())!.height).toBe(tall);
+test("About credits every photo", async ({ page, context }) => {
+  const s = await serve(context, "dyn_prekickoff");
+  await page.goto(home(s, "", "/about"));
+  await page.getByText("Stadium photo credits").click();
+  await expect(page.getByTestId("stadium-credits").locator("li")).toHaveCount(Object.keys(CREDITS).length);
 });
 
 test("words over the photo keep 4.5 to 1, and nothing is wider than the screen", async ({ page, context, isMobile }) => {
   test.skip(isMobile, "sets its own widths");
   test.setTimeout(120_000);
   // the worst photo there is: plain white, so what is measured is the fade
-  const s = await serve(context, "dyn_long_names");
-  await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ [`${s.week.league_id}|${s.week.roster_id}`]: "pit" })]);
+  const s = await serve(context, "dyn_prekickoff");
   for (const w of [320, 390, 768, 950, 1125, 1360]) {
     await page.setViewportSize({ width: w, height: w < 700 ? 844 : 900 });
-    await page.goto(home(s));
-    await expect(score(page)).toHaveAttribute("data-venue", "pit");
+    await page.goto(home(s, `&pane=${JC}&from=lineup`));
+    await expect(top(page)).toHaveAttribute("data-venue", "den");
     expect(await sideways(page), String(w)).toBeLessThanOrEqual(0);
-    await page.addStyleTag({ content: ".stage .nx-scene{content:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Crect width='9' height='9' fill='white'/%3E%3C/svg%3E\")!important;filter:none}" });
-    const words = await score(page).evaluate((el) => {
+    await page.addStyleTag({ content: "[data-testid=pane-top] .nx-scene{content:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Crect width='9' height='9' fill='white'/%3E%3C/svg%3E\")!important;filter:none}" });
+    const words = await top(page).evaluate((el) => {
       const out: { text: string; x: number; y: number; w: number; h: number; color: number[]; big: boolean }[] = [];
-      const walk = document.createTreeWalker(el.querySelector(".stage")!, NodeFilter.SHOW_TEXT);
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       const px = document.createElement("canvas").getContext("2d")!;
       while (walk.nextNode()) {
         const t = walk.currentNode;
@@ -143,7 +108,7 @@ test("words over the photo keep 4.5 to 1, and nothing is wider than the screen",
       }
       return out;
     });
-    await page.addStyleTag({ content: ".stage *{-webkit-text-fill-color:transparent!important} .stage svg,.stage .nx-bar,.stage .rounded-full{visibility:hidden}" });
+    await page.addStyleTag({ content: "[data-testid=pane-top] *{-webkit-text-fill-color:transparent!important} [data-testid=pane-top] .rounded-full{visibility:hidden}" });
     const shot = (await page.screenshot()).toString("base64");
     const low = await page.evaluate(async ([src, ws]) => {
       const img = new Image();
@@ -167,32 +132,6 @@ test("words over the photo keep 4.5 to 1, and nothing is wider than the screen",
     }, [shot, words] as const);
     expect(low, `at ${w}`).toEqual([]);
   }
-});
-
-test("a player stands on his own team's field, whatever the manager picked", async ({ page, context, isMobile }) => {
-  await open(page, context);
-  await choose(page, "sea");
-  if (!isMobile) {
-    await page.locator(`[data-testid="roster-row"][data-id="${JC}"]`).click();
-    await expect(page.getByTestId("preview").locator("[data-venue]").first()).toHaveAttribute("data-venue", "den");
-  }
-  await expect(score(page)).toHaveAttribute("data-venue", "sea");
-});
-
-test("the card: film keeps the place at the top; without film his portrait does, with no play button", async ({ page, context, isMobile }) => {
-  const s = await serve(context, "dyn_prekickoff");
-  await page.goto(home(s, `&pane=${JC}&from=lineup`));
-  await expect(page.getByTestId("pane-lead")).toBeVisible();
-  await expect(page.getByTestId("player-poster")).toHaveCount(0);
-  await context.route(/\/api\/player\/[^/]+\/film(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"available":false}' }));
-  await page.reload();
-  const poster = page.getByTestId("pane-card").getByTestId("player-poster");
-  await expect(poster).toHaveAttribute("data-venue", "den");
-  await expect(poster).toContainText("Home field: Empower Field at Mile High");
-  await expect(poster.locator("button, a")).toHaveCount(0);
-  const b = (await poster.boundingBox())!;
-  expect(b.width / b.height).toBeLessThan(1.85);
-  await page.screenshot({ path: join(SHOTS, `home-field-card-${isMobile ? "phone" : "desktop"}.png`) });
 });
 
 test("a matchup is where its game is: the photo stays through a flip, London has a name and no photo, an unknown place nothing", async ({ page, context, isMobile }) => {
