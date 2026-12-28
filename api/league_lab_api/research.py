@@ -893,11 +893,11 @@ def cb_meaning(r: dict) -> dict:
     certainty = CERTAINTY.get(str(strength)) if status == "called" else "no call"
     named = []
     if status == "called":
-        named.append({"name": r.get("likely_cover_name"), "slot": r.get("likely_cover_slot"), "rank": _rank(r.get("cover_rank")),
+        named.append({"name": r.get("likely_cover_name"), "gsis_id": r.get("likely_cover_gsis_id"), "slot": r.get("likely_cover_slot"), "rank": _rank(r.get("cover_rank")),
                       "label": r.get("cover_label")})
         if strength != "clear" and isinstance(r.get("other_cover_name"), str) and r.get("other_cover_name"):
             s = str(r.get("other_cover_slot") or "").lower()
-            named.append({"name": r.get("other_cover_name"), "slot": r.get("other_cover_slot"), "rank": _rank(r.get(f"{s}_rank")),
+            named.append({"name": r.get("other_cover_name"), "gsis_id": r.get("other_cover_gsis_id"), "slot": r.get("other_cover_slot"), "rank": _rank(r.get(f"{s}_rank")),
                           "label": r.get(f"{s}_label")})
     for c in named:
         c["side"] = M.SLOT_WORDS.get(str(c["slot"]), "corner")
@@ -1019,6 +1019,10 @@ def matchups_cb(league_id: str, *, team: int | None = None, limit: int | None = 
     # ---- end IP-5
     page = decorate(cbm, ctx)
     out = []
+    # ---- UX-1: starter, bench, IR or taxi by name (`is_starter` alone calls a stashed receiver a benched one)
+    from .trenches import roster_slots
+    slots = roster_slots(ctx, int(team), ("WR", "TE")) if team is not None else {}
+    # ---- end UX-1
     # ---- IF-3: the corners now, for every defense on the page at once; this league's ranks (as on Compare)
     pers = cards.corner_personnel(set(cbm.loc[cbm["position"] == "WR", "opponent"].dropna()), ctx.season, int(week))
     dvp_l, memo_l = league_dvp(ctx, ctx.season), {}
@@ -1031,6 +1035,7 @@ def matchups_cb(league_id: str, *, team: int | None = None, limit: int | None = 
                         for i in [r.get(f"{s}_gsis_id")] if isinstance(i, str) and i in corners]
         r["faced"] = faced_by.get(r["gsis_id"], [])
         r["cover_split"] = split.get(r["gsis_id"])
+        r["roster_slot"] = slots.get(r["gsis_id"])                # ---- UX-1
         r.update(cb_meaning(r))                                  # ---- IB-3: the tone, the certainty, the rank in words
         # ---- IF-3: the defense's history next to its corners now (one corner read for every defense on the page)
         r["matchup_evidence"] = (matchup_evidence(ctx, r["gsis_id"], int(week), dvp=dvp_l, head=r, personnel=pers,
