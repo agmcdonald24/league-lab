@@ -3,6 +3,8 @@
    shell wears the same colours, and adds the few `nx-` pieces the new screens share. Dark only, by design; print keeps
    app.css's ink on white. Lime = the chosen row or the primary action, sky = context, amber = uncertain, coral = out:
    always with a word or a letter beside the colour. */
+@reference "./app.css";
+
 @font-face {
   font-family: "Barlow Condensed";
   font-weight: 700;
@@ -87,11 +89,15 @@
   letter-spacing: 0.1em;
 }
 
+/* the page: 1270 px of content, under the bar's own width */
+:root[data-ui="next"] .ll-under-bar {
+  max-width: 84rem;
+}
+
 /* ---- the new screens' shared pieces. `nx` on a screen's <main> */
 :root[data-ui="next"] {
   .nx {
     @apply mx-auto w-full text-sm;
-    max-width: 79.375rem; /* 1270 px */
     font-variant-numeric: tabular-nums;
   }
   /* a player card open beside the screen makes it narrow: the screens answer to their own width, not the window's */
