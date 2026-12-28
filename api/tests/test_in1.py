@@ -256,7 +256,8 @@ def test_every_new_route_has_a_bucket():
 
 def test_the_repository_blog(monkeypatch):
     monkeypatch.delenv("LEAGUE_LAB_BLOG_DIR", raising=False)
-    posts = blog.load(ROOT / "blog", drafts=False)
+    assert not any(p["draft"] for p in blog.load(ROOT / "blog", drafts=False))
+    posts = blog.load(ROOT / "blog", drafts=True)          # with the drafts: a held post is checked like a published one
     first = next(p for p in posts if p["slug"] == "how-to-read-this-sites-numbers")
     assert first["author"] == "isuckatfantasy" and first["title"] == "How to read this site's numbers"
     assert not any(p["slug"] in ("readme", "template") for p in posts)

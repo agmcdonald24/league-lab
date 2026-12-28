@@ -4,7 +4,7 @@ date: 2026-10-06
 summary: What a projection and its range mean, how our record is kept before kickoff, and where the model has been wrong so far this season.
 author: isuckatfantasy
 tags: [the numbers, projections, our record]
-draft: false
+draft: true
 ---
 
 Every number on this site is one of three things: a **projection** (what we expect a player to score), a **range**
