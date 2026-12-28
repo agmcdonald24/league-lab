@@ -20,16 +20,20 @@ const loaders: Partial<Record<RouteName, () => Promise<{ default: Page }>>> = {
   matchups: () => import("../../routes/next/Matchups.svelte"),
 };
 // one promise per screen file: "/" and "/team" are the same workspace, so moving between them never remounts it
-const loaded = new Map<string, Promise<Page>>();
+const loaded = new Map<string, Promise<Page> | Page>();
 export const nextKey = (n: RouteName): string => (n === "week" ? "team" : n);
 export const isNextPage = (n: RouteName): boolean => n in loaders;
-export function nextPage(n: RouteName): Promise<Page> {
+// a screen already here is handed over as itself: an {#await} given its settled promise can still flash the placeholder,
+// and that remounts the screen on every change of the address
+export function nextPage(n: RouteName): Promise<Page> | Page {
   const k = nextKey(n);
-  let p = loaded.get(k);
-  if (!p) {
-    p = loaders[n]!().then((m) => m.default);
-    p.catch(() => loaded.delete(k)); // a chunk that failed to load is asked for again
-    loaded.set(k, p);
-  }
+  const hit = loaded.get(k);
+  if (hit) return hit;
+  const p = loaders[n]!().then((m) => m.default);
+  loaded.set(k, p);
+  p.then(
+    (page) => loaded.set(k, page),
+    () => loaded.delete(k), // a chunk that failed to load is asked for again
+  );
   return p;
 }
