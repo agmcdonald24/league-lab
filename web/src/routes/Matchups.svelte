@@ -32,7 +32,8 @@
   import { allowedRankShort, allowedSentence, allowedUnit, readRank } from "../components/matchups/allowedRank"; // ---- ISAF B
   // ---- end IN-3
 
-  let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
+  // ---- UX-1: `embedded`, inside the redesign's Matchups: its title and its views stand in for this screen's own
+  let { options, league, team, onauth, embedded = false }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void; embedded?: boolean } = $props();
 
   const d = new Remote<DefenseMatrix>(toDefense);
   const c = new Remote<CbMatchups>(toCb);
@@ -268,7 +269,8 @@
   <!-- ---- end JA-2 -->
 {/snippet}
 
-<main class="space-y-5" data-testid="matchups">
+<svelte:element this={embedded ? "div" : "main"} class="space-y-5" data-testid="matchups">
+  {#if !embedded}<!-- ---- UX-1 -->
   <ScreenHead eyebrow="Research / Matchups" title={d.data?.week && !trenches ? `${view === "everyone" ? "Matchups" : "Your matchups"}, week ${d.data.week}` : "Matchups"}>
     {#snippet answer()}
       {#if trenches}
@@ -300,6 +302,7 @@
     testid="matchups-view"
     onpick={pickView}
   />
+  {/if}
   {#if view === "everyone"}
     <div class="grid grid-cols-1 gap-5">
       <Board {league} {team} {onauth} owners={!isRef(league)} />
@@ -405,4 +408,4 @@
       </div>
     </Expander>
   {/if}
-</main>
+</svelte:element>
