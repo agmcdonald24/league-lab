@@ -1,0 +1,133 @@
+outcome,term,meaning,n,coef,lo,hi,clear
+pts_vs_implied,ol_out,his line: each starter out,4896,0.0902,-0.4156,0.596,False
+pts_vs_implied,opp_d_dl_out,their defensive line: each starter out,4896,0.2471,-0.4375,0.9318,False
+pts_vs_implied,opp_d_lb_out,their linebackers: each starter out,4896,0.5029,-0.0895,1.0952,False
+pts_vs_implied,opp_d_cb_out,their corners: each starter out,4896,0.6581,0.1042,1.2121,True
+pts_vs_implied,opp_d_s_out,their safeties: each starter out,4896,-0.0594,-0.7579,0.6391,False
+pts_vs_implied,d_out,his own defense: each starter out,4896,0.1915,-0.0963,0.4792,False
+pts_vs_implied,opp_ol_out,their offensive line: each starter out,4896,-0.0069,-0.457,0.4433,False
+pts_vs_implied,opp_o_qb_changed,their quarterback changed,4896,-0.1771,-0.9353,0.581,False
+pts_vs_implied,spread7,each 7 points he is favored by,4896,0.0711,-0.2391,0.3814,False
+pts_vs_implied,ol_x_front,his line short AND their front short (on top of the two),4896,-0.5168,-1.6759,0.6422,False
+pts_vs_implied,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),4896,-0.0017,-0.5322,0.5288,False
+pts_vs_implied,cb_x_spread,their corners short x each 7 points favored,4896,0.3887,-0.1746,0.9521,False
+resid_QB,ol_out,his line: each starter out,3776,0.0709,-0.6139,0.7556,False
+resid_QB,opp_d_dl_out,their defensive line: each starter out,3776,0.3932,-0.4483,1.2347,False
+resid_QB,opp_d_lb_out,their linebackers: each starter out,3776,0.5632,-0.1741,1.3006,False
+resid_QB,opp_d_cb_out,their corners: each starter out,3776,1.1626,0.4426,1.8825,True
+resid_QB,opp_d_s_out,their safeties: each starter out,3776,-0.1149,-1.0386,0.8088,False
+resid_QB,d_out,his own defense: each starter out,3776,0.2098,-0.1769,0.5965,False
+resid_QB,opp_ol_out,their offensive line: each starter out,3776,-0.3934,-0.993,0.2061,False
+resid_QB,opp_o_qb_changed,their quarterback changed,3776,-0.9538,-1.9043,-0.0034,True
+resid_QB,spread7,each 7 points he is favored by,3776,0.6795,0.2529,1.1062,True
+resid_QB,ol_x_front,his line short AND their front short (on top of the two),3776,-0.6457,-2.1258,0.8343,False
+resid_QB,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),3776,-0.0147,-0.6701,0.6407,False
+resid_QB,cb_x_spread,their corners short x each 7 points favored,3776,0.7539,0.0057,1.5021,True
+resid_RB,ol_out,his line: each starter out,3748,-0.4625,-0.9749,0.0499,False
+resid_RB,opp_d_dl_out,their defensive line: each starter out,3748,-0.0436,-0.7195,0.6324,False
+resid_RB,opp_d_lb_out,their linebackers: each starter out,3748,0.148,-0.4659,0.7619,False
+resid_RB,opp_d_cb_out,their corners: each starter out,3748,-0.0681,-0.5987,0.4625,False
+resid_RB,opp_d_s_out,their safeties: each starter out,3748,-0.5443,-1.2407,0.1521,False
+resid_RB,d_out,his own defense: each starter out,3748,0.3648,0.0747,0.6549,True
+resid_RB,opp_ol_out,their offensive line: each starter out,3748,0.1234,-0.3289,0.5758,False
+resid_RB,opp_o_qb_changed,their quarterback changed,3748,-0.3406,-1.0365,0.3554,False
+resid_RB,spread7,each 7 points he is favored by,3748,0.6496,0.3214,0.9778,True
+resid_RB,ol_x_front,his line short AND their front short (on top of the two),3748,-0.4422,-1.5719,0.6876,False
+resid_RB,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),3748,-0.0372,-0.5564,0.4819,False
+resid_RB,cb_x_spread,their corners short x each 7 points favored,3748,-0.4725,-1.0383,0.0932,False
+resid_WR,ol_out,his line: each starter out,3781,-0.0189,-0.4597,0.4219,False
+resid_WR,opp_d_dl_out,their defensive line: each starter out,3781,0.2987,-0.2634,0.8608,False
+resid_WR,opp_d_lb_out,their linebackers: each starter out,3781,-0.1943,-0.6703,0.2817,False
+resid_WR,opp_d_cb_out,their corners: each starter out,3781,0.6926,0.2377,1.1474,True
+resid_WR,opp_d_s_out,their safeties: each starter out,3781,-0.2707,-0.8707,0.3294,False
+resid_WR,d_out,his own defense: each starter out,3781,-0.0926,-0.334,0.1487,False
+resid_WR,opp_ol_out,their offensive line: each starter out,3781,-0.0284,-0.4067,0.3499,False
+resid_WR,opp_o_qb_changed,their quarterback changed,3781,-0.5559,-1.1623,0.0505,False
+resid_WR,spread7,each 7 points he is favored by,3781,0.2189,-0.0425,0.4803,False
+resid_WR,ol_x_front,his line short AND their front short (on top of the two),3781,-0.0126,-0.9471,0.9219,False
+resid_WR,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),3781,-0.1676,-0.5796,0.2445,False
+resid_WR,cb_x_spread,their corners short x each 7 points favored,3781,0.143,-0.3632,0.6493,False
+resid_TE,ol_out,his line: each starter out,2901,0.3356,-0.1968,0.8679,False
+resid_TE,opp_d_dl_out,their defensive line: each starter out,2901,0.0186,-0.5942,0.6314,False
+resid_TE,opp_d_lb_out,their linebackers: each starter out,2901,0.4199,-0.1152,0.9549,False
+resid_TE,opp_d_cb_out,their corners: each starter out,2901,0.5453,0.0256,1.065,True
+resid_TE,opp_d_s_out,their safeties: each starter out,2901,-0.3177,-1.0128,0.3775,False
+resid_TE,d_out,his own defense: each starter out,2901,0.1713,-0.1212,0.4639,False
+resid_TE,opp_ol_out,their offensive line: each starter out,2901,-0.4514,-0.8526,-0.0501,True
+resid_TE,opp_o_qb_changed,their quarterback changed,2901,-0.5405,-1.2121,0.1311,False
+resid_TE,spread7,each 7 points he is favored by,2901,0.276,-0.0372,0.5891,False
+resid_TE,ol_x_front,his line short AND their front short (on top of the two),2901,-0.6667,-1.8058,0.4724,False
+resid_TE,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),2901,-0.4974,-0.9713,-0.0236,True
+resid_TE,cb_x_spread,their corners short x each 7 points favored,2901,0.4305,-0.0913,0.9524,False
+pts_qb_d,ol_out,his line: each starter out,4882,-0.2114,-0.8612,0.4385,False
+pts_qb_d,opp_d_dl_out,their defensive line: each starter out,4882,0.431,-0.4126,1.2745,False
+pts_qb_d,opp_d_lb_out,their linebackers: each starter out,4882,0.5241,-0.2256,1.2738,False
+pts_qb_d,opp_d_cb_out,their corners: each starter out,4882,1.358,0.6801,2.0359,True
+pts_qb_d,opp_d_s_out,their safeties: each starter out,4882,0.3182,-0.5759,1.2123,False
+pts_qb_d,d_out,his own defense: each starter out,4882,0.1443,-0.2222,0.5109,False
+pts_qb_d,opp_ol_out,their offensive line: each starter out,4882,-0.2558,-0.8186,0.3071,False
+pts_qb_d,opp_o_qb_changed,their quarterback changed,4882,-0.5082,-1.4296,0.4132,False
+pts_qb_d,spread7,each 7 points he is favored by,4882,0.385,-0.0036,0.7736,False
+pts_qb_d,ol_x_front,his line short AND their front short (on top of the two),4882,0.0692,-1.3917,1.5301,False
+pts_qb_d,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),4882,-0.2372,-0.8846,0.4102,False
+pts_qb_d,cb_x_spread,their corners short x each 7 points favored,4882,0.8167,0.1235,1.5098,True
+pts_rb_d,ol_out,his line: each starter out,4896,0.38,-0.2176,0.9777,False
+pts_rb_d,opp_d_dl_out,their defensive line: each starter out,4896,0.511,-0.3858,1.4078,False
+pts_rb_d,opp_d_lb_out,their linebackers: each starter out,4896,0.6765,-0.1107,1.4638,False
+pts_rb_d,opp_d_cb_out,their corners: each starter out,4896,0.0482,-0.5797,0.6761,False
+pts_rb_d,opp_d_s_out,their safeties: each starter out,4896,-0.1707,-1.0574,0.716,False
+pts_rb_d,d_out,his own defense: each starter out,4896,0.5904,0.2381,0.9427,True
+pts_rb_d,opp_ol_out,their offensive line: each starter out,4896,-0.2833,-0.816,0.2494,False
+pts_rb_d,opp_o_qb_changed,their quarterback changed,4896,-0.4092,-1.309,0.4905,False
+pts_rb_d,spread7,each 7 points he is favored by,4896,0.8607,0.472,1.2494,True
+pts_rb_d,ol_x_front,his line short AND their front short (on top of the two),4896,-0.6872,-2.1176,0.7431,False
+pts_rb_d,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),4896,-0.6177,-1.2871,0.0516,False
+pts_rb_d,cb_x_spread,their corners short x each 7 points favored,4896,0.0948,-0.5567,0.7464,False
+pts_wr_d,ol_out,his line: each starter out,4896,-0.3606,-1.2041,0.4829,False
+pts_wr_d,opp_d_dl_out,their defensive line: each starter out,4896,0.969,-0.1211,2.059,False
+pts_wr_d,opp_d_lb_out,their linebackers: each starter out,4896,0.3078,-0.6357,1.2513,False
+pts_wr_d,opp_d_cb_out,their corners: each starter out,4896,1.4298,0.5524,2.3072,True
+pts_wr_d,opp_d_s_out,their safeties: each starter out,4896,0.1671,-1.0535,1.3877,False
+pts_wr_d,d_out,his own defense: each starter out,4896,-0.4724,-0.9606,0.0157,False
+pts_wr_d,opp_ol_out,their offensive line: each starter out,4896,-0.3106,-1.0368,0.4156,False
+pts_wr_d,opp_o_qb_changed,their quarterback changed,4896,-0.7271,-1.9513,0.4971,False
+pts_wr_d,spread7,each 7 points he is favored by,4896,0.3127,-0.1934,0.8188,False
+pts_wr_d,ol_x_front,his line short AND their front short (on top of the two),4896,0.4456,-1.4674,2.3585,False
+pts_wr_d,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),4896,0.1853,-0.6721,1.0427,False
+pts_wr_d,cb_x_spread,their corners short x each 7 points favored,4896,0.1725,-0.727,1.072,False
+pts_te_d,ol_out,his line: each starter out,4884,0.0489,-0.4512,0.5491,False
+pts_te_d,opp_d_dl_out,their defensive line: each starter out,4884,-0.3336,-0.9713,0.3042,False
+pts_te_d,opp_d_lb_out,their linebackers: each starter out,4884,0.4951,-0.0381,1.0283,False
+pts_te_d,opp_d_cb_out,their corners: each starter out,4884,0.7655,0.2741,1.257,True
+pts_te_d,opp_d_s_out,their safeties: each starter out,4884,-0.2029,-0.8591,0.4534,False
+pts_te_d,d_out,his own defense: each starter out,4884,0.163,-0.1069,0.4329,False
+pts_te_d,opp_ol_out,their offensive line: each starter out,4884,-0.3561,-0.7665,0.0543,False
+pts_te_d,opp_o_qb_changed,their quarterback changed,4884,-0.1971,-0.8717,0.4775,False
+pts_te_d,spread7,each 7 points he is favored by,4884,0.35,0.0596,0.6405,True
+pts_te_d,ol_x_front,his line short AND their front short (on top of the two),4884,-0.0738,-1.1912,1.0436,False
+pts_te_d,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),4884,-0.2752,-0.8216,0.2712,False
+pts_te_d,cb_x_spread,their corners short x each 7 points favored,4884,0.2564,-0.2503,0.7631,False
+rb_success_d,ol_out,his line: each starter out,4896,-0.0054,-0.0125,0.0018,False
+rb_success_d,opp_d_dl_out,their defensive line: each starter out,4896,0.0009,-0.0083,0.0101,False
+rb_success_d,opp_d_lb_out,their linebackers: each starter out,4896,-0.0007,-0.0087,0.0074,False
+rb_success_d,opp_d_cb_out,their corners: each starter out,4896,0.0033,-0.0038,0.0104,False
+rb_success_d,opp_d_s_out,their safeties: each starter out,4896,0.004,-0.0052,0.0133,False
+rb_success_d,d_out,his own defense: each starter out,4896,0.0031,-0.0009,0.0071,False
+rb_success_d,opp_ol_out,their offensive line: each starter out,4896,-0.0034,-0.0094,0.0027,False
+rb_success_d,opp_o_qb_changed,their quarterback changed,4896,-0.0123,-0.0218,-0.0027,True
+rb_success_d,spread7,each 7 points he is favored by,4896,0.0089,0.0047,0.0132,True
+rb_success_d,ol_x_front,his line short AND their front short (on top of the two),4896,0.0002,-0.0156,0.016,False
+rb_success_d,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),4896,0.0001,-0.0068,0.007,False
+rb_success_d,cb_x_spread,their corners short x each 7 points favored,4896,0.0014,-0.0059,0.0087,False
+sack_rate_d,ol_out,his line: each starter out,4896,0.003,0.0003,0.0058,True
+sack_rate_d,opp_d_dl_out,their defensive line: each starter out,4896,0.0001,-0.0033,0.0036,False
+sack_rate_d,opp_d_lb_out,their linebackers: each starter out,4896,-0.0012,-0.0043,0.002,False
+sack_rate_d,opp_d_cb_out,their corners: each starter out,4896,-0.0026,-0.0052,0.0,False
+sack_rate_d,opp_d_s_out,their safeties: each starter out,4896,-0.0001,-0.0038,0.0036,False
+sack_rate_d,d_out,his own defense: each starter out,4896,-0.0003,-0.0018,0.0013,False
+sack_rate_d,opp_ol_out,their offensive line: each starter out,4896,0.0,-0.0022,0.0022,False
+sack_rate_d,opp_o_qb_changed,their quarterback changed,4896,0.0019,-0.0018,0.0055,False
+sack_rate_d,spread7,each 7 points he is favored by,4896,-0.0046,-0.0062,-0.003,True
+sack_rate_d,ol_x_front,his line short AND their front short (on top of the two),4896,-0.0048,-0.0108,0.0012,False
+sack_rate_d,ol_x_rush,his line short x their pass rush (per 5 points of pressure rate above average),4896,-0.0023,-0.0049,0.0004,False
+sack_rate_d,cb_x_spread,their corners short x each 7 points favored,4896,0.0001,-0.0027,0.0029,False

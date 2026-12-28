@@ -293,7 +293,7 @@
                   <p class="text-xs text-ink-3">No evidence to show for this game yet.</p>
                 {/if}
                 <a class="ll-link text-sm font-semibold" href={withContext(`/player/${r.gsis_id}`, ctx)} data-testid="board-player-link">{r.player_name}: his numbers ›</a>
-                {#if r.position === "RB" && r.team}
+                {#if (r.position === "RB" || r.matchup_evidence?.defense_out) && r.team}<!-- ---- UH-2: the same defense's front, for a passer too -->
                   <div><TrenchesLink id={`board:${r.gsis_id}`} target={{ offense: r.team, game_id: r.game_id, week: b.data.week }} {league} {team} testid="board-trenches-link" /></div><!-- ---- TR-1 -->
                 {/if}
               </div>

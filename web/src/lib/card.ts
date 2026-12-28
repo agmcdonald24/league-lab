@@ -220,6 +220,9 @@ export function matchupBlocks(d: Pick<PlayerCard, "matchup_evidence">): Block[] 
   if (!ev?.sentences?.length) return [];
   const out: Block[] = [{ kind: "caption", text: (ev.matchup_uncertain ? "**Corners changed.** " : "") + ev.sentences[0] }];
   if (ev.sentences[1] && ev.implication.kind !== "unchecked") out.push({ kind: "caption", text: ev.sentences[1] });
+  // ---- UH-2: who the defense he faces is missing (quarterbacks and pass catchers), with the history and its sample
+  const o = ev.defense_out;
+  if (o) out.push({ kind: "caption", text: `**${o.who_words}** ${o.history_words} ${o.treatment_words}` });
   return out;
 }
 // ---- end IF-3

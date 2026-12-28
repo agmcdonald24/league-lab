@@ -12,6 +12,7 @@ Datasets (plan §4, trimmed MVP1):
     ff_opportunity      ffverse expected points / expected stats per player-week (by season)
     injuries            weekly injury reports (report + practice status)         (by season)
     depth_charts        team depth chart snapshots (many per season)             (by season, recent only)
+    depth_charts_legacy the weekly depth chart by slot (LT ... RT), 2016-2024    (by season)
     ngs_receiving/rushing/passing  Next Gen Stats per player-week (week 0 = season) (single files)
     pfr_advstats_def/rec/pass/rush PFR advanced stats per player-game, 2018+     (by season)
     pbp                 play-by-play (nflfastR), core column subset by default     (by season)
@@ -64,6 +65,7 @@ class Dataset:
     extra_index: tuple[tuple[str, ...], ...] = field(default_factory=tuple)
     columns: tuple[str, ...] | None = None  # parquet column subset (missing columns tolerated); None = all
     season_lag: int = 0  # dataset is published this many seasons behind (participation: after the postseason)
+    max_season: int | None = None  # the last season the file exists in this shape (legacy depth charts: 2024)
 
 
 # Play-by-play ships ~370 columns; this core subset (~190) drops running EPA/WPA totals, tackle /
@@ -170,6 +172,14 @@ DATASETS: dict[str, Dataset] = {
         "depth_charts", "nfl_depth_charts", "depth_charts/depth_charts_{season}.parquet", True,
         required=("dt", "team", "player_name", "gsis_id", "pos_abb", "pos_rank"),
         min_season=2025,  # ~550k snapshot rows per season; only recent seasons are useful (matchup context)
+    ),
+    # Plan UH-1: the weekly depth chart in the shape nflverse published through 2024 (one row per team x week x
+    # slot x player: LT / LG / C / RG / RT, the defensive slots). 2025 on is the dated-snapshot file above.
+    "depth_charts_legacy": Dataset(
+        "depth_charts_legacy", "nfl_depth_charts_legacy", "depth_charts/depth_charts_{season}.parquet", True,
+        required=("season", "club_code", "week", "game_type", "depth_team", "formation", "gsis_id", "position",
+                  "depth_position"),
+        max_season=2024,
     ),
     "ngs_receiving": Dataset(
         "ngs_receiving", "nfl_ngs_receiving", "nextgen_stats/ngs_receiving.parquet", False,
@@ -361,7 +371,8 @@ def ingest_nflverse(
         ds = DATASETS[name]
         if ds.partitioned:
             for season in seasons:
-                if season < ds.min_season or season > current_nfl_season() - ds.season_lag:
+                if (season < ds.min_season or season > current_nfl_season() - ds.season_lag
+                        or (ds.max_season is not None and season > ds.max_season)):
                     continue
                 results.append(load_dataset(conn, ds, season, offline=offline, force=force))
         else:

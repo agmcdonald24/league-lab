@@ -587,6 +587,11 @@ SOFT_WHY="the record keeps last night's picks; tonight's kickoffs keep the pick 
 # stand, rewritten until kickoff (docs/TRENCHES.md). The game-day refreshes (HOSTING.md § 5) run after the inactives.
 SOFT_WHY="the games keep the last copy saved before; the view itself is computed at request time" soft trenches-record uv run league-lab trenches-record
 # ---- end TR-1
+# ---- UH-2: the game picture's current season (league-lab game-picture; ops.gx_team_week / gx_player_week), on tonight's
+# injury report and rosters: the matchup evidence says who is missing from the defense a quarterback or pass catcher
+# faces. Display only: no projection reads it. Under this run's lock like every step; before the sync publishes ops.
+SOFT_WHY="the matchup evidence says nothing about missing defenders until the next run (this database's earlier rows stay)" soft game-picture uv run league-lab game-picture --season current
+# ---- end UH-2
 # plan E1: Sleeper's projections for the next week to kick off, one snapshot a night, so the record has the last one
 # saved before the first kickoff (the moment this board freezes). Soft: a failed pull loses one night's snapshot.
 if [ "${NIGHTLY_SLEEPER_OFFLINE:-}" = 1 ]; then
