@@ -1,8 +1,8 @@
 <script lang="ts">
-  // UX-1, WR vs CB: who is across from him. One likely corner, two with equal weight, or the reason there is none: an
-  // empty side is never drawn as an unnamed opponent. The corner stays sky blue whatever his rank.
+  // UX-1, WR vs CB: who is across from him. One likely corner, or two with equal weight. MR-1: with nobody to name the panel
+  // does not draw this at all (CoverPanel says why). The corner stays sky blue whatever his rank.
   import type { BoardCorner, BoardRow } from "../../../lib/api";
-  import { callOf, namedOf, noCallTag, sideWords } from "../../../lib/coverage";
+  import { callOf, namedOf, sideWords } from "../../../lib/coverage";
   import { teamLabel } from "../../../lib/theme";
   import Face from "../Face.svelte";
 
@@ -26,11 +26,6 @@
           <span class="min-w-0"><span class="nx-cap nx-sky">{opp} · {sideWords(c.side)}</span><b class="nx-num name">{c.name}</b></span>
         </button>
       {/each}
-    </div>
-  {:else}
-    <div class="px-2 text-center" data-testid="pairing-none">
-      <p class="nx-num name">{kind === "unclear" ? "Coverage unclear" : "No corner named"}</p>
-      <p class="mt-1.5 text-xs text-ink-2">{kind === "unclear" ? (namedOf(row).length ? "One candidate listed" : "No clear candidate") : noCallTag(row)}</p>
     </div>
   {/if}
 </div>

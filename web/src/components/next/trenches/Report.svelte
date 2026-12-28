@@ -1,8 +1,13 @@
 <script lang="ts">
-  // UX-1: one offense in one game: what is new in a sentence or two, the field, what changed; beside it the missing work,
+  // MR-1 (docs/MATCHUP_READS.md): the first screen is one back and one decision: his projection, the takeaway, his role
+  // beside the run defense. His card is asked apart, so the line and the field never wait for it.
+  // UX-1: one offense in one game: the field, what changed; beside it the missing work,
   // the backs and the run game. Keyed by game and offense, so a scenario dies with the matchup it was about.
-  import { trenchesGamePath, type GameVenue, type TrGame, type TrReport, type TrSlateRow } from "../../../lib/api";
+  import { paths, trenchesGamePath, type GameVenue, type PlayerCard, type TrGame, type TrReport, type TrSlateRow } from "../../../lib/api";
   import { changeOwner, featured, lineRow, localStamp, markOf, person, TONE, whenWords } from "../../../lib/next/trenches";
+  import { allowedRead, cardFits, lineRead, nick, readOf, runRead, usageOf, type Phase, type Read } from "../../../lib/next/matchupRead";
+  import { lastName } from "../../../lib/player-top";
+  import { openPlayer } from "../../../lib/player-drawer.svelte";
   import { Remote } from "../../../lib/remote.svelte";
   import { teamLabel } from "../../../lib/theme";
   import { reportMissing, type MineMap, type Scenario } from "../../../lib/trenches";
@@ -11,6 +16,12 @@
   import GameHead from "../GameHead.svelte";
   import Icon from "../Icon.svelte";
   import Sheet from "../Sheet.svelte";
+  import Allowed from "../read/Allowed.svelte";
+  import LineNote from "../read/LineNote.svelte";
+  import RolePanel from "../read/RolePanel.svelte";
+  import RunPanel from "../read/RunPanel.svelte";
+  import Stat from "../read/Stat.svelte";
+  import Takeaway from "../read/Takeaway.svelte";
   import Backfield from "./Backfield.svelte";
   import Exposure from "./Exposure.svelte";
   import Field from "./Field.svelte";
@@ -23,6 +34,10 @@
     row,
     place,
     season,
+    week,
+    deciding,
+    league,
+    team,
     mine,
     asked,
     onauth,
@@ -34,6 +49,10 @@
     row: TrSlateRow;
     place: GameVenue | null; // HF-1: where this game is played
     season: number;
+    week: number;
+    deciding: boolean; // the week being decided: the only one his card speaks for
+    league: string;
+    team: number | null;
     mine: MineMap;
     asked: string | null; // the back a link was about
     onauth: () => void;
@@ -55,6 +74,31 @@
   const back = $derived(d ? featured(d.backs, mine, asked) : null);
   // he is on this team but has not touched the ball lately: say so, never quietly show another back as his
   const askedIdle = $derived(!!asked && !!d && !d.backs.some((b) => b.gsis_id === asked) && (row.back_ids ?? []).includes(asked));
+
+  // ---- MR-1: whose decision this is, from the list's own row, so it is on screen before the report is
+  const him = $derived.by((): { gsis_id: string; player_name: string | null } | null => {
+    if (asked && (row.back_ids ?? []).includes(asked) && !row.backs.some((b) => b.gsis_id === asked)) return { gsis_id: asked, player_name: null };
+    return featured(row.backs.length ? row.backs : (d?.backs ?? []), mine, asked);
+  });
+  const hisId = $derived(him?.gsis_id ?? null);
+  const c = new Remote<PlayerCard>();
+  $effect.pre(() => c.load(deciding && hisId ? paths.player(hisId, league, team) : null, onauth));
+  const card = $derived(cardFits(c.data, { season, week, opponent: row.defense }) ? c.data : null);
+  const name = $derived(him?.player_name ?? c.data?.player_name ?? null);
+  const phase = $derived<Phase>(row.state === "final" ? "final" : row.state === "started" || card?.locked ? "started" : "open");
+  const waiting = $derived(deciding && !!hisId && !c.data && !c.failure);
+  const run = $derived(d ? runRead(d) : null);
+  const line = $derived(d ? lineRead(d) : null);
+  const usage = $derived(usageOf(card, week));
+  const read = $derived.by((): Read | null => {
+    if (card && name) return readOf({ name, position: "RB", card, week, phase });
+    if (waiting || c.failure) return null;
+    if (!d) return null;
+    // another week, or nobody has carried it yet: the matchup itself, as it stood before kickoff
+    const when = d.basis === "retrospective" ? "rebuilt after the game" : d.basis === "pregame_snapshot" ? "as it stood before kickoff" : "early look";
+    const label = deciding ? "Team read" : `Week ${week} · ${when}`;
+    return { label, title: run?.title ?? line?.title ?? "There is not enough data yet.", body: run?.words ?? null, limit: "These numbers describe whole teams, not one back." };
+  });
 
   let man = $state<string | null>(null);
   let opener = $state<HTMLElement | null>(null);
@@ -96,20 +140,33 @@
 </script>
 
 <article class="grid min-w-0 grid-cols-1 items-start gap-3 @min-[44rem]/nx:grid-cols-[minmax(0,1fr)_minmax(18.5rem,.75fr)] @min-[44rem]/nx:gap-4" aria-labelledby="nx-report-h" data-testid="trenches-report" data-game={row.game_id} data-offense={row.offense} data-ready={d ? "yes" : "no"}>
-  <div class="grid min-w-0 gap-3 @min-[44rem]/nx:gap-4">
+  <div class="col-span-full grid min-w-0 gap-3 @min-[44rem]/nx:gap-4">
     <section class="nx-panel">
       <GameHead {place} {season} kickoff={row.kickoff_at}>
         {#snippet title()}
-          <p class="nx-cap truncate"><span class="@max-[22rem]/nx:hidden">Running game /&nbsp;</span>{whenWords(row)}</p>
-          <h2 id="nx-report-h" class="nx-h2 mt-1 whitespace-nowrap @max-[27rem]/nx:text-[1.375rem]" data-testid="report-title">{off} offense <span class="text-ink-3">{row.is_home ? "vs" : "at"}</span> {def}</h2>
+          <p class="nx-cap" data-testid="report-title">{off} offense <span>{row.is_home ? "vs" : "at"}</span> {def}</p>
+          <h2 id="nx-report-h" class="nx-h2 mt-1 text-balance @min-[44rem]/nx:text-[2.375rem]!" data-testid="report-player">{name ?? (hisId && waiting ? "…" : `${off} running game`)}</h2>
+          <p class="when mt-1 text-xs text-ink-2">{whenWords(row)}</p>
         {/snippet}
-        {#snippet action()}{#if onflip}<button type="button" class="nx-btn shrink-0 @max-[27rem]/nx:px-2.5" onclick={onflip} aria-label={`Flip sides, to the ${def} offense`} data-testid="report-flip"><span class="@max-[22rem]/nx:hidden">Flip sides</span><Icon name="swap" size={16} /></button>{/if}{/snippet}
+        {#snippet action()}{#if onflip}<button type="button" class="nx-btn shrink-0 px-2.5!" onclick={onflip} aria-label={`Flip sides, to the ${def} offense`} data-testid="report-flip"><span class="@max-[22rem]/nx:hidden">Flip sides</span><Icon name="swap" size={16} /></button>{/if}{/snippet}
+        {#snippet stat()}{#if hisId && deciding}<Stat proj={card?.forecast?.proj ?? null} p25={card?.forecast?.p25 ?? null} p75={card?.forecast?.p75 ?? null} pregame={phase !== "open"} loading={waiting} />{/if}{/snippet}
       </GameHead>
-
+      <Takeaway {read} decision={card?.decision} gsis={hisId} position="RB" {phase} {league} {team} failure={deciding ? c.failure : null} onretry={() => c.retry()} oncard={(el) => hisId && openPlayer(hisId, { origin: "matchups", context: { name }, returnFocus: el })} jumps={d ? [{ label: "Usage", to: "nx-role-h" }, { label: "Run defense", to: "nx-rundef-h" }, { label: "Field and line", to: "nx-field-h" }, { label: "Backfield", to: "nx-backs-h" }] : []}>
+        {#snippet note()}{#if line}<LineNote {line} />{/if}{/snippet}
+      </Takeaway>
+    </section>
+    <div class="grid min-w-0 items-start gap-3 @min-[44rem]/nx:grid-cols-2 @min-[44rem]/nx:gap-4">
+      <RolePanel id="nx-role-h" name={name ? lastName(name) : "Lead back"} {usage} state={waiting ? "loading" : c.failure && deciding ? "failed" : "ready"} absent={deciding ? null : "His usage and projection are shown only for the week being decided."} />
       {#if d}
-        <div class="nx-callout text-ink" data-testid="report-lead">
-          {#each d.takeaway.slice(0, 2) as t, i (i)}<span data-tone={t.tone}>{i ? " " : ""}{t.words}</span>{:else}There is not enough data yet to say what changed.{/each}
-        </div>
+        <RunPanel id="nx-rundef-h" {run}><Allowed a={card ? allowedRead(card.matchup_evidence, "RB") : null} extra={`Changes on the ${nick(row.offense)} line are extra context and add or take off nothing.`} /></RunPanel>
+      {/if}
+    </div>
+  </div>
+
+  <div class="grid min-w-0 gap-3 @min-[44rem]/nx:gap-4">
+    <section class="nx-panel" aria-labelledby="nx-field-h">
+      <h3 id="nx-field-h" tabindex="-1" class="nx-h2 scroll-mt-20 px-4 py-3.5 focus-visible:-outline-offset-3">The matchup up front</h3>
+      {#if d}
         {#if bad.length || d.basis !== "live" || newer || g.error}
           <div class="space-y-0.5 border-t border-line px-4 py-2 text-xs leading-snug" data-testid="report-warnings">
             {#each bad as x (x.team)}

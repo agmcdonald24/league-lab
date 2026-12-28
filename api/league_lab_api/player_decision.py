@@ -255,6 +255,13 @@ def chain_block(R: Roster, me: str, acts: dict | None) -> dict | None:
             "differs_from_suggestion": bool(movers & swapped)}
 
 
+def alternative_block(R: Roster, key: str | None, slot: str | None) -> dict:
+    """MR-1: the eligible player to compare him with, or that there is none. ``slot``: the spot he would fill."""
+    if key is None:
+        return {"status": "none", "player": None, "slot": None}
+    return {"status": "found", "player": {**R.who(key), "proj": R.value(key)}, "slot": slot}
+
+
 def find_action(acts: dict | None, me: str) -> tuple[int | None, dict | None]:
     """(index, action) of the one My Week action he belongs to (shown actions first, then the 'more' ones)."""
     seq = list((acts or {}).get("actions") or []) + list((acts or {}).get("more_actions") or [])
@@ -301,7 +308,7 @@ def decide(*, gsis: str, name: str | None, position: str | None, week: int | Non
     lock = None if locked or kickoff is None else {"kickoff": _iso(kickoff), "words": MW.lock_words(kickoff)}
     base = {"state": state, "ownership": ownership, "owner_team": owner_team if ownership == "other_team" else None,
             "sleeper": None, "call": None, "changes": [], "gain": None, "comparison": None, "chain": None,
-            "action": None, "lock": lock, "source": source or {"at": None, "revision": None}}
+            "alternative": None, "action": None, "lock": lock, "source": source or {"at": None, "revision": None}}
     cmp_href = compare_href or (lambda a, b: None)
 
     if ownership == "other_team":
@@ -474,6 +481,11 @@ def decide(*, gsis: str, name: str | None, position: str | None, week: int | Non
         base["call"] = {"kind": "keep" if verb == "Keep" else "start", "slot": my_slot,
                         "headline": f"{verb} {last} at {my_slot}" if my_slot else f"{verb} {last}",
                         "reason": " ".join(x for x in (lose, moves) if x) or None}
+        if ch:          # MR-1: who comes off the bench in the legal re-solve (locks kept); the chain unread = unknown (null)
+            m = next((m for m in ch["moves"] if m["from"] == "BN"), None)
+            key = R.key_of_gsis.get(str(m["gsis_id"])) if m else None
+            if m is None or key is not None:
+                base["alternative"] = alternative_block(R, key, m["to"] if m else None)
         if ch and ch["moves"]:
             base["chain"] = {k: v for k, v in ch.items() if k != "empty"}
         if not known and team_href:
@@ -504,6 +516,7 @@ def decide(*, gsis: str, name: str | None, position: str | None, week: int | Non
             bits.append("He has no projection this week.")
         reason = " ".join(bits) or None
     base["call"] = {"kind": verb, "slot": None, "headline": head, "reason": reason}
+    base["alternative"] = alternative_block(R, rv["other_key"] if rv else None, rv["slot"] if rv else None)      # MR-1
     if rv is not None:
         base["comparison"] = comparison_block(R, me, rv["other_key"], rv["kind"], rv["slot"])
         base["action"] = {"kind": "compare", "label": f"Compare with {R.short(rv['other_key'])}",
@@ -701,7 +714,13 @@ def evidence(games: pd.DataFrame | None, position: str | None, week: int | None,
                      "unit": "pct" if metric == "snap_share" else "per_game",
                      "earlier": _num(m["earlier"]), "recent": _num(m["recent"]),
                      "flag": lead is not None and metric == lead["metric"]})
+    beyond = None
     if lead is not None and not any(r["flag"] for r in rows):
+        # MR-1: the change is real but its metric has no row on the card (a back's snaps): sent apart, the rows unchanged
+        if _num(lead.get("recent")) is not None and _num(lead.get("earlier")) is not None and lead["metric"] in LABELS:
+            beyond = {"metric": lead["metric"], "label": LABELS[lead["metric"]],
+                      "unit": "pct" if lead["metric"] == "snap_share" else "per_game",
+                      "earlier": _num(lead["earlier"]), "recent": _num(lead["recent"]), "flag": True}
         lead = None                                  # the named change is not one of the rows we show
     if not rows:
         return None
@@ -726,5 +745,6 @@ def evidence(games: pd.DataFrame | None, position: str | None, week: int | None,
     link_metric = lead["metric"] if lead else rows[0]["metric"]
     return {"through_week": through, "games_earlier": int(rc.get("games_earlier") or 0),
             "games_recent": int(rc.get("games_recent") or 0), "weeks_recent": weeks_recent, "rows": rows,
+            "beyond": beyond,
             "headline": headline, "takeaway": takeaway, "stale": bool(stale),
             "link": {"tab": "usage", "label": f"See {LINK_WORDS[link_metric]} by game"}}

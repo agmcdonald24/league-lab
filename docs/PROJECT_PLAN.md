@@ -1100,6 +1100,7 @@ Contract: `docs/MATCHUP_EVIDENCE.md`. Display only; no projection reads any of i
 | MX-4 | **Film pilot**: 100 dropbacks from two games, 20 labelled twice. | Minutes per play; agreement and abstentions per field | owner's; the review queue is `scripts/film_pilot_queue.py` |
 | MX-5 | **Vendor sample** (SIS or PFF) priced against MX-4. | The brief's question list answered | owner's (after MX-4) |
 | MX-6 | **Projection tests** with frozen inputs on future weeks. | Out-of-sample error with game-clustered intervals | not started |
+| MR-1 | **Matchup reads**: the first screen of In the Trenches and WR vs CB is one player, one takeaway, one next step. | `docs/MATCHUP_READS.md`; the brief's nine cases on both views | done 2026-12-28 |
 
 ## Working conventions
 

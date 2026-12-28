@@ -6,6 +6,9 @@ For the next agent (Claude Code or any other) picking this repo up. Read in this
 
 ## Where things stand
 
+* **MR-1, the matchup reads (2026-12-28)**: `docs/MATCHUP_READS.md` is the contract; STATUS § "MR-1". Traps: the card answers for the
+  week being decided only, so `cardFits` must stay in front of anything it says; an older API has neither `alternative` nor `beyond`, and
+  the page then says less, never "steady"; `.nx-*` rules are scoped under `:root[data-ui="next"]` and beat utilities (use `!`).
 * **MX-2 and MX-3, the plays behind the matchup (2026-12-28)**: `docs/PLAY_EVIDENCE.md` is the contract (px1.0); METRICS
   § "Play evidence"; STATUS § "MX-2, MX-3". Traps: both evidence routes answer 200 with every section `missing` and a
   `notice` until the hosted marts exist, and `corner_evidence` falls back to the old column list (pass defenses null)

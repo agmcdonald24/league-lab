@@ -15,10 +15,26 @@ Andrew's `ISAF-Photo-Motion-Kit.zip`, widened to the player views, clouds, fog, 
 * **Evidence**: the 2025 and 2026 schedules on a local Postgres 16: both models build, their 11 tests pass, 557 rows; `venues.week(2026, 17)` over sample
   forecasts gives snow, rain, clouds, fog and clear where put, and none at the four roofed games. `test_venues` 27 passed; `scripts/gate.sh python`
   783 + 231; Playwright, phone and desktop: `isaf-home-field` 35 passed (4.5:1 over a white photo, with the weather too), `isaf-next-*` 165,
-  `isaf-card` 23, `isaf-a11y` (desktop) 10.
+  `isaf-card` 23, `isaf-a11y` (desktop) 10. Again after merging MR-1: `isaf-home-field`, `isaf-matchup-reads`, `isaf-next-*` and `isaf-card`, 254 passed.
 * **Partitions**: none by hand; the hosted `wx_code` comes with the next nightly.
 * **Limits**: the sample forecasts were made up (Open-Meteo is closed to the cloud container). The forecast is once a day. Not tried on a real phone.
 * **Next**: HF-2 (better photos).
+
+## MR-1 · Matchup reads — 2026-12-28
+
+Contract `docs/MATCHUP_READS.md`, on `claude/awesome-cray-lsn57a`. Display only.
+
+* **Files**: `api/league_lab_api/player_decision.py`, `api/tests/test_player_decision.py`; `web/src/lib/next/matchupRead.ts`, `web/src/lib/api.ts`,
+  `web/src/components/next/{read/,GameHead.svelte,trenches/{Report,TrenchesPanel,Backfield}.svelte,coverage/{CoveragePanel,Pairing,TargetSides}.svelte}`;
+  `web/e2e/{isaf-matchup-reads/,isaf-home-field/,isaf-next-trenches/,isaf-next-coverage/}`; PLAYER_CARD, PROJECT_PLAN, HANDOFF, CHANGELOG, `app/whats_new.md`.
+* **Schema, additive**: `decision.alternative` = `{status: found|none, player, slot}` or null; `evidence.beyond` = one usage row or null.
+* **Evidence**: `isaf-matchup-reads` 31 passed, 7 skipped (the brief's nine cases, keyboard, 320 px, contrast over a white photo); it and eleven other
+  `isaf-*` suites 306 passed, 42 skipped; `test_player_decision.py` 28 passed; `scripts/gate.sh python`, `npm run lint` and the build passed. The built site with
+  the live public answers for week 16 (Gibbs, Skattebo, Williams, Nabers) and week 14, phone and desktop: no page error.
+* **Partitions**: none.
+* **Limits**: the 2-point and 50-run limits are display choices, not validated. Not tried on a real phone or with a screen reader; the
+  roster call on screen was tested on made-up cards. Kickoff is in local time on In the Trenches and in ET on WR vs CB, as before.
+* **Next**: MX-4.
 
 ## HF-1b · Home Field without the picker — 2026-12-28
 
