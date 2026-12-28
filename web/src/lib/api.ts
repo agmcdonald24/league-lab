@@ -6204,3 +6204,191 @@ export interface CbMatchups {
   corner_evidence?: CornerEvidence | null;
 }
 // ---- end MX-1
+
+// ---- MX-3 (docs/PLAY_EVIDENCE.md, px1.0): the play log's six questions. Two public answers, each its own request, asked
+// when its section is on screen; every section carries its own status and its limit line. Research only. Nothing here
+// charges a sack to a blocker or assigns a receiver to a defender: an event names who was credited on the play.
+export type PxStatus = "ready" | "thin" | "missing";
+export interface PxWeekRef {
+  season: number | null;
+  week: number | null;
+}
+export interface PxRushRow {
+  key: string; // four | five_plus | three_or_fewer | blitz | no_blitz
+  label: string;
+  dropbacks: number | null;
+  hit_or_sack_plays: number | null;
+  sack_plays: number | null;
+  rate_pct: number | null; // null under 20 dropbacks
+  sack_pct: number | null;
+}
+export interface PxRunCell {
+  key: string;
+  attempts: number | null;
+  success_n: number | null;
+  success_pct: number | null; // null under 5
+  stopped_n: number | null;
+  stopped_pct: number | null;
+  yards_per_carry: number | null;
+}
+export type PxRole = "sack" | "half_sack" | "qb_hit" | "pass_defense" | "interception";
+export type PxFault = "qb_fault" | "not_flagged" | "uncharted";
+export interface PxEvent {
+  game_id: string;
+  play_id: number | string;
+  season: number | null;
+  week: number | null;
+  date: string | null;
+  offense: string | null;
+  defense: string | null;
+  qtr: number | null;
+  clock: string | null;
+  down: number | null;
+  ydstogo: number | null;
+  kind: "sack" | "qb_hit" | "pass_defense" | "interception";
+  text: string | null; // the play-by-play's own description
+  defenders: { gsis_id: string | null; name: string | null; role: PxRole; credit: number | null }[];
+  target: { gsis_id: string | null; name: string | null; position: string | null } | null;
+  qb: { gsis_id: string | null; name: string | null } | null;
+  outcome: "sack" | "incomplete" | "intercepted" | "complete" | "scramble" | null;
+  air_yards: number | null;
+  charted: { rushers: number | null; blitzers: number | null; contested: boolean | null } | null; // null: no FTN row yet
+  qb_fault: PxFault | null; // sacks only
+  vs_defense?: boolean; // a receiver's event: the play was against the defense asked about
+}
+export interface PxRushSplit {
+  by_rushers: PxRushRow[];
+  by_blitz: PxRushRow[];
+  dropbacks: number | null;
+  charted_dropbacks: number | null;
+}
+export interface PxRushSide extends PxRushSplit {
+  status: PxStatus;
+  team: string | null;
+  games: number | null;
+  weeks: number[];
+  league: PxRushSplit | null;
+  words?: string | null;
+  limit: string | null;
+}
+export interface PxFaultCounts {
+  sacks: number | null;
+  charted: number | null;
+  qb_fault: number | null;
+  not_flagged: number | null;
+  uncharted: number | null;
+}
+export interface PxRusherGame {
+  week: number | null;
+  opponent: string | null;
+  pressures: number | null;
+  hurries: number | null;
+  qb_hits: number | null;
+  sacks: number | null;
+  sack_credit: number | null;
+  qb_hit_plays: number | null;
+  snaps: number | null;
+}
+export interface PxRusher {
+  gsis_id: string;
+  name: string | null;
+  headshot_url: string | null;
+  position: string | null;
+  games: number | null;
+  pfr_games?: number | null;
+  pressures: number | null; // PFR's four; null where PFR has no row for him
+  hurries: number | null;
+  qb_hits: number | null;
+  sacks: number | null;
+  sack_credit: number | null; // the play-by-play's credits
+  qb_hit_plays: number | null;
+  by_game: PxRusherGame[];
+}
+export interface PxRunLine {
+  attempts: number | null;
+  cells: PxRunCell[];
+}
+export interface PxSource {
+  key: string;
+  label: string;
+  provider: string | null;
+  note: string | null;
+}
+export interface TrenchEvidence {
+  version: string;
+  season: number;
+  week: number;
+  game_id: string;
+  offense: string;
+  defense: string;
+  research_only: boolean;
+  notice?: string | null;
+  through: PxWeekRef | null; // newest play-by-play week loaded
+  charted_through: PxWeekRef | null; // newest charting week loaded
+  pass_rush: PxRushSide | null;
+  protection: (PxRushSide & { qb_fault: (PxFaultCounts & { league: PxFaultCounts | null; words: string | null; limit: string | null }) | null; sacks: PxEvent[] }) | null;
+  rushers: { status: PxStatus; team: string | null; games: number | null; weeks: number[]; team_sack_plays: number | null; team_hit_or_sack_plays: number | null; rows: PxRusher[]; events: PxEvent[]; limit: string | null } | null;
+  run_direction: {
+    status: PxStatus;
+    games: { offense: number | null; defense: number | null } | null;
+    directions: { key: string; label: string }[];
+    backs: (PxRunLine & { gsis_id: string; name: string | null; headshot_url: string | null })[];
+    offense: (PxRunLine & { team: string | null }) | null;
+    defense: (PxRunLine & { team: string | null }) | null;
+    league: PxRunLine | null;
+    unlocated: { offense: number | null; defense: number | null } | null;
+    limit: string | null;
+  } | null;
+  definitions: { term: string; words: string }[];
+  sources: PxSource[];
+}
+export interface PxDeepNumbers {
+  targets: number | null;
+  air_known: number | null;
+  deep_targets: number | null;
+  deep_rate_pct: number | null;
+  deep_completions: number | null;
+  deep_completion_pct: number | null;
+  deep_cpoe: number | null;
+  deep_cpoe_n: number | null;
+  explosive_completions: number | null;
+  explosive_per_game: number | null;
+}
+export interface CoverageEvidence {
+  version: string;
+  season: number;
+  week: number;
+  defense: string;
+  research_only: boolean;
+  notice?: string | null;
+  through: PxWeekRef | null;
+  charted_through: PxWeekRef | null;
+  deep:
+    | (PxDeepNumbers & {
+        status: PxStatus;
+        team: string | null;
+        games: number | null;
+        weeks: number[];
+        by_direction: { key: string; label: string; deep_targets: number | null; deep_completions: number | null; explosive_completions: number | null }[];
+        league: PxDeepNumbers | null;
+        words: string | null;
+        limit: string | null;
+      })
+    | null;
+  receiver: { status: PxStatus; gsis_id: string; name: string | null; targets: number | null; disrupted: number | null; events: PxEvent[]; limit: string | null } | null;
+  corners: Record<string, { gsis_id: string; name: string | null; pass_defense_plays: number | null; interception_plays: number | null; events: PxEvent[] }>;
+  definitions: { term: string; words: string }[];
+  sources: PxSource[];
+}
+export const trenchEvidencePath = (gameId: string, offense: string) => `/api/matchups/evidence/trenches/${encodeURIComponent(gameId)}?offense=${encodeURIComponent(offense)}`;
+/** `season` and `week` are sent when the screen knows them (the server's default is the week being decided). */
+export function coverageEvidencePath(o: { season?: number | null; week?: number | null; defense: string; receiver?: string | null; corners?: string[] }): string {
+  const q = new URLSearchParams();
+  if (o.season != null) q.set("season", String(o.season));
+  if (o.week != null) q.set("week", String(o.week));
+  q.set("defense", o.defense);
+  if (o.receiver) q.set("receiver", o.receiver);
+  if (o.corners?.length) q.set("corners", o.corners.slice(0, 8).join(","));
+  return `/api/matchups/evidence/coverage?${q.toString()}`;
+}
+// ---- end MX-3

@@ -34,6 +34,7 @@ select
     pass_attempt = 1                                         as pass_attempt,      -- includes sacks (nflfastR)
     rush_attempt = 1                                         as rush_attempt,      -- includes scrambles and kneels
     sack = 1                                                 as sack,
+    qb_hit = 1                                               as qb_hit,            -- a recorded hit; nearly every sack is one too
     qb_scramble = 1                                          as qb_scramble,
     qb_kneel = 1                                             as qb_kneel,
     qb_spike = 1                                             as qb_spike,
@@ -67,6 +68,14 @@ select
     kicker_player_id,
     td_player_id,
     interception_player_id,
+    -- the defense's credited players (MX-2, docs/PLAY_EVIDENCE.md): who was credited, never who was beaten or covering
+    sack_player_id,
+    half_sack_1_player_id,
+    half_sack_2_player_id,
+    qb_hit_1_player_id,
+    qb_hit_2_player_id,
+    pass_defense_1_player_id,
+    pass_defense_2_player_id,
     -- yards and depth
     air_yards::numeric                                       as air_yards,
     yards_after_catch::numeric                               as yards_after_catch,

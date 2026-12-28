@@ -93,7 +93,10 @@ PBP_CORE_COLUMNS: tuple[str, ...] = (
     "lateral_receiver_player_id", "lateral_receiver_player_name", "lateral_receiving_yards",
     "lateral_rusher_player_id", "lateral_rusher_player_name", "lateral_rushing_yards", "interception_player_id",
     "interception_player_name", "kicker_player_id", "kicker_player_name", "punter_player_id", "sack_player_id",
-    "sack_player_name", "half_sack_1_player_id", "half_sack_2_player_id", "fumbled_1_player_id", "fumbled_1_team",
+    "sack_player_name", "half_sack_1_player_id", "half_sack_1_player_name", "half_sack_2_player_id",
+    "half_sack_2_player_name", "qb_hit_1_player_id", "qb_hit_1_player_name", "qb_hit_2_player_id",
+    "qb_hit_2_player_name", "pass_defense_1_player_id", "pass_defense_1_player_name", "pass_defense_2_player_id",
+    "pass_defense_2_player_name", "fumbled_1_player_id", "fumbled_1_team",
     "fumble_recovery_1_team", "fumble_recovery_1_player_id", "penalty_team", "penalty_player_id",
     "penalty_player_name", "penalty_yards", "penalty_type", "replay_or_challenge", "replay_or_challenge_result",
     "defensive_two_point_attempt", "defensive_two_point_conv", "cp", "cpoe", "series", "series_success",
@@ -244,7 +247,7 @@ class ContractError(ValueError):
     pass
 
 
-def _read_frame(ds: Dataset, content: bytes) -> pl.DataFrame:
+def _read_frame(ds: Dataset, content: bytes, n_rows: int | None = None) -> pl.DataFrame:
     if ds.fmt == "csv":
         df = pl.read_csv(io.BytesIO(content), infer_schema_length=0, null_values=["NA", "", "NULL"])
     else:
@@ -252,7 +255,7 @@ def _read_frame(ds: Dataset, content: bytes) -> pl.DataFrame:
         if ds.columns and get_settings().pbp_columns != "all":
             present = set(pl.read_parquet_schema(io.BytesIO(content)))
             columns = [c for c in ds.columns if c in present]  # upstream files drift between seasons
-        df = pl.read_parquet(io.BytesIO(content), columns=columns)
+        df = pl.read_parquet(io.BytesIO(content), columns=columns, n_rows=n_rows)
     # Normalize a few exotic dtypes to what Postgres can hold, and make season/week/play ids integers
     # everywhere (ffopportunity ships season as text and week as float; pbp/participation ship play_id
     # as float in some seasons and int in others).
@@ -283,6 +286,31 @@ def check_contract(ds: Dataset, df: pl.DataFrame, partition_key: str) -> None:
 
 def _columns_for(df: pl.DataFrame) -> list[tuple[str, str]]:
     return [(c, pg_type_for(t)) for c, t in zip(df.columns, df.dtypes, strict=True)]
+
+
+def _columns_changed(conn: psycopg.Connection, ds: Dataset, season: int | None, content: bytes) -> bool:
+    """True when an unchanged file would now load other columns than its last load did: the column subset
+    (``Dataset.columns``) grew or shrank since. The same bytes are then loaded again, so a new column reaches a
+    database that already holds the partition (MX-2: the credited defenders of a play). Only datasets with a subset."""
+    if not ds.columns or ds.fmt == "csv":
+        return False
+    with conn.cursor() as cur:
+        cur.execute(
+            """select m.schema_fingerprint from ops.source_partition as p
+               join ops.load_manifest as m on m.load_id = p.last_load_id
+               where p.source = %s and p.dataset = %s and p.partition_key = %s""",
+            (SOURCE, ds.name, str(season) if ds.partitioned else "all"),
+        )
+        row = cur.fetchone()
+    if not row or not row[0]:
+        return False                                    # no fingerprint on record: nothing to compare with
+    try:
+        df = _read_frame(ds, content, n_rows=0)
+    except Exception:  # noqa: BLE001 - an unreadable file is the load's own failure to report, not this check's
+        return False
+    if ds.partitioned and "season" not in df.columns:
+        df = df.with_columns(pl.lit(season, dtype=pl.Int32).alias("season"))
+    return schema_fingerprint(df) != row[0]
 
 
 def load_dataset(
@@ -317,7 +345,7 @@ def load_dataset(
     rec.fetched_at, rec.checksum_sha256 = fetched.fetched_at, fetched.checksum
     rec.source_etag, rec.source_last_modified, rec.file_path = fetched.etag, fetched.last_modified, str(fetched.path)
     prior = get_partition_state(conn, SOURCE, ds.name, partition_key)
-    if prior and prior["checksum_sha256"] == fetched.checksum and not force:
+    if prior and prior["checksum_sha256"] == fetched.checksum and not force and not _columns_changed(conn, ds, season, fetched.content):
         rec.status, rec.row_count = "skipped_unchanged", prior["row_count"]
         record_manifest(conn, rec)
         conn.commit()

@@ -23,6 +23,10 @@
 -- whole pool, never a team's), yards after the catch per completion (PFR, over the games that chart it), the dates
 -- of the window's first and last game, and how the coverage snaps were counted ('participation', 'snap_share' or
 -- 'mixed': a window can hold both).
+-- Credited plays (px1.0, MX-2): pass_defenses / interceptions_credited = the plays of the window's own games on which the
+-- play-by-play credits him with a pass defense / the interception (bridge_play_defender, nullified plays out). An
+-- integer, 0 when he has none (every game with a PFR row has its play-by-play). Beside PFR's `interceptions`, which is
+-- PFR's count as the primary defender; neither is an input of any rank or of the pool.
 -- Shadow evidence (kept for the record, NOT shown: it caught 1 of 6 commonly reported shadow corners in 2025,
 -- docs/METRICS.md): across his games, the targets he drew per target the opposing WR1 got vs per target
 -- everyone else got (two-regressor least squares).
@@ -87,6 +91,16 @@ opp_game as (
     where t.season_type = 'REG'
 ),
 
+-- the play-by-play's credits per defender-game (distinct plays; a nullified play is in no count)
+credited as (
+    select gsis_id, game_id,
+           count(distinct play_id) filter (where role = 'pass_defense') as pass_defenses,
+           count(distinct play_id) filter (where role = 'interception') as interceptions_credited
+    from {{ ref('bridge_play_defender') }}
+    where gsis_id is not null and not is_no_play and season_type = 'REG' and role in ('pass_defense', 'interception')
+    group by 1, 2
+),
+
 gw_all as (
     select w.season, w.window_label, w.first_season,
            g.gsis_id, g.game_id, g.season as game_season, g.week, g.team, g.opponent, g.defender_name, g.position,
@@ -94,6 +108,7 @@ gw_all as (
            g.def_yards_allowed, g.def_receiving_td_allowed, g.def_ints, g.def_adot, g.def_yards_after_catch,
            dg.game_date,
            x.exp_ypt,
+           coalesce(cr.pass_defenses, 0) as pass_defenses, coalesce(cr.interceptions_credited, 0) as interceptions_credited,
            og.wr1_targets, og.team_targets - og.wr1_targets                              as other_targets,
            row_number() over (partition by w.season, w.window_label, g.gsis_id
                               order by g.season desc, g.week desc)                      as game_back
@@ -101,6 +116,7 @@ gw_all as (
     join g on g.season between w.first_season and w.season
     left join {{ ref('dim_game') }} as dg on dg.game_id = g.game_id
     left join off_exp as x on x.game_id = g.game_id and x.offense = g.opponent
+    left join credited as cr on cr.gsis_id = g.gsis_id and cr.game_id = g.game_id
     left join opp_game as og on og.game_id = g.game_id and og.offense = g.opponent
 ),
 
@@ -140,6 +156,8 @@ agg as (
         sum(gw.def_yards_allowed)                                                     as yards_allowed,
         sum(gw.def_receiving_td_allowed)                                              as tds_allowed,
         sum(gw.def_ints)                                                              as interceptions,
+        sum(gw.pass_defenses)                                                         as pass_defenses,
+        sum(gw.interceptions_credited)                                                as interceptions_credited,
         sum(gw.def_adot * gw.def_targets) filter (where gw.def_adot is not null)      as adot_weighted,
         sum(gw.def_targets) filter (where gw.def_adot is not null)                    as adot_targets,
         sum(gw.exp_ypt * gw.def_targets) filter (where gw.exp_ypt is not null)        as exp_weighted,
@@ -264,6 +282,8 @@ select
     r.yards_allowed::int                                                           as yards_allowed,
     r.tds_allowed::int                                                             as tds_allowed,
     r.interceptions::int                                                           as interceptions,
+    r.pass_defenses::int                                                           as pass_defenses,
+    r.interceptions_credited::int                                                  as interceptions_credited,
     round(r.targets_per_coverage_snap::numeric, 4)                                          as targets_per_coverage_snap,
     round(r.yards_per_target_allowed::numeric, 2)                                           as yards_per_target_allowed,
     round(r.exp_ypt_faced::numeric, 2)                                                      as exp_ypt_faced,

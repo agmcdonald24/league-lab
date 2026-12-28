@@ -8,8 +8,10 @@
   import { DASH, digitsOf, fraction, markOf, num, pctOf, rankOf, sampleWords, targetedWords, windowsOf } from "../../../lib/cornerEvidence";
   import { surname } from "../../../lib/personName";
   import { teamLabel } from "../../../lib/theme";
+  import CornerPlays from "../evidence/CornerPlays.svelte";
 
-  let { ev, id, row, at = null }: { ev: CornerEvidence | null | undefined; id: string | null; row: BoardRow; at?: Locations | null } = $props();
+  // `season`, `week`, `onauth` (MX-3): for his credited plays, a request of their own made when the sheet opens
+  let { ev, id, row, at = null, season = null, week = null, onauth = () => {} }: { ev: CornerEvidence | null | undefined; id: string | null; row: BoardRow; at?: Locations | null; season?: number | null; week?: number | null; onauth?: () => void } = $props();
   const corner = $derived(ev && id ? (ev.corners[id] ?? null) : null);
   const has = $derived(windowsOf(ev, id));
   let picked = $state<{ id: string | null; key: CornerWindowKey } | null>(null); // a choice belongs to the corner it was made on
@@ -102,6 +104,9 @@
     </p>
     <p class="mt-2 text-xs leading-relaxed text-ink-3">{ev.limit}</p>
   </div>
+{/if}
+{#if id && row.opponent}
+  {#key id}<CornerPlays {id} defense={row.opponent} {season} {week} {onauth} />{/key}
 {/if}
 
 <div class="mt-4 border-t border-line pt-3" data-testid="cx-who">

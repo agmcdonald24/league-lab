@@ -1,4 +1,4 @@
-"""MX-1 (cbx1.0): the corner's explanation, on made-up rows of ``mart_cb_rankings`` (no database). The block repeats the
+"""MX-1 (cbx1.1): the corner's explanation, on made-up rows of ``mart_cb_rankings`` (no database). The block repeats the
 mart's own numbers, keeps a thin sample visible without a rank, never turns an unavailable value into 0, is read in one
 query for every corner, and is read by nothing that decides."""
 
@@ -98,6 +98,7 @@ def test_one_query_for_every_corner_and_nothing_for_nobody(monkeypatch):
         return pd.DataFrame([_row(A), _row(A, "season"), _row(B)])
 
     monkeypatch.setattr(CE, "query", query)
+    monkeypatch.setattr(CE, "_old_mart_until", 0.0)
     ev = CE.load(2026, {A, B, C, None, ""})
     assert len(calls) == 1 and calls[0][1] == (2026, [A, B, C])
     assert set(ev["corners"]) == {A, B}                                  # C has no row: missing, never invented
@@ -112,6 +113,29 @@ def test_an_older_mart_or_a_failing_read_is_no_block_never_an_error(monkeypatch)
     assert CE.load(2026, [A]) is None
     monkeypatch.setattr(CE, "query", lambda *_a, **_k: pd.DataFrame())
     assert CE.load(2026, [A]) is None
+
+
+def test_pass_defenses_are_the_marts_count_and_a_mart_without_the_column_keeps_the_block(monkeypatch):
+    """MX-3 (cbx1.1): 0 is a count; a copy whose mart is older than the column is read as before, the number unknown."""
+    ev = CE.shape([_row(A, pass_defenses=7), _row(A, "last_4", pass_defenses=0), _row(B, pass_defenses=float("nan"))], 2026)
+    assert ev["version"] == "cbx1.1"
+    assert [ev["corners"][A]["windows"][w]["throws"]["pass_defenses"] for w in ("two_seasons", "last_4")] == [7, 0]
+    assert ev["corners"][B]["windows"]["two_seasons"]["throws"]["pass_defenses"] is None
+    calls = []
+
+    def old_mart(sql, params=None, **_k):
+        calls.append(sql)
+        if "pass_defenses" in sql:
+            raise RuntimeError('column "pass_defenses" does not exist')
+        return pd.DataFrame([_row(A)])
+
+    monkeypatch.setattr(CE, "query", old_mart)
+    monkeypatch.setattr(CE, "_old_mart_until", 0.0)
+    ev = CE.load(2026, [A])
+    assert calls == [CE.SQL, CE.SQL_BEFORE_MX2] and "pass_defenses" not in CE.SQL_BEFORE_MX2
+    assert CE.load(2026, [A]) is not None and calls[2:] == [CE.SQL_BEFORE_MX2]      # remembered: one read, not two
+    w = ev["corners"][A]["windows"]["two_seasons"]
+    assert w["rank"] == 12 and w["throws"]["targets"] == 41 and w["throws"]["pass_defenses"] is None
 
 
 def test_the_ids_are_the_named_the_listed_and_the_expected_corners():

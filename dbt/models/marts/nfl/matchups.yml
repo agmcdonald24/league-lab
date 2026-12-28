@@ -49,6 +49,11 @@ models:
           arguments:
             expression: "games <= 4"
             condition: "window_label = 'last_4'"
+      # ---- MX-2 (px1.0): the play-by-play's credits in the window's own games (integers, 0 included; never an input of a rank)
+      - expression_is_true:
+          name: cb_rankings_credited_plays_are_counts
+          arguments:
+            expression: "pass_defenses is not null and interceptions_credited is not null and pass_defenses >= interceptions_credited and interceptions_credited >= 0"
     columns:
       - name: window_label
         tests:
@@ -63,6 +68,12 @@ models:
           - accepted_values:
               arguments: {values: ['participation', 'snap_share', 'mixed']}
       - name: gsis_id
+        tests: [not_null]
+      - name: pass_defenses
+        description: "MX-2 (px1.0): plays of the window's own games (regular season) on which the play-by-play credits him with a pass defense (bridge_play_defender; nullified plays out). An integer, 0 when he has none. A credited play, not a count of throws his way; an interception is also a pass defense."
+        tests: [not_null]
+      - name: interceptions_credited
+        description: "MX-2 (px1.0): plays of the window's own games on which the play-by-play credits him with the interception. Beside `interceptions`, which is PFR's count as the primary defender in coverage; the two can differ."
         tests: [not_null]
 
   - name: mart_receiver_vs_cb
