@@ -2,6 +2,15 @@
 
 Newest first. Home's "What's new" is `app/whats_new.md`, the same releases in plain words (docs/WORDS.md).
 
+## 2026-12-28 — Matchups open with the decision (MR-1)
+
+- **In the Trenches, WR vs CB**: the first screen is the player, his projection with its middle 50%, one takeaway with its limit
+  and one next step; then his role beside the run defense or the corners. The field, depth, plays and sources are below.
+- The five linemen are one sentence unless a spot changes. No opponent is drawn when no corner can be named.
+- The takeaway loads apart from the matchup, with its own retry.
+- API, additive: `decision.alternative` and `evidence.beyond` on `/api/player/{gsis}`. Contract: `docs/MATCHUP_READS.md`.
+- No projection, call, tone or rank changes; no data partition.
+
 ## 2026-12-28 — Home Field without the picker (HF-1b)
 
 - The stadium picker on Team is gone; its score panel is as it was. Choices saved in a browser or an account are not read.

@@ -4,9 +4,11 @@
   // answer that only adds badges, his filter and (from an older server) the raw counts. Everything shown is in the
   // address (`wr cq cg cmine cm`): choosing a receiver is a step Back undoes, a filter rewrites the entry in place.
   import { untrack } from "svelte";
-  import { boardIdsPath, boardPath, get, researchPaths, Unauthorized, type BoardRow, type CbMatchups, type MatchupBoard } from "../../../lib/api";
+  import { boardIdsPath, boardPath, get, paths, researchPaths, Unauthorized, type BoardRow, type CbMatchups, type MatchupBoard, type PlayerCard } from "../../../lib/api";
   import { badgesOf, CALL_LABEL, callOf, callSentence, flipTo, locationsOf, myDefault, passesFilters, possessive, readCoverage } from "../../../lib/coverage";
   import { withContext } from "../../../lib/md";
+  import { allowedRead, cardFits, coverRead, readOf, usageOf, type Phase } from "../../../lib/next/matchupRead";
+  import { lastName } from "../../../lib/player-top";
   import { panelFlipped, panelOpened, panelReturned } from "../../../lib/next/events";
   import { openPane } from "../../../lib/pane.svelte";
   import { surname } from "../../../lib/personName";
@@ -23,6 +25,10 @@
   import PanelLink from "../PanelLink.svelte";
   import Sheet from "../Sheet.svelte";
   import ReceiverEvidence from "../evidence/ReceiverEvidence.svelte";
+  import CoverPanel from "../read/CoverPanel.svelte";
+  import RolePanel from "../read/RolePanel.svelte";
+  import Stat from "../read/Stat.svelte";
+  import Takeaway from "../read/Takeaway.svelte";
   import CornerPanel from "./CornerPanel.svelte";
   import Pairing from "./Pairing.svelte";
   import ReceiverList, { type ReceiverItem } from "./ReceiverList.svelte";
@@ -191,6 +197,20 @@
   const at = $derived(row && board ? locationsOf(row, board.season, board.week, mine) : null);
   const kind = $derived(row ? callOf(row) : "none");
   const sentence = $derived(row && at ? callSentence(row, at) : "");
+  // MR-1: his usage and the roster call come from his own card, asked for him alone; the board's row is on screen before it
+  const his = new Remote<PlayerCard>();
+  const hisId = $derived(row?.gsis_id ?? null);
+  $effect.pre(() => his.load(hisId ? paths.player(hisId, league, team) : null, onauth));
+  const fits = $derived(row && board && cardFits(his.data, { season: board.season, week: board.week, opponent: row.opponent }) ? his.data : null);
+  const phase = $derived<Phase>(row?.game_state === "final" ? "final" : row?.game_state === "started" || fits?.locked ? "started" : "open");
+  const cover = $derived(row ? coverRead(row) : null);
+  const usage = $derived(usageOf(fits, board?.week ?? null));
+  // a card that answers for another week or game is no failure: the read says there is nothing to compare
+  const read = $derived.by(() => {
+    if (!row || !cover || !his.data) return null;
+    const card = fits ?? { ...his.data, evidence: null, decision: null };
+    return readOf({ name: row.player_name, position: "WR", card, week: board?.week ?? null, phase, limit: cover.limit });
+  });
   let corner = $state<number | null>(null);
   let how = $state(false);
   const compareHref = $derived(row ? withContext(`/compare?mode=research&position=WR&a=${encodeURIComponent(row.gsis_id)}`, { league, team }) : "");
@@ -295,14 +315,23 @@
       <section class="nx-panel" aria-labelledby="duel-h" data-testid="coverage-report">
         <GameHead place={board?.games.find((g) => g.game_id === row.game_id)?.venue} season={board?.season ?? 0}>
           {#snippet title()}
-            <p class="nx-cap" data-testid="coverage-game">{row.game_state ? STATE[row.game_state] : kickoffWords(row.kickoff_at) || "This week"}</p>
-            <h2 id="duel-h" class="nx-h2 mt-1.5">{teamLabel(row.team)} offense <span class="text-ink-3">{row.is_home === false ? "at" : "vs"}</span> {teamLabel(row.opponent)}</h2>
+            <p class="nx-cap">{teamLabel(row.team)} offense <span>{row.is_home === false ? "at" : "vs"}</span> {teamLabel(row.opponent)}</p>
+            <h2 id="duel-h" class="nx-h2 mt-1 text-balance break-words @min-[44rem]/nx:text-[2.375rem]!" data-testid="coverage-player">{row.player_name}</h2>
+            <p class="when mt-1 text-xs text-ink-2" data-testid="coverage-game">{row.game_state ? STATE[row.game_state] : kickoffWords(row.kickoff_at) || "This week"}</p>
           {/snippet}
           {#snippet action()}<button type="button" class="nx-btn shrink-0 px-2.5" onclick={() => flip(row)} disabled={flipping === key} aria-label="Flip sides to {teamLabel(row.opponent)} receivers" data-testid="coverage-flip"><Icon name="swap" size={16} />Flip sides</button>{/snippet}
+          {#snippet stat()}<Stat proj={row.proj_points} p25={row.p25} p75={row.p75} pregame={phase !== "open"} />{/snippet}
         </GameHead>
         {#if flipNote?.key === key}<p class="px-3 pb-2.5 text-xs text-ink-2 sm:px-4" role="status" data-testid="flip-note">{flipNote.words}</p>{/if}
-        <Pairing {row} onplayer={() => card(row)} oncorner={(i) => (corner = i)} />
-        <p class="nx-callout" aria-live="polite" data-testid="call"><b>{CALL_LABEL[kind]}</b> · {sentence}</p>
+        <Takeaway {read} decision={fits?.decision} gsis={row.gsis_id} position="WR" {phase} {league} {team} failure={his.failure} onretry={() => his.retry()} oncard={() => card(row)} jumps={[{ label: "Usage", to: "nx-role-h" }, { label: "Coverage", to: "nx-cover-h" }, { label: "Target sides", to: "nx-sides-h" }]} />
+      </section>
+      <div class="pair">
+        <RolePanel id="nx-role-h" name={lastName(row.player_name)} {usage} state={his.data ? "ready" : his.failure ? "failed" : "loading"} />
+        {#if cover}<CoverPanel id="nx-cover-h" {cover} team={teamLabel(row.opponent) ?? row.opponent} call={CALL_LABEL[kind]} words={sentence} allowed={allowedRead(row.matchup_evidence, "WR")} oncorner={(i) => (corner = i)} />{/if}
+      </div>
+      <section class="nx-panel" aria-labelledby="nx-sides-h">
+        <!-- nobody to draw across from him: no empty opponent, his targets and the team numbers above carry it -->
+        {#if kind === "likely" || kind === "either"}<Pairing {row} onplayer={() => card(row)} oncorner={(i) => (corner = i)} />{/if}
         <TargetSides {at} called={kind === "likely"} count={view.count} oncount={(on) => setParams({ cm: on ? null : "share" })} />
       </section>
     {:else if absent}
@@ -329,7 +358,7 @@
           <h2 id="him-h" class="nx-h2 break-words">{row.player_name}</h2>
           <p class="mt-1 text-xs text-ink-3">{badges.get(row.gsis_id) === "Your team" ? "On your team" : badges.has(row.gsis_id) ? `Your team · ${badges.get(row.gsis_id)}` : `Receiver · ${teamLabel(row.team)}`}{#if row.report_status && row.report_status !== "Active"}&nbsp;· <b class="text-warn">{row.report_status}</b>{/if}</p>
           <p class="mt-3 flex items-end justify-between gap-3">
-            <span class="text-sm">Projection<small class="block text-xs text-ink-3">{board.scoring}{row.p10 != null && row.p90 != null ? ` · ${fmt.pts(row.p10, 1)} to ${fmt.pts(row.p90, 1)}` : ""}</small></span>
+            <span class="text-sm">Projection<small class="block text-xs text-ink-3">{board.scoring}{#if row.p10 != null && row.p90 != null}<span class="block" data-testid="coverage-wide">Middle 80% of outcomes · {fmt.pts(row.p10, 1)} to {fmt.pts(row.p90, 1)}</span>{/if}</small></span>
             <span class="nx-num text-[34px]" data-testid="coverage-proj">{row.proj_points == null ? "—" : fmt.pts(row.proj_points, 1)}</span>
           </p>
         </div>
@@ -379,8 +408,16 @@
     display: none;
   }
   .main {
+    display: grid;
+    gap: 12px;
     min-width: 0;
     scroll-margin-top: calc(var(--ll-bar-h) + 1rem);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
   }
   .extra {
     display: grid;
@@ -394,6 +431,13 @@
     .cover {
       grid-template-columns: 14rem minmax(0, 1fr);
       gap: 16px;
+    }
+    .main,
+    .pair {
+      gap: 16px;
+    }
+    .pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .side {
       display: block;
