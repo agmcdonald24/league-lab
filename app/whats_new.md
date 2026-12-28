@@ -12,7 +12,7 @@ in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
 ## Dec 27 · In the Trenches
 
-- **Who blocks and who defends this week.** Matchups, Everyone, RB has a second view: each game's projected line, the last
+- **Who blocks and who defends this week.** Tap Research, then In the Trenches (it is also on your Week page and on Matchups): each game's projected line, the last
   four games' lines, and how much of the defensive front is out or in question. Every game, both ways.
 - **Changes only** shows the games where something moved since last week. **My backs** finds yours, bench included.
 - **It is a look, not a verdict.** The projected five is right on all five spots about three times in four, and nothing here

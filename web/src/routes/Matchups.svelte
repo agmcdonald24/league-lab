@@ -26,7 +26,7 @@
   import TrenchesLink from "../components/matchups/TrenchesLink.svelte"; // ---- TR-1
   import { isTrenches } from "../lib/trenches"; // ---- TR-1
   import { isRef, refLabel } from "../lib/refleague";
-  import { route, setParams } from "../lib/router.svelte";
+  import { navigate, route, setParams } from "../lib/router.svelte";
   import WeekSlider from "../components/stretch/WeekSlider.svelte"; // ---- JA-2: the weeks you choose (JA-1's control)
   import { readStretch } from "../lib/stretch"; // ---- JA-2
   import { defenseWeeksPath, type DefenseStretch } from "../lib/api"; // ---- JA-2
@@ -65,7 +65,20 @@
   const leagueName = $derived(isRef(league) ? refLabel(league) : (options.find((o) => o.league_id === league)?.name ?? "this league"));
   const browsing = $derived(isRef(league) || team === null);
   const view = $derived(browsing || route.current.params.get("view") === "everyone" ? "everyone" : "mine");
-  const trenches = $derived(view === "everyone" && isTrenches(route.current.params)); // ---- TR-1
+  // ---- TR-1
+  const trenches = $derived(view === "everyone" && isTrenches(route.current.params));
+  function pickView(k: string) {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy of the query string
+    const q = new URLSearchParams(location.search);
+    if (k === "mine") q.delete("view");
+    else q.set("view", "everyone");
+    if (k === "trenches") q.set("bpos", "RB");
+    if (k === "trenches") q.set("panel", "trenches");
+    else q.delete("panel");
+    const s = q.toString();
+    const href = `/matchups${s ? `?${s}` : ""}`;
+    if (href !== location.pathname + location.search) navigate(href, { keepScroll: true, replace: k !== "trenches" && !trenches });
+  }
   // ---- end IN-3
   const cell = $derived(new Map((d.data?.teams ?? []).map((t) => [`${t.defense}|${t.position}`, t])));
   const nDef = $derived(new Set((d.data?.teams ?? []).map((t) => t.defense)).size || 32);
@@ -282,18 +295,14 @@
   </ScreenHead>
 
   <!-- ---- IN-3: with a league and a team, the switch; browsing, the board alone -->
-  {#if !browsing}
-    <Chips
-      items={[
-        { key: "mine", label: "My players" },
-        { key: "everyone", label: "Everyone" },
-      ]}
-      current={view}
-      label="Whose matchups"
-      testid="matchups-view"
-      onpick={(k) => setParams({ view: k === "everyone" ? "everyone" : null })}
-    />
-  {/if}
+  <!-- ---- TR-1: In the Trenches is a view of its own here, for everyone; it opens as a step Back undoes -->
+  <Chips
+    items={[...(browsing ? [] : [{ key: "mine", label: "My players" }]), { key: "everyone", label: "Everyone" }, { key: "trenches", label: "In the Trenches" }]}
+    current={trenches ? "trenches" : view}
+    label="Matchups view"
+    testid="matchups-view"
+    onpick={pickView}
+  />
   {#if view === "everyone"}
     <div class="grid grid-cols-1 gap-5">
       <Board {league} {team} {onauth} owners={!isRef(league)} />

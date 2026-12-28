@@ -59,6 +59,7 @@ const NAMED: Record<string, RouteName> = {
   "/record": "about", // Wave F links: "Our record" folded into "About the numbers"
   "/trends": "trends",
   "/matchups": "matchups",
+  "/trenches": "matchups", // ---- TR-1: rewritten to /matchups?…&panel=trenches in parse()
   "/players": "players",
   "/receivers": "receivers",
   "/compare": "compare",
@@ -116,6 +117,13 @@ export function canonical(path: string): Canonical | null {
 // ---- end SEO-1
 
 function parse(): Route {
+  // ---- TR-1: "/trenches" is the short way in: the view lives on Matchups, so the address becomes its own
+  if (/^\/trenches\/?$/.test(location.pathname)) {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy of the query string
+    const q = new URLSearchParams(location.search);
+    for (const [k, v] of [["view", "everyone"], ["bpos", "RB"], ["panel", "trenches"]]) q.set(k, v);
+    history.replaceState(history.state, "", `/matchups?${q.toString()}`);
+  }
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const m = path.match(/^\/player\/([^/]+)$/);
   const depth = typeof history.state?.depth === "number" ? history.state.depth : 0;

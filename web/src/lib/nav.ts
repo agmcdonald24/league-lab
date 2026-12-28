@@ -8,6 +8,7 @@
 // Browsing without a league (a reference key, lib/refleague.ts) keeps the public set: Home · Rankings · Research ·
 // Trades (the calculator alone).
 import type { RouteName } from "./router.svelte";
+import { isTrenches, TRENCHES_PATH } from "./trenches";
 
 export type Dest = "week" | "team" | "moves" | "research" | "league";
 export type BrowseDest = "home" | "rankings" | "research" | "trades";
@@ -44,7 +45,7 @@ export const BROWSE_DESTINATIONS: Destination[] = [
 ];
 
 // ---- the research tools (the chooser's groups; the strip on each research screen names the one on screen)
-export type ToolKey = "film" | "teamfilm" | "players" | "rankings" | "trends" | "matchups" | "compare" | "dynasty" | "rookies" | "prospects";
+export type ToolKey = "film" | "teamfilm" | "players" | "rankings" | "trends" | "matchups" | "trenches" | "compare" | "dynasty" | "rookies" | "prospects";
 export type ToolGroup = "watch" | "players" | "dynasty";
 export interface Tool {
   key: ToolKey;
@@ -79,6 +80,7 @@ export function tools(years: ToolYears, season: number | null): Tool[] {
     { key: "rankings", group: "players", label: "Rankings", path: "/rankings" },
     { key: "trends", group: "players", label: "Trends", path: "/trends" },
     { key: "matchups", group: "players", label: "Player Matchups", path: "/matchups" },
+    { key: "trenches", group: "players", label: "In the Trenches", path: TRENCHES_PATH },
     { key: "compare", group: "players", label: "Compare", path: "/compare" },
     { key: "dynasty", group: "dynasty", label: "Dynasty Values", path: "/dynasty" },
     { key: "rookies", group: "dynasty", label: years.rookies ? `${years.rookies} NFL Rookies` : "NFL Rookies", path: "/rookies" },
@@ -88,8 +90,8 @@ export function tools(years: ToolYears, season: number | null): Tool[] {
 
 /** The quick links at the head of the chooser: by the league's format (the full set stays below in both). */
 export const QUICK: Record<"redraft" | "dynasty", ToolKey[]> = {
-  redraft: ["rankings", "compare", "film"],
-  dynasty: ["prospects", "dynasty", "film"],
+  redraft: ["trenches", "rankings", "compare", "film"],
+  dynasty: ["trenches", "prospects", "dynasty", "film"],
 };
 
 /** A league reads as dynasty when its rules say so, else when its scoring line does (the house labels do). */
@@ -108,9 +110,10 @@ export function toolOf(name: RouteName, params: URLSearchParams, path = ""): Too
     case "players":
     case "receivers":
       return "players";
+    case "matchups":
+      return isTrenches(params) ? "trenches" : "matchups"; // ---- TR-1: its own tool, on the Matchups screen
     case "rankings":
     case "trends":
-    case "matchups":
     case "compare":
     case "dynasty":
     case "rookies":

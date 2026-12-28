@@ -397,6 +397,49 @@ test("from the board: the switch, a row's link and a story's link; Back finds th
   await expect(page.getByTestId("board-panel")).toHaveCount(0);
 });
 
+test("easy to find: the Research menu, the tab on Matchups, the Week page's card and /trenches all open it", async ({ page, context }) => {
+  await api(context);
+  await page.goto(`/?${ME}`);
+  const promo = page.getByTestId("trenches-promo");
+  await expect(promo.getByTestId("trenches-promo-row").first()).toBeVisible();
+  await expect(promo).toContainText("for your backs");
+  await promo.getByTestId("trenches-promo-link").first().click();
+  await expect(page.getByTestId("trenches-field")).toBeVisible();
+  await expect(page).toHaveTitle(/In the Trenches/);
+  await page.goBack();
+  await expect(promo).toBeVisible();
+
+  await page.getByTestId("tab-players").filter({ visible: true }).click();
+  await page.getByTestId("tools-group-players").getByRole("link", { name: "In the Trenches" }).click();
+  await expect(page.getByTestId("trenches-field")).toBeVisible();
+  expect(param(page, "panel")).toBe("trenches");
+
+  await page.goto(`/matchups?${ME}`);
+  const tabs = page.getByTestId("matchups-view");
+  await tabs.getByText("In the Trenches").click();
+  await expect(page.getByTestId("trenches-field")).toBeVisible();
+  await tabs.getByText("Everyone").click();
+  await expect(page.getByTestId("trenches")).toHaveCount(0);
+  expect([param(page, "view"), param(page, "panel")]).toEqual(["everyone", null]);
+  await page.goBack();
+  await expect(page.getByTestId("trenches-field")).toBeVisible();
+  await tabs.getByText("My players").click();
+  expect([param(page, "view"), param(page, "panel")]).toEqual([null, null]);
+
+  await page.goto(`/trenches?${ME}`);
+  await expect(page.getByTestId("trenches-field")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/matchups");
+});
+
+test("the card without its data still leads there; the public home has it too", async ({ page, context }) => {
+  await api(context, { fail: new Set(["/api/matchups/trenches"]) });
+  await page.goto(`/?${ME}`);
+  await expect(page.getByTestId("trenches-promo-all")).toHaveText(/Every run game/);
+  await expect(page.getByTestId("trenches-promo-row")).toHaveCount(0);
+  await page.goto("/home");
+  await expect(page.getByTestId("trenches-promo-all")).toBeVisible();
+});
+
 test("from My players and from a back's card, and Back to each", async ({ page, context }) => {
   await api(context);
   await page.goto(`/matchups?${ME}`);

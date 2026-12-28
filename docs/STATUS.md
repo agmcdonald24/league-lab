@@ -36,6 +36,14 @@ projection, lineup call, tone or rank reads it. Definitions: METRICS § "The def
   quarterback's ±11 points. Built on three seasons here, not production's eleven; the counts read the current season only.
 * **Next**: the first nightly after the merge builds the table on production; until then the line is absent.
 
+## TR-1 round 2 · a front door for In the Trenches; the dynasty public pages — 2026-12-27
+
+* **Why**: Andrew could not find the view. It sat behind Matchups → Everyone → RB, with no word of it on Week or in Research.
+* **Entries**: `lib/nav.ts` tool `trenches` (Research group and quick links), a third tab on Matchups (`matchups-view`), `TrenchesPromo`
+  on Week and the public home, `/trenches` (rewritten in `router.parse`; `spa.NAMED`). The board's own button stays.
+* **Dynasty pages**: `publish_pages` → `dynasty_pages._board` → `rookies` → `dynasty` → `main` → `dynasty` was an import cycle;
+  `_board` loads `main` first. Test: `test_the_dynasty_pages_load_first_in_a_fresh_process`.
+
 ## DY-11 fix · the film scan finishes again — 2026-12-27
 
 * **Symptom**: of the nine nightlies from 2026-12-23 to 12-27 that ran the scan, none finished it. Six stopped on

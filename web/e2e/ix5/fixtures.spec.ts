@@ -61,7 +61,7 @@ test("the menu with a league: Week · Team · Moves · Research · League; DFS i
   await page.keyboard.press("Escape");
   await page.getByTestId("tab-players").click();
   await expect(page.getByTestId("tools-group-watch").getByRole("link")).toHaveText(["Film Room", "My Team Film"]);
-  await expect(page.getByTestId("tools-group-players").getByRole("link")).toHaveText(["Player Stats", "Rankings", "Trends", "Player Matchups", "Compare"]);
+  await expect(page.getByTestId("tools-group-players").getByRole("link")).toHaveText(["Player Stats", "Rankings", "Trends", "Player Matchups", "In the Trenches", "Compare"]);
   await expect(page.getByTestId("tools-group-dynasty").getByRole("link")).toHaveText([/^Dynasty Values/, /\d{4} NFL Rookies/, /\d{4} Draft Class/]);
   await page.getByTestId("tool-players").click();
   await expect(page).toHaveURL(new RegExp(`/players\\?league=${DYNASTY}&team=12`));

@@ -588,7 +588,11 @@ def _rookie_years(t: DV.ValueTable, b: RB.Board) -> tuple[int | None, int | None
 
 # ---- the family's interface ---------------------------------------------------------------------------------------
 def _board() -> RB.Board:
-    from .. import rookies  # the app's own board: without the players who stayed in college
+    from .. import (
+        main,  # noqa: F401 - league_lab_api.rookies imports from main; loading it first avoids the cycle (publish_pages)
+        rookies,  # the app's own board: without the players who stayed in college
+    )
+
     return rookies.board()
 
 
