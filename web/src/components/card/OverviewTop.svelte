@@ -11,6 +11,9 @@
   import FollowUps from "./FollowUps.svelte";
   import PlayerTop from "./PlayerTop.svelte";
   import UsageEvidence from "./UsageEvidence.svelte";
+  import MatchupAction from "../next/team/MatchupAction.svelte"; // ---- UX-1
+  import { cardPanel } from "../../lib/next/team";
+  import { ui } from "../../lib/ui.svelte";
 
   let {
     d,
@@ -50,6 +53,8 @@
     el?.querySelector("summary")?.focus({ preventScroll: true });
   }
   const film = $derived(withFilm && d.position !== "DEF");
+  // ---- UX-1: the redesign's matchup action, straight under the film (then the follow-ups do not repeat it)
+  const act = $derived(ui.next && cardPanel(d) !== null);
 </script>
 
 {#if layout === "page"}
@@ -60,9 +65,10 @@
     <div class="grid grid-cols-1 gap-3 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] wide:items-start">
       {#if film}<div class="min-w-0"><FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} testid={`${prefix}-lead`} /></div>{/if}
       <div class="min-w-0 space-y-3 {film ? '' : 'wide:col-span-2'}">
+        {#if act}<MatchupAction {d} {league} {team} />{/if}
         <Decision {d} {league} {team} onreview={review} />
         {#if d.evidence?.rows?.length}<div class="rounded-lg border border-line bg-surface px-3.5 pt-3 pb-1"><UsageEvidence e={d.evidence} {onlink} /></div>{/if}
-        <FollowUps {d} {league} {team} {prefix} bind:changesOpen testid={`${prefix}-followups`} />
+        <FollowUps {d} noTrenches={act} {league} {team} {prefix} bind:changesOpen testid={`${prefix}-followups`} />
       </div>
     </div>
   </div>
@@ -70,8 +76,9 @@
   <div class="space-y-3" data-testid={testid} data-gsis={d.gsis_id}>
     <PlayerTop {d} {context} testid={`${prefix}-top`} />
     {#if film}<FilmLead gsis={d.gsis_id} name={d.player_name} season={d.season} {onauth} testid={`${prefix}-lead`} />{/if}
+    {#if act}<MatchupAction {d} {league} {team} />{/if}
     <Decision {d} {league} {team} onreview={review} />
     {#if d.evidence?.rows?.length}<UsageEvidence e={d.evidence} {onlink} />{/if}
-    <FollowUps {d} {league} {team} {prefix} bind:changesOpen testid={`${prefix}-followups`} />
+    <FollowUps {d} noTrenches={act} {league} {team} {prefix} bind:changesOpen testid={`${prefix}-followups`} />
   </div>
 {/if}
