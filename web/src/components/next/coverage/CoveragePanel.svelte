@@ -313,7 +313,7 @@
   <div class="main" bind:this={detail}>
     {#if row && at}
       <section class="nx-panel" aria-labelledby="duel-h" data-testid="coverage-report">
-        <GameHead place={board?.games.find((g) => g.game_id === row.game_id)?.venue} season={board?.season ?? 0}>
+        <GameHead kickoff={row.kickoff_at} place={board?.games.find((g) => g.game_id === row.game_id)?.venue} season={board?.season ?? 0}>
           {#snippet title()}
             <p class="nx-cap">{teamLabel(row.team)} offense <span>{row.is_home === false ? "at" : "vs"}</span> {teamLabel(row.opponent)}</p>
             <h2 id="duel-h" class="nx-h2 mt-1 text-balance break-words @min-[44rem]/nx:text-[2.375rem]!" data-testid="coverage-player">{row.player_name}</h2>

@@ -14,6 +14,7 @@
     close: "M5 5l14 14M19 5L5 19",
     swap: "M3 8h17l-4-4M21 16H4l4 4",
     play: "M7 4l13 8-13 8z",
+    pause: "M8 4v16M16 4v16",
     more: "M5 12h.01M12 12h.01M19 12h.01",
     check: "M4 12l5 5L20 6",
     plus: "M12 4v16M4 12h16",

@@ -3117,6 +3117,7 @@ export interface GameVenue {
   stadium_id: string;
   name: string;
   place: string;
+  air?: import("./atmosphere").GameAir; // ---- HF-3
 }
 export interface MatchupBoard {
   show?: BoardShow;
@@ -5668,6 +5669,7 @@ export interface CardGame {
   kickoff?: string | null;
   kickoff_words?: string | null;
   state: "pre" | "live" | "final" | "bye";
+  venue?: GameVenue | null; // ---- HF-3: where he plays that week, home or away
 }
 export interface PlayerCard {
   decision?: CardDecision | null;

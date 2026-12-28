@@ -422,7 +422,7 @@
   <details class="mt-6 border-t border-line text-sm text-ink-3" data-testid="stadium-credits">
     <summary class="min-h-11 cursor-pointer py-3 font-bold">Stadium photo credits</summary>
     <ul class="space-y-1.5 pb-2">
-      {#each credited() as { v, c } (v.id)}<li>{v.name}: <a class="ll-link" href={c.source} target="_blank" rel="noopener">{c.by}</a>, <a class="ll-link" href={c.licenseUrl} target="_blank" rel="noopener">{c.license}</a>. Cropped and resized.</li>{/each}
+      {#each credited() as { v, c } (v.id)}<li>{v.name}: <a class="ll-link" href={c.source} target="_blank" rel="noopener">{c.by}</a>, <a class="ll-link" href={c.licenseUrl} target="_blank" rel="noopener">{c.license}</a>. Cropped and resized, with simulated lighting and weather overlays. Adapted views use the same license as the source photo.</li>{/each}
     </ul>
   </details>
   <!-- ---- U-1: the usage notice (lib/usage.ts; docs/HOSTING.md § "Usage"); INF-1: and Google Analytics (lib/analytics.ts) -->

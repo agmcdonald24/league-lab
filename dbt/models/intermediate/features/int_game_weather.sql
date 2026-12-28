@@ -45,14 +45,14 @@ venue as (
 ),
 
 archive as (
-    select distinct on (game_id) game_id, fetched_at, wind_mph, gust_mph, precip_in, snow, temp_f, n_hours
+    select distinct on (game_id) game_id, fetched_at, wind_mph, gust_mph, precip_in, snow, temp_f, weather_code, n_hours
     from {{ source('raw', 'nfl_weather') }}
     where source = 'archive' and n_hours > 0
     order by game_id, fetched_at desc
 ),
 
 forecast as (
-    select distinct on (game_id) game_id, fetched_at, forecast_hours_ahead, wind_mph, gust_mph, precip_in, snow, temp_f
+    select distinct on (game_id) game_id, fetched_at, forecast_hours_ahead, wind_mph, gust_mph, precip_in, snow, temp_f, weather_code
     from {{ source('raw', 'nfl_weather') }}
     where source = 'forecast' and fetched_at < kickoff_at and n_hours > 0
     order by game_id, fetched_at desc
@@ -77,9 +77,9 @@ sourced as (
                 when d.is_final and (d.wind is not null or d.temp is not null) then 'nflverse_observed'
                 when f.game_id is not null then 'forecast'
                 else 'none' end                                              as wx_source,
-           a.fetched_at as a_at, a.wind_mph as a_wind, a.gust_mph as a_gust, a.precip_in as a_precip, a.snow as a_snow, a.temp_f as a_temp,
+           a.fetched_at as a_at, a.wind_mph as a_wind, a.gust_mph as a_gust, a.precip_in as a_precip, a.snow as a_snow, a.temp_f as a_temp, a.weather_code as a_code,
            f.fetched_at as f_at, f.forecast_hours_ahead as f_ahead, f.wind_mph as f_wind, f.gust_mph as f_gust,
-           f.precip_in as f_precip, f.snow as f_snow, f.temp_f as f_temp
+           f.precip_in as f_precip, f.snow as f_snow, f.temp_f as f_temp, f.weather_code as f_code
     from decided as d
     left join archive as a using (game_id)
     left join forecast as f using (game_id)
@@ -94,6 +94,7 @@ valued as (
            case wx_source when 'dome' then 0 when 'archive' then a_temp when 'nflverse_observed' then temp::double precision
                           when 'forecast' then f_temp end                    as temp_v,
            case wx_source when 'dome' then false when 'archive' then a_snow when 'forecast' then f_snow end as snow_v,
+           case wx_source when 'archive' then a_code when 'forecast' then f_code end as code_v,
            case wx_source when 'archive' then a_at when 'nflverse_observed' then source_fetched_at
                           when 'forecast' then f_at end                      as known_at
     from sourced
@@ -110,6 +111,7 @@ select
     case when dome = 1 then 0 when temp_v is null then null when temp_v < 32 then 1 else 0 end   as wx_cold,
     case when dome = 1 then 0 when wind_v is null then null when wind_v >= 15 then 1 else 0 end  as wx_windy,
     case when snow_v is null then null when snow_v then 1 else 0 end         as wx_snow,
+    code_v                                                                   as wx_code,
     wx_source,
     known_at                                                                 as wx_known_at,
     case when wx_source = 'forecast' then f_ahead end                        as wx_forecast_hours_ahead,

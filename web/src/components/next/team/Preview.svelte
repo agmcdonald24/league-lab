@@ -11,7 +11,9 @@
   import PanelLink from "../PanelLink.svelte";
   import Portrait from "../Portrait.svelte";
   import Scene from "../Scene.svelte";
-  import { homeOf, photoOf } from "../../../lib/venues";
+  import { gameDay } from "../../../lib/gameday";
+  import { homeOf } from "../../../lib/venues";
+  import Conditions from "../Conditions.svelte";
 
   let { row, game, slate, week, season, league, team, onauth, oncard }: { row: Row; game: PlayerGame | null; slate: TrSlate | null; week: number | null; season: number; league: string; team: number; onauth: () => void; oncard: () => void } = $props();
   const p = $derived(row.p!);
@@ -44,19 +46,22 @@
     return card.data ? (matchupOf(card.data)?.words ?? null) : null;
   });
   const name = $derived(splitName(p.player_name ?? ""));
-  const field = $derived(homeOf(p.team, season)); // HF-1: his team's home field, never the fantasy team's or the game's
-  const scene = $derived(field && photoOf(field) ? field : null);
+  // HF-1: his team's home field, never the fantasy team's; HF-3: this week's stadium, with its weather, once it is known
+  const day = $derived(gameDay(game?.venue, season, game?.kickoff, homeOf(p.team, season)));
+  const scene = $derived(day.venue);
+  let paused = $state(false);
   let broken = $state<string | null>(null);
   const photo = $derived(p.headshot_url && broken !== p.headshot_url ? p.headshot_url : null);
 </script>
 
 <article class="nx-panel" data-testid="preview" data-gsis={gsis} aria-label={p.player_name}>
   <header class="hero" class:nx-scene-box={scene} class:field={scene} data-venue={scene?.id ?? "none"}>
-    {#if scene}<Scene venue={scene} sizes="32rem" /><Portrait url={p.headshot_url} name={p.player_name ?? ""} />{/if}
+    {#if scene}<Scene venue={scene} air={day.air} {paused} sizes="32rem" /><Portrait url={p.headshot_url} name={p.player_name ?? ""} />{/if}
     <div class="relative z-10 flex min-h-52 w-[58%] flex-col justify-between p-5">
       <div>
         <p class="nx-cap text-accent!">{[teamLabel(p.team) ?? "Free agent", p.position].filter(Boolean).join(" / ")}{week ? ` · Week ${week}` : ""}</p>
         <h2 class="nx-num name uppercase" data-testid="preview-name"><span class="block">{name[0]}</span><span class="block">{name[1]}</span></h2>
+        {#if scene && game?.venue}<div class="mt-3"><Conditions {day} where={game.venue.name} bind:paused /></div>{/if}
       </div>
       <button type="button" class="-mb-2 inline-flex min-h-11 items-center gap-1.5 self-start hover:text-accent" onclick={oncard} data-testid="preview-card">Player card<Icon name="right" size={15} /></button>
     </div>

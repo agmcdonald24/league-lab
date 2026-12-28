@@ -72,6 +72,7 @@ from . import (  # availability: I0-A; news: N1
     operators,
     player,
     research,
+    venues,
 )
 from .applib import cards, ui
 from .db import Busy, DataNotReady, query
@@ -509,7 +510,7 @@ def player_card(gsis: str, league: str, response: Response, team: int | None = N
     # ---- IP-4 fix round (Wave I-P): a team defense's card (a closed set of team codes; league_lab_api/unitcard.py)
     from . import unitcard as unitcard_mod
     if unitcard_mod.unit_code(gsis) is not None:
-        return _research(unitcard_mod.defense_card(league, gsis, team), league, response)
+        return _research(venues.on_card(unitcard_mod.defense_card(league, gsis, team)), league, response)
     # ---- end IP-4
     if source == "sleeper" or not myweek.known_league(league):
         out = ondemand.player_card(league, gsis)
@@ -543,6 +544,7 @@ def player_card(gsis: str, league: str, response: Response, team: int | None = N
     for k in ("forecast", "game", "matchup_line", "evidence"):
         out.setdefault(k, None)
     # ---- end Pass A
+    out = venues.on_card(out)                                              # ---- HF-3: where he plays, and its weather
     # ---- JB-4: points over expected in one sentence (Usage), season to date in this league's scoring; none: no line
     try:
         from . import poe

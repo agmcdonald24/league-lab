@@ -142,7 +142,7 @@
 <article class="grid min-w-0 grid-cols-1 items-start gap-3 @min-[44rem]/nx:grid-cols-[minmax(0,1fr)_minmax(18.5rem,.75fr)] @min-[44rem]/nx:gap-4" aria-labelledby="nx-report-h" data-testid="trenches-report" data-game={row.game_id} data-offense={row.offense} data-ready={d ? "yes" : "no"}>
   <div class="col-span-full grid min-w-0 gap-3 @min-[44rem]/nx:gap-4">
     <section class="nx-panel">
-      <GameHead {place} {season}>
+      <GameHead {place} {season} kickoff={row.kickoff_at}>
         {#snippet title()}
           <p class="nx-cap" data-testid="report-title">{off} offense <span>{row.is_home ? "vs" : "at"}</span> {def}</p>
           <h2 id="nx-report-h" class="nx-h2 mt-1 text-balance @min-[44rem]/nx:text-[2.375rem]!" data-testid="report-player">{name ?? (hisId && waiting ? "…" : `${off} running game`)}</h2>

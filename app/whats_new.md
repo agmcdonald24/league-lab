@@ -3,6 +3,14 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 28 (tonight) · the weather at the game
+
+- **Player cards and matchups now show the game's weather.** Rain, snow, fog or clouds move over the stadium photo, with the
+  forecast in words. It gets dark for a night game.
+- **A player's card shows the stadium he plays in this week**, home or away.
+- Games under a roof stay dry. The forecast is read once a day, so check again before kickoff.
+- **Nothing in your projections changed.**
+
 ## Dec 28 (latest) · matchups start with your decision
 
 - **In the Trenches and WR vs CB open on one player.** You see his projection, what changed in his role, and one thing to do next.

@@ -1086,6 +1086,7 @@ player's own line alone and dropped it; the opposing defense's absences had neve
 | HF-1 | **Stadium photos** behind Team's score, the player preview, the card without film and both matchup headers. | `docs/HOME_FIELD.md`; the game's own place; no photo without a licence and a credit; 4.5:1 on a white photo | built (STATUS § "HF-1") |
 | HF-1b | **No picker** (Andrew, 2026-12-28): the photos are automatic backgrounds where there is a real team or game. | nothing to choose; every player header has his team's field | built (STATUS § "HF-1b") |
 | HF-2 | **Better photos where they are weak**: Buffalo's old stadium (none), an inside view of PIT, NO, WAS, SoFi and MetLife, newer ones of HOU, NE, IND, CLE. | A credit row with its source page per file | open; optional |
+| HF-3 | **The game's weather and light** on the player's and the matchup's photo. | the game's own stadium; nothing under a roof; unknown is not drawn; Pause and reduced motion; 4.5:1 | built (STATUS § "HF-3") |
 
 ### MX — matchup evidence (asked 2026-12-27)
 
