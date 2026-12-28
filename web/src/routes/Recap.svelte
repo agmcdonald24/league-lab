@@ -17,6 +17,8 @@
   import Tabs from "../components/Tabs.svelte"; // ---- MS-1
   import MySeason from "../components/season/MySeason.svelte"; // ---- MS-1
 
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
+
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
   // ---- MS-1 (My Season): `view=mine` with a team is My Season (components/season/MySeason.svelte, its own request);
@@ -88,18 +90,18 @@
   <!-- ---- MS-1: My Season / League (only with a team) -->
   {#if team !== null}
     <div class="max-w-md">
-      <Tabs items={[{ key: "mine", label: "My Season", href: viewHref("mine") }, { key: "league", label: "League", href: viewHref("league") }]} current={mine ? "mine" : "league"} fill label="Recap view" testid="recap-view" />
+      <Tabs items={[{ key: "mine", label: ui.next ? "My season" : "My Season", href: viewHref("mine") }, { key: "league", label: ui.next ? "The league" : "League", href: viewHref("league") }]} current={mine ? "mine" : "league"} fill label="Recap view" testid="recap-view" />
     </div>
   {/if}
   {#if mine && team !== null}
     {#key `${league}|${team}`}<MySeason {league} {team} {onauth} {leagueName} />{/key}
   {:else}
-  <ScreenHead eyebrow="Research · Recap" title={d?.league_name ? `${d.league_name}: the ${d.season ?? ""} season recap` : "Season recap"} testid="recap-head">
+  <ScreenHead eyebrow="Research · Recap" title={ui.next ? `${d?.season ?? ""} season recap`.trim() : d?.league_name ? `${d.league_name}: the ${d.season ?? ""} season recap` : "Season recap"} testid="recap-head">
     {#snippet answer()}
       {#if ready && d}
         <span data-testid="recap-answer"
           >{weeksWord}, {stage}. {d.standings?.available && standings.length ? `${standings[0].team_name} leads at ${rec(standings[0].wins, standings[0].losses, standings[0].ties)} with ${n1(standings[0].points_for, 0)} points.` : ""}
-          {d.you?.team_name ? `You are ${d.you.team_name}.` : ""} Built from Sleeper the moment you opened it.</span
+          {#if !ui.next}{d.you?.team_name ? `You are ${d.you.team_name}.` : ""} Built from Sleeper the moment you opened it.{/if}</span
         >
       {:else if d && !d.available}
         <span data-testid="recap-answer">{d.words}</span>
@@ -119,12 +121,16 @@
   {:else if !ready}
     <div class="space-y-3" role="status" data-testid="loading"><span class="sr-only">Loading…</span><div class="ll-skel h-20"></div><div class="ll-skel h-64"></div></div>
   {:else if d}
+    {#if ui.next}
+      <p class="text-sm text-ink-2" data-testid="recap-tiles">{d.waivers?.moves ?? 0} adds · {d.trades?.n ?? 0} trades{d.playoff_week_start ? ` · playoffs from week ${d.playoff_week_start}` : ""}{d.history?.n_seasons ? ` · ${d.history.n_seasons} season${d.history.n_seasons === 1 ? "" : "s"} of history below` : ""}</p>
+    {:else}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="recap-tiles">
       <StatTile label="Weeks scored" value={d.weeks_scored?.length ?? 0} caption={d.playoff_week_start ? `playoffs from week ${d.playoff_week_start}` : null} testid="tile-weeks" />
       <StatTile label="Teams" value={d.teams} caption={d.history?.n_seasons ? `${d.history.n_seasons} season${d.history.n_seasons === 1 ? "" : "s"} of history` : null} testid="tile-teams" />
       <StatTile label="Adds" value={d.waivers?.moves ?? 0} caption="waiver claims and free agents" testid="tile-moves" />
       <StatTile label="Trades" value={d.trades?.n ?? 0} caption={d.rookie_drafts?.n_graded ? `${d.rookie_drafts.n_graded} rookie draft${d.rookie_drafts.n_graded === 1 ? "" : "s"} graded` : "this season"} testid="tile-trades" />
     </div>
+    {/if}
 
     {#if d.superlatives?.length}
       <Card title="League superlatives" testid="recap-superlatives">

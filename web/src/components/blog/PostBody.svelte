@@ -2,6 +2,7 @@
   // ---- IN-1 (Wave I-N): a post's body — lib/md.ts `mdDoc` (escaped first; only its own tags) in the reading styles
   // below: a readable measure, headings, lists, quotes, code, pictures, and tables that scroll inside themselves on a
   // phone (the page never scrolls sideways). Player links carry the frame's league, so a tap opens the drawer.
+  import { ui } from "../../lib/ui.svelte"; // ---- UX-1
   import { isYoutubeId, mdDoc } from "../../lib/md";
   import PlayersBlock from "./PlayersBlock.svelte";
   import { onXMessage, X_ATTEMPTS, X_GIVE_UP_MS, X_NEAR, X_SANDBOX, xFrameSrc } from "./xframe";
@@ -53,7 +54,7 @@
   // goes; later messages keep the height. No message in 10 s: the frame is removed and the card stays — it is a complete
   // block by itself. `color-scheme: light` on the frame: X's document is light-scheme, and a frame whose scheme differs
   // from the page's gets an opaque backdrop (white on our dark page).
-  const dark = () => typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = () => ui.next || typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches; // UX-1: the new design is always dark
   // ---- IY-3: X sends its size only after it has painted, and a document that is not being painted (a background tab)
   // never paints it: the 10 seconds count only while the document is visible. After a give-up the block tries once
   // more the next time it is on screen in a visible document — two attempts in all, then the card stays.

@@ -5,6 +5,7 @@
   // from FantasyPros' dynasty expert consensus, in the league's flavour (one quarterback or superflex; the reader can
   // switch), who has him here, each roster's total, and the draft picks' values. Nothing is a projection of ours, and a
   // player the source does not value is simply not on the list (never a 0).
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
   import { dynastyPath, type Dynasty, type DynastyFlavour, type DynastyRow } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { isRef } from "../lib/refleague";
@@ -75,7 +76,7 @@
 </script>
 
 <main class="space-y-4" data-testid="dynasty">
-  <ScreenHead eyebrow="Research / Dynasty" title={isRef(league) ? `${flavour === "sf" ? "Superflex" : "One QB"} dynasty values` : d?.league_name ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
+  <ScreenHead eyebrow="Research / Dynasty" title={isRef(league) ? `${flavour === "sf" ? "Superflex" : "One QB"} dynasty values` : d?.league_name && !ui.next ? `${d.league_name}: dynasty values` : "Dynasty values"} testid="dynasty-head">
     {#if ready && d}
       <!-- ISAF C4: two compact market lines (this roster's total and its top asset; without a team, the league's top
            asset) and one metadata line (format · source · date · coverage). Market value rank, never a weekly lineup rank. -->
@@ -121,7 +122,7 @@
       <Card title="Player values" testid="dynasty-list">
         <div class="mb-3 flex flex-wrap items-end gap-x-6 gap-y-2">
           <div>
-            <div class="ll-label mb-1">Flavour</div>
+            <div class="ll-label mb-1">{ui.next ? "Format" : "Flavour"}</div>
             <Chips items={FLAVOURS} current={flavour} label="Flavour" testid="dynasty-flavour" onpick={(k) => setParams({ flavour: k === d?.league_flavour ? null : k, all: null })} />
           </div>
           <div>
@@ -130,8 +131,9 @@
           </div>
         </div>
         <p class="mb-2 text-sm text-ink-3">
-          {flavour === d.league_flavour ? "This league's flavour" : "Not this league's flavour"}: {d.flavour_reason}. Value is the source's 0–10,000 scale; rank is the experts' consensus
-          rank in that flavour.
+          {#if ui.next}{flavour === d.league_flavour ? "" : "Not this league's format. "}Value runs from 0 to about 10,000; rank is the experts' consensus.
+          {:else}{flavour === d.league_flavour ? "This league's flavour" : "Not this league's flavour"}: {d.flavour_reason}. Value is the source's 0–10,000 scale; rank is the experts' consensus
+          rank in that flavour.{/if}
         </p>
         <div class="divide-y divide-line">
           <div class="hidden grid-cols-[2rem_1fr_5rem_3rem_7rem] gap-2 pb-1.5 sm:grid">

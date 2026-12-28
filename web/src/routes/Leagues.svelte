@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "../next-pages.css"; // ---- UX-1: scoped to the new design
   import { APP_MARK, APP_NAME } from "../lib/brand";
   // Sign in with a Sleeper username → the league picker (plan F2). One field; the answer is the user's leagues this
   // season, each a real link to its My Week with the user's own team pre-selected. Remembered on this phone.

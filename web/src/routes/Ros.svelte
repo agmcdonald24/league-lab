@@ -2,6 +2,8 @@
   // Rest of season (plan F2): the answer first (#1 at the position), then "Yours", then the list
   // (Rank · Player · Points · Games · Playoffs) from GET /api/ros. Position switch: QB RB WR TE, K and DEF only when
   // the league starts them, All = the overall rank. The switch rewrites the URL in place (no Back step).
+  import { ui } from "../lib/ui.svelte"; // ---- UX-1
+  import "../next-pages.css"; // ---- UX-1: scoped to the new design
   import { get, paths, peek, Unauthorized, type MyWeek, type RosList, type RosPlayer } from "../lib/api";
   import type { LeagueOption } from "../lib/leagues";
   import { md, withContext } from "../lib/md";
@@ -185,9 +187,25 @@
 
 <svelte:window bind:innerWidth={vw} />
 
+{#snippet rules()}
+      <!-- ---- II-4: the view's counterfactual, said once; an acquisition view names the costs it leaves out -->
+      {#if sv}
+        <p class="text-sm leading-snug text-ink-2" data-testid="ros-counterfactual"><span class="font-semibold text-ink">{sv.label}:</span> {sv.counterfactual}</p>
+        {#if sv.costs_not_included.length && view === "upgrades"}
+          <p class="text-sm leading-snug text-ink-2" data-testid="ros-costs">Not included: {sv.costs_not_included.join(", ")}.</p>
+        {/if}
+      {:else if isLineup && data?.lineup_note}<p class="text-sm leading-snug text-ink-2" data-testid="ros-lineup-note">{data.lineup_note}</p>{/if}
+      <!-- ---- end II-4 -->
+      <p class="text-sm leading-snug text-ink-3">
+        {span ? `${span[0].toUpperCase()}${span.slice(1)}` : "The weeks left"} in {leagueName} scoring, up to the league's final. A bye
+        is a week with no game: he plays one fewer. A game that is over is no longer counted; one in progress is, until it ends.{view === "projections" ? " Ranked among everyone at the position, rostered or free agent." : ""}<!-- II-4 -->
+        {#if data?.lines_note}{" " + data.lines_note}{/if}
+      </p>
+{/snippet}
+
 <main class="space-y-4" data-testid="ros">
   <header class="space-y-1.5">
-    <p class="text-label font-bold tracking-[0.08em] text-accent uppercase">Rest of season · {leagueName}</p>
+    {#if !ui.next}<p class="text-label font-bold tracking-[0.08em] text-accent uppercase">Rest of season · {leagueName}</p>{/if}
     <h1 class="text-2xl leading-tight font-extrabold tracking-tight wide:text-3xl" data-testid="ros-title">
       {team !== null ? viewLabel : "Rest-of-season projections"}<!-- ---- II-4 -->
     </h1>
@@ -232,19 +250,9 @@
         <p class="text-lg leading-snug"><Md text={answerLine(players[0], position)} {ctx} /></p>
         {#if team !== null}<p class="text-base leading-snug" data-testid="ros-yours">{yoursLine(players, team, position)}</p>{/if}
       {/if}
-      <!-- ---- II-4: the view's counterfactual, said once; an acquisition view names the costs it leaves out -->
-      {#if sv}
-        <p class="text-sm leading-snug text-ink-2" data-testid="ros-counterfactual"><span class="font-semibold text-ink">{sv.label}:</span> {sv.counterfactual}</p>
-        {#if sv.costs_not_included.length && view === "upgrades"}
-          <p class="text-sm leading-snug text-ink-2" data-testid="ros-costs">Not included: {sv.costs_not_included.join(", ")}.</p>
-        {/if}
-      {:else if isLineup && data.lineup_note}<p class="text-sm leading-snug text-ink-2" data-testid="ros-lineup-note">{data.lineup_note}</p>{/if}
-      <!-- ---- end II-4 -->
-      <p class="text-sm leading-snug text-ink-3">
-        {span ? `${span[0].toUpperCase()}${span.slice(1)}` : "The weeks left"} in {leagueName} scoring, up to the league's final. A bye
-        is a week with no game: he plays one fewer. A game that is over is no longer counted; one in progress is, until it ends.{view === "projections" ? " Ranked among everyone at the position, rostered or free agent." : ""}<!-- II-4 -->
-        {#if data?.lines_note}{" " + data.lines_note}{/if}
-      </p>
+      {#if ui.next}
+        <details class="text-sm"><summary class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-ink-3 hover:text-ink">What this counts<span class="chev" aria-hidden="true">›</span></summary><div class="space-y-1.5">{@render rules()}</div></details>
+      {:else}{@render rules()}{/if}
       <span class="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true"></span>
     </section>
 

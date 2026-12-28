@@ -27,6 +27,11 @@
   import WeekSlider from "../stretch/WeekSlider.svelte";
   import CompareChart from "./CompareChart.svelte";
   import CompareWeeks from "./CompareWeeks.svelte";
+  // ---- UX-1: the new design's order: choose players, one chart on one week axis, then the weeks and the table
+  import PlayerBoard from "../next/PlayerBoard.svelte";
+  import WeekLines, { type WeekLine } from "../next/WeekLines.svelte";
+  import { BENCHMARKS, cohort, POSITION_WORDS, quickStats, weeklyAverage, type BenchmarkKey } from "../../lib/next/compareNext";
+  import { ui } from "../../lib/ui.svelte";
 
   type Frame = StatsFrame & { week?: number | null; league_season?: number };
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
@@ -47,7 +52,7 @@
   const season = $derived(params.get("season"));
   const plot = $derived.by((): Plot => {
     const p = params.get("plot");
-    return p === "metric" || p === "week" ? p : "points";
+    return p === "metric" || p === "week" ? p : ui.next && p !== "points" ? "week" : "points"; // UX-1: by week first
   });
   const min = $derived(Math.max(1, Math.min(18, Math.floor(Number(params.get("min_games")) || 1))));
   let group = $state<TableGroup>("key");
@@ -85,7 +90,7 @@
   const picked = $derived(chosen.map((g) => byId.get(g)).filter((p): p is StatsRow => !!p));
   const missing = $derived(chosen.filter((g) => !byId.has(g)));
   const metric = $derived.by(() => {
-    const m = params.get("metric") ?? "target_share";
+    const m = params.get("metric") ?? (ui.next ? ACTUAL : "target_share");
     return cols.has(m) ? m : cols.has("target_share") ? "target_share" : ACTUAL;
   });
   const m = $derived(cols.get(metric));
@@ -94,7 +99,7 @@
   $effect(() => {
     for (const p of picked) names[p.gsis_id] = p.player_name;
   });
-  const enough = $derived(picked.length >= 2);
+  const enough = $derived(picked.length >= (ui.next ? 1 : 2));
   const inPlay = $derived(frame ? weekInPlay(frame) : null);
   const games = $derived(stretch.win === "last3" || stretch.win === "last5");
 
@@ -178,6 +183,7 @@
       min_games: String(min),
       plot,
       metric,
+      bm: ui.next ? (bm?.key ?? null) : null, // UX-1
       season: String(frame.season),
     };
     const u = new URL("/compare", location.origin);
@@ -192,6 +198,43 @@
     }
   }
 
+  // ---- UX-1: the lines. A player keeps his colour while he is on the chart, whoever is added or removed beside him.
+  let slots: Record<string, number> = {};
+  const slotOf = $derived.by(() => {
+    const kept = Object.fromEntries(chosen.filter((g) => g in slots).map((g) => [g, slots[g]]));
+    for (const g of chosen) if (!(g in kept)) kept[g] = [0, 1, 2, 3].find((i) => !Object.values(kept).includes(i)) ?? 0;
+    return (slots = kept);
+  });
+  const lines = $derived(
+    weekPlayers.map((p): WeekLine => {
+      const row = byId.get(p.id)!;
+      return {
+        ...p,
+        slot: slotOf[p.id],
+        average: show(measure(row, metric), m),
+        sample: `${teamLabel(row.team) ?? "FA"} · ${row.games} game${row.games === 1 ? "" : "s"}`,
+        href: withContext(`/player/${p.id}`, { league, team }),
+      };
+    }),
+  );
+  const quick = $derived(quickStats(position === "ALL" ? (picked[0]?.position ?? "WR") : position, cols));
+  const bm = $derived(BENCHMARKS.find((b) => b.key === params.get("bm")) ?? null);
+  /** One position on the chart: a benchmark of receivers says nothing about a back. */
+  const bmPosition = $derived(picked.length && picked.every((p) => p.position === picked[0].position) ? picked[0].position : null);
+  const bmIds = $derived(bm && bmPosition ? cohort(pool, bmPosition, bm.key as BenchmarkKey, min) : []);
+  const benchmark = $derived.by(() => {
+    if (!bm || !bmIds.length || !grid || !m) return null;
+    const known = bmIds.map((g) => measure(byId.get(g), metric)).filter((v) => v !== null);
+    const avg = known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
+    return {
+      label: `${bm.key === "all" ? "All" : "Top"} ${bmIds.length} ${bmPosition}s, average`,
+      values: weeklyAverage(grid, bmIds, weekPlayers[0]?.cells.map((c) => c.week) ?? []),
+      average: show(avg, m),
+    };
+  });
+  const weekly = $derived(m ? { ...m, key: m.id } : undefined);
+  // ---- end UX-1
+
   let chartTop = $state<HTMLElement | null>(null);
   function chartIt(k: string) {
     set({ metric: k, plot: plot === "week" ? "week" : "metric" });
@@ -204,11 +247,7 @@
   const startHref = $derived(modeHref(params, "start", league, team));
 </script>
 
-<main class="space-y-4" data-testid="compare-research">
-  <ScreenHead eyebrow="Research / Compare" title="Compare players">
-    {#snippet answer()}Two to four players over the weeks you pick: what they scored, and the work behind it.{/snippet}
-  </ScreenHead>
-
+{#snippet filtersCard()}
   <Card testid="research-filters">
     <div class="space-y-4">
       <div class="flex flex-wrap items-end gap-3">
@@ -218,12 +257,22 @@
             {#each scorings as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
           </select></label
         >
+        {#if ui.next}
+          <label class="min-w-0 flex-1 basis-40 text-sm font-semibold text-ink-2"
+            >Benchmark
+            <select class="ll-input mt-1 min-h-11 w-full" value={bm?.key ?? ""} onchange={(e) => set({ bm: e.currentTarget.value || null })} data-testid="research-benchmark">
+              <option value="">None</option>
+              {#each BENCHMARKS as b (b.key)}<option value={b.key}>{b.label}</option>{/each}
+            </select></label
+          >
+        {:else}
         <label class="min-w-0 flex-1 basis-36 text-sm font-semibold text-ink-2"
           >Position
           <select class="ll-input mt-1 min-h-11 w-full" value={position} onchange={(e) => set({ position: e.currentTarget.value })} data-testid="research-position">
             {#each RESEARCH_POSITIONS as p (p)}<option value={p}>{p === "ALL" ? "All (QB, RB, WR, TE)" : p}</option>{/each}
           </select></label
         >
+        {/if}
         <label class="w-32 text-sm font-semibold text-ink-2"
           >Minimum games
           <input class="ll-input mt-1 min-h-11 w-full" type="number" inputmode="numeric" min="1" max="18" value={min} onchange={(e) => { set({ min_games: e.currentTarget.value === "1" ? null : e.currentTarget.value }); e.currentTarget.value = String(min); }} data-testid="research-min" /></label
@@ -246,6 +295,185 @@
     </div>
   </Card>
 
+{/snippet}
+
+{#snippet fileButtons()}
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={!canPng} onclick={savePng} data-testid="research-png">Save PNG</button>
+              <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={plot === "week" && !grid} onclick={saveCsv} data-testid="research-csv">Save CSV</button>
+              <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={!isRef(sc)} onclick={copyLink} title={isRef(sc) ? undefined : "Pick a public scoring first: a link never shares your league"} data-testid="research-copy">Copy link</button>
+            </div>
+{/snippet}
+
+{#snippet saidLine()}
+          {#if !isRef(sc)}<p class="text-xs text-ink-3" data-testid="research-private">Copy link needs Full PPR, Half PPR or Standard scoring: a link never shares your league.</p>{/if}
+          {#if said}<p class="text-sm font-semibold text-ink" role="status" data-testid="research-said">{said}</p>{/if}
+          {#if link}<input class="ll-input w-full text-sm" readonly value={link} aria-label="Link to this comparison" onfocus={(e) => e.currentTarget.select()} />{/if}
+
+{/snippet}
+
+{#snippet chartNotes()}
+          <div class="space-y-1 text-xs leading-snug text-ink-3" data-testid="research-notes">
+            {#if plot === "points"}
+              <p>Expected points value the chances a player got, at the average return. They look back and do not forecast. A gap cannot tell skill from luck on its own.</p>
+              {#if partial.length}<p class="font-semibold text-warn" data-testid="research-partial">
+                  Expected points are missing for some games: {partial.map((p) => `${p.player_name} has ${p.games_with_expected ?? 0} of ${p.games}`).join(", ")}. The number and the gap are left out.
+                </p>{/if}
+            {:else if m?.definition}<p>{m.definition}</p>{/if}
+            {#if plot === "metric" && frame?.vs}<p>Shares change in percentage points (pp).</p>{/if}
+            {#if plot === "metric" && !frame?.vs && !games}<p>To see whether a role has moved, turn on “Compare with other weeks” {ui.next ? "below" : "above"}.</p>{/if}
+            {#if plot === "week"}<p>{ui.next ? "A gap means there is no number for that week." : "Every player on one scale. A dash means there is no number for that week."}</p>{:else}<p>{rankNote}</p>{/if}
+          </div>
+{/snippet}
+
+{#snippet chartBody()}
+          {#if plot !== "week"}
+            <CompareChart {rows} {heads} />
+          {:else if weekRemote.failure}
+            <ErrorCard failure={weekRemote.failure} onretry={() => weekRemote.retry()} compact />
+          {:else if grid}
+            <CompareWeeks players={weekPlayers} />
+          {:else}
+            <div class="ll-skel h-40" role="status" data-testid="research-weeks-loading"><span class="sr-only">Loading the weeks…</span></div>
+          {/if}
+
+{/snippet}
+
+{#snippet tableCard()}
+    <Card testid="research-table-card" pad={false}>
+      <div class="flex flex-wrap items-end justify-between gap-3 px-inset pt-inset">
+        <div class="min-w-0">
+          <h2 class="text-xl font-bold">Side by side</h2>
+          <p class="text-sm text-ink-3">Tap a stat to chart it.{#if frame?.vs}{` The smaller number is ${lower(baseline)}.`}{/if}</p>
+        </div>
+        <label class="text-sm font-semibold text-ink-2"
+          ><span class="sr-only">Stats shown</span>
+          <select class="ll-input min-h-11" bind:value={group} data-testid="research-group">
+            <option value="key">Key stats</option>
+            <option value="work">Usage</option>
+            <option value="eff">Efficiency</option>
+            <option value="all">Everything</option>
+          </select></label
+        >
+      </div>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (a keyboard scrolls the table sideways) -->
+      <div class="mt-3 overflow-x-auto pb-2" role="region" aria-label="Side by side" tabindex="0" data-testid="research-table-scroll">
+        <table class="tabnum w-full text-sm" data-testid="research-table">
+          <thead>
+            <tr class="border-b border-line-strong">
+              <th scope="col" class="sticky left-0 z-10 min-w-32 bg-surface py-2 pr-2 pl-inset text-left font-semibold text-ink-3">Stat</th>
+              {#each picked as p, i (p.gsis_id)}
+                <th scope="col" class="min-w-20 py-2 pr-4 text-right align-bottom font-semibold text-ink" title={p.player_name}
+                  ><span class="hidden wide:inline">{p.player_name}</span><span class="wide:hidden">{labels[i]}</span></th
+                >
+              {/each}
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-line">
+              <th scope="row" class="sticky left-0 z-10 bg-surface py-2 pr-2 pl-inset text-left font-normal text-ink">Games</th>
+              {#each picked as p (p.gsis_id)}<td class="py-2 pr-4 text-right text-ink"
+                  >{p.games}{#if frame?.vs}<span class="block text-xs text-ink-3">{before(p)?.games ?? 0}</span>{/if}</td
+                >{/each}
+            </tr>
+            {#each tableRows as k (k)}
+              {@const c = cols.get(k)}
+              <tr class="border-b border-line" data-testid="research-row" data-metric={k}>
+                <th scope="row" class="sticky left-0 z-10 bg-surface pr-2 pl-inset text-left font-normal"
+                  ><button type="button" class="min-h-11 text-left text-accent hover:underline" title={c?.definition} aria-label={`Chart ${c?.label}`} onclick={() => chartIt(k)}>{c?.label}</button></th
+                >
+                {#each picked as p (p.gsis_id)}
+                  <td class="py-2 pr-4 text-right text-ink" data-gsis={p.gsis_id}
+                    >{show(measure(p, k), c)}{#if frame?.vs}<span class="block text-xs text-ink-3" data-testid="research-before">{show(measure(before(p), k), c)}</span>{/if}</td
+                  >
+                {/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+    <p class="text-center text-sm text-ink-2">
+      This is history. For this week's call: <a class="ll-link font-semibold" href={startHref} data-testid="research-start">Who should I start?</a>
+    </p>
+{/snippet}
+
+<main class="space-y-4" data-testid="compare-research">
+{#if ui.next}
+  <ScreenHead eyebrow="Research / Compare" title="Compare players" />
+  {#if frameRemote.failure}
+    <ErrorCard failure={frameRemote.failure} onretry={() => frameRemote.retry()} />
+    {#if stretch.win === "weeks" || stretch.vs}<button type="button" class="ll-control text-sm" onclick={() => set({ window: null, weeks: null, vs: null })} data-testid="research-reset-weeks">Show the whole season</button>{/if}
+  {:else if frameRemote.data && !frame}
+    <p class="ll-error" data-testid="research-incomplete">This list is too long to rank fairly. Pick one position.</p>
+  {/if}
+  <div class="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
+    <div class="min-w-0">
+      <PlayerBoard {pool} ready={!!frame} {chosen} {position} {min} onposition={(p) => set({ position: p })} onpick={pick} />
+    </div>
+    <section class="nx-panel min-w-0 p-4" bind:this={chartTop} style="scroll-margin-top:5rem" aria-label="Chart" data-testid="research-plot">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="nx-h3" data-testid="research-title">{title}</h2>
+        <select class="ll-input min-h-11" aria-label="Chart" value={plot} onchange={(e) => set({ plot: e.currentTarget.value === "week" ? null : e.currentTarget.value })} data-testid="research-plot-pick">
+          <option value="week">By week</option><option value="points">Actual and expected</option><option value="metric">One stat{frame?.vs ? ", before and after" : ""}</option>
+        </select>
+      </div>
+      {#if chosen.length}
+        {#if plot !== "points"}
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <div class="nx-split min-w-0 flex-1 basis-72" role="group" aria-label="Stat">
+              {#each quick as q (q.key)}<button type="button" aria-pressed={metric === q.key} onclick={() => set({ metric: q.key })} data-testid="research-quick" data-key={q.key}>{q.label}</button>{/each}
+            </div>
+            <select class="ll-input min-h-11 w-full min-w-0 sm:w-44" aria-label="Every stat" value={metric} onchange={(e) => set({ metric: e.currentTarget.value })} data-testid="research-metric">
+              {#each [...cols] as [k, c] (k)}<option value={k}>{c.label}</option>{/each}
+            </select>
+          </div>
+        {/if}
+        {#if missing.length && frame}
+          <ul class="mt-3 space-y-1" data-testid="research-missing">
+            {#each missing as g (g)}<li class="flex items-center justify-between gap-2 text-sm text-warn"><span>{names[g] ?? "One player"} has no {position === "ALL" ? "" : `${position} `}numbers in these weeks.</span><button type="button" class="min-h-11 px-2 font-semibold text-ink-2 hover:text-ink" aria-label={`Remove ${names[g] ?? "the player without numbers"}`} onclick={() => pick(chosen.filter((x) => x !== g))}>Remove</button></li>{/each}
+          </ul>
+        {/if}
+        <div class="mt-4">
+          {#if !frame || !enough}
+            {#if !frame && !frameRemote.failure}<div class="ll-skel h-64" role="status" data-testid="loading"><span class="sr-only">Loading…</span></div>{/if}
+          {:else if plot === "week" && grid && lines.length}
+            <WeekLines {lines} {benchmark} statName={frame.catalogue.find((c) => c.id === m?.id)?.label ?? ""} format={(v) => show(v, weekly)} onremove={(g) => pick(chosen.filter((x) => x !== g))} />
+          {:else}
+            {@render chartBody()}
+          {/if}
+        </div>
+        {#if frame && enough}
+          <div class="mt-3 space-y-1 text-xs leading-snug text-ink-3" data-testid="research-sample">
+            <p data-testid="research-context">{context}. {pool.filter((p) => p.games >= min).length} {position === "ALL" ? "players" : POSITION_WORDS[position].toLowerCase()} with {min === 1 ? "at least one game" : `at least ${min} games`}. Averages use the games played.{#if bm && !bmPosition} The benchmark needs players at one position.{/if}</p>
+          </div>
+          <div class="mt-1">{@render chartNotes()}</div>
+          <div class="mt-3 space-y-2 border-t border-line pt-3">{@render fileButtons()}{@render saidLine()}</div>
+        {/if}
+      {:else}
+        <div class="py-10 text-center" data-testid="research-empty">
+          <p class="font-semibold">Choose up to four players</p>
+          <p class="mt-1 text-sm text-ink-2">Their weeks appear here, on one scale.</p>
+          <button type="button" class="nx-btn mt-4" disabled={!leaders.length} onclick={() => pick(leaders.map((p) => p.gsis_id))} data-testid="research-leaders">Start with the top four</button>
+        </div>
+      {/if}
+      {#if chosen.length}
+        <div class="mt-2 flex flex-wrap gap-2 text-sm">
+          {#if anchor && chosen.length < MAX_PLAYERS && near.length}<button type="button" class="ll-control text-sm" onclick={() => pick([...chosen, ...near.map((p) => p.gsis_id)])} data-testid="research-near">Fill with {anchor.position}s closest in points</button>{/if}
+          <button type="button" class="ll-control text-sm" onclick={() => pick([])} data-testid="research-clear">Clear</button>
+        </div>
+      {/if}
+    </section>
+  </div>
+  <h2 class="nx-h3">Weeks and rules</h2>
+  {@render filtersCard()}
+  {#if frame && enough}{@render tableCard()}{/if}
+{:else}
+  <ScreenHead eyebrow="Research / Compare" title="Compare players">
+    {#snippet answer()}Two to four players over the weeks you pick: what they scored, and the work behind it.{/snippet}
+  </ScreenHead>
+
+{@render filtersCard()}
   <Card testid="research-players">
     <div class="space-y-3">
       <div class="flex flex-wrap items-center gap-2">
@@ -326,23 +554,16 @@
               label="Chart"
               testid="research-plot-kind"
               current={plot}
-              onpick={(k) => set({ plot: k === "points" ? null : k })}
+              onpick={(k) => set({ plot: k === (ui.next ? "week" : "points") ? null : k })}
               items={[
                 { key: "points", label: "Actual and expected" },
                 { key: "metric", label: "One stat" },
                 { key: "week", label: "By week" },
               ]}
             />
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={!canPng} onclick={savePng} data-testid="research-png">Save PNG</button>
-              <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={plot === "week" && !grid} onclick={saveCsv} data-testid="research-csv">Save CSV</button>
-              <button type="button" class="ll-control min-h-10 px-3 text-sm" disabled={!isRef(sc)} onclick={copyLink} title={isRef(sc) ? undefined : "Pick a public scoring first: a link never shares your league"} data-testid="research-copy">Copy link</button>
-            </div>
+{@render fileButtons()}
           </div>
-          {#if !isRef(sc)}<p class="text-xs text-ink-3" data-testid="research-private">Copy link needs Full PPR, Half PPR or Standard scoring: a link never shares your league.</p>{/if}
-          {#if said}<p class="text-sm font-semibold text-ink" role="status" data-testid="research-said">{said}</p>{/if}
-          {#if link}<input class="ll-input w-full text-sm" readonly value={link} aria-label="Link to this comparison" onfocus={(e) => e.currentTarget.select()} />{/if}
-
+{@render saidLine()}
           <div class="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
             <div class="min-w-0">
               <h2 class="text-xl font-bold" data-testid="research-title">{title}</h2>
@@ -358,86 +579,13 @@
             {/if}
           </div>
 
-          {#if plot !== "week"}
-            <CompareChart {rows} {heads} />
-          {:else if weekRemote.failure}
-            <ErrorCard failure={weekRemote.failure} onretry={() => weekRemote.retry()} compact />
-          {:else if grid}
-            <CompareWeeks players={weekPlayers} />
-          {:else}
-            <div class="ll-skel h-40" role="status" data-testid="research-weeks-loading"><span class="sr-only">Loading the weeks…</span></div>
-          {/if}
-
-          <div class="space-y-1 text-xs leading-snug text-ink-3" data-testid="research-notes">
-            {#if plot === "points"}
-              <p>Expected points value the chances a player got, at the average return. They look back and do not forecast. A gap cannot tell skill from luck on its own.</p>
-              {#if partial.length}<p class="font-semibold text-warn" data-testid="research-partial">
-                  Expected points are missing for some games: {partial.map((p) => `${p.player_name} has ${p.games_with_expected ?? 0} of ${p.games}`).join(", ")}. The number and the gap are left out.
-                </p>{/if}
-            {:else if m?.definition}<p>{m.definition}</p>{/if}
-            {#if plot === "metric" && frame.vs}<p>Shares change in percentage points (pp).</p>{/if}
-            {#if plot === "metric" && !frame.vs && !games}<p>To see whether a role has moved, turn on “Compare with other weeks” above.</p>{/if}
-            {#if plot === "week"}<p>Every player on one scale. A dash means there is no number for that week.</p>{:else}<p>{rankNote}</p>{/if}
-          </div>
+{@render chartBody()}
+{@render chartNotes()}
         </div>
       </Card>
     </div>
 
-    <Card testid="research-table-card" pad={false}>
-      <div class="flex flex-wrap items-end justify-between gap-3 px-inset pt-inset">
-        <div class="min-w-0">
-          <h2 class="text-xl font-bold">Side by side</h2>
-          <p class="text-sm text-ink-3">Tap a stat to chart it.{#if frame.vs}{` The smaller number is ${lower(baseline)}.`}{/if}</p>
-        </div>
-        <label class="text-sm font-semibold text-ink-2"
-          ><span class="sr-only">Stats shown</span>
-          <select class="ll-input min-h-11" bind:value={group} data-testid="research-group">
-            <option value="key">Key stats</option>
-            <option value="work">Usage</option>
-            <option value="eff">Efficiency</option>
-            <option value="all">Everything</option>
-          </select></label
-        >
-      </div>
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex (a keyboard scrolls the table sideways) -->
-      <div class="mt-3 overflow-x-auto pb-2" role="region" aria-label="Side by side" tabindex="0" data-testid="research-table-scroll">
-        <table class="tabnum w-full text-sm" data-testid="research-table">
-          <thead>
-            <tr class="border-b border-line-strong">
-              <th scope="col" class="sticky left-0 z-10 min-w-32 bg-surface py-2 pr-2 pl-inset text-left font-semibold text-ink-3">Stat</th>
-              {#each picked as p, i (p.gsis_id)}
-                <th scope="col" class="min-w-20 py-2 pr-4 text-right align-bottom font-semibold text-ink" title={p.player_name}
-                  ><span class="hidden wide:inline">{p.player_name}</span><span class="wide:hidden">{labels[i]}</span></th
-                >
-              {/each}
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="border-b border-line">
-              <th scope="row" class="sticky left-0 z-10 bg-surface py-2 pr-2 pl-inset text-left font-normal text-ink">Games</th>
-              {#each picked as p (p.gsis_id)}<td class="py-2 pr-4 text-right text-ink"
-                  >{p.games}{#if frame.vs}<span class="block text-xs text-ink-3">{before(p)?.games ?? 0}</span>{/if}</td
-                >{/each}
-            </tr>
-            {#each tableRows as k (k)}
-              {@const c = cols.get(k)}
-              <tr class="border-b border-line" data-testid="research-row" data-metric={k}>
-                <th scope="row" class="sticky left-0 z-10 bg-surface pr-2 pl-inset text-left font-normal"
-                  ><button type="button" class="min-h-11 text-left text-accent hover:underline" title={c?.definition} aria-label={`Chart ${c?.label}`} onclick={() => chartIt(k)}>{c?.label}</button></th
-                >
-                {#each picked as p (p.gsis_id)}
-                  <td class="py-2 pr-4 text-right text-ink" data-gsis={p.gsis_id}
-                    >{show(measure(p, k), c)}{#if frame.vs}<span class="block text-xs text-ink-3" data-testid="research-before">{show(measure(before(p), k), c)}</span>{/if}</td
-                  >
-                {/each}
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-    <p class="text-center text-sm text-ink-2">
-      This is history. For this week's call: <a class="ll-link font-semibold" href={startHref} data-testid="research-start">Who should I start?</a>
-    </p>
+{@render tableCard()}
   {/if}
+{/if}
 </main>

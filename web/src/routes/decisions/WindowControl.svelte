@@ -6,6 +6,7 @@
   import type { TradeWindow } from "../../lib/api";
   import { WINDOW_TABS, windowWhy } from "../../lib/decisions";
 
+  import { ui } from "../../lib/ui.svelte"; // ---- UX-1
   let { current, span = null, onpick }: { current: TradeWindow; span?: string | null; onpick: (w: TradeWindow) => void } = $props();
 </script>
 
@@ -23,5 +24,12 @@
       >
     {/each}
   </div>
-  <p class="text-sm text-ink-2" data-testid="window-caption">{windowWhy(current, span)}</p>
+  {#if ui.next}
+    <details class="text-sm">
+      <summary class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-ink-3 hover:text-ink">How far to trust these weeks<span class="chev" aria-hidden="true">›</span></summary>
+      <p class="pb-1 text-ink-2" data-testid="window-caption">{windowWhy(current, span)}</p>
+    </details>
+  {:else}
+    <p class="text-sm text-ink-2" data-testid="window-caption">{windowWhy(current, span)}</p>
+  {/if}
 </section>

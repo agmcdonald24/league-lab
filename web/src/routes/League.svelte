@@ -31,6 +31,8 @@
   import { platformOf } from "../lib/providers";
   import { isRef } from "../lib/refleague";
   import { setParams } from "../lib/router.svelte";
+  import LeagueHome from "../components/next/LeagueHome.svelte"; // ---- UX-1
+  import { ui } from "../lib/ui.svelte";
 
   let { options, league, team, onauth }: { options: LeagueOption[]; league: string; team: number | null; onauth: () => void } = $props();
 
@@ -191,6 +193,7 @@
     const v = route.current.params.get("view");
     return LEAGUE_VIEWS.some((x) => x.key === v) ? (v as string) : "standings";
   });
+  const viewName = $derived(view === "matchups" ? "Games and results" : view === "rosters" ? "Every roster" : (LEAGUE_VIEWS.find((x) => x.key === view)?.label ?? "Standings")); // ---- UX-1: the page's one heading
   // "Your season": the standing, the points rank and the schedule luck, from the rows the screen already has
   const mineRow = $derived(team == null ? null : (data?.standings.find((s) => s.roster_id === team) ?? null));
   const pointsRank = $derived.by(() => {
@@ -308,6 +311,7 @@
       </select>
     </section>
   {/if}
+  {#if ui.next && (failure || !data)}<ScreenHead title={viewName} />{/if}<!-- UX-1 -->
   {#if failure}
     <div data-testid="error"><ErrorCard {failure} onretry={() => again++} /></div>
   {:else if !data}
@@ -315,10 +319,10 @@
       <div class="ll-skel h-24"></div>
     </div>
   {:else}
-    <ScreenHead eyebrow={`League · ${data.season} · ${data.weeks_scored} week${data.weeks_scored === 1 ? "" : "s"} played`} title={leagueName}>
-      <p class="text-sm text-ink-3" data-testid="league-meta">{data.standings.length} teams{scoringLabel ? ` · ${scoringLabel}` : ""}</p>
+    <ScreenHead eyebrow={`League · ${data.season} · ${data.weeks_scored} week${data.weeks_scored === 1 ? "" : "s"} played${ui.next ? ` · ${leagueName}` : ""}`} title={ui.next ? viewName : leagueName}>
+      {#if !ui.next}<p class="text-sm text-ink-3" data-testid="league-meta">{data.standings.length} teams{scoringLabel ? ` · ${scoringLabel}` : ""}</p>{/if}
       {#snippet aside()}
-        {#if shareable}
+        {#if shareable && (!ui.next || view === "power")}
           <!-- ---- IO-2: the League link (no team) for the group chat — in the head's aside (the redesign) -->
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="ll-control text-sm" onclick={share} data-testid="league-share"
@@ -339,9 +343,24 @@
 
   {#if data}
     <!-- the redesign: one view at a time; standings is the default (PDF p. 7) -->
+    {#if ui.next}
+      <!-- ---- UX-1: from 1024 px the views are a row; on a phone the standings list them, and another view has one picker -->
+      <div class="hidden wide:block"><Tabs items={LEAGUE_VIEWS} current={view} onpick={(v) => setParams({ view: v === "standings" ? null : v })} size="sm" label="View" testid="league-views" /></div>
+      {#if view !== "standings"}
+        <label class="block wide:hidden"
+          ><span class="sr-only">League page</span>
+          <select class="ll-input min-h-11 w-full" value={view} onchange={(e) => setParams({ view: e.currentTarget.value === "standings" ? null : e.currentTarget.value })} data-testid="league-view-pick">
+            {#each LEAGUE_VIEWS as v (v.key)}<option value={v.key}>{v.label}</option>{/each}
+          </select></label
+        >
+      {/if}
+    {:else}
     <Tabs items={LEAGUE_VIEWS} current={view} onpick={(v) => setParams({ view: v === "standings" ? null : v })} size="sm" label="View" testid="league-views" />
+    {/if}
 
-    {#if view === "standings"}
+    {#if view === "standings" && ui.next}
+      <LeagueHome {data} {league} {team} {odds} />
+    {:else if view === "standings"}
       <div class="grid grid-cols-1 gap-gap wide:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] wide:items-start" data-testid="view-standings">
       <!-- ISAF C5: the tab is the one visible "Standings" label; the list keeps an accessible name -->
       <Card pad={false} testid="standings">
