@@ -3,6 +3,13 @@
 Written for the people in the league, newest first. Home shows the top entry. Every release adds one here
 in plain words (docs/WORDS.md); CHANGELOG.md keeps the technical version.
 
+## Dec 28 (latest) · matchups start with your decision
+
+- **In the Trenches and WR vs CB open on one player.** You see his projection, what changed in his role, and one thing to do next.
+- **If he is on your team**, it compares him with a player on your bench who can take his spot. If nobody can, it says so.
+- **Line news is one sentence.** When a spot changes you see who is out, who is in, and where.
+- **Nothing in your projections changed.**
+
 ## Dec 28 (later) · the plays behind the matchup
 
 - **In the Trenches now shows the pass rush.** How often a defense gets to the quarterback with four rushers, who gets

@@ -17,7 +17,7 @@
 
 <section class="nx-panel" aria-labelledby="nx-backs-h" data-testid="backfield">
   <div class="px-4 pt-4 pb-3">
-    <h3 id="nx-backs-h" class="nx-h2">{teamLabel(d.offense)} backfield</h3>
+    <h3 id="nx-backs-h" tabindex="-1" class="nx-h2 scroll-mt-20">{teamLabel(d.offense)} backfield</h3>
     <p class="mt-1 text-xs text-ink-3">{games ? `Last ${games} team game${games === 1 ? "" : "s"}` : "Recent team games"}. Team totals include games a back missed.</p>
     {#if askedIdle}<p class="mt-2 text-[13px] text-warn" data-testid="backfield-idle">The back you came from has no carry or snap in these games.</p>{/if}
   </div>

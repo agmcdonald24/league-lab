@@ -50,6 +50,10 @@ display copy; display copy is built from the typed facts below by deterministic 
                {"gsis_id": "…", "name": "Harrison Wallace III", "from": "BN", "to": "FLEX"} ],
     "differs_from_suggestion": true                  // the availability-aware suggestion differs (e.g. Gordon questionable)
   },
+  "alternative": {                                   // MR-1: who to compare him with, locks kept (null: not worked out)
+    "status": "found" | "none",                      // none: nobody eligible can take his spot (or he theirs)
+    "player": {"gsis_id": "…", "name": "Harrison Wallace III", "proj": 10.06} | null, "slot": "FLEX" | null
+  },
   "action": { "kind": "review_changes" | "compare" | "my_week" | null, "label": "Review both changes",
               "href": "/?league=…&team=…" | null },
   "lock": { "kickoff": "2026-12-20T18:00:00+00:00", "words": "before Sun 1:00 PM ET" } | null,
@@ -88,6 +92,8 @@ Rules (the brief § 3, steps 1–2, 5):
     { "metric": "targets", "label": "Targets", "unit": "per_game" | "pct",
       "earlier": 6.9, "recent": 13.0, "flag": true }          // flag: the one change the thresholds call (at most one)
   ],
+  "beyond": null | { "metric": "snap_share", "label": "Snap share", "unit": "pct", "earlier": 0.67, "recent": 0.53, "flag": true },
+                                              // MR-1: the named change when no row above shows its metric (a back's snap share)
   "headline": "Fewer chances as a receiver" | null,           // short title when a change is flagged
   "takeaway": "ISAF projects 6.9 targets at Houston, well below his two-game average.",
   "stale": false,                              // true: his latest data ends before last week (no "current" trend)

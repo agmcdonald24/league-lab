@@ -12,13 +12,13 @@
 <section aria-label="Target locations" data-testid="target-sides" data-kind={at.kind}>
   {#if at.kind === "none"}
     <div class="border-t border-line p-3 sm:px-4">
-      <h3 class="nx-h3">Targets by side</h3>
+      <h3 id="nx-sides-h" tabindex="-1" class="nx-h3 scroll-mt-20">Targets by side</h3>
       <p class="mt-1.5 text-sm text-ink-2" data-testid="sides-none">{at.words}</p>
     </div>
   {:else}
     <div class="flex items-center justify-between gap-3 p-3 sm:px-4">
       <div class="min-w-0">
-        <h3 class="nx-h3">Targets by side</h3>
+        <h3 id="nx-sides-h" tabindex="-1" class="nx-h3 scroll-mt-20">Targets by side</h3>
         <p class="mt-1 text-xs leading-snug text-ink-3" data-testid="sides-sample">Offense’s view · {at.located === null ? "" : `${at.located} located target${at.located === 1 ? "" : "s"} · `}{at.words}</p>
       </div>
       {#if at.kind === "counts"}

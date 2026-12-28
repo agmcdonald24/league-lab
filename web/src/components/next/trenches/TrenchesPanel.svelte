@@ -196,7 +196,7 @@
         {#if slate.error && slate.data}<p class="mb-2 text-[13px] text-warn" role="alert">The list could not refresh: {slate.error}</p>{/if}
         {#if current && slate.data}
           {#key rowKey(current)}
-            <Report row={current} place={slate.data.games.find((g) => g.game_id === current.game_id)?.venue ?? null} season={slate.data.season} {mine} asked={tb} {onauth} slateSnapshot={slate.data.snapshot_id} onflip={otherSide(rows, current) ? () => current && flip(current) : null} onstale={() => slate.retry()} onreport={() => firstReport()} />
+            <Report row={current} place={slate.data.games.find((g) => g.game_id === current.game_id)?.venue ?? null} season={slate.data.season} week={slate.data.week} deciding={isNow} {league} {team} {mine} asked={tb} {onauth} slateSnapshot={slate.data.snapshot_id} onflip={otherSide(rows, current) ? () => current && flip(current) : null} onstale={() => slate.retry()} onreport={() => firstReport()} />
           {/key}
         {:else}
           <div class="nx-panel" role="status" data-testid="trenches-loading"><span class="sr-only">Loading the week…</span><div class="ll-skel h-32 rounded-none"></div><div class="h-[25.5rem]" style="background:var(--nx-field)"></div></div>
