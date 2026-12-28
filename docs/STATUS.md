@@ -2,6 +2,19 @@
 
 Updated: 2026-09-27 · Owner: Andrew · Integration: Claude (Cowork session)
 
+## HF-1b · Home Field without the picker — 2026-12-28
+
+Andrew's correction to HF-1. Contract `docs/HOME_FIELD.md`. Web only; no API, schema, data or projection change.
+
+* **Files**: removed `web/src/lib/stadium.svelte.ts`, `components/next/team/StadiumPicker.svelte`, `components/next/PlayerPoster.svelte`; back to
+  their state before HF-1: `lib/{prefs,account.svelte}.ts`, `components/next/Sheet.svelte`, `components/next/team/Scoreboard.svelte`, `routes/next/Team.svelte`,
+  `components/film/FilmLead.svelte`, `components/card/OverviewTop.svelte`; changed `components/card/PlayerTop.svelte`, `components/next/Scene.svelte`,
+  `lib/venues.ts`, `routes/About.svelte`, `e2e/isaf-home-field/`.
+* **Evidence**: `isaf-home-field` 17 passed, 1 skipped (4.5:1 over a white photo, 320 to 1360 px); `isaf-next-*`, `isaf-card`, `isaf-a11y` 187 passed, 25
+  skipped; `scripts/gate.sh python`, `npm run lint` and the build passed.
+* **Limits**: old saved choices stay in storage, unread. Not tried on a real phone or with a screen reader.
+* **Next**: HF-2.
+
 ## MX-2, MX-3 · The plays behind the matchup — 2026-12-28
 
 Tasks MX-2 and MX-3 (PROJECT_PLAN § "MX"), contract `docs/PLAY_EVIDENCE.md` (px1.0), plan `docs/MATCHUP_EVIDENCE.md`, METRICS

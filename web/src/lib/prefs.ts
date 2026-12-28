@@ -125,7 +125,6 @@ export const prefs = {
 const KEY_STATS_VIEWS = "ll.stats.views";
 const KEY_STATS_TABLE = "ll.stats.table"; // ---- IM-2
 const KEY_STATS_TABLES = "ll.stats.tables"; // ---- IX-3: per position group
-const KEY_STADIUMS = "isaf:stadium:v1"; // ---- HF-1: {"<league>|<roster>": "<venue id>" | "plain"}
 const STATS_POS_GROUPS = ["wrte", "rb", "qb", "all"];
 const STATS_VIEW_NAMES = ["key", "production", "opportunity", "role", "efficiency", "advanced", "byweek", "full"]; // JA-1: + byweek
 
@@ -167,12 +166,6 @@ export function savedFromUser(v: UserLeagues): SavedLeagueIn[] {
     .map((l) => ({ league: l.league_id, season: v.season, name: l.name, team_id: l.roster_id, team_name: l.team_name, scoring_label: l.scoring_label, total_rosters: l.total_rosters }));
 }
 
-/** Only what a choice can look like: a venue's short id, or "plain". */
-export function stadiumMap(v: unknown): Record<string, string> {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-  return Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === "string" && /^[a-z-]{2,12}$/.test(e[1])));
-}
-
 export const accountPrefs = {
   statsViews: (): StatsView[] => {
     try {
@@ -186,20 +179,6 @@ export const accountPrefs = {
     write(KEY_STATS_VIEWS, JSON.stringify(views));
     if (push) remote?.pref("stats.views", views);
   },
-  // ---- HF-1: the home stadium per league and team
-  stadiums: (): Record<string, string> => {
-    try {
-      return stadiumMap(JSON.parse(read(KEY_STADIUMS) ?? "{}"));
-    } catch {
-      return {};
-    }
-  },
-  setStadiums: (v: Record<string, string>, push = true) => {
-    const kept = Object.fromEntries(Object.entries(v).slice(-60)); // the account takes 8 KB a preference
-    write(KEY_STADIUMS, JSON.stringify(kept));
-    if (push) remote?.pref("stadiums", kept);
-  },
-  // ---- end HF-1
   // ---- IM-2 (Wave I-M): the Stats table's view last picked on this device ("key" / "full"; a phone and a desktop keep
   // their own, so it stays on this browser) — a saved view keeps it too (`view=` is in its address)
   statsTable: (): "key" | "full" | null => {

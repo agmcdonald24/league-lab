@@ -7,12 +7,13 @@ and game-to-stadium table are illustrative and did not ship. On the redesign onl
 
 | Surface | Whose stadium | File |
 | --- | --- | --- |
-| Team's scoreboard | the one the manager picked for that league and team; nobody gets one by default | `components/next/team/{Scoreboard,StadiumPicker}.svelte` |
-| Team's player preview (desktop) | the player's NFL team, that season | `components/next/team/Preview.svelte` |
-| The card's 16:9 place, only when he has no film to show | the same | `components/next/PlayerPoster.svelte`, through `FilmLead`'s `none` |
+| The player card and the player's page, behind his name, with or without film | his NFL team, that season | `components/card/PlayerTop.svelte` |
+| Team's player preview (desktop) | the same | `components/next/team/Preview.svelte` |
 | In the Trenches and WR vs CB, the header | the game's own place | `components/next/GameHead.svelte` |
 
-A manager's pick is decoration: no player, game, projection or weather reads it. Rows, tables and lists have no photos.
+**Nobody chooses anything** (Andrew, 2026-12-28: "backgrounds for certain pages, especially when there's team related stuff, but
+not a you set your own background kind of thing"). The brief's picker shipped for an hour and is gone (HF-1b). A fantasy team has no
+NFL stadium, so Team's score panel has no photo. Rows, tables and lists have none either.
 
 ## Photos and licences
 
@@ -21,8 +22,8 @@ A manager's pick is decoration: no player, game, projection or weather reads it.
   and `e2e/isaf-home-field` fails on a mismatch. The repository is public: committing a photo publishes it.
 - The owner's 28 uploads are **not** in the repository: none came with a licence, one is marked "All Rights Reserved" (Icon
   Sportswire). A copy can sit in `web/src/assets/venues/private/`, ignored by git and by the image build, to look at locally.
-- Credits are in the picker, under "Photo credits".
-- A venue without a photo is left out of the picker; a player's or a game's header then keeps its plain dark panel.
+- Credits are at the foot of About, under "Stadium photo credits".
+- Without a photo a game's header keeps its plain dark panel and a player's keeps his team's colour.
 
 ## The matchup's venue
 
@@ -36,8 +37,6 @@ or an older one. An unknown name is null and the header has no place line. It is
 - `BUF00` is two buildings: the schedules kept the id when the Bills moved in 2026. `lib/venues.ts` tells them apart by season
   (`since`, `until`), so every lookup takes one.
 - `league_lab.stadiums` is standard library only: the API's environment has no `httpx`, so it must not import `ingest.weather`.
-- The choice is `isaf:stadium:v1` in this browser (`{"<league>|<roster>": "<id>" | "plain"}`) and the account's `stadiums`
-  preference when signed in. The brief's key had an account id in it; the web app is never told one.
 - The contrast test paints the photo white and measures what is left, so a lighter fade fails it whatever the photo is.
 
-Rollback: `HOME_FIELD = false` in `lib/venues.ts` takes out every photo and the picker; the place line stays.
+Rollback: `HOME_FIELD = false` in `lib/venues.ts` takes out every photo; the place line stays.
