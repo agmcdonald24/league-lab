@@ -142,7 +142,7 @@
         {:else if listState === "failed"}
           <p class="rounded-lg bg-raised p-4 text-base" data-testid="blog-failed">The posts did not load. Try again in a minute.</p>
         {:else if !posts?.length}
-          <p class="rounded-lg bg-raised p-4 text-base" data-testid="blog-empty">No posts yet. The first one is on its way.</p>
+          <p class="rounded-lg bg-raised p-4 text-base" data-testid="blog-empty">No posts right now.</p>
         {:else}
           <ol class="space-y-3" data-testid="blog-list">
             {#each posts as p (p.slug)}
